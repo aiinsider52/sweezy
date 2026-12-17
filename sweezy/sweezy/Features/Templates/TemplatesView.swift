@@ -44,7 +44,7 @@ struct TemplatesView: View {
     
     var body: some View {
         ZStack {
-                JourneyPhotoBackground(imageName: JourneyBackdrop.city.rawValue, blurRadius: 7, darkness: 0.68)
+                JourneyVisual.pageBackground.ignoresSafeArea()
                 
                 VStack(spacing: 0) {
                     headerSection
@@ -71,35 +71,40 @@ struct TemplatesView: View {
             }
         }
         .featureOnboarding(.templates)
-        .journeyScreen(.city, darkness: 0.68)
     }
     
     // MARK: - Header Section
     private var headerSection: some View {
-        VStack(spacing: Theme.Spacing.sm) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text("📄")
-                            .font(.title2)
-                        Text("Шаблони документів".localized)
-                            .font(.title2)
-                            .fontWeight(.bold)
-                            .foregroundColor(JourneyVisual.primaryText)
-                    }
-                    
-                    Text("Готові шаблони для швейцарських документів".localized)
-                        .font(.subheadline)
-                        .foregroundColor(JourneyVisual.secondaryText)
-                }
-                
-                Spacer()
+        VStack(alignment: .leading, spacing: 8) {
+            EditorialKicker(text: "home.section.tools".localized)
+            Text("home.tool.letters".localized)
+                .font(Editorial.display(30))
+                .foregroundColor(JourneyVisual.primaryText)
+            HStack(spacing: 8) {
+                Text(country.flag)
+                Text("templates.subtitle".localized)
+                    .font(.system(size: 14))
+                    .foregroundColor(JourneyVisual.secondaryText)
             }
-            .padding(.horizontal, Theme.Spacing.md)
-            .padding(.top, Theme.Spacing.md)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Editorial.pagePadding)
+        .padding(.top, 8)
+        .accessibilityIdentifier("templates.header")
     }
-    
+
+    private var country: ResidenceCountry {
+        appContainer.userProfile?.country
+            ?? ResidenceCountry(rawValue: APIClient.countryCode)
+            ?? .switzerland
+    }
+
+    /// Only categories that actually have letters for this country and language.
+    private var availableCategories: [TemplateCategory] {
+        let present = Set(baseTemplates.map(\.category))
+        return TemplateCategory.allCases.filter { present.contains($0) }
+    }
+
     // MARK: - Search Section
     private var searchSection: some View {
         HStack(spacing: 12) {
@@ -143,7 +148,7 @@ struct TemplatesView: View {
                     selectedCategory = nil
                 }
                 
-                ForEach(TemplateCategory.allCases, id: \.self) { category in
+                ForEach(availableCategories, id: \.self) { category in
                     TemplateCategoryChip(
                         title: category.localizedName,
                         isSelected: selectedCategory == category,
@@ -232,17 +237,29 @@ struct TemplatesView: View {
         .padding(Theme.Spacing.xl)
     }
     
+    private func rowSubtitle(_ template: DocumentTemplate) -> String {
+        let trimmed = template.description.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return template.category.localizedName }
+        let firstSentence = trimmed.split(separator: ".", maxSplits: 1).first.map(String.init) ?? trimmed
+        return firstSentence
+    }
+
     private var templatesListSection: some View {
         ScrollView {
-            LazyVStack(spacing: Theme.Spacing.md) {
+            LazyVStack(spacing: 0) {
                 ForEach(filteredTemplates) { template in
                     NavigationLink(destination: TemplateDetailView(template: template)) {
-                        TemplateCardView(template: template)
+                        EditorialRow(
+                            icon: template.category.iconName,
+                            title: template.title,
+                            subtitle: rowSubtitle(template),
+                            badge: template.placeholders.isEmpty ? nil : "PDF"
+                        )
                     }
                     .buttonStyle(PlainButtonStyle())
                 }
             }
-            .padding(.horizontal, Theme.Spacing.md)
+            .padding(.horizontal, Editorial.pagePadding)
             .padding(.vertical, Theme.Spacing.sm)
             .padding(.bottom, 100)
         }

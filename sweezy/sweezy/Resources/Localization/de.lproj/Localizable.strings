@@ -4644,3 +4644,10 @@
 "events.free_only" = "Kostenlos";
 "events.promoted" = "Empfohlen";
 "events.ad" = "Anzeige";
+
+/* Holiday scope tags */
+"holidays.regional.canton" = "Kantonaler Feiertag";
+"holidays.regional.state" = "Feiertag im Bundesland";
+
+/* Templates header */
+"templates.subtitle" = "Felder ausfüllen – fertiger Brief und PDF";

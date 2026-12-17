@@ -180,7 +180,9 @@ struct HolidaysView: View {
 
     private func note(for holiday: PublicHoliday) -> String? {
         switch holiday.kind {
-        case .public: return holiday.isNationwide ? nil : "holidays.regional".localized
+        case .public:
+            guard !holiday.isNationwide else { return nil }
+            return (country == .switzerland ? "holidays.regional.canton" : "holidays.regional.state").localized
         case .observance: return "holidays.observance".localized
         case .school: return "holidays.school".localized
         }

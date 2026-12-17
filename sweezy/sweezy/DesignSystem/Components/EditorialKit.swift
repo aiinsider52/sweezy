@@ -77,7 +77,8 @@ struct EditorialRow: View {
                         Text(title)
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundColor(JourneyVisual.primaryText)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                         if let badge {
                             Text(badge)
                                 .font(.system(size: 10, weight: .heavy))

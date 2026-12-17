@@ -3588,3 +3588,10 @@
 "events.free_only" = "Безкоштовні";
 "events.promoted" = "Рекомендуємо";
 "events.ad" = "реклама";
+
+/* Holiday scope tags */
+"holidays.regional.canton" = "Кантональне свято";
+"holidays.regional.state" = "Свято землі";
+
+/* Templates header */
+"templates.subtitle" = "Заповни поля — отримай готовий лист і PDF";

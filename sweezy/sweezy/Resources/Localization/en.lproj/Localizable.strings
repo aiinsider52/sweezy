@@ -4715,3 +4715,10 @@
 "events.free_only" = "Free";
 "events.promoted" = "Recommended";
 "events.ad" = "ad";
+
+/* Holiday scope tags */
+"holidays.regional.canton" = "Cantonal holiday";
+"holidays.regional.state" = "State holiday";
+
+/* Templates header */
+"templates.subtitle" = "Fill in the fields and get a ready letter and PDF";

@@ -3618,3 +3618,18 @@
 "swiss.discovery.planner.subtitle" = "AI складе маршрут під твій бюджет, час і погоду.";
 "swiss.discovery.hidden.subtitle" = "Тихі місця без натовпів";
 "swiss.discovery.hidden.reset_subtitle" = "Повернутися до всього каталогу";
+/* Market redesign: editorial headlines, event groups, events empty state */
+"market.headline.services" = "Поруч є люди,\nякі допоможуть";
+"market.headline.businesses" = "Свої бізнеси\nпоруч";
+"market.headline.items" = "Речі від\nсусідів";
+"market.headline.events" = "Зустрічі,\nде всі свої";
+"market.events.this_week" = "Цього тижня";
+"market.events.later" = "Пізніше";
+"market.events.empty.filtered" = "За цими фільтрами подій немає";
+"market.events.empty.slot" = "Тут може бути твоя подія";
+"market.events.empty.headline" = "Збери своїх\nпершим";
+"market.filters.reset" = "Скинути фільтри";
+"market.events.ideas.title" = "Ідеї для першої зустрічі";
+"market.events.idea.language" = "Мовний клуб";
+"market.events.idea.picnic" = "Пікнік біля озера";
+"market.events.idea.kids" = "Майстер-клас для дітей";

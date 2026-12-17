@@ -4674,3 +4674,18 @@
 "swiss.discovery.planner.subtitle" = "Die KI plant eine Route nach Budget, Zeit und Wetter.";
 "swiss.discovery.hidden.subtitle" = "Ruhige Orte ohne Menschenmassen";
 "swiss.discovery.hidden.reset_subtitle" = "Zurück zum ganzen Katalog";
+/* Market redesign: editorial headlines, event groups, events empty state */
+"market.headline.services" = "Menschen in der Nähe,\ndie helfen";
+"market.headline.businesses" = "Ukrainische Betriebe\nin der Nähe";
+"market.headline.items" = "Sachen von\nNachbarn";
+"market.headline.events" = "Treffen mit\ndeinen Leuten";
+"market.events.this_week" = "Diese Woche";
+"market.events.later" = "Später";
+"market.events.empty.filtered" = "Keine Veranstaltungen für diese Filter";
+"market.events.empty.slot" = "Hier könnte dein Treffen sein";
+"market.events.empty.headline" = "Bring deine Leute\nzusammen";
+"market.filters.reset" = "Filter zurücksetzen";
+"market.events.ideas.title" = "Ideen für ein erstes Treffen";
+"market.events.idea.language" = "Sprachcafé";
+"market.events.idea.picnic" = "Picknick am See";
+"market.events.idea.kids" = "Bastelnachmittag für Kinder";

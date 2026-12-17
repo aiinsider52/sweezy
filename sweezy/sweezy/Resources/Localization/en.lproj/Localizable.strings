@@ -4745,3 +4745,18 @@
 "swiss.discovery.planner.subtitle" = "AI builds a route around your budget, time and weather.";
 "swiss.discovery.hidden.subtitle" = "Quiet spots without the crowds";
 "swiss.discovery.hidden.reset_subtitle" = "Back to the full catalogue";
+/* Market redesign: editorial headlines, event groups, events empty state */
+"market.headline.services" = "People nearby\nwho can help";
+"market.headline.businesses" = "Ukrainian businesses\nnearby";
+"market.headline.items" = "Things from\nneighbours";
+"market.headline.events" = "Meetups with\nyour people";
+"market.events.this_week" = "This week";
+"market.events.later" = "Later";
+"market.events.empty.filtered" = "No events match these filters";
+"market.events.empty.slot" = "Your event could be here";
+"market.events.empty.headline" = "Gather your\npeople first";
+"market.filters.reset" = "Reset filters";
+"market.events.ideas.title" = "Ideas for a first meetup";
+"market.events.idea.language" = "Language exchange";
+"market.events.idea.picnic" = "Picnic by the lake";
+"market.events.idea.kids" = "Kids' workshop";

@@ -1417,6 +1417,7 @@ extension APIClient {
 
     static func fetchEvents(category: EventCategory? = nil,
                             canton: String? = nil,
+                            freeOnly: Bool = false,
                             page: Int = 1) async throws -> EventListingPage {
         var comps = URLComponents(url: url("events"), resolvingAgainstBaseURL: false)
         var items: [URLQueryItem] = [
@@ -1426,6 +1427,7 @@ extension APIClient {
         ]
         if let category { items.append(URLQueryItem(name: "category", value: category.rawValue)) }
         if let canton, canton != "all" { items.append(URLQueryItem(name: "canton", value: canton)) }
+        if freeOnly { items.append(URLQueryItem(name: "free_only", value: "true")) }
         comps?.queryItems = items
         guard let finalURL = comps?.url else { throw URLError(.badURL) }
         let (data, resp) = try await timedData(from: finalURL, context: "events_list")

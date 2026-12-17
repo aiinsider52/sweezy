@@ -23,7 +23,7 @@
       {"id": "email", "label": "Email", "type": "email", "isRequired": true, "order": 14}
     ],
     "requiredFields": ["date", "gemeinde", "gemeindeAddress", "fullName", "birthDate", "nationality", "permitType", "address", "postalCode", "city", "canton", "moveInDate", "phoneNumber", "email"],
-    "tags": ["registration", "gemeinde", "group:gemeinde_registration", "lang:uk"],
+    "tags": ["registration", "gemeinde", "group:gemeinde_registration", "lang:uk", "country:CH"],
     "cantonCodes": [],
     "language": "uk",
     "isOfficial": true,
@@ -54,7 +54,7 @@
       {"id": "email", "label": "E-Mail", "type": "email", "isRequired": true, "order": 14}
     ],
     "requiredFields": ["date", "gemeinde", "gemeindeAddress", "fullName", "birthDate", "nationality", "permitType", "address", "postalCode", "city", "canton", "moveInDate", "phoneNumber", "email"],
-    "tags": ["registration", "gemeinde", "group:gemeinde_registration", "lang:de"],
+    "tags": ["registration", "gemeinde", "group:gemeinde_registration", "lang:de", "country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": true,
@@ -88,7 +88,7 @@
       {"id": "email", "label": "Email", "type": "email", "isRequired": true, "order": 17}
     ],
     "requiredFields": ["date", "cantonalOffice", "officeAddress", "year", "fullName", "birthDate", "permitType", "address", "postalCode", "city", "canton", "familySize", "monthlyIncome", "insuranceCompany", "phoneNumber", "email"],
-    "tags": ["insurance", "subsidy", "praemienverbilligung", "group:premium_subsidy", "lang:uk"],
+    "tags": ["insurance", "subsidy", "praemienverbilligung", "group:premium_subsidy", "lang:uk", "country:CH"],
     "cantonCodes": [],
     "language": "uk",
     "isOfficial": true,
@@ -122,7 +122,7 @@
       {"id": "email", "label": "E-Mail", "type": "email", "isRequired": true, "order": 17}
     ],
     "requiredFields": ["date", "cantonalOffice", "officeAddress", "year", "fullName", "birthDate", "permitType", "address", "postalCode", "city", "canton", "familySize", "monthlyIncome", "insuranceCompany", "phoneNumber", "email"],
-    "tags": ["insurance", "subsidy", "praemienverbilligung", "group:premium_subsidy", "lang:de"],
+    "tags": ["insurance", "subsidy", "praemienverbilligung", "group:premium_subsidy", "lang:de", "country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": true,
@@ -154,7 +154,7 @@
       {"id": "email", "label": "Email", "type": "email", "isRequired": true, "order": 15}
     ],
     "requiredFields": ["date", "landlordName", "propertyAddress", "apartmentDescription", "fullName", "age", "nationality", "occupation", "employer", "monthlyIncome", "familySize", "phoneNumber", "email"],
-    "tags": ["housing", "rental", "application", "group:rental_application", "lang:uk"],
+    "tags": ["housing", "rental", "application", "group:rental_application", "lang:uk", "country:CH"],
     "cantonCodes": [],
     "language": "uk",
     "isOfficial": false,
@@ -186,7 +186,7 @@
       {"id": "email", "label": "E-Mail", "type": "email", "isRequired": true, "order": 15}
     ],
     "requiredFields": ["date", "landlordName", "propertyAddress", "apartmentDescription", "fullName", "age", "nationality", "occupation", "employer", "monthlyIncome", "familySize", "phoneNumber", "email"],
-    "tags": ["housing", "rental", "application", "group:rental_application", "lang:de"],
+    "tags": ["housing", "rental", "application", "group:rental_application", "lang:de", "country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": false,
@@ -212,7 +212,7 @@
       {"id": "email", "label": "Email", "type": "email", "isRequired": true, "order": 9}
     ],
     "requiredFields": ["doctorName", "preferredTime", "reason", "fullName", "birthDate", "insurance", "phoneNumber", "email"],
-    "tags": ["healthcare", "doctor", "appointment", "group:doctor_appointment", "lang:uk"],
+    "tags": ["healthcare", "doctor", "appointment", "group:doctor_appointment", "lang:uk", "country:CH"],
     "cantonCodes": [],
     "language": "uk",
     "isOfficial": false,
@@ -238,7 +238,7 @@
       {"id": "email", "label": "E-Mail", "type": "email", "isRequired": true, "order": 9}
     ],
     "requiredFields": ["doctorName", "preferredTime", "reason", "fullName", "birthDate", "insurance", "phoneNumber", "email"],
-    "tags": ["healthcare", "doctor", "appointment", "group:doctor_appointment", "lang:de"],
+    "tags": ["healthcare", "doctor", "appointment", "group:doctor_appointment", "lang:de", "country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": false,
@@ -271,7 +271,7 @@
       {"id": "email", "label": "Email", "type": "email", "isRequired": false, "order": 16}
     ],
     "requiredFields": ["date", "gemeinde", "sozialdienstAddress", "fullName", "birthDate", "permitType", "address", "postalCode", "city", "familySize", "currentIncome", "incomeSource", "situation", "phoneNumber"],
-    "tags": ["sozialhilfe", "government", "social", "group:sozialhilfe_request", "lang:uk"],
+    "tags": ["sozialhilfe", "government", "social", "group:sozialhilfe_request", "lang:uk", "country:CH"],
     "cantonCodes": [],
     "language": "uk",
     "isOfficial": false,
@@ -304,7 +304,7 @@
       {"id": "email", "label": "E-Mail", "type": "email", "isRequired": false, "order": 16}
     ],
     "requiredFields": ["date", "gemeinde", "sozialdienstAddress", "fullName", "birthDate", "permitType", "address", "postalCode", "city", "familySize", "currentIncome", "incomeSource", "situation", "phoneNumber"],
-    "tags": ["sozialhilfe", "government", "social", "group:sozialhilfe_request", "lang:de"],
+    "tags": ["sozialhilfe", "government", "social", "group:sozialhilfe_request", "lang:de", "country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": false,
@@ -338,7 +338,7 @@
       {"id": "specialNeeds", "label": "Особливі потреби", "type": "multilineText", "defaultValue": "Немає", "isRequired": false, "order": 17}
     ],
     "requiredFields": ["date", "schoolName", "schoolAddress", "childName", "childBirthDate", "childNationality", "gradeLevel", "nativeLanguage", "germanLevel", "parentName", "address", "postalCode", "city", "phoneNumber", "email"],
-    "tags": ["education", "school", "children", "group:school_enrollment", "lang:uk"],
+    "tags": ["education", "school", "children", "group:school_enrollment", "lang:uk", "country:CH"],
     "cantonCodes": [],
     "language": "uk",
     "isOfficial": false,
@@ -372,7 +372,7 @@
       {"id": "specialNeeds", "label": "Besondere Bedürfnisse", "type": "multilineText", "defaultValue": "Keine", "isRequired": false, "order": 17}
     ],
     "requiredFields": ["date", "schoolName", "schoolAddress", "childName", "childBirthDate", "childNationality", "gradeLevel", "nativeLanguage", "germanLevel", "parentName", "address", "postalCode", "city", "phoneNumber", "email"],
-    "tags": ["education", "school", "children", "group:school_enrollment", "lang:de"],
+    "tags": ["education", "school", "children", "group:school_enrollment", "lang:de", "country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": false,
@@ -398,7 +398,7 @@
       {"id": "email", "label": "Email", "type": "email", "isRequired": true, "order": 9}
     ],
     "requiredFields": ["bankName", "fullName", "birthDate", "permitType", "address", "postalCode", "city", "phoneNumber", "email"],
-    "tags": ["banking", "account", "group:bank_account", "lang:uk"],
+    "tags": ["banking", "account", "group:bank_account", "lang:uk", "country:CH"],
     "cantonCodes": [],
     "language": "uk",
     "isOfficial": false,
@@ -424,7 +424,7 @@
       {"id": "email", "label": "E-Mail", "type": "email", "isRequired": true, "order": 9}
     ],
     "requiredFields": ["bankName", "fullName", "birthDate", "permitType", "address", "postalCode", "city", "phoneNumber", "email"],
-    "tags": ["banking", "account", "group:bank_account", "lang:de"],
+    "tags": ["banking", "account", "group:bank_account", "lang:de", "country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": false,
@@ -451,7 +451,7 @@
       {"id": "email", "label": "Email", "type": "email", "isRequired": true, "order": 10}
     ],
     "requiredFields": ["date", "landlordName", "landlordAddress", "apartmentAddress", "defectDescription", "discoveryDate", "deadline", "fullName", "phoneNumber", "email"],
-    "tags": ["housing", "complaint", "defects", "group:housing_complaint", "lang:uk"],
+    "tags": ["housing", "complaint", "defects", "group:housing_complaint", "lang:uk", "country:CH"],
     "cantonCodes": [],
     "language": "uk",
     "isOfficial": false,
@@ -478,7 +478,7 @@
       {"id": "email", "label": "E-Mail", "type": "email", "isRequired": true, "order": 10}
     ],
     "requiredFields": ["date", "landlordName", "landlordAddress", "apartmentAddress", "defectDescription", "discoveryDate", "deadline", "fullName", "phoneNumber", "email"],
-    "tags": ["housing", "complaint", "defects", "group:housing_complaint", "lang:de"],
+    "tags": ["housing", "complaint", "defects", "group:housing_complaint", "lang:de", "country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": false,

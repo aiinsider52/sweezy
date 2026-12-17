@@ -4577,3 +4577,70 @@
 "widget.no_deadlines" = "Noch keine Fristen";
 "free_uses.left" = "Gratis: noch %@ von %@";
 "free_uses.none" = "Gratis-Nutzungen verbraucht";
+
+/* Editorial home + holidays */
+"home.section.tools" = "Werkzeuge";
+"home.section.guides" = "Ratgeber";
+"home.section.community" = "Community";
+"home.region.a11y" = "Region: %@. Einstellungen öffnen";
+"home.profile.a11y" = "Profil und Einstellungen";
+"home.progress" = "%d von %d Schritten";
+"home.next_step" = "Nächster Schritt";
+"home.tool.letters" = "Brief auf Deutsch";
+"home.tool.letters.subtitle" = "%d Vorlagen · fertiges PDF";
+"home.tool.holidays" = "Feiertage · %@";
+"home.tool.holidays.subtitle" = "Freie Tage in deiner Region";
+"home.tool.holidays.next" = "Nächster: %@, %@";
+"home.tool.calculator" = "Leistungsrechner";
+"home.tool.calculator.subtitle" = "Worauf du Anspruch haben könntest";
+"home.guide.updated" = "Aktualisiert am %@";
+"home.community.events" = "Events und Markt";
+"home.community.events.subtitle" = "Ukrainische Events, Dienste, Anzeigen";
+"home.community.jobs.subtitle" = "Jobs, Lebenslauf, Interviewtraining";
+"holidays.kicker" = "Werkzeuge";
+"holidays.title" = "Feiertage";
+"holidays.choose_region" = "Region wählen";
+"holidays.next" = "Nächster Feiertag";
+"holidays.days_short" = "Tage";
+"holidays.regional" = "Nur in dieser Region";
+"holidays.observance" = "Nicht überall frei";
+"holidays.school" = "Nur schulfrei";
+"holidays.empty" = "Keine Feiertage im nächsten Jahr gefunden.";
+"holidays.disclaimer" = "Quelle: %@. Manche Tage sind nicht in jeder Gemeinde oder bei jedem Arbeitgeber frei – prüfe es bei der Gemeinde oder im Arbeitsvertrag.";
+
+/* Glossary */
+"glossary.pronounce" = "Aussprache";
+"glossary.save" = "Zu meinen Wörtern";
+"glossary.saved" = "Gespeichert";
+"glossary.here" = "Wörter in diesem Text · %d";
+"glossary.all_words" = "Alle Wörter";
+"glossary.title" = "Glossar";
+"glossary.subtitle" = "%d Begriffe aus Ämtern, Wohnen und Arbeit – einfach erklärt";
+"glossary.my_words" = "Meine Wörter";
+"glossary.all" = "Alle Wörter";
+"glossary.search" = "Begriff suchen";
+
+/* Life plans */
+"lifeplan.section" = "Meine Situationen";
+"lifeplan.add" = "Hinzufügen";
+"lifeplan.empty.title" = "Situation hinzufügen";
+"lifeplan.empty.subtitle" = "Umzug, neuer Job, Baby – ein Schritt-für-Schritt-Plan für dein Land";
+"lifeplan.progress" = "%d von %d Schritten";
+"lifeplan.picker.title" = "Was steht an?";
+"lifeplan.picker.subtitle" = "Wähle eine Situation und erhalte die Schritte für dein Land. Mehrere sind möglich.";
+"lifeplan.active" = "Im Plan";
+"lifeplan.restore" = "Ausgeblendete Schritte zeigen (%d)";
+"lifeplan.disclaimer" = "Allgemeine Schritte, keine Rechtsberatung. Fristen und Anforderungen können je nach Gemeinde oder Region abweichen – prüfe die offizielle Seite.";
+"lifeplan.remove_plan" = "Situation entfernen";
+"lifeplan.remove_plan.confirm" = "Diese Situation aus dem Plan entfernen? Erledigte Schritte bleiben gespeichert.";
+"lifeplan.hide_step" = "Betrifft mich nicht";
+"lifeplan.done" = "Erledigt";
+"lifeplan.todo" = "Offen";
+
+/* Glossary tool */
+"glossary.tool_subtitle" = "Amtsdeutsch einfach erklärt";
+
+/* Event promotion */
+"events.free_only" = "Kostenlos";
+"events.promoted" = "Empfohlen";
+"events.ad" = "Anzeige";

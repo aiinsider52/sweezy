@@ -25,47 +25,59 @@ enum JourneyVisual {
     static let glassBorder = Color(UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(white: 1.0, alpha: 0.32)
-            : UIColor(red: 0.10, green: 0.20, blue: 0.12, alpha: 0.14)
+            : UIColor(red: 0.918, green: 0.918, blue: 0.898, alpha: 1)
     })
     static let chrome = Color(UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0.025, green: 0.03, blue: 0.025, alpha: 0.96)
-            : UIColor(red: 0.976, green: 0.969, blue: 0.941, alpha: 1)
+            : UIColor.white
     })
     static let chromeText = Color(UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(white: 1.0, alpha: 0.62)
-            : UIColor(red: 0.10, green: 0.18, blue: 0.11, alpha: 0.68)
+            : UIColor(red: 0.43, green: 0.43, blue: 0.41, alpha: 1)
     })
     static let pageBackground = Color(UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0.025, green: 0.03, blue: 0.025, alpha: 1)
-            : UIColor(red: 0.976, green: 0.969, blue: 0.941, alpha: 1)
+            : UIColor.white
     })
     static let primaryText = Color(UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(white: 1, alpha: 0.96)
-            : UIColor(red: 0.055, green: 0.09, blue: 0.06, alpha: 0.96)
+            : UIColor(red: 0.067, green: 0.067, blue: 0.063, alpha: 1)
     })
     static let secondaryText = Color(UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(white: 1, alpha: 0.62)
-            : UIColor(red: 0.10, green: 0.16, blue: 0.11, alpha: 0.64)
+            : UIColor(red: 0.43, green: 0.43, blue: 0.41, alpha: 1)
     })
     static let softSurface = Color(UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(white: 1, alpha: 0.065)
-            : UIColor(white: 1, alpha: 0.82)
+            : UIColor(red: 0.961, green: 0.961, blue: 0.945, alpha: 1)
     })
     static let softBorder = Color(UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(white: 1, alpha: 0.14)
-            : UIColor(red: 0.10, green: 0.18, blue: 0.11, alpha: 0.12)
+            : UIColor(red: 0.918, green: 0.918, blue: 0.898, alpha: 1)
     })
     static let elevatedSurface = Color(UIColor { traits in
         traits.userInterfaceStyle == .dark
             ? UIColor(red: 0.055, green: 0.075, blue: 0.060, alpha: 0.92)
-            : UIColor(white: 1.0, alpha: 0.92)
+            : UIColor.white
+    })
+    /// Hairline used between list rows on white pages.
+    static let hairline = Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(white: 1, alpha: 0.10)
+            : UIColor(red: 0.918, green: 0.918, blue: 0.898, alpha: 1)
+    })
+    /// Editorial blue for kicker labels (category above a headline).
+    static let kicker = Color(UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.55, green: 0.70, blue: 1.0, alpha: 1)
+            : UIColor(red: 0.12, green: 0.37, blue: 1.0, alpha: 1)
     })
 }
 
@@ -220,6 +232,7 @@ struct JourneyPrimaryButton: View {
 /// People lives in the marketplace and the home page now, so it has no tab of its own.
 struct JourneyBottomBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @Binding var selection: Int
     @Namespace private var selectionNamespace
 
@@ -247,16 +260,23 @@ struct JourneyBottomBar: View {
         }
         .padding(6)
         .background {
-            Capsule()
-                .fill(JourneyVisual.black)
-                .overlay(
-                    Capsule().stroke(
-                        LinearGradient(colors: [.white.opacity(0.18), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom),
-                        lineWidth: 1
+            if colorScheme == .dark {
+                Capsule()
+                    .fill(JourneyVisual.black)
+                    .overlay(
+                        Capsule().stroke(
+                            LinearGradient(colors: [.white.opacity(0.18), .white.opacity(0.04)], startPoint: .top, endPoint: .bottom),
+                            lineWidth: 1
+                        )
                     )
-                )
-                .shadow(color: .black.opacity(0.28), radius: 22, y: 12)
-                .shadow(color: JourneyVisual.lime.opacity(0.10), radius: 30, y: 4)
+                    .shadow(color: .black.opacity(0.28), radius: 22, y: 12)
+            } else {
+                // Light dock: white with a hairline, like the rest of the editorial pages.
+                Capsule()
+                    .fill(Color.white)
+                    .overlay(Capsule().stroke(JourneyVisual.softBorder, lineWidth: 1))
+                    .shadow(color: .black.opacity(0.08), radius: 18, y: 8)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, 6)
@@ -282,7 +302,7 @@ struct JourneyBottomBar: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.6, anchor: .leading)))
                 }
             }
-            .foregroundColor(selected ? .black : .white.opacity(0.62))
+            .foregroundColor(selected ? .black : (colorScheme == .dark ? .white.opacity(0.62) : JourneyVisual.secondaryText))
             .padding(.horizontal, selected ? 16 : 0)
             .frame(maxWidth: selected ? nil : .infinity)
             .frame(height: 50)
@@ -290,7 +310,6 @@ struct JourneyBottomBar: View {
                 if selected {
                     Capsule()
                         .fill(JourneyVisual.lime)
-                        .shadow(color: JourneyVisual.lime.opacity(0.45), radius: 12, y: 2)
                         .matchedGeometryEffect(id: "journey-tab-selection", in: selectionNamespace)
                 }
             }

@@ -10,6 +10,17 @@ struct JourneyGuideArticleView: View {
     @State private var scrollOffset: CGFloat = 0
     @State private var didSpendEnoughTime = false
     @State private var didMarkRead = false
+    @State private var selectedTerm: GlossaryTerm?
+    @State private var showGlossary = false
+
+    private var country: ResidenceCountry {
+        appContainer.userProfile?.country ?? ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland
+    }
+
+    /// German terms explained in the glossary, in reading order.
+    private var articleTerms: [GlossaryTerm] {
+        GlossaryCatalog.terms(inMarkdown: [guide.summary ?? "", guide.bodyMarkdown].joined(separator: "\n"), country: country)
+    }
 
     private var sourceURL: URL? {
         guard let source = guide.source else { return nil }
@@ -69,7 +80,15 @@ struct JourneyGuideArticleView: View {
                                 summaryCard(summary)
                             }
 
-                            JourneyArticleMarkdown(markdown: guide.bodyMarkdown, title: guide.title)
+                            if !articleTerms.isEmpty {
+                                GlossaryChips(
+                                    terms: Array(articleTerms.prefix(12)),
+                                    onSelect: { selectedTerm = $0 },
+                                    onShowAll: { showGlossary = true }
+                                )
+                            }
+
+                            JourneyArticleMarkdown(markdown: guide.bodyMarkdown, title: guide.title, country: country)
 
                             if !guide.links.isEmpty {
                                 usefulLinks
@@ -101,6 +120,14 @@ struct JourneyGuideArticleView: View {
                         }
                     )
                 }
+                .environment(\.openURL, OpenURLAction { url in
+                    if let term = GlossaryCatalog.term(for: url) {
+                        selectedTerm = term
+                        appContainer.analytics.track("glossary_term_opened", properties: ["term": term.id, "guide_id": guide.id])
+                        return .handled
+                    }
+                    return .systemAction
+                })
                 .coordinateSpace(name: "journeyArticleScroll")
                 .onPreferenceChange(JourneyArticleOffsetKey.self) { scrollOffset = max(0, $0) }
                 .scrollBounceBehavior(.basedOnSize, axes: .vertical)
@@ -112,6 +139,20 @@ struct JourneyGuideArticleView: View {
             .frame(width: viewportWidth)
         }
         .accessibilityIdentifier("guide.article.screen")
+        .sheet(item: $selectedTerm) { term in
+            GlossaryTermSheet(term: term, country: country)
+        }
+        .sheet(isPresented: $showGlossary) {
+            NavigationStack {
+                GlossaryView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("common.done".localized) { showGlossary = false }
+                        }
+                    }
+            }
+            .environmentObject(appContainer)
+        }
         .toolbar(.hidden, for: .navigationBar)
         .interactiveSwipeBackEnabled()
         .onAppear {
@@ -193,32 +234,20 @@ struct JourneyGuideArticleView: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 8) {
-                    HStack(spacing: 7) {
-                        JourneyCategoryIcon(symbol: guide.category.iconName, swatch: guide.category.swatch, size: 22)
-                        Text(guide.category.localizedName)
-                    }
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(JourneyVisual.primaryText)
-                    .padding(.leading, 5)
-                    .padding(.trailing, 11)
-                    .frame(height: 30)
-                    .background(Theme.Colors.card)
-                    .clipShape(Capsule())
-                    .overlay(Capsule().stroke(JourneyVisual.softBorder, lineWidth: 1))
-
+                    EditorialKicker(text: kickerText)
                     if guide.isNew, case .verified = freshness {
                         Text("NEW")
                             .font(.system(size: 10, weight: .black))
                             .foregroundColor(.black)
-                            .padding(.horizontal, 10)
-                            .frame(height: 30)
-                            .background(JourneyVisual.lime)
-                            .clipShape(Capsule())
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(JourneyVisual.lime, in: Capsule())
                     }
                 }
 
                 Text(guide.title)
-                    .font(.system(size: 28, weight: .bold, design: .default))
+                    .font(.system(size: 28, weight: .heavy, design: .default))
+                    .tracking(-0.4)
                     .foregroundColor(JourneyVisual.primaryText)
                     .lineSpacing(1)
                     .lineLimit(4)
@@ -244,6 +273,12 @@ struct JourneyGuideArticleView: View {
         }
         .frame(width: width)
         .clipped()
+    }
+
+    /// "ДОКУМЕНТИ · ZÜRICH": topic plus the regions the guide covers.
+    private var kickerText: String {
+        guard !guide.cantonCodes.isEmpty, guide.cantonCodes.count <= 2 else { return guide.category.localizedName }
+        return ([guide.category.localizedName] + guide.cantonCodes.sorted()).joined(separator: " · ")
     }
 
     /// Source, check date and region in one quiet row; it opens the official page.
@@ -317,24 +352,19 @@ struct JourneyGuideArticleView: View {
 
     private func summaryCard(_ summary: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("journey.guide.summary".localized)
-                .font(.system(size: 10, weight: .black))
-                .foregroundColor(.black)
-                .padding(.horizontal, 9)
-                .frame(height: 25)
-                .background(JourneyVisual.lime)
-                .clipShape(Capsule())
+            Text("journey.guide.summary".localized.uppercased())
+                .font(.system(size: 12, weight: .black))
+                .tracking(0.7)
+                .foregroundColor(JourneyVisual.primaryText)
 
             Text(summary)
-                .font(.system(size: 16, weight: .semibold, design: .default))
+                .font(.system(size: 16, weight: .medium, design: .default))
                 .foregroundColor(JourneyVisual.primaryText)
                 .lineSpacing(4)
         }
-        .padding(17)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.Colors.card)
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
+        .background(JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     private var usefulLinks: some View {
@@ -458,6 +488,7 @@ private struct JourneyGuideHeroImage: View {
 private struct JourneyArticleMarkdown: View {
     let markdown: String
     var title: String = ""
+    var country: ResidenceCountry = .switzerland
 
     /// Body lines, without a leading "# Title" that only repeats the guide title above.
     private var lines: [String] {
@@ -499,14 +530,12 @@ private struct JourneyArticleMarkdown: View {
     private func heading(_ text: String, size: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(text)
-                .font(.system(size: size, weight: .bold, design: .default))
+                .font(.system(size: size, weight: .heavy, design: .default))
+                .tracking(-0.3)
                 .foregroundColor(JourneyVisual.primaryText)
                 .lineSpacing(1)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Capsule()
-                .fill(JourneyVisual.lime)
-                .frame(width: 44, height: 4)
         }
         .padding(.top, 10)
     }
@@ -514,7 +543,7 @@ private struct JourneyArticleMarkdown: View {
     private func paragraph(_ text: String) -> some View {
         Text(attributed(text))
             .font(.system(size: 17, weight: .regular, design: .default))
-            .foregroundColor(JourneyVisual.secondaryText)
+            .foregroundColor(JourneyVisual.primaryText.opacity(0.88))
             .lineSpacing(7)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -523,9 +552,9 @@ private struct JourneyArticleMarkdown: View {
     private func bullet(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 11) {
             Circle()
-                .fill(JourneyVisual.lime)
-                .frame(width: 6, height: 6)
-                .padding(.top, 8)
+                .fill(JourneyVisual.primaryText)
+                .frame(width: 5, height: 5)
+                .padding(.top, 9)
             paragraph(text)
                 .layoutPriority(1)
         }
@@ -549,7 +578,9 @@ private struct JourneyArticleMarkdown: View {
     }
 
     private func attributed(_ value: String) -> AttributedString {
-        (try? AttributedString(markdown: value)) ?? AttributedString(value)
+        var result = (try? AttributedString(markdown: value)) ?? AttributedString(value)
+        GlossaryCatalog.annotate(&result, country: country, underline: JourneyVisual.accentStrong)
+        return result
     }
 }
 

@@ -9,6 +9,7 @@ final class EventsViewModel: ObservableObject {
     @Published var isShowingStaleData = false
     @Published var selectedCategory: EventCategory?
     @Published var selectedCanton: String?
+    @Published var freeOnly = false
     @Published var searchText = ""
     @Published var error: Error?
 
@@ -45,6 +46,7 @@ final class EventsViewModel: ObservableObject {
             let page = try await APIClient.fetchEvents(
                 category: selectedCategory,
                 canton: selectedCanton,
+                freeOnly: freeOnly,
                 page: currentPage
             )
             if refresh {

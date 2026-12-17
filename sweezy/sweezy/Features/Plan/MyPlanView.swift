@@ -19,6 +19,10 @@ struct MyPlanView: View {
         )
     }
 
+    private var planCountry: ResidenceCountry {
+        appContainer.userProfile?.country ?? ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland
+    }
+
     var body: some View {
         ZStack {
             JourneyVisual.pageBackground.ignoresSafeArea()
@@ -28,6 +32,8 @@ struct MyPlanView: View {
                     header
                     statusStrip
                     todaySection
+                    LifePlansSection(country: planCountry)
+                        .padding(.top, 6)
                     toolsGrid
 
                     if let reminderMessage {
@@ -277,6 +283,10 @@ struct DeadlineEngineView: View {
             firstWeekTasks: appContainer.firstWeekService.tasks,
             appointments: appContainer.appointmentRepository.appointments
         )
+    }
+
+    private var planCountry: ResidenceCountry {
+        appContainer.userProfile?.country ?? ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland
     }
 
     var body: some View {

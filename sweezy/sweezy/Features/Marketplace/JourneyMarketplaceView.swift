@@ -322,6 +322,11 @@ struct JourneyMarketplaceView: View {
                         eventsVM.selectedCategory = nil
                         Task { await eventsVM.applyFilters() }
                     }
+                    MarketFilterChip(title: "events.free_only".localized, icon: "gift", selected: eventsVM.freeOnly) {
+                        eventsVM.freeOnly.toggle()
+                        Task { await eventsVM.applyFilters() }
+                    }
+                    .accessibilityIdentifier("events.filter.free")
                     ForEach(eventFilters, id: \.0) { category, title in
                         MarketFilterChip(title: title, icon: category.icon, selected: eventsVM.selectedCategory == category) {
                             eventsVM.selectedCategory = category
@@ -1466,9 +1471,12 @@ private struct JourneyEventFeatureCard: View {
                 Spacer()
                 Button(action: open) {
                     VStack(alignment: .leading, spacing: 8) {
+                        if event.isPromoted {
+                            PromotedEventBadge(onDark: true)
+                        }
                         Text(event.title)
                             .font(.system(size: 25, weight: .bold, design: .default))
-                            .foregroundColor(JourneyVisual.primaryText)
+                            .foregroundColor(.white)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
                         Label(scheduleAndPlace, systemImage: "mappin.and.ellipse")
@@ -1544,6 +1552,9 @@ private struct JourneyUpcomingEventRow: View {
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
             VStack(alignment: .leading, spacing: 5) {
+                if event.isPromoted {
+                    PromotedEventBadge(onDark: false)
+                }
                 Text(event.title)
                     .font(.system(size: 15, weight: .bold, design: .default))
                     .foregroundColor(JourneyVisual.primaryText)
@@ -1626,5 +1637,27 @@ private extension View {
             .background(Color.black.opacity(0.64))
             .clipShape(Capsule())
             .overlay(Capsule().stroke(.white.opacity(0.2), lineWidth: 1))
+    }
+}
+
+/// "Recommended · Ad" label on events whose organiser paid for the top slot.
+struct PromotedEventBadge: View {
+    var onDark: Bool
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Text("events.promoted".localized.uppercased())
+                .font(.system(size: 10, weight: .heavy))
+                .tracking(0.6)
+                .foregroundColor(.black)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(JourneyVisual.lime, in: Capsule())
+            Text("events.ad".localized)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(onDark ? .white.opacity(0.7) : JourneyVisual.secondaryText)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("events.promoted")
     }
 }

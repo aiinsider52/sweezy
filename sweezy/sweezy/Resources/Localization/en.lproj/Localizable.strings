@@ -4648,3 +4648,70 @@
 "widget.no_deadlines" = "No deadlines yet";
 "free_uses.left" = "Free: %@ of %@ left";
 "free_uses.none" = "Free uses spent";
+
+/* Editorial home + holidays */
+"home.section.tools" = "Tools";
+"home.section.guides" = "Guides";
+"home.section.community" = "Community";
+"home.region.a11y" = "Region: %@. Open settings";
+"home.profile.a11y" = "Profile and settings";
+"home.progress" = "%d of %d steps";
+"home.next_step" = "Next step";
+"home.tool.letters" = "Letter in German";
+"home.tool.letters.subtitle" = "%d templates · ready PDF";
+"home.tool.holidays" = "Holidays · %@";
+"home.tool.holidays.subtitle" = "Days off in your region";
+"home.tool.holidays.next" = "Next: %@, %@";
+"home.tool.calculator" = "Benefits calculator";
+"home.tool.calculator.subtitle" = "What you may be entitled to";
+"home.guide.updated" = "Updated %@";
+"home.community.events" = "Events and market";
+"home.community.events.subtitle" = "Ukrainian events, services, listings";
+"home.community.jobs.subtitle" = "Jobs, CV, interview practice";
+"holidays.kicker" = "Tools";
+"holidays.title" = "Public holidays";
+"holidays.choose_region" = "Choose region";
+"holidays.next" = "Next holiday";
+"holidays.days_short" = "days";
+"holidays.regional" = "This region only";
+"holidays.observance" = "Not a day off everywhere";
+"holidays.school" = "Schools only";
+"holidays.empty" = "No holidays found for the next year.";
+"holidays.disclaimer" = "Source: %@. Some days are not off in every municipality or for every employer — check with your municipality or employment contract.";
+
+/* Glossary */
+"glossary.pronounce" = "Pronounce";
+"glossary.save" = "Add to my words";
+"glossary.saved" = "Saved";
+"glossary.here" = "German words here · %d";
+"glossary.all_words" = "All words";
+"glossary.title" = "Glossary";
+"glossary.subtitle" = "%d German words from offices, housing and work, explained simply";
+"glossary.my_words" = "My words";
+"glossary.all" = "All words";
+"glossary.search" = "Word in German or English";
+
+/* Life plans */
+"lifeplan.section" = "My situations";
+"lifeplan.add" = "Add";
+"lifeplan.empty.title" = "Add your situation";
+"lifeplan.empty.subtitle" = "Moving, new job, a baby — a step-by-step plan for your country";
+"lifeplan.progress" = "%d of %d steps";
+"lifeplan.picker.title" = "What's happening?";
+"lifeplan.picker.subtitle" = "Pick a situation and get the steps for your country. You can add several.";
+"lifeplan.active" = "Added";
+"lifeplan.restore" = "Show hidden steps (%d)";
+"lifeplan.disclaimer" = "General steps, not legal advice. Deadlines and requirements can differ by municipality or region — check the official site.";
+"lifeplan.remove_plan" = "Remove situation";
+"lifeplan.remove_plan.confirm" = "Remove this situation from your plan? Ticked steps are kept.";
+"lifeplan.hide_step" = "Doesn't apply to me";
+"lifeplan.done" = "Done";
+"lifeplan.todo" = "To do";
+
+/* Glossary tool */
+"glossary.tool_subtitle" = "German office words, explained simply";
+
+/* Event promotion */
+"events.free_only" = "Free";
+"events.promoted" = "Recommended";
+"events.ad" = "ad";

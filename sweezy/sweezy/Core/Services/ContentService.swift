@@ -418,6 +418,7 @@ class ContentService: ContentServiceProtocol {
                 templates = try loadCountryCacheOrBundle("templates.json", type: [DocumentTemplate].self) ?? []
             }
             if countryCode == "CH" { await loadAdditionalTemplates() }
+            loadDachTemplates()
         } catch {
             AppLogger.content("Error loading templates: \(error)", isError: true)
             templates = []
@@ -603,6 +604,21 @@ class ContentService: ContentServiceProtocol {
             }
         }
     }
+    /// Country-tagged letters for CH, DE and AT. Always read from the bundle so new releases
+    /// are not shadowed by an older cached copy.
+    private func loadDachTemplates() {
+        guard let bundled = try? loadFromBundle("templates_dach.json", type: [DocumentTemplate].self) else { return }
+        let existingIDs = Set(templates.map(\.id))
+        templates.append(contentsOf: bundled.filter { !existingIDs.contains($0.id) })
+    }
+
+    /// A template tagged `country:XX` is shown only in that country; untagged ones everywhere.
+    private func matchesCountry(_ template: DocumentTemplate) -> Bool {
+        let countryTags = template.tags.filter { $0.hasPrefix("country:") }
+        guard !countryTags.isEmpty else { return true }
+        return countryTags.contains("country:\(countryCode)")
+    }
+
     private func loadAdditionalNews() async {
         if let extra = try? loadFromCache("news_extra.json", type: [NewsItem].self) {
             news.append(contentsOf: extra)
@@ -740,19 +756,21 @@ class ContentService: ContentServiceProtocol {
     func getTemplatesForLocale(_ locale: String) -> [DocumentTemplate] {
         let normalizedLocale = normalizeLocale(locale)
         
+        let countryTemplates = templates.filter(matchesCountry)
+
         // Templates already have language field, use it
-        let exactMatches = templates.filter { $0.language == normalizedLocale }
+        let exactMatches = countryTemplates.filter { $0.language == normalizedLocale }
         if !exactMatches.isEmpty {
             return exactMatches
         }
         
         // Fallback to Ukrainian or English
-        let fallbackMatches = templates.filter { $0.language == "uk" || $0.language == "en" }
+        let fallbackMatches = countryTemplates.filter { $0.language == "uk" || $0.language == "en" }
         if !fallbackMatches.isEmpty {
             return fallbackMatches
         }
         
-        return templates
+        return countryTemplates
     }
     
     /// Benefit rules in exactly the requested language (no cross-language fallback).

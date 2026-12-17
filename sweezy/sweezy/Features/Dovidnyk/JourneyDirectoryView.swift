@@ -448,6 +448,8 @@ struct JourneyDirectoryView: View {
         case .language: DailyGermanGameView(service: germanGame)
         case .roadmap: MountainRoadmapView()
         case .discoverSwitzerland: SwissDiscoveryView()
+        case .holidays: HolidaysView()
+        case .glossary: GlossaryView()
         }
     }
 
@@ -551,7 +553,7 @@ private enum JourneyToolkitCategory: String, CaseIterable, Identifiable {
         switch self {
         case .all: return JourneyToolRoute.everyday
         case .career: return [.careerHub]
-        case .everyday: return [.myPlan, .documents, .deadlines, .appointments, .digest, .templates]
+        case .everyday: return [.myPlan, .documents, .deadlines, .appointments, .digest, .templates, .glossary, .holidays]
         case .switzerland: return [.discoverSwitzerland, .cityHub, .roadmap]
         case .community: return [.experts, .moments]
         }
@@ -579,6 +581,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
     case language
     case roadmap
     case discoverSwitzerland
+    case holidays
+    case glossary
 
     var id: String { rawValue }
 
@@ -588,7 +592,7 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
     }
 
     /// Everything else, once each. Ask Sweezy and the German word game live elsewhere now.
-    static let everyday: [JourneyToolRoute] = [.myPlan, .documents, .deadlines, .appointments, .templates, .digest, .experts, .cityHub, .moments, .roadmap]
+    static let everyday: [JourneyToolRoute] = [.myPlan, .documents, .deadlines, .appointments, .templates, .glossary, .holidays, .digest, .experts, .cityHub, .moments, .roadmap]
 
     var swatch: JourneyCategorySwatch {
         switch self {
@@ -597,8 +601,9 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .deadlines, .moments: return JourneyCategoryPalette.coral
         case .appointments, .experts: return JourneyCategoryPalette.teal
         case .digest, .cv, .careerHub: return JourneyCategoryPalette.sand
-        case .templates, .ask, .language: return JourneyCategoryPalette.lilac
+        case .templates, .ask, .language, .glossary: return JourneyCategoryPalette.lilac
         case .discoverSwitzerland: return JourneyCategoryPalette.lime
+        case .holidays: return JourneyCategoryPalette.coral
         }
     }
 
@@ -635,6 +640,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .language: return "journey.tool.language.title".localized
         case .roadmap: return "journey.tool.roadmap.title".localized
         case .discoverSwitzerland: return "journey.tool.discover_switzerland.title".localized
+        case .holidays: return "holidays.title".localized
+        case .glossary: return "glossary.title".localized
         }
     }
 
@@ -656,6 +663,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .language: return "journey.tool.language.subtitle".localized
         case .roadmap: return "journey.tool.roadmap.subtitle".localized
         case .discoverSwitzerland: return "journey.tool.discover_switzerland.subtitle".localized
+        case .holidays: return "home.tool.holidays.subtitle".localized
+        case .glossary: return "glossary.tool_subtitle".localized
         }
     }
 
@@ -677,6 +686,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .language: return "character.book.closed.fill"
         case .roadmap: return "point.topleft.down.to.point.bottomright.curvepath"
         case .discoverSwitzerland: return "binoculars.fill"
+        case .holidays: return "calendar"
+        case .glossary: return "character.book.closed.fill"
         }
     }
 
@@ -698,6 +709,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .language: return "swiss-moment-grindelwald"
         case .roadmap: return "swiss-moment-grindelwald"
         case .discoverSwitzerland: return "swiss-discovery-aletsch"
+        case .holidays: return "cityhub-zurich-fraumuenster"
+        case .glossary: return "journey-tool-documents"
         }
     }
 }

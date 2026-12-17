@@ -23,7 +23,7 @@
       {"id":"email","label":"Email Address","description":"Your email address","type":"email","defaultValue":null,"options":null,"validation":null,"isRequired":false,"order":14}
     ],
     "requiredFields": ["date","municipality_name","municipality_address","fullName","dateOfBirth","nationality","permitType","address","postalCode","city","canton","moveInDate"],
-    "tags": ["registration","municipality","arrival"],
+    "tags": ["registration","municipality","arrival","country:CH"],
     "cantonCodes": [],
     "language": "en",
     "isOfficial": true,
@@ -51,7 +51,7 @@
       {"id":"startDate","label":"Coverage Start Date","description":"When you want coverage to begin","type":"date","defaultValue":null,"options":null,"validation":null,"isRequired":true,"order":11}
     ],
     "requiredFields": ["date","insurance_company","insurance_address","fullName","dateOfBirth","gender","nationality","permitType","deductible","insuranceModel","startDate"],
-    "tags": ["health-insurance","application","mandatory"],
+    "tags": ["health-insurance","application","mandatory","country:CH"],
     "cantonCodes": [],
     "language": "en",
     "isOfficial": false,
@@ -83,7 +83,7 @@
       {"id":"email","label":"Email Address","description":"Your email address","type":"email","defaultValue":null,"options":null,"validation":null,"isRequired":true,"order":15}
     ],
     "requiredFields": ["date","landlord_name","property_address","apartment_description","fullName","age","nationality","occupation","employer","monthly_income","family_size","phoneNumber","email"],
-    "tags": ["housing","rental","application","cover-letter"],
+    "tags": ["housing","rental","application","cover-letter","country:CH"],
     "cantonCodes": [],
     "language": "en",
     "isOfficial": false,
@@ -135,7 +135,7 @@
       {"id":"situation","label":"Situation","description":"Short description of your situation","type":"multilineText","defaultValue":null,"options":null,"validation":null,"isRequired":true,"order":11}
     ],
     "requiredFields": ["date","gemeinde_name","sozialdienst_address","fullName","permitType","address","postalCode","city","phoneNumber","situation"],
-    "tags": ["sozialhilfe","request","government"],
+    "tags": ["sozialhilfe","request","government","country:CH"],
     "cantonCodes": [],
     "language": "en",
     "isOfficial": false,

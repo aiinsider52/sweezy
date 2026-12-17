@@ -2037,6 +2037,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -8727,6 +8728,11 @@
             "title": "Is Private",
             "type": "boolean"
           },
+          "is_promoted": {
+            "default": false,
+            "title": "Is Promoted",
+            "type": "boolean"
+          },
           "is_verified": {
             "default": false,
             "title": "Is Verified",
@@ -8758,6 +8764,18 @@
               }
             ],
             "title": "Price Info"
+          },
+          "promoted_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promoted Until"
           },
           "rejection_reason": {
             "anyOf": [
@@ -8954,6 +8972,11 @@
             "title": "Is Private",
             "type": "boolean"
           },
+          "is_promoted": {
+            "default": false,
+            "title": "Is Promoted",
+            "type": "boolean"
+          },
           "is_verified": {
             "default": false,
             "title": "Is Verified",
@@ -8985,6 +9008,18 @@
               }
             ],
             "title": "Price Info"
+          },
+          "promoted_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promoted Until"
           },
           "rejection_reason": {
             "anyOf": [
@@ -9185,6 +9220,21 @@
           }
         },
         "title": "EventListingUpdate",
+        "type": "object"
+      },
+      "EventPromotionRequest": {
+        "properties": {
+          "days": {
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "title": "EventPromotionRequest",
         "type": "object"
       },
       "EventReportCreate": {
@@ -18885,6 +18935,111 @@
         ]
       }
     },
+    "/api/v1/admin/events/{event_id}/promote": {
+      "delete": {
+        "operationId": "admin_stop_event_promotion_api_v1_admin_events__event_id__promote_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventListingDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Stop Event Promotion",
+        "tags": [
+          "admin",
+          "events"
+        ]
+      },
+      "patch": {
+        "description": "Feature an approved event for `days` days, stacking on a running promotion.",
+        "operationId": "admin_promote_event_api_v1_admin_events__event_id__promote_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventPromotionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventListingDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Promote Event",
+        "tags": [
+          "admin",
+          "events"
+        ]
+      }
+    },
     "/api/v1/admin/events/{event_id}/reject": {
       "patch": {
         "operationId": "admin_reject_event_api_v1_admin_events__event_id__reject_patch",
@@ -27888,6 +28043,30 @@
             "schema": {
               "default": true,
               "title": "Upcoming Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Only events marked as free.",
+            "in": "query",
+            "name": "free_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only events marked as free.",
+              "title": "Free Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Put currently promoted upcoming events ahead of the regular order.",
+            "in": "query",
+            "name": "promoted_first",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Put currently promoted upcoming events ahead of the regular order.",
+              "title": "Promoted First",
               "type": "boolean"
             }
           }

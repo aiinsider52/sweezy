@@ -503,28 +503,152 @@ private struct JourneyArticleMarkdown: View {
         return lines
     }
 
+    private enum Block {
+        case blank
+        case heading(String, CGFloat)
+        case callout(String)
+        case bullet(String)
+        case rule
+        case paragraph(String)
+        case table(header: [String], rows: [[String]])
+    }
+
+    /// Lines grouped into blocks; consecutive "| a | b |" lines become one table.
+    private var blocks: [Block] {
+        var result: [Block] = []
+        var tableLines: [String] = []
+
+        func flushTable() {
+            guard !tableLines.isEmpty else { return }
+            let parsed = tableLines.map(Self.cells)
+            tableLines.removeAll()
+            let isSeparator: ([String]) -> Bool = { cells in
+                !cells.isEmpty && cells.allSatisfy { cell in
+                    !cell.isEmpty && cell.allSatisfy { $0 == "-" || $0 == ":" }
+                }
+            }
+            let content = parsed.filter { !isSeparator($0) }
+            guard let header = content.first else { return }
+            let rows = Array(content.dropFirst()).filter { $0.contains { !$0.isEmpty } }
+            if rows.isEmpty {
+                result.append(.paragraph(header.joined(separator: " · ")))
+            } else {
+                result.append(.table(header: header, rows: rows))
+            }
+        }
+
+        for rawLine in lines {
+            let line = rawLine.trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("|") {
+                tableLines.append(line)
+                continue
+            }
+            flushTable()
+            if line.isEmpty {
+                result.append(.blank)
+            } else if line.hasPrefix("### ") {
+                result.append(.heading(String(line.dropFirst(4)), 19))
+            } else if line.hasPrefix("## ") {
+                result.append(.heading(String(line.dropFirst(3)), 24))
+            } else if line.hasPrefix("# ") {
+                result.append(.heading(String(line.dropFirst(2)), 29))
+            } else if line.hasPrefix("> ") {
+                result.append(.callout(String(line.dropFirst(2))))
+            } else if line.hasPrefix("- ") || line.hasPrefix("* ") {
+                result.append(.bullet(String(line.dropFirst(2))))
+            } else if line.count >= 3, line.allSatisfy({ $0 == "-" || $0 == "*" || $0 == "_" }) {
+                result.append(.rule)
+            } else {
+                result.append(.paragraph(line))
+            }
+        }
+        flushTable()
+        return result
+    }
+
+    private static func cells(_ line: String) -> [String] {
+        var body = Substring(line)
+        if body.hasPrefix("|") { body = body.dropFirst() }
+        if body.hasSuffix("|") { body = body.dropLast() }
+        return body.split(separator: "|", omittingEmptySubsequences: false)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 13) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, rawLine in
-                let line = rawLine.trimmingCharacters(in: .whitespaces)
-                if line.isEmpty {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                switch block {
+                case .blank:
                     Color.clear.frame(height: 2)
-                } else if line.hasPrefix("### ") {
-                    heading(String(line.dropFirst(4)), size: 19)
-                } else if line.hasPrefix("## ") {
-                    heading(String(line.dropFirst(3)), size: 24)
-                } else if line.hasPrefix("# ") {
-                    heading(String(line.dropFirst(2)), size: 29)
-                } else if line.hasPrefix("> ") {
-                    callout(String(line.dropFirst(2)))
-                } else if line.hasPrefix("- ") || line.hasPrefix("* ") {
-                    bullet(String(line.dropFirst(2)))
-                } else {
-                    paragraph(line)
+                case let .heading(text, size):
+                    heading(text, size: size)
+                case let .callout(text):
+                    callout(text)
+                case let .bullet(text):
+                    bullet(text)
+                case .rule:
+                    Rectangle()
+                        .fill(JourneyVisual.hairline)
+                        .frame(height: 1)
+                        .padding(.vertical, 6)
+                case let .paragraph(text):
+                    paragraph(text)
+                case let .table(header, rows):
+                    table(header: header, rows: rows)
                 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// Markdown tables don't fit a phone; each row becomes a small card: the first cell as its
+    /// title, the other cells under their column names.
+    private func table(header: [String], rows: [[String]]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                VStack(alignment: .leading, spacing: 8) {
+                    if let first = row.first {
+                        Text(attributed(first))
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundColor(JourneyVisual.primaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    ForEach(Array(row.dropFirst().enumerated()), id: \.offset) { column, value in
+                        if !value.isEmpty {
+                            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                if column + 1 < header.count, !header[column + 1].isEmpty {
+                                    Text(header[column + 1].uppercased())
+                                        .font(.system(size: 11, weight: .bold))
+                                        .tracking(0.5)
+                                        .foregroundColor(JourneyVisual.secondaryText)
+                                        .lineLimit(2)
+                                        .frame(width: 92, alignment: .leading)
+                                }
+                                Text(attributed(value))
+                                    .font(.system(size: 15))
+                                    .foregroundColor(JourneyVisual.primaryText.opacity(0.88))
+                                    .lineSpacing(3)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                if index < rows.count - 1 {
+                    Rectangle()
+                        .fill(JourneyVisual.hairline)
+                        .frame(height: 1)
+                        .padding(.horizontal, 16)
+                }
+            }
+        }
+        .background(JourneyVisual.softSurface)
+        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityElement(children: .contain)
     }
 
     private func heading(_ text: String, size: CGFloat) -> some View {

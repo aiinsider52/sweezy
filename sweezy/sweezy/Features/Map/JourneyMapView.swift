@@ -167,6 +167,42 @@ struct JourneyMapView: View {
         selectFirstVisiblePlace()
     }
 
+    @MapContentBuilder
+    private func placeAnnotation(_ place: Place) -> some MapContent {
+        Annotation(place.name, coordinate: place.coordinate.clLocationCoordinate) {
+            Button {
+                focus(on: place)
+            } label: {
+                JourneyMapPin(
+                    icon: icon(for: place),
+                    swatch: swatch(for: place.type),
+                    isSelected: selectedPlace?.id == place.id,
+                    ukrainian: place.isForUkrainians
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(place.name)
+        }
+    }
+
+    @MapContentBuilder
+    private func discoveryAnnotation(_ place: SwissDiscoveryPlace) -> some MapContent {
+        Annotation(place.title, coordinate: place.coordinate) {
+            Button {
+                focus(on: place)
+            } label: {
+                JourneyMapPin(
+                    icon: "sparkles",
+                    swatch: JourneyCategoryPalette.lime,
+                    isSelected: selectedDiscoveryPlace?.id == place.id
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(place.title), \(place.region)")
+            .accessibilityIdentifier("journey.map.discovery.pin.\(place.id)")
+        }
+    }
+
     private var mapLayer: some View {
         Map(position: $cameraPosition, interactionModes: [.pan, .zoom, .rotate, .pitch]) {
             if let activeRoute {
@@ -180,41 +216,25 @@ struct JourneyMapView: View {
             UserAnnotation()
 
             if !showsDiscoveryOnly {
-                ForEach(mapAnnotationPlaces) { place in
-                    Annotation(place.name, coordinate: place.coordinate.clLocationCoordinate) {
-                        Button {
-                            focus(on: place)
-                        } label: {
-                            JourneyMapPin(
-                                icon: icon(for: place),
-                                swatch: swatch(for: place.type),
-                                isSelected: selectedPlace?.id == place.id,
-                                ukrainian: place.isForUkrainians
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(place.name)
-                    }
+                // The selected pin is drawn last (below) so neighbours never cover it.
+                ForEach(mapAnnotationPlaces.filter { $0.id != selectedPlace?.id }) { place in
+                    placeAnnotation(place)
                 }
             }
 
             if selectedType == nil && !ukrainianOnly {
-                ForEach(displayedDiscoveryPlaces) { place in
-                    Annotation(place.title, coordinate: place.coordinate) {
-                        Button {
-                            focus(on: place)
-                        } label: {
-                            JourneyMapPin(
-                                icon: "sparkles",
-                                swatch: JourneyCategoryPalette.lime,
-                                isSelected: selectedDiscoveryPlace?.id == place.id
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("\(place.title), \(place.region)")
-                        .accessibilityIdentifier("journey.map.discovery.pin.\(place.id)")
-                    }
+                ForEach(displayedDiscoveryPlaces.filter { $0.id != selectedDiscoveryPlace?.id }) { place in
+                    discoveryAnnotation(place)
                 }
+            }
+
+            if !showsDiscoveryOnly, let selectedPlace,
+               mapAnnotationPlaces.contains(where: { $0.id == selectedPlace.id }) {
+                placeAnnotation(selectedPlace)
+            }
+            if let selectedDiscoveryPlace,
+               displayedDiscoveryPlaces.contains(where: { $0.id == selectedDiscoveryPlace.id }) {
+                discoveryAnnotation(selectedDiscoveryPlace)
             }
         }
         // Apple's own shop, café and brand pins (Coop, Lidl, Globus…) drown out the help points;
@@ -1530,7 +1550,8 @@ private struct JourneyMapPin: View {
         .onChange(of: isSelected, initial: true) { _, selected in
             pulse = false
             guard selected, !reduceMotion else { return }
-            withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) { pulse = true }
+            // One soft ring when a pin is picked; a ring that never stops reads as a glitch.
+            withAnimation(.easeOut(duration: 1.1)) { pulse = true }
         }
     }
 

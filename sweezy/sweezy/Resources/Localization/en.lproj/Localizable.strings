@@ -4722,3 +4722,26 @@
 
 /* Templates header */
 "templates.subtitle" = "Fill in the fields and get a ready letter and PDF";
+
+/* Trip planner redesign */
+"trip.planner.headline" = "Where to";
+"trip.planner.headline.mark" = "today?";
+"trip.planner.origin.other" = "Other city…";
+"trip.planner.origin.prompt" = "City name";
+"trip.planner.budget" = "Budget";
+"trip.planner.budget.upto" = "up to CHF";
+"trip.planner.hours" = "How much time";
+"trip.planner.hours.value" = "%d h";
+"trip.planner.transport" = "Getting there";
+"trip.planner.family.subtitle" = "Easy routes that work with kids";
+"trip.planner.generating" = "Finding your route…";
+"trip.planner.edit" = "Edit";
+"trip.planner.ai_badge" = "Picked by AI";
+"trip.planner.why" = "Why this place";
+"trip.planner.timeline" = "Day plan";
+"trip.planner.timeline.start" = "Start: %@";
+"trip.planner.open_place" = "Open place";
+"swiss.discovery.planner.title" = "Where to go this weekend?";
+"swiss.discovery.planner.subtitle" = "AI builds a route around your budget, time and weather.";
+"swiss.discovery.hidden.subtitle" = "Quiet spots without the crowds";
+"swiss.discovery.hidden.reset_subtitle" = "Back to the full catalogue";

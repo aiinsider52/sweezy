@@ -4651,3 +4651,26 @@
 
 /* Templates header */
 "templates.subtitle" = "Felder ausfüllen – fertiger Brief und PDF";
+
+/* Trip planner redesign */
+"trip.planner.headline" = "Wohin geht's";
+"trip.planner.headline.mark" = "heute?";
+"trip.planner.origin.other" = "Andere Stadt…";
+"trip.planner.origin.prompt" = "Name der Stadt";
+"trip.planner.budget" = "Budget";
+"trip.planner.budget.upto" = "bis CHF";
+"trip.planner.hours" = "Wie viel Zeit";
+"trip.planner.hours.value" = "%d Std.";
+"trip.planner.transport" = "Unterwegs mit";
+"trip.planner.family.subtitle" = "Leichte Routen, gut mit Kindern";
+"trip.planner.generating" = "Route wird gesucht…";
+"trip.planner.edit" = "Ändern";
+"trip.planner.ai_badge" = "Von KI gewählt";
+"trip.planner.why" = "Warum hierher";
+"trip.planner.timeline" = "Tagesplan";
+"trip.planner.timeline.start" = "Start: %@";
+"trip.planner.open_place" = "Ort öffnen";
+"swiss.discovery.planner.title" = "Wohin am Wochenende?";
+"swiss.discovery.planner.subtitle" = "Die KI plant eine Route nach Budget, Zeit und Wetter.";
+"swiss.discovery.hidden.subtitle" = "Ruhige Orte ohne Menschenmassen";
+"swiss.discovery.hidden.reset_subtitle" = "Zurück zum ganzen Katalog";

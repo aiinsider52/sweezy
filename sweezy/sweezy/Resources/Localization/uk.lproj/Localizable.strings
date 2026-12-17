@@ -3595,3 +3595,26 @@
 
 /* Templates header */
 "templates.subtitle" = "Заповни поля — отримай готовий лист і PDF";
+
+/* Trip planner redesign */
+"trip.planner.headline" = "Куди їдемо";
+"trip.planner.headline.mark" = "сьогодні?";
+"trip.planner.origin.other" = "Інше місто…";
+"trip.planner.origin.prompt" = "Назва міста";
+"trip.planner.budget" = "Бюджет";
+"trip.planner.budget.upto" = "до CHF";
+"trip.planner.hours" = "Скільки часу";
+"trip.planner.hours.value" = "%d год";
+"trip.planner.transport" = "Як їдемо";
+"trip.planner.family.subtitle" = "Легкі маршрути, зручні з дітьми";
+"trip.planner.generating" = "Підбираємо маршрут…";
+"trip.planner.edit" = "Змінити";
+"trip.planner.ai_badge" = "Підібрав AI";
+"trip.planner.why" = "Чому саме сюди";
+"trip.planner.timeline" = "План дня";
+"trip.planner.timeline.start" = "Старт: %@";
+"trip.planner.open_place" = "Відкрити місце";
+"swiss.discovery.planner.title" = "Куди поїхати цього вікенду?";
+"swiss.discovery.planner.subtitle" = "AI складе маршрут під твій бюджет, час і погоду.";
+"swiss.discovery.hidden.subtitle" = "Тихі місця без натовпів";
+"swiss.discovery.hidden.reset_subtitle" = "Повернутися до всього каталогу";

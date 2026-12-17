@@ -332,7 +332,12 @@ final class LifeAdminService: ObservableObject {
             )
         }
 
+        // A country deadline and a personal-plan step can be the same thing ("Реєстрація у громаді");
+        // keep the plan step, whose tick also moves the plan on Home.
+        let normalize: (String) -> String = { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        let planTitles = Set(result.filter { $0.id.hasPrefix("task.") }.map { normalize($0.title) })
         return result
+            .filter { $0.id.hasPrefix("task.") || !planTitles.contains(normalize($0.title)) }
             .filter { !$0.isCompleted }
             .sorted { $0.dueDate < $1.dueDate }
     }

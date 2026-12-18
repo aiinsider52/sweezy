@@ -18,6 +18,6 @@ Sweezy — безплатний помічник для старту життя 
 • Опційна приблизна геолокація — для карти, лише з вашого дозволу
 • Ми не продаємо дані й не використовуємо рекламне відстеження
 
-Підтримка: https://sweezy-api.onrender.com/support
-Політика: https://sweezy-api.onrender.com/legal/privacy
-Умови: https://sweezy-api.onrender.com/legal/terms
+Підтримка: https://www.sweezy.world/support
+Політика: https://www.sweezy.world/privacy
+Умови: https://www.sweezy.world/terms

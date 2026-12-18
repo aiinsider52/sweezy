@@ -6,8 +6,8 @@ Added locales:
 - de-DE
 
 Global links:
-- privacy_url.txt → https://sweezy-api.onrender.com/legal/privacy
-- support_url.txt → https://sweezy-api.onrender.com/support
+- privacy_url.txt → https://www.sweezy.world/privacy
+- support_url.txt → https://www.sweezy.world/support
 
 Screenshots
 -----------

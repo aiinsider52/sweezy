@@ -820,20 +820,13 @@ struct DocumentPreviewView: View {
     }
     
     private func shareDocument() {
-        guard let pdfURL = createPDF(from: generatedContent, title: currentTemplate.title) else {
-            let activityVC = UIActivityViewController(
-                activityItems: [generatedContent],
-                applicationActivities: nil
-            )
-            presentActivityVC(activityVC)
-            return
+        // This preview is itself a sheet, so the share sheet must go on top of it,
+        // not on the root controller that is already presenting.
+        if let pdfURL = createPDF(from: generatedContent, title: currentTemplate.title) {
+            presentShare([pdfURL])
+        } else {
+            presentShare([generatedContent])
         }
-        
-        let activityVC = UIActivityViewController(
-            activityItems: [pdfURL],
-            applicationActivities: nil
-        )
-        presentActivityVC(activityVC)
     }
     
     private func createPDF(from text: String, title: String) -> URL? {
@@ -847,13 +840,6 @@ struct DocumentPreviewView: View {
         } catch {
             AppLogger.error("Failed to create PDF: \(error)")
             return nil
-        }
-    }
-    
-    private func presentActivityVC(_ activityVC: UIActivityViewController) {
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let window = windowScene.windows.first {
-            window.rootViewController?.present(activityVC, animated: true)
         }
     }
 }

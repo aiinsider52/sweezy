@@ -185,7 +185,9 @@ def _code_email_html(*, heading: str, intro: str, code: str, expires_minutes: in
 
 
 def send_verification_code_email(to_email: str, code: str, expires_minutes: int) -> None:
-    subject = "Sweezy - Підтвердження електронної пошти"
+    # The code in the subject keeps every email its own thread in Gmail and shows the
+    # code in the notification; with one fixed subject a resent code hid in the old thread.
+    subject = f"{code} — код підтвердження Sweezy"
     text_body = (
         "Вітаємо в Sweezy.\n\n"
         "Введіть цей код у додатку, щоб підтвердити електронну пошту:\n"
@@ -210,7 +212,7 @@ def send_verification_code_email(to_email: str, code: str, expires_minutes: int)
 
 
 def send_password_reset_code_email(to_email: str, code: str, expires_minutes: int) -> None:
-    subject = "Sweezy - Відновлення пароля"
+    subject = f"{code} — код для нового пароля Sweezy"
     text_body = (
         "Ви запросили відновлення пароля для акаунта Sweezy.\n\n"
         "Введіть цей код у додатку, щоб встановити новий пароль:\n"

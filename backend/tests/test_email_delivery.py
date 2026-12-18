@@ -97,3 +97,14 @@ def test_email_delivery_retries_network_timeout(monkeypatch, configured_email):
     )
 
     assert fake_client.calls == 2
+
+
+def test_code_emails_carry_the_code_in_the_subject(monkeypatch):
+    """Each code email gets its own subject so Gmail does not fold a resent code into the old thread."""
+    sent: list[dict] = []
+    monkeypatch.setattr(email_service, "_send_email", lambda to, **kw: sent.append(kw))
+    email_service.send_verification_code_email("user@example.com", "482913", 15)
+    email_service.send_password_reset_code_email("user@example.com", "105377", 15)
+    assert sent[0]["subject"].startswith("482913")
+    assert sent[1]["subject"].startswith("105377")
+    assert sent[0]["subject"] != sent[1]["subject"]

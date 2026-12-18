@@ -18,6 +18,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.myswitzerland.com/en/experiences/events/polarzauber/",
+   "image": "zurich-polarzauber",
+   "image_credit": "Ludovic Delot · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Polarzauber AG / SBB"
   },
   {
@@ -36,6 +38,8 @@
    "is_free": true,
    "price": null,
    "url": "https://bellevuenoel.ch/",
+   "image": "zurich-bellevue-noel",
+   "image_credit": "Adrian Michael · CC BY-SA 3.0 · Wikimedia Commons",
    "organizer": "Zimt & Zucker AG"
   },
   {
@@ -54,6 +58,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.weihnachtsmarkt-doerfli.ch/",
+   "image": "zurich-doerfli",
+   "image_credit": "Roland zh · CC BY-SA 3.0 · Wikimedia Commons",
    "organizer": null
   },
   {
@@ -72,6 +78,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.singingchristmastree.ch/",
+   "image": "zurich-singing-tree",
+   "image_credit": "Roland zh · CC BY-SA 3.0 · Wikimedia Commons",
    "organizer": "sct event GmbH"
   },
   {
@@ -90,6 +98,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.bs.ch/weihnachtsmarkt",
+   "image": "basel-weihnachtsmarkt",
+   "image_credit": "Valentin F.R. · CC0 · Wikimedia Commons",
    "organizer": "Kanton Basel-Stadt"
   },
   {
@@ -108,6 +118,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.baslerwienachtsdorf.ch/",
+   "image": "basel-wienachtsdorf",
+   "image_credit": "Valentin F.R. · CC0 · Wikimedia Commons",
    "organizer": "Basler Wienachtsdorf"
   },
   {
@@ -126,6 +138,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.bernersternenmarkt.ch/",
+   "image": "bern-sternenmarkt",
+   "image_credit": "David Haberthür · CC BY 2.0 · Wikimedia Commons",
    "organizer": null
   },
   {
@@ -144,6 +158,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.weihnachtsmarkt-luzern.com/",
+   "image": "luzern-weihnachtsmarkt",
+   "image_credit": "ANKAWÜ · CC BY-SA 3.0 · Wikimedia Commons",
    "organizer": "IG Luzerner Herbstmesse und Märkte"
   },
   {
@@ -162,6 +178,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.weihnachtinwinterthur.ch/",
+   "image": "winterthur-weihnachtsmarkt",
+   "image_credit": "LaJu94 · CC0 · Wikimedia Commons",
    "organizer": "Verein Weihnachtsmarkt Winterthur"
   },
   {
@@ -180,6 +198,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.sternenstadt.ch/",
+   "image": "stgallen-sternenstadt",
+   "image_credit": "HaSt · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Sternenstadt St.Gallen"
   },
   {
@@ -198,6 +218,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.montreuxnoel.com/",
+   "image": "montreux-noel",
+   "image_credit": "Luca Florio · CC BY-SA 3.0 · Wikimedia Commons",
    "organizer": "Marché de Noël Montreux SA"
   },
   {
@@ -216,6 +238,8 @@
    "is_free": true,
    "price": null,
    "url": "https://bo-noel.ch/",
+   "image": "lausanne-bo-noel",
+   "image_credit": "MHM55 · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": null
   },
   {
@@ -234,6 +258,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.noel-au-quai.ch/",
+   "image": "geneve-noel-au-quai",
+   "image_credit": "tonyfurrer · CC BY 3.0 · Wikimedia Commons",
    "organizer": null
   },
   {
@@ -252,6 +278,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.muenchen.de/veranstaltungen/muenchner-christkindlmarkt",
+   "image": "muenchen-christkindlmarkt",
+   "image_credit": "Tanja Wolff · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Landeshauptstadt München"
   },
   {
@@ -270,6 +298,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.muenchen.de/veranstaltungen/tollwood-winterfestival-2026",
+   "image": "muenchen-tollwood",
+   "image_credit": "TrueTollwood · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": null
   },
   {
@@ -288,6 +318,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.christkindlesmarkt.de/",
+   "image": "nuernberg-christkindlesmarkt",
+   "image_credit": "DALIBRI · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": null
   },
   {
@@ -306,6 +338,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.koelnerweihnachtsmarkt.com/",
+   "image": "koeln-dom",
+   "image_credit": "Superbass · CC BY-SA 3.0 · Wikimedia Commons",
    "organizer": "KW Kölner Weihnachtsgesellschaft"
   },
   {
@@ -324,6 +358,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.stuttgart.de/veranstaltungskalender/veranstaltungen/stuttgarter-weihnachtsmarkt-46764.php",
+   "image": "stuttgart-weihnachtsmarkt",
+   "image_credit": "Daderot · CC0 · Wikimedia Commons",
    "organizer": "in.Stuttgart"
   },
   {
@@ -342,6 +378,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.visitfrankfurt.travel/news-detailspage/frankfurter-weihnachtsmarkt-2026",
+   "image": "frankfurt-roemerberg",
+   "image_credit": "Dr. Thomas Liptak · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Tourismus+Congress GmbH Frankfurt"
   },
   {
@@ -360,6 +398,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.hamburger-weihnachtsmarkt.com/",
+   "image": "hamburg-rathausmarkt",
+   "image_credit": "NicoHH04 · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Roncalli"
   },
   {
@@ -378,6 +418,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.leipzig.de/freizeit-kultur-und-tourismus/einkaufen-und-ausgehen/maerkte/leipziger-weihnachtsmarkt",
+   "image": "leipzig-weihnachtsmarkt",
+   "image_credit": "Joachim Köhler · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Stadt Leipzig"
   },
   {
@@ -396,6 +438,8 @@
    "is_free": true,
    "price": null,
    "url": "https://striezelmarkt.dresden.de/",
+   "image": "dresden-striezelmarkt",
+   "image_credit": "Bybbisch94 · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Landeshauptstadt Dresden"
   },
   {
@@ -414,6 +458,8 @@
    "is_free": false,
    "price": "2 €, діти до 12 — безкоштовно",
    "url": "https://www.visitberlin.de/de/weihnachtsmarkt-weihnachtszauber-gendarmenmarkt-berlin",
+   "image": "berlin-gendarmenmarkt",
+   "image_credit": "Andreas Trojak · CC BY 2.0 · Wikimedia Commons",
    "organizer": null
   },
   {
@@ -432,6 +478,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.visitberlin.de/de/weihnachtsmarkt-am-schloss-charlottenburg-berlin",
+   "image": "berlin-charlottenburg",
+   "image_credit": "Leonhard Lenz · CC0 · Wikimedia Commons",
    "organizer": null
   },
   {
@@ -450,6 +498,8 @@
    "is_free": true,
    "price": null,
    "url": "https://wintermarkt-schlossplatz.de/",
+   "image": "berlin-schlossplatz",
+   "image_credit": "Leonhard Lenz · CC0 · Wikimedia Commons",
    "organizer": null
   },
   {
@@ -468,6 +518,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.visitberlin.de/de/event/weihnachtsmarkt-der-kaiser-wilhelm-gedaechtnis-kirche",
+   "image": "berlin-gedaechtniskirche",
+   "image_credit": "NutzerAusBerlin · CC0 · Wikimedia Commons",
    "organizer": null
   },
   {
@@ -486,6 +538,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.christkindlmarkt.at/",
+   "image": "wien-rathausplatz",
+   "image_credit": "Bybbisch94 · CC BY 4.0 · Wikimedia Commons",
    "organizer": "Stadt Wien Marketing"
   },
   {
@@ -504,6 +558,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.wien.info/de/aktuell/veranstaltungen/weihnachtsmarkt-schloss-schoenbrunn-1133662",
+   "image": "wien-schoenbrunn",
+   "image_credit": "traveljunction · CC BY-SA 2.0 · Wikimedia Commons",
    "organizer": "Imperial Markets"
   },
   {
@@ -522,6 +578,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.wien.gv.at/veranstaltungen/weihnachtsmarkt-spittelberg",
+   "image": "wien-spittelberg",
+   "image_credit": "Geolina163 · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Forum Spittelberg"
   },
   {
@@ -540,6 +598,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.wien.gv.at/veranstaltungen/k-k-weihnachtsmarkt-belvedere",
+   "image": "wien-belvedere",
+   "image_credit": "Anna Saini · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": null
   },
   {
@@ -558,6 +618,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.christkindlmarkt.co.at/",
+   "image": "salzburg-christkindlmarkt",
+   "image_credit": "Robot8A · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Verein Salzburger Christkindlmarkt"
   },
   {
@@ -576,6 +638,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.christkindlmarkt.cc/de/info/%C3%B6ffnungszeiten/121-0.html",
+   "image": "innsbruck-altstadt",
+   "image_credit": "Simon Legner · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "IAI Veranstaltungs GmbH"
   },
   {
@@ -594,6 +658,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.christkindlmarkt.cc/de/info/%C3%B6ffnungszeiten/121-0.html",
+   "image": "innsbruck-maria-theresien",
+   "image_credit": "Lisa1963 · CC BY-SA 3.0 at · Wikimedia Commons",
    "organizer": "IAI Veranstaltungs GmbH"
   },
   {
@@ -612,6 +678,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.steiermark.com/de/Region-Graz/Urlaub-planen/Veranstaltungen/Christkindlmarkt-am-Hauptplatz_ed_26571865",
+   "image": "graz-hauptplatz",
+   "image_credit": "Armin Ademovic · CC BY 4.0 · Wikimedia Commons",
    "organizer": "Holding Graz"
   },
   {
@@ -630,6 +698,8 @@
    "is_free": true,
    "price": null,
    "url": "https://www.christkindlmarkt-linz.at/",
+   "image": "linz-hauptplatz",
+   "image_credit": "Kiwi63 · CC BY 4.0 · Wikimedia Commons",
    "organizer": null
   },
   {
@@ -702,6 +772,8 @@
    "is_free": false,
    "price": "від 39 €",
    "url": "https://ticketsfest.eu/frankfurt-am-main/evenings-on-a-farm-near-dikanka-19/",
+   "image": "ua-vertep",
+   "image_credit": "Visem · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Kolizei / Comedy Space Production"
   },
   {
@@ -720,6 +792,8 @@
    "is_free": false,
    "price": "від 39 €",
    "url": "https://ticketsfest.eu/cologne/evenings-on-a-farm-near-dikanka-20/",
+   "image": "ua-vertep",
+   "image_credit": "Visem · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Kolizei / Comedy Space Production"
   },
   {
@@ -738,6 +812,8 @@
    "is_free": false,
    "price": "від 39 CHF",
    "url": "https://ticketsfest.eu/zurich/evenings-on-a-farm-near-dikanka-23/",
+   "image": "ua-vertep",
+   "image_credit": "Visem · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Kolizei / Comedy Space Production"
   },
   {
@@ -756,6 +832,8 @@
    "is_free": false,
    "price": "від 39 €",
    "url": "https://ticketsfest.eu/vienna/evenings-on-a-farm-near-dikanka-30/",
+   "image": "ua-vertep",
+   "image_credit": "Visem · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Kolizei / Comedy Space Production"
   },
   {
@@ -774,6 +852,8 @@
    "is_free": false,
    "price": "від 39 €",
    "url": "https://ticketsfest.eu/nurnberg/evenings-on-a-farm-near-dikanka-31/",
+   "image": "ua-vertep",
+   "image_credit": "Visem · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Kolizei / Comedy Space Production"
   },
   {
@@ -792,6 +872,8 @@
    "is_free": false,
    "price": "від 39 €",
    "url": "https://ticketsfest.eu/hamburg/evenings-on-a-farm-near-dikanka-32/",
+   "image": "ua-vertep",
+   "image_credit": "Visem · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Kolizei / Comedy Space Production"
   },
   {
@@ -810,6 +892,8 @@
    "is_free": false,
    "price": "від 39 €",
    "url": "https://ticketsfest.eu/leipzig/evenings-on-a-farm-near-dikanka-33/",
+   "image": "ua-vertep",
+   "image_credit": "Visem · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Kolizei / Comedy Space Production"
   },
   {
@@ -828,6 +912,8 @@
    "is_free": false,
    "price": "від 39 €",
    "url": "https://ticketsfest.eu/dresden/evenings-on-a-farm-near-dikanka-34/",
+   "image": "ua-vertep",
+   "image_credit": "Visem · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Kolizei / Comedy Space Production"
   },
   {
@@ -846,6 +932,8 @@
    "is_free": false,
    "price": "від 45 CHF",
    "url": "https://ticketsfest.eu/geneve/the-best-dyva-naperedodni-rizdva-3/",
+   "image": "ua-theatre",
+   "image_credit": "Олександр Майоров, Майкл Ендрюс, Світлана Буланова · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "MODERN THEATRE (Україна)"
   },
   {
@@ -864,6 +952,8 @@
    "is_free": false,
    "price": "від 45 CHF",
    "url": "https://ticketsfest.eu/bern/the-best-dyva-naperedodni-rizdva/",
+   "image": "ua-theatre",
+   "image_credit": "Олександр Майоров, Майкл Ендрюс, Світлана Буланова · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "MODERN THEATRE (Україна)"
   },
   {
@@ -882,6 +972,8 @@
    "is_free": false,
    "price": "від 45 €",
    "url": "https://ticketsfest.eu/frankfurt-am-main/vystava-konotopska-vidma/",
+   "image": "ua-theatre",
+   "image_credit": "Олександр Майоров, Майкл Ендрюс, Світлана Буланова · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "MODERN THEATRE (Україна)"
   },
   {
@@ -900,6 +992,8 @@
    "is_free": false,
    "price": "0–10 €",
    "url": "https://oazis.app/en/event/ukrainische-weihnachten-mit-roota",
+   "image": "ua-carols",
+   "image_credit": "Halyna Kuchmanych · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Театральний клуб ROOTA"
   },
   {
@@ -918,6 +1012,8 @@
    "is_free": false,
    "price": "25 €",
    "url": "https://www.eventbrite.com/e/2006309397416",
+   "image": "ua-carols",
+   "image_credit": "Halyna Kuchmanych · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Література Без Цукру Клуб"
   },
   {
@@ -936,6 +1032,8 @@
    "is_free": false,
    "price": "Квитки на Wien-Ticket",
    "url": "https://www.wien-ticket.at/en/ticket/152685/homin-ukrainische-weihnacht-wiener-konzerthaus",
+   "image": "ua-carols",
+   "image_credit": "Halyna Kuchmanych · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Wiener Konzerthausgesellschaft"
   },
   {
@@ -954,6 +1052,8 @@
    "is_free": true,
    "price": null,
    "url": "https://religion.orf.at/stories/3238729",
+   "image": "ua-church-wien",
+   "image_credit": "Andrzej Otrębski · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Українська парафія Грецької православної митрополії Австрії"
   },
   {
@@ -972,6 +1072,8 @@
    "is_free": true,
    "price": null,
    "url": "https://bistum-osnabrueck.de/weihnachtsgottesdienste-in-anderen-sprachen-im-bistum-osnabrueck/",
+   "image": "ua-church-osnabrueck",
+   "image_credit": "Ramsch · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Українська греко-католицька громада"
   },
   {
@@ -990,6 +1092,8 @@
    "is_free": false,
    "price": "55 € з вечерею",
    "url": "https://www.fayna-event.com/event-details/ukrainske-rizdvo-z-bratami-yaremchukami",
+   "image": "ua-carols",
+   "image_credit": "Halyna Kuchmanych · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Fayna Events"
   },
   {
@@ -1008,6 +1112,8 @@
    "is_free": false,
    "price": "від 49 €",
    "url": "https://unow.com.ua/en/events/virsky-berlin/",
+   "image": "ua-virsky",
+   "image_credit": "Yakudza · CC BY 2.5 · Wikimedia Commons",
    "organizer": "Ансамбль ім. Павла Вірського"
   },
   {
@@ -1026,6 +1132,8 @@
    "is_free": false,
    "price": "від 39 €",
    "url": "https://unow.com.ua/en/events/virsky-wien/",
+   "image": "ua-virsky",
+   "image_credit": "Yakudza · CC BY 2.5 · Wikimedia Commons",
    "organizer": "Ансамбль ім. Павла Вірського"
   },
   {
@@ -1044,6 +1152,8 @@
    "is_free": false,
    "price": "від 49 €",
    "url": "https://unow.com.ua/en/events/virsky-dusseldorf/",
+   "image": "ua-virsky",
+   "image_credit": "Yakudza · CC BY 2.5 · Wikimedia Commons",
    "organizer": "Ансамбль ім. Павла Вірського"
   },
   {
@@ -1062,6 +1172,8 @@
    "is_free": false,
    "price": "від 59 CHF",
    "url": "https://ticketsfest.eu/lausanne/kyiv-modern-ballet-carmen-tv/",
+   "image": "ua-ballet",
+   "image_credit": "Kyiv Modern ballet · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Kyiv Modern-Ballet"
   },
   {
@@ -1080,6 +1192,8 @@
    "is_free": false,
    "price": "від 59 CHF",
    "url": "https://ticketsfest.eu/zurich/kyiv-modern-ballet-regen-amp-in-pivo-veritas/",
+   "image": "ua-ballet",
+   "image_credit": "Kyiv Modern ballet · CC BY-SA 4.0 · Wikimedia Commons",
    "organizer": "Kyiv Modern-Ballet"
   }
  ]

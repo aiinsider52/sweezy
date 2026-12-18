@@ -22,6 +22,18 @@ from ..models.event_listing import EventListing
 
 SEED_PATH = Path(__file__).resolve().parents[2] / "seeds" / "public_events.json"
 ORGANIZER_FALLBACK = "Sweezy"
+# Cover photos are freely licensed (Wikimedia Commons) and served by the website.
+PHOTO_BASE_URL = "https://www.sweezy.world/event-photos"
+
+
+def _photo(entry: dict[str, Any]) -> tuple[str | None, str | None]:
+    slug = entry.get("image")
+    if not slug:
+        return None, None
+    if not all(ch.isalnum() or ch == "-" for ch in slug):
+        raise ValueError(f"bad image slug for {entry['title']}: {slug}")
+    credit = (entry.get("image_credit") or None) and entry["image_credit"][:200]
+    return f"{PHOTO_BASE_URL}/{slug}.webp", credit
 
 
 def load_public_events(path: Path = SEED_PATH) -> list[dict[str, Any]]:
@@ -55,6 +67,7 @@ def build_event(entry: dict[str, Any]) -> EventListing:
     url = entry["url"]
     if not url.startswith("https://"):
         raise ValueError(f"event link must be https: {url}")
+    image_url, image_credit = _photo(entry)
     return EventListing(
         title=entry["title"][:120],
         description=entry["description"][:2000],
@@ -77,29 +90,39 @@ def build_event(entry: dict[str, Any]) -> EventListing:
         author_id=None,
         status="approved",
         is_verified=True,
+        image_url=image_url,
+        image_credit=image_credit,
     )
 
 
 def seed_public_events(db: Session, *, now: datetime | None = None, entries: list[dict[str, Any]] | None = None) -> int:
-    """Insert listed events that are still running and not yet in the table."""
+    """Insert listed events that are still running and not yet in the table.
+
+    Rows seeded before cover photos existed get their photo once; a photo an admin
+    set or removed later (image_url no longer empty) is left alone.
+    """
     now = now or datetime.utcnow()
-    inserted = 0
+    changed = 0
     for entry in entries if entries is not None else load_public_events():
         event = build_event(entry)
         last_moment = event.ends_at or event.starts_at
         if last_moment < now:
             continue
-        exists = db.scalar(
-            select(EventListing.id).where(
+        existing = db.scalar(
+            select(EventListing).where(
                 EventListing.title == event.title,
                 EventListing.city == event.city,
                 EventListing.starts_at == event.starts_at,
             )
         )
-        if exists:
+        if existing is not None:
+            if event.image_url and not existing.image_url:
+                existing.image_url = event.image_url
+                existing.image_credit = event.image_credit
+                changed += 1
             continue
         db.add(event)
-        inserted += 1
-    if inserted:
+        changed += 1
+    if changed:
         db.commit()
-    return inserted
+    return changed

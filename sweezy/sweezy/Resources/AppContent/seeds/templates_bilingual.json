@@ -225,7 +225,7 @@
     "description": "E-Mail zur Terminvereinbarung beim Arzt",
     "category": "healthcare",
     "templateType": "email",
-    "content": "Betreff: Terminanfrage\n\nSehr geehrte Praxis {{doctorName}},\n\nIch möchte gerne einen Termin vereinbaren.\n\nGewünschtes Datum/Uhrzeit: {{preferredTime}}\nGrund des Besuchs: {{reason}}\n\nMeine Angaben:\nName: {{fullName}}\nGeburtsdatum: {{birthDate}}\nKrankenversicherung: {{insurance}}\nPolicennummer: {{policyNumber}}\n\nKontakt:\nTel.: {{phoneNumber}}\nE-Mail: {{email}}\n\nBitte bestätigen Sie den Termin oder schlagen Sie eine Alternative vor.\n\nVielen Dank.\n\nFreundliche Grüsse,\n{{fullName}}",
+    "content": "Betreff: Terminanfrage – {{doctorName}}\n\nSehr geehrte Damen und Herren\n\nIch möchte gerne einen Termin vereinbaren.\n\nGewünschtes Datum/Uhrzeit: {{preferredTime}}\nGrund des Besuchs: {{reason}}\n\nMeine Angaben:\nName: {{fullName}}\nGeburtsdatum: {{birthDate}}\nKrankenversicherung: {{insurance}}\nPolicennummer: {{policyNumber}}\n\nKontakt:\nTel.: {{phoneNumber}}\nE-Mail: {{email}}\n\nBitte bestätigen Sie den Termin oder schlagen Sie eine Alternative vor.\n\nVielen Dank.\n\nFreundliche Grüsse\n{{fullName}}",
     "placeholders": [
       {"id": "doctorName", "label": "Praxis-/Arztname", "type": "text", "isRequired": true, "order": 1},
       {"id": "preferredTime", "label": "Gewünschtes Datum/Uhrzeit", "type": "text", "isRequired": true, "order": 2},

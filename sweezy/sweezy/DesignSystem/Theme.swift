@@ -31,12 +31,12 @@ struct Theme {
         static let surface = Color(UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(red: 0.055, green: 0.072, blue: 0.052, alpha: 1)
-                : UIColor(red: 0.976, green: 0.969, blue: 0.941, alpha: 1)
+                : UIColor.white
         })
         static let card = Color(UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(red: 0.088, green: 0.110, blue: 0.082, alpha: 0.96)
-                : UIColor(white: 1.0, alpha: 0.94)
+                : UIColor.white
         })
         static let divider = Color(UIColor { tc in
             tc.userInterfaceStyle == .dark
@@ -55,7 +55,7 @@ struct Theme {
         static let paper = Color(UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(white: 0.02, alpha: 0.38)
-                : UIColor(red: 0.976, green: 0.969, blue: 0.941, alpha: 1.0) // #FAFDF7
+                : UIColor.white
         })
         /// Opaque card on paper: solid white in light, elevated green-tinted in dark.
         static let paperCard = Color(UIColor { tc in
@@ -69,7 +69,7 @@ struct Theme {
         static let backgroundStone = Color(UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(red: 0.070, green: 0.092, blue: 0.065, alpha: 1)
-                : UIColor(red: 0.945, green: 0.973, blue: 0.914, alpha: 1)
+                : UIColor(red: 0.961, green: 0.961, blue: 0.945, alpha: 1)
         })
 
         // MARK: Text Colors (adaptive: dark text on light bg, white on dark bg)
@@ -77,7 +77,7 @@ struct Theme {
             Color(UIColor { traitCollection in
                 traitCollection.userInterfaceStyle == .dark
                     ? UIColor(white: 1.0, alpha: 0.92)
-                    : UIColor(red: 0.110, green: 0.169, blue: 0.102, alpha: 1.0) // #1C2B1A
+                    : UIColor(red: 0.067, green: 0.067, blue: 0.063, alpha: 1.0) // #111110
             })
         }
         
@@ -85,7 +85,7 @@ struct Theme {
             Color(UIColor { traitCollection in
                 traitCollection.userInterfaceStyle == .dark
                     ? UIColor(white: 1.0, alpha: 0.60)
-                    : UIColor(red: 0.290, green: 0.369, blue: 0.282, alpha: 1.0) // #4A5E48
+                    : UIColor(red: 0.43, green: 0.43, blue: 0.41, alpha: 1.0) // #6E6E68
             })
         }
         
@@ -93,7 +93,7 @@ struct Theme {
             Color(UIColor { traitCollection in
                 traitCollection.userInterfaceStyle == .dark
                     ? UIColor(white: 1.0, alpha: 0.40)
-                    : UIColor(red: 0.482, green: 0.580, blue: 0.475, alpha: 1.0) // #7B9479
+                    : UIColor(red: 0.60, green: 0.60, blue: 0.58, alpha: 1.0) // #9A9A94
             })
         }
         
@@ -115,13 +115,13 @@ struct Theme {
         static let adaptiveCard = Color(UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(white: 0.02, alpha: 0.42)
-                : UIColor(white: 1.0, alpha: 0.85)
+                : UIColor.white
         })
         
         static let adaptiveSurface = Color(UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(white: 0.02, alpha: 0.34)
-                : UIColor(red: 0.945, green: 0.973, blue: 0.914, alpha: 1.0) // #F1F8E9
+                : UIColor(red: 0.961, green: 0.961, blue: 0.945, alpha: 1.0) // #F5F5F1
         })
         
         static let adaptiveBorder = Color(UIColor { tc in
@@ -135,7 +135,7 @@ struct Theme {
             Color(UIColor { traitCollection in
                 traitCollection.userInterfaceStyle == .dark
                     ? UIColor(white: 0.015, alpha: 0.24)
-                    : UIColor(red: 0.976, green: 0.969, blue: 0.941, alpha: 1.0) // #FAFDF7
+                    : UIColor.white
             })
         }
         
@@ -143,7 +143,7 @@ struct Theme {
             Color(UIColor { traits in
                 traits.userInterfaceStyle == .dark
                     ? UIColor(white: 0.02, alpha: 0.42)
-                    : UIColor.secondarySystemBackground
+                    : UIColor(red: 0.961, green: 0.961, blue: 0.945, alpha: 1.0)
             })
         }
         
@@ -260,12 +260,12 @@ struct Theme {
         static let chipBorder = Color(UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(white: 1.0, alpha: 0.18)
-                : UIColor(red: 0.180, green: 0.490, blue: 0.196, alpha: 0.15)
+                : UIColor(red: 0.918, green: 0.918, blue: 0.898, alpha: 1)
         })
         static let chipBackground = Color(UIColor { tc in
             tc.userInterfaceStyle == .dark
                 ? UIColor(white: 1.0, alpha: 0.09)
-                : UIColor(red: 0.180, green: 0.490, blue: 0.196, alpha: 0.06)
+                : UIColor(red: 0.961, green: 0.961, blue: 0.945, alpha: 1)
         })
         static let inputBorder = Color(UIColor { tc in
             tc.userInterfaceStyle == .dark

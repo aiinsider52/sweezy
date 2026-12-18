@@ -1,20 +1,12 @@
+import Combine
 import SwiftUI
 
-private struct HomeExploreItem: Identifiable {
-    let id: String
-    let scene: String
-    let titleKey: String
-    let subtitleKey: String
-    let icon: String
-    let tab: Int
-}
-
+/// Light editorial home: wordmark, a small city picture, one bold headline, the next step,
+/// then tools, fresh guides and the community as plain lists.
 struct JourneyHomeView: View {
     @EnvironmentObject private var appContainer: AppContainer
     @EnvironmentObject private var lockManager: AppLockManager
     @EnvironmentObject private var sessionManager: SessionManager
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
     @StateObject private var subscriptionManager = SubscriptionManager.shared
     @State private var showRoadmap = false
     @State private var showMyPlan = false
@@ -22,86 +14,69 @@ struct JourneyHomeView: View {
     @State private var showCareerHub = false
     @State private var showDeadlines = false
     @State private var showPeople = false
-    /// Vertical scroll position: negative while pulling down, positive once scrolled up.
-    @State private var scrollOffset: CGFloat = 0
-    @State private var heroDrift = false
-
-    private let actions: [(String, String, DovidnykRouteSection?)] = [
-        ("doc.text.fill", "journey.home.action.documents".localized, .checklists),
-        ("briefcase.fill", "journey.home.action.career".localized, .tools),
-        ("house.fill", "journey.home.action.housing".localized, .guides),
-        ("cross.case.fill", "journey.home.action.health".localized, .guides)
-    ]
-    /// Same paper/ink pairs as the category stickers elsewhere, so a topic keeps its colour app-wide.
-    private let actionSwatches = [
-        JourneyCategoryPalette.sky,
-        JourneyCategoryPalette.sand,
-        JourneyCategoryPalette.lime,
-        JourneyCategoryPalette.coral
-    ]
-
-    private let exploreItems: [HomeExploreItem] = [
-        HomeExploreItem(id: "directory", scene: "directory", titleKey: "journey.tab.directory", subtitleKey: "journey.home.explore.directory", icon: "book.fill", tab: 1),
-        HomeExploreItem(id: "map", scene: "map", titleKey: "journey.tab.map", subtitleKey: "journey.home.explore.map", icon: "map.fill", tab: 2),
-        HomeExploreItem(id: "market", scene: "market", titleKey: "journey.tab.marketplace", subtitleKey: "journey.home.explore.market", icon: "bag.fill", tab: 3),
-        HomeExploreItem(id: "people", scene: "people", titleKey: "journey.tab.people", subtitleKey: "journey.home.explore.people", icon: "person.2.fill", tab: 4)
-    ]
-
-    /// Illustration height below the status bar. The artwork keeps its upper-left calm for the heading.
-    private let heroHeight: CGFloat = 400
-    /// How far the plan card rides up over the illustration.
-    private let heroOverlap: CGFloat = 92
+    @State private var showTemplates = false
+    @State private var showHolidays = false
+    @State private var showCalculator = false
+    @State private var selectedGuide: Guide?
+    /// Bumped when guides or templates finish loading, so counts and lists refresh.
+    @State private var contentRevision = 0
 
     var body: some View {
         NavigationStack {
-            GeometryReader { geometry in
-                let topInset = geometry.safeAreaInsets.top
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    topBar
+                        .journeyEntrance(delay: 0.02, distance: 8)
+                    heroPicture
+                        .padding(.top, 14)
+                        .journeyEntrance(delay: 0.05)
+                    headline
+                        .padding(.top, 18)
+                        .journeyEntrance(delay: 0.08)
+                    progressRow
+                        .padding(.top, 12)
+                    nextStepCard
+                        .padding(.top, 18)
+                        .journeyEntrance(delay: 0.12)
 
-                ZStack(alignment: .top) {
-                    JourneyVisual.pageBackground.ignoresSafeArea()
+                    EditorialSectionHeader(
+                        title: "home.section.tools".localized,
+                        actionTitle: "common.all".localized
+                    ) {
+                        NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: 1, section: .tools))
+                    }
+                    .padding(.top, 26)
+                    toolsList
+                        .journeyEntrance(delay: 0.16)
 
-                    ScrollView(showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            hero(width: geometry.size.width, topInset: topInset)
-
-                            VStack(alignment: .leading, spacing: 0) {
-                                todayCard
-                                    .journeyEntrance(delay: 0.12)
-                                quickActions
-                                    .padding(.top, 22)
-                                    .journeyEntrance(delay: 0.18)
-                                deadlinesCard
-                                    .padding(.top, 20)
-                                    .journeyEntrance(delay: 0.22)
-                            }
-                            .padding(.horizontal, 20)
-                            .padding(.top, -heroOverlap)
-
-                            exploreSection
-                                .padding(.top, 32)
-                                .journeyEntrance(delay: 0.26)
-
-                            if !subscriptionManager.isPremium {
-                                SweezyPlusHomeCard(country: selectedCountry) {
-                                    showSubscription = true
-                                    APIClient.logPaywall(eventType: "cta_click", context: SubscriptionSource.home.rawValue)
-                                }
-                                .padding(.horizontal, 20)
-                                .padding(.top, 28)
-                            }
+                    if !freshGuides.isEmpty {
+                        EditorialSectionHeader(
+                            title: "home.section.guides".localized,
+                            actionTitle: "common.all".localized
+                        ) {
+                            NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: 1, section: .guides))
                         }
-                        .padding(.bottom, 126)
-                    }
-                    .ignoresSafeArea(edges: .top)
-                    .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                        geometry.contentOffset.y + geometry.contentInsets.top
-                    } action: { _, offset in
-                        scrollOffset = offset
+                        .padding(.top, 26)
+                        guidesList
                     }
 
-                    statusBarBackdrop
+                    EditorialSectionHeader(title: "home.section.community".localized)
+                        .padding(.top, 26)
+                    communityList
+
+                    if !subscriptionManager.isPremium {
+                        SweezyPlusHomeCard(country: selectedCountry) {
+                            showSubscription = true
+                            APIClient.logPaywall(eventType: "cta_click", context: SubscriptionSource.home.rawValue)
+                        }
+                        .padding(.top, 28)
+                    }
                 }
+                .padding(.horizontal, Editorial.pagePadding)
+                .padding(.bottom, 126)
             }
+            .background(JourneyVisual.pageBackground.ignoresSafeArea())
+            .statusBarScrim()
             .navigationBarHidden(true)
             .navigationDestination(isPresented: $showRoadmap) {
                 MountainRoadmapView()
@@ -117,6 +92,22 @@ struct JourneyHomeView: View {
             }
             .navigationDestination(isPresented: $showCareerHub) {
                 JobsView()
+                    .environmentObject(appContainer)
+            }
+            .navigationDestination(isPresented: $showTemplates) {
+                TemplatesView()
+                    .environmentObject(appContainer)
+            }
+            .navigationDestination(isPresented: $showHolidays) {
+                HolidaysView()
+                    .environmentObject(appContainer)
+            }
+            .navigationDestination(item: $selectedGuide) { guide in
+                GuideDetailView(guide: guide)
+                    .environmentObject(appContainer)
+            }
+            .sheet(isPresented: $showCalculator) {
+                NavigationStack { BenefitsCalculatorView() }
                     .environmentObject(appContainer)
             }
             .fullScreenCover(isPresented: $showSubscription) {
@@ -135,11 +126,6 @@ struct JourneyHomeView: View {
                     source: "journey_home",
                     meta: ["title": nextStepTitle]
                 )
-                if !reduceMotion && !heroDrift {
-                    withAnimation(.easeInOut(duration: 16).repeatForever(autoreverses: true)) {
-                        heroDrift = true
-                    }
-                }
                 #if DEBUG
                 if UserDefaults.standard.bool(forKey: "screenshotRoadmap") {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
@@ -151,188 +137,127 @@ struct JourneyHomeView: View {
             .task {
                 await subscriptionManager.load()
             }
+            .onReceive(catalogChanges) { contentRevision += 1 }
             .onReceive(NotificationCenter.default.publisher(for: .journeyTabReselected)) { note in
                 guard note.object as? Int == 0 else { return }
                 showMyPlan = false
                 showRoadmap = false
                 showDeadlines = false
                 showCareerHub = false
+                showTemplates = false
+                showHolidays = false
+                selectedGuide = nil
             }
         }
         .accessibilityIdentifier("home.screen")
     }
 
-    // MARK: - Hero
+    // MARK: - Header
 
-    /// Full-bleed illustration behind the status bar: stretches when pulled, drifts slower than the page
-    /// when scrolled, and breathes with a slow Ken Burns zoom. Heading sits on the calm sky.
-    private func hero(width: CGFloat, topInset: CGFloat) -> some View {
-        let total = heroHeight + topInset
-        let pull = max(0, -scrollOffset)
-        let lift = max(0, scrollOffset)
-        let headingOpacity = Double(1 - min(1, lift / 260))
-        let imageHeight = total + pull
-        let imageWidth = max(width, imageHeight * 1.5)
-
-        return ZStack(alignment: .topLeading) {
-            // Crop is biased left (42% instead of centred) so the heading lands on sky and lake,
-            // not on the landmarks, while the people stay in frame on the right.
-            Image(CityArtwork.name("home"))
-                .resizable()
-                .frame(width: imageWidth, height: imageHeight)
-                .scaleEffect(heroDrift ? 1.06 : 1, anchor: .init(x: 0.62, y: 0.55))
-                .offset(x: -(imageWidth - width) * 0.42)
-                .frame(width: width, height: imageHeight, alignment: .leading)
-                .clipped()
-                .offset(y: -pull + lift * 0.35)
-                .accessibilityHidden(true)
-
-            // Paper wash behind the heading and status bar, and a melt into the page below.
-            LinearGradient(
-                stops: heroWashStops,
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: topInset + (colorScheme == .dark ? 240 : 170))
-            .allowsHitTesting(false)
-
-            VStack(spacing: 0) {
-                Spacer()
-                LinearGradient(
-                    colors: [JourneyVisual.pageBackground.opacity(0), JourneyVisual.pageBackground],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: 150)
+    private var topBar: some View {
+        HStack(spacing: 8) {
+            HStack(spacing: 2) {
+                Text("Sweezy")
+                    .font(.system(size: 23, weight: .heavy))
+                    .tracking(-0.6)
+                    .foregroundColor(JourneyVisual.primaryText)
+                Text(".")
+                    .font(.system(size: 23, weight: .heavy))
+                    .foregroundColor(.black)
+                    .padding(.horizontal, 3)
+                    .background(JourneyVisual.lime, in: RoundedRectangle(cornerRadius: 4, style: .continuous))
             }
-            .allowsHitTesting(false)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("Sweezy")
+            .accessibilityAddTraits(.isHeader)
 
-            // Clouds drift across the sky above the wash, slower than the page when scrolled.
-            DriftingClouds(scrollOffset: lift)
-                .frame(width: width, height: total * 0.62)
-                .offset(y: -pull * 0.6)
+            Spacer(minLength: 8)
 
-            VStack(alignment: .leading, spacing: 0) {
-                profileHeader
-                    .journeyEntrance(delay: 0.02, distance: 8)
-                SceneTitlePlate(maxWidth: 300) {
-                    heroTitle(width: width)
-                    progressLabel
+            Button {
+                NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: MainTabRouter.settingsTab))
+            } label: {
+                HStack(spacing: 6) {
+                    Text(selectedCountry.flag)
+                    Text(regionName)
+                        .font(.system(size: 13, weight: .semibold))
+                        .lineLimit(1)
                 }
-                .padding(.top, 18)
-                .journeyEntrance(delay: 0.06)
+                .foregroundColor(JourneyVisual.primaryText)
+                .padding(.horizontal, 12)
+                .frame(height: 36)
+                .overlay(Capsule().stroke(JourneyVisual.softBorder, lineWidth: 1))
             }
-            .padding(.horizontal, 20)
-            .padding(.top, topInset + 8)
-            .opacity(headingOpacity)
-            .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+            .buttonStyle(CardPressStyle())
+            .accessibilityLabel("home.region.a11y".localized(with: regionName))
+            .accessibilityIdentifier("home.region")
+
+            Button {
+                NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: MainTabRouter.settingsTab))
+            } label: {
+                Text(initials)
+                    .font(.system(size: 13, weight: .heavy))
+                    .foregroundColor(.black)
+                    .frame(width: 36, height: 36)
+                    .background(JourneyVisual.lime, in: Circle())
+            }
+            .buttonStyle(CardPressStyle())
+            .accessibilityLabel("home.profile.a11y".localized)
+            .accessibilityIdentifier("home.profile")
         }
-        .frame(width: width, height: total, alignment: .top)
-        // Clip the bottom only: the stretched image must stay visible above the top edge.
-        .mask(alignment: .bottom) {
-            Rectangle().frame(height: total + 2000)
-        }
+        .padding(.top, 6)
     }
 
-    /// The artwork's sky is bright in both themes, so dark mode needs a deeper wash behind light text.
-    private var heroWashStops: [Gradient.Stop] {
-        let strength: (Double, Double) = colorScheme == .dark ? (0.9, 0.62) : (0.7, 0.3)
-        return [
-            .init(color: JourneyVisual.pageBackground.opacity(strength.0), location: 0),
-            .init(color: JourneyVisual.pageBackground.opacity(strength.1), location: 0.55),
-            .init(color: JourneyVisual.pageBackground.opacity(0), location: 1)
-        ]
-    }
-
-    /// Paper fills the status bar once the illustration has scrolled away, so the clock stays readable.
-    private var statusBarBackdrop: some View {
-        let progress = min(1, max(0, (scrollOffset - (heroHeight - 180)) / 60))
-        return Color.clear
-            .frame(height: 0)
-            .background(JourneyVisual.pageBackground.opacity(progress).ignoresSafeArea(edges: .top))
-            .allowsHitTesting(false)
+    private var heroPicture: some View {
+        Color.clear
+            .frame(height: 168)
+            .overlay {
+                Image(CityArtwork.name("home"))
+                    .resizable()
+                    .scaledToFill()
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .accessibilityHidden(true)
     }
 
-    private var profileHeader: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 8) {
-                Image(systemName: "person.fill")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(.black)
-                    .frame(width: 28, height: 28)
-                    .background(JourneyVisual.lime)
-                    .clipShape(Circle())
-                Text("journey.home.greeting".localized(with: firstName))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(JourneyVisual.primaryText)
-                    .lineLimit(1)
-            }
-            .padding(.leading, 5)
-            .padding(.trailing, 14)
-            .frame(height: 38)
-            .background(.ultraThinMaterial, in: Capsule())
-            .background(Theme.Colors.card.opacity(0.55), in: Capsule())
-            .overlay(Capsule().stroke(JourneyVisual.softBorder, lineWidth: 1))
-
-            Spacer()
+    private var headline: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text("\("journey.home.hero.line1".localized) \("journey.home.hero.line2".localized)".uppercased())
+            LimeMark(text: selectedCountry.homeHeroName(languageIdentifier: appContainer.currentLocale.identifier).uppercased())
         }
-    }
-
-    private func heroTitle(width: CGFloat) -> some View {
-        VStack(alignment: .leading, spacing: -3) {
-            Text("journey.home.hero.line1".localized)
-            HStack(spacing: 7) {
-                Text("journey.home.hero.line2".localized)
-                Text(selectedCountry.homeHeroName(languageIdentifier: appContainer.currentLocale.identifier))
-                    .foregroundColor(.black)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 1)
-                    .background(
-                        RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            .fill(JourneyVisual.lime)
-                            .rotationEffect(.degrees(-1.5))
-                    )
-            }
-        }
-        .font(.system(size: min(30, Theme.Layout.heroTitleSize(for: width)), weight: .bold, design: .default))
-        .tracking(-0.3)
+        .font(Editorial.display(32))
+        .tracking(-0.8)
         .foregroundColor(JourneyVisual.primaryText)
-        .lineSpacing(1)
+        .minimumScaleFactor(0.7)
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 
-    private var progressLabel: some View {
+    private var progressRow: some View {
         let total = max(7, appContainer.firstWeekService.tasks.count)
         let done = min(completedTasks, total)
         return HStack(spacing: 12) {
-            JourneyProgressRing(done: done, total: total, size: 50, lineWidth: 6)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("journey.home.steps_completed".localized)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(JourneyVisual.primaryText)
-                Text("\(Int(Double(done) / Double(total) * 100))%")
-                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                    .foregroundColor(JourneyVisual.accentText)
-                    .contentTransition(.numericText(value: Double(done)))
-            }
+            Text("home.progress".localized(with: done, total))
+                .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                .foregroundColor(JourneyVisual.secondaryText)
+                .fixedSize()
+            EditorialProgressBar(value: Double(done) / Double(total))
         }
-        .padding(.top, 4)
-        .animation(.spring(response: 0.45, dampingFraction: 0.8), value: completedTasks)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("home.progress".localized(with: done, total))
     }
 
-    // MARK: - Today
+    // MARK: - Next step
 
-    /// Today's plan and the next step in one card: what to do now, one button to do it,
-    /// and the whole plan one tap away.
-    private var todayCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("journey.home.plan_today".localized)
-                    .font(.system(size: 13, weight: .semibold))
+    private var nextStepCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("home.next_step".localized.uppercased())
+                    .font(.system(size: 11, weight: .bold))
+                    .tracking(0.8)
                     .foregroundColor(JourneyVisual.secondaryText)
                 Text(nextStepTitle)
-                    .font(.system(size: 21, weight: .bold))
+                    .font(.system(size: 19, weight: .bold))
                     .foregroundColor(JourneyVisual.primaryText)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -354,9 +279,9 @@ struct JourneyHomeView: View {
                         Image(systemName: "arrow.right")
                     }
                     .font(.system(size: 15, weight: .bold))
-                    .foregroundColor(.black)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .background(JourneyVisual.lime, in: Capsule())
+                    .foregroundColor(Theme.Colors.card)
+                    .frame(maxWidth: .infinity, minHeight: 46)
+                    .background(JourneyVisual.primaryText, in: Capsule())
                 }
                 .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .medium))
                 .accessibilityIdentifier("home.nextStep")
@@ -367,19 +292,16 @@ struct JourneyHomeView: View {
                         .foregroundColor(JourneyVisual.primaryText)
                         .lineLimit(1)
                         .padding(.horizontal, 18)
-                        .frame(minHeight: 48)
-                        .background(JourneyVisual.pageBackground, in: Capsule())
+                        .frame(minHeight: 46)
                         .overlay(Capsule().stroke(JourneyVisual.softBorder, lineWidth: 1))
                 }
                 .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
                 .accessibilityIdentifier("home.myPlan")
             }
         }
-        .padding(18)
+        .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
-        .shadow(color: JourneyVisual.black.opacity(0.07), radius: 20, y: 8)
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
     }
 
     private func continueNextStep() {
@@ -398,169 +320,205 @@ struct JourneyHomeView: View {
         )
     }
 
-    // MARK: - Explore
+    // MARK: - Tools
 
-    private var exploreSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("journey.home.explore.title".localized)
-                    .font(.system(size: 20, weight: .bold))
-                    .foregroundColor(JourneyVisual.primaryText)
-                Text("journey.home.explore.subtitle".localized)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(JourneyVisual.secondaryText)
-            }
-            .padding(.horizontal, 20)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                // A handful of cards: a plain stack keeps every one in the accessibility tree.
-                HStack(spacing: 12) {
-                    ForEach(exploreItems) { item in
-                        exploreCard(item)
-                            .scrollTransition(.interactive, axis: .horizontal) { content, phase in
-                                content
-                                    .scaleEffect(phase.isIdentity ? 1 : 0.93)
-                                    .opacity(phase.isIdentity ? 1 : 0.7)
-                            }
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .contentMargins(.horizontal, 20, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollClipDisabled()
-        }
-    }
-
-    private func exploreCard(_ item: HomeExploreItem) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-        return Button {
-            // People has no tab of its own any more; it opens over the home page.
-            if item.id == "people" {
-                showPeople = true
-            } else {
-                NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: item.tab))
-            }
-        } label: {
-            ZStack(alignment: .bottomLeading) {
-                Color.clear
-                    .overlay {
-                        Image(CityArtwork.name(item.scene))
-                            .resizable()
-                            .scaledToFill()
-                    }
-                    .allowsHitTesting(false)
-
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0.3),
-                        .init(color: .black.opacity(0.35), location: 0.6),
-                        .init(color: .black.opacity(0.82), location: 1)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
+    private var toolsList: some View {
+        VStack(spacing: 0) {
+            Button { showTemplates = true } label: {
+                EditorialRow(
+                    icon: "envelope.fill",
+                    title: "home.tool.letters".localized,
+                    subtitle: "home.tool.letters.subtitle".localized(with: letterTemplateCount)
                 )
-
-                HStack(alignment: .bottom, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Label(item.titleKey.localized, systemImage: item.icon)
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundColor(.white)
-                        Text(item.subtitleKey.localized)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(.white.opacity(0.88))
-                            .lineLimit(1)
-                    }
-                    .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
-                    Spacer(minLength: 0)
-                }
-                .padding(14)
             }
-            .frame(width: 236, height: 156)
-            .clipShape(shape)
-            .overlay(shape.stroke(Color.white.opacity(0.35), lineWidth: 1))
-            .contentShape(shape)
-            .shadow(color: JourneyVisual.black.opacity(0.10), radius: 14, y: 6)
-        }
-        .buttonStyle(CardPressStyle())
-        .accessibilityIdentifier("home.explore.\(item.id)")
-    }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.tool.letters")
 
-    private var quickActions: some View {
-        HStack(spacing: 10) {
-            ForEach(Array(actions.enumerated()), id: \.offset) { index, action in
-                Button {
-                    if index == 1 {
-                        showCareerHub = true
-                    } else {
-                        NotificationCenter.default.post(
-                            name: .switchTab,
-                            object: SwitchTabPayload(tab: 1, section: action.2)
-                        )
-                    }
-                } label: {
-                    VStack(spacing: 8) {
-                        JourneyCategoryIcon(symbol: action.0, swatch: actionSwatches[index], size: 52)
-                        Text(action.1)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundColor(JourneyVisual.primaryText)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.75)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(CardPressStyle())
-                .accessibilityLabel(action.1)
-                .accessibilityIdentifier("home.quickAction.\(["documents", "jobs", "housing", "health"][index])")
-            }
-        }
-    }
-
-    /// The nearest document expiry or personal date, or an invitation to add the permit date.
-    private var deadlinesCard: some View {
-        let next = appContainer.lifeAdmin.expiryItems.first { $0.daysLeft >= 0 }
-        return Button { showDeadlines = true } label: {
-            HStack(spacing: 14) {
-                JourneyCategoryIcon(
-                    symbol: next?.kind.icon ?? "calendar.badge.clock",
-                    swatch: next?.kind.swatch ?? JourneyCategoryPalette.lime,
-                    size: 44
+            Button { showHolidays = true } label: {
+                EditorialRow(
+                    icon: "calendar",
+                    title: "home.tool.holidays".localized(with: regionName),
+                    subtitle: nextHolidaySubtitle
                 )
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("deadline.title".localized)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(JourneyVisual.secondaryText)
-                    Text(next.map { "\($0.title) · \($0.countdown)" } ?? "deadline.home.empty".localized)
-                        .font(.system(size: 15, weight: .semibold))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.tool.holidays")
+
+            if selectedCountry == .switzerland {
+                Button { showCalculator = true } label: {
+                    EditorialRow(
+                        icon: "function",
+                        title: "home.tool.calculator".localized,
+                        subtitle: "home.tool.calculator.subtitle".localized
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("home.tool.calculator")
+            }
+
+            Button { showDeadlines = true } label: {
+                EditorialRow(
+                    icon: "clock.badge.exclamationmark",
+                    title: "deadline.title".localized,
+                    subtitle: deadlineSubtitle,
+                    showsDivider: false
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.deadlines")
+        }
+    }
+
+    // MARK: - Guides
+
+    private var guidesList: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(freshGuides.enumerated()), id: \.element.id) { index, guide in
+                Button { selectedGuide = guide } label: {
+                    guideRow(guide, showsDivider: index < freshGuides.count - 1)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("home.guide.\(index)")
+            }
+        }
+    }
+
+    private func guideRow(_ guide: Guide, showsDivider: Bool) -> some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    EditorialKicker(text: guide.category.localizedName)
+                    Text(guide.title)
+                        .font(.system(size: 16, weight: .bold))
                         .foregroundColor(JourneyVisual.primaryText)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
+                    Text("home.guide.updated".localized(with: guide.lastUpdated.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: AppLanguage.current.rawValue)))))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(JourneyVisual.secondaryText)
                 }
-                Spacer(minLength: 6)
-                Image(systemName: next == nil ? "plus" : "chevron.right")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(next == nil ? .black : JourneyVisual.secondaryText)
-                    .frame(width: 30, height: 30)
-                    .background(next == nil ? JourneyVisual.lime : Color.clear, in: Circle())
+                Spacer(minLength: 8)
+                Color.clear
+                    .frame(width: 68, height: 68)
+                    .overlay {
+                        Image(guide.coverAsset)
+                            .resizable()
+                            .scaledToFill()
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .accessibilityHidden(true)
             }
-            .padding(14)
-            .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(JourneyVisual.softBorder))
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+            if showsDivider {
+                Rectangle().fill(JourneyVisual.hairline).frame(height: 1)
+            }
         }
-        .buttonStyle(CardPressStyle())
-        .accessibilityIdentifier("home.deadlines")
+        .accessibilityElement(children: .combine)
     }
 
-    private var firstName: String {
-        let name = lockManager.userName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.split(separator: " ").first.map(String.init) ?? "journey.home.default_name".localized
+    // MARK: - Community
+
+    private var communityList: some View {
+        VStack(spacing: 0) {
+            Button {
+                NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: 3))
+            } label: {
+                EditorialRow(icon: "ticket.fill", title: "home.community.events".localized, subtitle: "home.community.events.subtitle".localized)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.explore.market")
+
+            Button {
+                NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: 2))
+            } label: {
+                EditorialRow(icon: "map.fill", title: "journey.tab.map".localized, subtitle: "journey.home.explore.map".localized)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.explore.map")
+
+            Button { showCareerHub = true } label: {
+                EditorialRow(icon: "briefcase.fill", title: "journey.home.action.career".localized, subtitle: "home.community.jobs.subtitle".localized)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.quickAction.jobs")
+
+            Button {
+                NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: 1))
+            } label: {
+                EditorialRow(icon: "book.fill", title: "journey.tab.directory".localized, subtitle: "journey.home.explore.directory".localized)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.explore.directory")
+
+            Button { showPeople = true } label: {
+                EditorialRow(icon: "person.2.fill", title: "journey.tab.people".localized, subtitle: "journey.home.explore.people".localized, showsDivider: false)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.explore.people")
+        }
     }
+
+    // MARK: - Data
 
     private var selectedCountry: ResidenceCountry {
         appContainer.userProfile?.country
             ?? ResidenceCountry(rawValue: APIClient.countryCode)
             ?? .switzerland
+    }
+
+    private var regionCode: String {
+        appContainer.userProfile?.administrativeAreaCode ?? selectedCountry.defaultSubdivisionCode
+    }
+
+    private var regionName: String {
+        CountryCatalog.subdivisions(for: selectedCountry).first { $0.code == regionCode }?.name
+            ?? selectedCountry.name
+    }
+
+    private var initials: String {
+        let name = lockManager.userName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let letters = name.split(separator: " ").prefix(2).compactMap(\.first)
+        return letters.isEmpty ? "S" : String(letters).uppercased()
+    }
+
+    private var catalogChanges: AnyPublisher<Void, Never> {
+        guard let service = appContainer.contentService as? ContentService else {
+            return Empty().eraseToAnyPublisher()
+        }
+        // dropFirst: @Published replays its current value on subscribe.
+        return service.$guides.dropFirst().map { _ in () }
+            .merge(with: service.$templates.dropFirst().map { _ in () })
+            .receive(on: DispatchQueue.main)
+            .eraseToAnyPublisher()
+    }
+
+    private var letterTemplateCount: Int {
+        let _ = contentRevision
+        return appContainer.contentService.getTemplatesForLocale(appContainer.currentLocale.identifier).count
+    }
+
+    private var nextHolidaySubtitle: String {
+        guard let next = HolidayCatalog.next(country: selectedCountry, region: regionCode) else {
+            return "home.tool.holidays.subtitle".localized
+        }
+        let date = next.day.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: AppLanguage.current.rawValue)))
+        return "home.tool.holidays.next".localized(with: next.displayName(languageCode: AppLanguage.current.rawValue), date)
+    }
+
+    private var deadlineSubtitle: String {
+        let next = appContainer.lifeAdmin.expiryItems.first { $0.daysLeft >= 0 }
+        return next.map { "\($0.title) · \($0.countdown)" } ?? "deadline.home.empty".localized
+    }
+
+    /// The three most recently updated guides in the user's language.
+    private var freshGuides: [Guide] {
+        let _ = contentRevision
+        return Array(
+            appContainer.contentService.getGuidesForLocale(appContainer.currentLocale.identifier)
+                .sorted { $0.lastUpdated > $1.lastUpdated }
+                .prefix(3)
+        )
     }
 
     private var completedTasks: Int {

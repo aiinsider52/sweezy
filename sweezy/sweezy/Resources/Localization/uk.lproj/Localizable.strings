@@ -3521,3 +3521,115 @@
 "widget.no_deadlines" = "Строків поки немає";
 "free_uses.left" = "Безкоштовно: лишилось %@ з %@";
 "free_uses.none" = "Безкоштовні спроби вичерпано";
+
+/* Editorial home + holidays */
+"home.section.tools" = "Інструменти";
+"home.section.guides" = "Гайди";
+"home.section.community" = "Спільнота";
+"home.region.a11y" = "Регіон: %@. Відкрити налаштування";
+"home.profile.a11y" = "Профіль і налаштування";
+"home.progress" = "%d з %d кроків";
+"home.next_step" = "Наступний крок";
+"home.tool.letters" = "Лист німецькою";
+"home.tool.letters.subtitle" = "%d шаблонів · готовий PDF";
+"home.tool.holidays" = "Свята · %@";
+"home.tool.holidays.subtitle" = "Вихідні дні у твоєму регіоні";
+"home.tool.holidays.next" = "Наступне: %@, %@";
+"home.tool.calculator" = "Калькулятор виплат";
+"home.tool.calculator.subtitle" = "На що ти можеш мати право";
+"home.guide.updated" = "Оновлено %@";
+"home.community.events" = "Події та маркет";
+"home.community.events.subtitle" = "Українські події, послуги, оголошення";
+"home.community.jobs.subtitle" = "Вакансії, резюме, співбесіда";
+"holidays.kicker" = "Інструменти";
+"holidays.title" = "Свята й вихідні";
+"holidays.choose_region" = "Обери регіон";
+"holidays.next" = "Наступне свято";
+"holidays.days_short" = "дн.";
+"holidays.regional" = "Лише в цьому регіоні";
+"holidays.observance" = "Не всюди вихідний";
+"holidays.school" = "Вихідний лише у школах";
+"holidays.empty" = "На найближчий рік свят не знайдено.";
+"holidays.disclaimer" = "Джерело: %@. Деякі дні вихідні не в усіх громадах і не в усіх роботодавців — перевір у громаді або в трудовому договорі.";
+
+/* Glossary */
+"glossary.pronounce" = "Вимова";
+"glossary.save" = "У мій словник";
+"glossary.saved" = "У словнику";
+"glossary.here" = "Німецькі слова тут · %d";
+"glossary.all_words" = "Усі слова";
+"glossary.title" = "Словник";
+"glossary.subtitle" = "%d німецьких слів з офісів, оренди й роботи — простими словами";
+"glossary.my_words" = "Мої слова";
+"glossary.all" = "Усі слова";
+"glossary.search" = "Слово німецькою чи українською";
+
+/* Life plans */
+"lifeplan.section" = "Мої ситуації";
+"lifeplan.add" = "Додати";
+"lifeplan.empty.title" = "Додай свою ситуацію";
+"lifeplan.empty.subtitle" = "Переїзд, нова робота, дитина — покроковий план для твоєї країни";
+"lifeplan.progress" = "%d з %d кроків";
+"lifeplan.picker.title" = "Що у тебе зараз?";
+"lifeplan.picker.subtitle" = "Обери ситуацію — ми складемо план кроків для твоєї країни. Можна додати кілька.";
+"lifeplan.active" = "У плані";
+"lifeplan.restore" = "Повернути приховані кроки (%d)";
+"lifeplan.disclaimer" = "Загальні кроки, не юридична консультація. Строки й вимоги можуть відрізнятися в громаді чи регіоні — перевір на офіційному сайті.";
+"lifeplan.remove_plan" = "Прибрати ситуацію";
+"lifeplan.remove_plan.confirm" = "Прибрати цю ситуацію з плану? Позначені кроки збережуться.";
+"lifeplan.hide_step" = "Мене не стосується";
+"lifeplan.done" = "Виконано";
+"lifeplan.todo" = "Не виконано";
+
+/* Glossary tool */
+"glossary.tool_subtitle" = "Німецькі слова з офісів — простими словами";
+
+/* Event promotion */
+"events.free_only" = "Безкоштовні";
+"events.promoted" = "Рекомендуємо";
+"events.ad" = "реклама";
+
+/* Holiday scope tags */
+"holidays.regional.canton" = "Кантональне свято";
+"holidays.regional.state" = "Свято землі";
+
+/* Templates header */
+"templates.subtitle" = "Заповни поля — отримай готовий лист і PDF";
+
+/* Trip planner redesign */
+"trip.planner.headline" = "Куди їдемо";
+"trip.planner.headline.mark" = "сьогодні?";
+"trip.planner.origin.other" = "Інше місто…";
+"trip.planner.origin.prompt" = "Назва міста";
+"trip.planner.budget" = "Бюджет";
+"trip.planner.budget.upto" = "до CHF";
+"trip.planner.hours" = "Скільки часу";
+"trip.planner.hours.value" = "%d год";
+"trip.planner.transport" = "Як їдемо";
+"trip.planner.family.subtitle" = "Легкі маршрути, зручні з дітьми";
+"trip.planner.generating" = "Підбираємо маршрут…";
+"trip.planner.edit" = "Змінити";
+"trip.planner.ai_badge" = "Підібрав AI";
+"trip.planner.why" = "Чому саме сюди";
+"trip.planner.timeline" = "План дня";
+"trip.planner.timeline.start" = "Старт: %@";
+"trip.planner.open_place" = "Відкрити місце";
+"swiss.discovery.planner.title" = "Куди поїхати цього вікенду?";
+"swiss.discovery.planner.subtitle" = "AI складе маршрут під твій бюджет, час і погоду.";
+"swiss.discovery.hidden.subtitle" = "Тихі місця без натовпів";
+"swiss.discovery.hidden.reset_subtitle" = "Повернутися до всього каталогу";
+/* Market redesign: editorial headlines, event groups, events empty state */
+"market.headline.services" = "Поруч є люди,\nякі допоможуть";
+"market.headline.businesses" = "Свої бізнеси\nпоруч";
+"market.headline.items" = "Речі від\nсусідів";
+"market.headline.events" = "Зустрічі,\nде всі свої";
+"market.events.this_week" = "Цього тижня";
+"market.events.later" = "Пізніше";
+"market.events.empty.filtered" = "За цими фільтрами подій немає";
+"market.events.empty.slot" = "Тут може бути твоя подія";
+"market.events.empty.headline" = "Збери своїх\nпершим";
+"market.filters.reset" = "Скинути фільтри";
+"market.events.ideas.title" = "Ідеї для першої зустрічі";
+"market.events.idea.language" = "Мовний клуб";
+"market.events.idea.picnic" = "Пікнік біля озера";
+"market.events.idea.kids" = "Майстер-клас для дітей";

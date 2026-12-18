@@ -2,7 +2,7 @@
 import Foundation
 
 enum GeneratedOpenAPIContract {
-    static let sha256 = "b286cd31bc5b021fd859b700a35745aaba449e53e8127d73e513e7c93903a530"
+    static let sha256 = "0e9ab08dad462137984507f63a5ec97c84b8bdfee06ab9113676acb25e6c7f6a"
 
     struct Operation: Sendable {
         let method: String
@@ -42,6 +42,8 @@ enum GeneratedOpenAPIContract {
         "admin_list_events_api_v1_admin_events_get": Operation(method: "GET", path: "/api/v1/admin/events", requiresAuthentication: true),
         "admin_delete_event_api_v1_admin_events__event_id__delete": Operation(method: "DELETE", path: "/api/v1/admin/events/{event_id}", requiresAuthentication: true),
         "admin_approve_event_api_v1_admin_events__event_id__approve_patch": Operation(method: "PATCH", path: "/api/v1/admin/events/{event_id}/approve", requiresAuthentication: true),
+        "admin_stop_event_promotion_api_v1_admin_events__event_id__promote_delete": Operation(method: "DELETE", path: "/api/v1/admin/events/{event_id}/promote", requiresAuthentication: true),
+        "admin_promote_event_api_v1_admin_events__event_id__promote_patch": Operation(method: "PATCH", path: "/api/v1/admin/events/{event_id}/promote", requiresAuthentication: true),
         "admin_reject_event_api_v1_admin_events__event_id__reject_patch": Operation(method: "PATCH", path: "/api/v1/admin/events/{event_id}/reject", requiresAuthentication: true),
         "admin_list_questions_api_v1_admin_expert_questions_get": Operation(method: "GET", path: "/api/v1/admin/expert-questions", requiresAuthentication: true),
         "admin_delete_question_api_v1_admin_expert_questions__question_id__delete": Operation(method: "DELETE", path: "/api/v1/admin/expert-questions/{question_id}", requiresAuthentication: true),

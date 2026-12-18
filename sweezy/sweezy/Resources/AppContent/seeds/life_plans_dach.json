@@ -1,0 +1,969 @@
+[
+  {
+    "id": "new-apartment",
+    "icon": "house.fill",
+    "title": {"uk": "Переїзд у нову квартиру", "en": "Moving to a new apartment", "de": "Umzug in eine neue Wohnung"},
+    "subtitle": {"uk": "Від договору до нової адреси в усіх установах", "en": "From the lease to your new address everywhere it matters", "de": "Vom Mietvertrag bis zur neuen Adresse bei allen Stellen"},
+    "countries": ["CH", "DE", "AT"],
+    "steps": [
+      {
+        "id": "new-apartment-ch-check-lease",
+        "countries": ["CH"],
+        "title": {"uk": "Перевір договір і погодь оренду з соцслужбою", "en": "Check the lease and clear it with social services", "de": "Mietvertrag prüfen und mit dem Sozialdienst abklären"},
+        "detail": {"uk": "Перевір орендну плату, додаткові витрати (Nebenkosten) і строк розірвання. Якщо отримуєш соціальну допомогу, погодь квартиру із Sozialdienst до підписання — інакше оренду можуть не покрити.", "en": "Check the rent, additional costs (Nebenkosten) and notice period. If you receive social assistance, get the flat approved by the Sozialdienst before signing, or the rent may not be covered.", "de": "Prüfe Miete, Nebenkosten und Kündigungsfrist. Wenn du Sozialhilfe beziehst, lass die Wohnung vor der Unterschrift vom Sozialdienst bewilligen, sonst wird die Miete eventuell nicht übernommen."}
+      },
+      {
+        "id": "new-apartment-de-check-lease",
+        "countries": ["DE"],
+        "title": {"uk": "Перевір договір і погодь оренду з Jobcenter/Sozialamt", "en": "Check the lease and get Jobcenter/Sozialamt approval", "de": "Mietvertrag prüfen und Zusage vom Amt einholen"},
+        "detail": {"uk": "Перевір орендну плату (Kaltmiete), комунальні платежі (Nebenkosten) і строк розірвання. Якщо отримуєш виплати від Jobcenter або Sozialamt, спершу отримай письмове погодження на нову квартиру.", "en": "Check the base rent (Kaltmiete), service charges (Nebenkosten) and notice period. If you get benefits from the Jobcenter or Sozialamt, first obtain written approval for the new flat.", "de": "Prüfe Kaltmiete, Nebenkosten und Kündigungsfrist. Wenn du Leistungen vom Jobcenter oder Sozialamt beziehst, hol dir vorher eine schriftliche Zusage (Zusicherung) für die neue Wohnung."}
+      },
+      {
+        "id": "new-apartment-at-check-lease",
+        "countries": ["AT"],
+        "title": {"uk": "Перевір договір і повідом Grundversorgung", "en": "Check the lease and inform the Grundversorgung office", "de": "Mietvertrag prüfen und Grundversorgung informieren"},
+        "detail": {"uk": "Перевір орендну плату, Betriebskosten і строк договору (безстроковий чи на певний час). Якщо отримуєш Grundversorgung, заздалегідь повідом службу своєї землі — від цього залежить допомога на оренду.", "en": "Check the rent, operating costs (Betriebskosten) and whether the lease is fixed-term. If you receive Grundversorgung, tell your state's Grundversorgung office in advance — rent support depends on it.", "de": "Prüfe Miete, Betriebskosten und ob der Vertrag befristet ist. Wenn du Grundversorgung beziehst, informiere vorab die Grundversorgungsstelle deines Bundeslandes – davon hängt der Mietzuschuss ab."}
+      },
+      {
+        "id": "new-apartment-ch-deposit",
+        "countries": ["CH"],
+        "title": {"uk": "Внеси заставу на окремий рахунок (Mietzinsdepot)", "en": "Pay the deposit into a rent deposit account", "de": "Mietkaution auf ein Mietzinsdepot einzahlen"},
+        "detail": {"uk": "Застава за житло — не більше трьох місячних орендних плат, і вона зберігається на банківському рахунку на твоє ім’я. Альтернатива — страхування застави, але внесок за нього не повертається.", "en": "For a flat, the deposit is capped at three months' rent and must be held in a bank account in your name. Deposit insurance is an alternative, but you don't get the premium back.", "de": "Bei Wohnungen beträgt die Kaution höchstens drei Monatsmieten und muss auf einem Bankkonto auf deinen Namen hinterlegt werden. Alternative: Mietkautionsversicherung – die Prämie bekommst du nicht zurück."}
+      },
+      {
+        "id": "new-apartment-de-deposit",
+        "countries": ["DE"],
+        "title": {"uk": "Сплати заставу (Mietkaution)", "en": "Pay the rent deposit (Mietkaution)", "de": "Mietkaution zahlen"},
+        "detail": {"uk": "Застава — не більше трьох місячних орендних плат без комунальних, і її можна сплатити трьома щомісячними частинами. Якщо отримуєш виплати, Jobcenter може надати її як позику — подай заяву заздалегідь.", "en": "The deposit is capped at three months' base rent (without service charges) and can be paid in three monthly instalments. If you receive benefits, the Jobcenter may cover it as a loan — apply in advance.", "de": "Die Kaution beträgt höchstens drei Nettokaltmieten und darf in drei Monatsraten gezahlt werden. Wenn du Leistungen beziehst, kann das Jobcenter sie als Darlehen übernehmen – rechtzeitig beantragen."}
+      },
+      {
+        "id": "new-apartment-at-deposit",
+        "countries": ["AT"],
+        "title": {"uk": "Сплати заставу (Kaution) і збережи підтвердження", "en": "Pay the deposit (Kaution) and keep the receipt", "de": "Kaution zahlen und Beleg aufbewahren"},
+        "detail": {"uk": "Розмір застави вказаний у договорі. Плати банківським переказом або бери письмову квитанцію: після виїзду заставу повертають за вирахуванням можливих боргів чи пошкоджень.", "en": "The deposit amount is set in the lease. Pay by bank transfer or get a written receipt: after you move out it is returned minus any unpaid rent or damage.", "de": "Die Höhe der Kaution steht im Mietvertrag. Zahle per Überweisung oder lass dir eine Quittung geben: Nach dem Auszug wird sie abzüglich offener Forderungen oder Schäden zurückgezahlt."}
+      },
+      {
+        "id": "new-apartment-ch-insurance",
+        "countries": ["CH"],
+        "title": {"uk": "Оформи страхування майна й відповідальності", "en": "Get household contents and liability insurance", "de": "Hausrat- und Privathaftpflichtversicherung abschliessen"},
+        "detail": {"uk": "Privathaftpflicht покриває шкоду, заподіяну іншим (наприклад, якщо затопиш сусідів), Hausratversicherung — твоє майно. Багато орендодавців просять підтвердження страхування відповідальності.", "en": "Private liability insurance covers damage you cause to others (e.g. flooding the neighbours); contents insurance covers your belongings. Many landlords ask for proof of liability cover.", "de": "Die Privathaftpflicht deckt Schäden, die du anderen verursachst (z. B. Wasserschaden beim Nachbarn), die Hausratversicherung dein Eigentum. Viele Vermieter verlangen einen Nachweis."}
+      },
+      {
+        "id": "new-apartment-de-insurance",
+        "countries": ["DE"],
+        "title": {"uk": "Оформи страхування відповідальності", "en": "Get personal liability insurance", "de": "Privathaftpflichtversicherung abschließen"},
+        "detail": {"uk": "Privathaftpflichtversicherung покриває шкоду, яку ти випадково заподіяв іншим, і її дуже рекомендують. Hausratversicherung для власного майна — за бажанням.", "en": "Personal liability insurance covers damage you accidentally cause to others and is strongly recommended. Contents insurance (Hausratversicherung) for your own belongings is optional.", "de": "Die Privathaftpflicht deckt Schäden, die du anderen versehentlich zufügst, und ist sehr empfehlenswert. Eine Hausratversicherung für dein eigenes Eigentum ist freiwillig."}
+      },
+      {
+        "id": "new-apartment-at-insurance",
+        "countries": ["AT"],
+        "title": {"uk": "Оформи страхування домогосподарства", "en": "Get household insurance (Haushaltsversicherung)", "de": "Haushaltsversicherung abschließen"},
+        "detail": {"uk": "Haushaltsversicherung страхує твоє майно і зазвичай містить страхування відповідальності (Haftpflicht) — перевір це в умовах. Деякі орендодавці просять підтвердження.", "en": "Household insurance covers your belongings and usually includes personal liability cover — check the terms. Some landlords ask for proof.", "de": "Die Haushaltsversicherung deckt dein Eigentum und enthält meist eine Privathaftpflicht – prüfe die Bedingungen. Manche Vermieter verlangen einen Nachweis."}
+      },
+      {
+        "id": "new-apartment-handover",
+        "countries": ["CH", "DE", "AT"],
+        "title": {"uk": "Склади протокол передачі квартири", "en": "Make a handover report when you get the keys", "de": "Übergabeprotokoll erstellen"},
+        "detail": {"uk": "Під час отримання ключів разом з орендодавцем запиши всі недоліки, показники лічильників і кількість ключів, зроби фото. Протокол захистить твою заставу при виїзді.", "en": "When you get the keys, record all defects, meter readings and the number of keys together with the landlord, and take photos. The report protects your deposit when you move out.", "de": "Halte bei der Schlüsselübergabe gemeinsam mit dem Vermieter alle Mängel, Zählerstände und die Anzahl Schlüssel fest und mach Fotos. Das Protokoll schützt deine Kaution beim Auszug."}
+      },
+      {
+        "id": "new-apartment-utilities",
+        "countries": ["CH", "DE", "AT"],
+        "title": {"uk": "Підключи електрику та інтернет", "en": "Set up electricity and internet", "de": "Strom und Internet anmelden"},
+        "detail": {"uk": "У день заселення запиши показники лічильників і повідом постачальника електроенергії. Інтернет замов заздалегідь — підключення може тривати кілька тижнів.", "en": "Note the meter readings on move-in day and report them to the electricity supplier. Order internet early — connection can take a few weeks.", "de": "Notiere am Einzugstag die Zählerstände und melde sie dem Stromversorger. Bestelle Internet frühzeitig – der Anschluss kann einige Wochen dauern."}
+      },
+      {
+        "id": "new-apartment-ch-register",
+        "countries": ["CH"],
+        "title": {"uk": "Зареєструйся в Einwohnerkontrolle", "en": "Register at the residents' office (Einwohnerkontrolle)", "de": "Bei der Einwohnerkontrolle anmelden"},
+        "detail": {"uk": "Випишись у старій громаді й зареєструйся в новій (якщо переїжджаєш у межах громади — просто повідом нову адресу). Візьми паспорт, посвідку (наприклад, S) і договір оренди.", "en": "Deregister in your old municipality and register in the new one (if you move within the same municipality, just report the new address). Bring your passport, permit (e.g. S) and lease.", "de": "Melde dich in der alten Gemeinde ab und in der neuen an (bei einem Umzug innerhalb der Gemeinde genügt die Adressänderung). Nimm Pass, Ausweis (z. B. S) und Mietvertrag mit."},
+        "when": {"uk": "протягом 14 днів після переїзду", "en": "within 14 days of moving", "de": "innert 14 Tagen nach dem Umzug"},
+        "link": "https://www.ch.ch"
+      },
+      {
+        "id": "new-apartment-de-register",
+        "countries": ["DE"],
+        "title": {"uk": "Зареєструй нову адресу в Bürgeramt", "en": "Register your new address at the Bürgeramt", "de": "Wohnsitz beim Bürgeramt anmelden"},
+        "detail": {"uk": "Запишися на прийом у Bürgeramt (Einwohnermeldeamt). Візьми паспорт, посвідку на проживання і підтвердження від орендодавця (Wohnungsgeberbestätigung) — без нього не зареєструють.", "en": "Book an appointment at the Bürgeramt (Einwohnermeldeamt). Bring your passport, residence permit and the landlord's confirmation (Wohnungsgeberbestätigung) — you can't register without it.", "de": "Buche einen Termin beim Bürgeramt (Einwohnermeldeamt). Nimm Pass, Aufenthaltstitel und die Wohnungsgeberbestätigung des Vermieters mit – ohne sie ist keine Anmeldung möglich."},
+        "when": {"uk": "протягом 2 тижнів після заселення", "en": "within 2 weeks of moving in", "de": "innerhalb von 2 Wochen nach dem Einzug"}
+      },
+      {
+        "id": "new-apartment-at-register",
+        "countries": ["AT"],
+        "title": {"uk": "Оформи Meldezettel за новою адресою", "en": "Register your address (Meldezettel)", "de": "Wohnsitz mit Meldezettel anmelden"},
+        "detail": {"uk": "Заповни бланк Meldezettel, дай його підписати орендодавцю й подай у Meldeamt (Magistrat або Gemeindeamt). Там же можна виписатися зі старої адреси. Візьми паспорт і посвідку.", "en": "Fill in the Meldezettel form, have your landlord sign it and submit it at the registration office (Magistrat or Gemeindeamt). You can deregister your old address there too. Bring your passport and ID card.", "de": "Füll den Meldezettel aus, lass ihn vom Unterkunftgeber unterschreiben und gib ihn beim Meldeamt (Magistrat oder Gemeindeamt) ab. Die Abmeldung der alten Adresse geht dort gleich mit. Nimm Pass und Ausweis mit."},
+        "when": {"uk": "протягом 3 днів після заселення", "en": "within 3 days of moving in", "de": "innerhalb von 3 Tagen nach dem Einzug"},
+        "link": "https://www.oesterreich.gv.at"
+      },
+      {
+        "id": "new-apartment-notify",
+        "countries": ["CH", "DE", "AT"],
+        "title": {"uk": "Повідом нову адресу всім установам", "en": "Update your address everywhere", "de": "Neue Adresse überall melden"},
+        "detail": {"uk": "Повідом медичну страхову, банк, роботодавця, школу чи садок і установу, що виплачує тобі допомогу. На пошті оформи переадресацію листів зі старої адреси.", "en": "Tell your health insurer, bank, employer, school or daycare and the office that pays your benefits. Set up mail forwarding from your old address at the post office.", "de": "Informiere Krankenversicherung, Bank, Arbeitgeber, Schule oder Kita und die Stelle, die dir Leistungen zahlt. Richte bei der Post einen Nachsendeauftrag ein."}
+      },
+      {
+        "id": "new-apartment-ch-serafe",
+        "countries": ["CH"],
+        "title": {"uk": "Перевір рахунок Serafe", "en": "Check your Serafe bill", "de": "Serafe-Rechnung prüfen"},
+        "detail": {"uk": "Збір за радіо і ТБ (Serafe) нараховується на домогосподарство автоматично за даними реєстру мешканців — окремо реєструватися не треба. Стеж, щоб рахунок приходив на нову адресу.", "en": "The radio and TV fee (Serafe) is billed per household automatically using the residents' register — no need to sign up. Make sure the bill reaches your new address.", "de": "Die Radio- und Fernsehabgabe (Serafe) wird automatisch pro Haushalt anhand des Einwohnerregisters erhoben – eine Anmeldung ist nicht nötig. Achte darauf, dass die Rechnung an die neue Adresse kommt."},
+        "link": "https://www.serafe.ch"
+      },
+      {
+        "id": "new-apartment-de-rundfunk",
+        "countries": ["DE"],
+        "title": {"uk": "Зареєструйся для Rundfunkbeitrag", "en": "Register for the broadcasting fee (Rundfunkbeitrag)", "de": "Wohnung beim Rundfunkbeitrag anmelden"},
+        "detail": {"uk": "Внесок сплачують один раз за квартиру. Зареєструйся онлайн або вкажи номер учасника, якщо в квартирі вже хтось платить. Отримувачі деяких соцвиплат можуть подати заяву на звільнення.", "en": "The fee is paid once per flat. Register online, or give the contribution number if someone in the flat already pays. People receiving certain social benefits can apply for an exemption.", "de": "Der Beitrag wird einmal pro Wohnung gezahlt. Melde dich online an oder gib die Beitragsnummer an, falls schon jemand in der Wohnung zahlt. Wer bestimmte Sozialleistungen bezieht, kann eine Befreiung beantragen."},
+        "link": "https://www.rundfunkbeitrag.de"
+      },
+      {
+        "id": "new-apartment-at-orf",
+        "countries": ["AT"],
+        "title": {"uk": "Перевір ORF-Beitrag і право на звільнення", "en": "Check the ORF fee and possible exemption", "de": "ORF-Beitrag und Befreiung prüfen"},
+        "detail": {"uk": "ORF-Beitrag сплачують за домогосподарство за адресою основного місця проживання; дані передаються з реєстру автоматично. За низького доходу можна подати заяву на звільнення.", "en": "The ORF fee is charged per household at your main residence; registry data is passed on automatically. With a low income you can apply for an exemption.", "de": "Der ORF-Beitrag wird pro Haushalt am Hauptwohnsitz erhoben; die Daten kommen automatisch aus dem Melderegister. Bei geringem Einkommen kannst du eine Befreiung beantragen."},
+        "link": "https://orf.beitrag.at"
+      }
+    ]
+  },
+  {
+    "id": "new-job",
+    "icon": "briefcase.fill",
+    "title": {"uk": "Нова робота", "en": "Starting a new job", "de": "Neue Stelle"},
+    "subtitle": {"uk": "Договір, страхування, податки і повідомлення установам", "en": "Contract, insurance, taxes and notifying the authorities", "de": "Vertrag, Versicherung, Steuern und Meldungen an Ämter"},
+    "countries": ["CH", "DE", "AT"],
+    "steps": [
+      {
+        "id": "new-job-contract",
+        "countries": ["CH", "DE", "AT"],
+        "title": {"uk": "Уважно прочитай трудовий договір", "en": "Read your employment contract carefully", "de": "Arbeitsvertrag genau lesen"},
+        "detail": {"uk": "Перевір зарплату брутто, години, відпустку, строк розірвання і випробувальний термін. Не підписуй, якщо щось незрозуміло, — попроси пояснення або переклад.", "en": "Check gross pay, working hours, holidays, notice period and probation. Don't sign if anything is unclear — ask for an explanation or a translation.", "de": "Prüfe Bruttolohn, Arbeitszeit, Ferien bzw. Urlaub, Kündigungsfrist und Probezeit. Unterschreibe nichts, was du nicht verstehst – frag nach oder lass es übersetzen."}
+      },
+      {
+        "id": "new-job-ch-registration",
+        "countries": ["CH"],
+        "title": {"uk": "Переконайся, що роботодавець повідомив про роботу", "en": "Make sure your employer has reported the job", "de": "Sicherstellen, dass der Arbeitgeber die Stelle meldet"},
+        "detail": {"uk": "Якщо маєш статус S, роботу треба повідомити кантону ще до її початку. Це робить роботодавець (наприклад, через EasyGov.swiss); зміну чи завершення роботи також повідомляють.", "en": "With status S, the job must be reported to the canton before you start. Your employer does this (e.g. via EasyGov.swiss); a change of job or the end of the job must also be reported.", "de": "Mit Status S muss die Stelle vor Arbeitsbeginn dem Kanton gemeldet werden. Das macht der Arbeitgeber (z. B. über EasyGov.swiss); Stellenwechsel und Ende der Tätigkeit sind ebenfalls zu melden."},
+        "when": {"uk": "до першого робочого дня", "en": "before your first working day", "de": "vor dem ersten Arbeitstag"},
+        "link": "https://www.sem.admin.ch"
+      },
+      {
+        "id": "new-job-de-permit",
+        "countries": ["DE"],
+        "title": {"uk": "Перевір дозвіл на роботу в посвідці", "en": "Check the work permission on your residence permit", "de": "Erlaubnis zur Erwerbstätigkeit prüfen"},
+        "detail": {"uk": "У посвідці на проживання або додатку до неї має стояти «Erwerbstätigkeit erlaubt». Якщо такого запису немає, звернись в Ausländerbehörde до початку роботи.", "en": "Your residence permit or its supplementary sheet should say \"Erwerbstätigkeit erlaubt\". If it doesn't, contact the Ausländerbehörde before you start work.", "de": "Im Aufenthaltstitel oder Zusatzblatt sollte „Erwerbstätigkeit erlaubt“ stehen. Fehlt der Vermerk, wende dich vor Arbeitsbeginn an die Ausländerbehörde."}
+      },
+      {
+        "id": "new-job-at-dienstzettel",
+        "countries": ["AT"],
+        "title": {"uk": "Отримай договір або Dienstzettel і перевір KV", "en": "Get a Dienstzettel and check the collective agreement", "de": "Dienstzettel erhalten und Kollektivvertrag prüfen"},
+        "detail": {"uk": "Якщо письмового договору немає, роботодавець має видати Dienstzettel з основними умовами. Мінімальну зарплату визначає колективний договір (Kollektivvertrag) твоєї галузі.", "en": "If there's no written contract, your employer must give you a Dienstzettel with the key terms. Minimum pay is set by your sector's collective agreement (Kollektivvertrag).", "de": "Ohne schriftlichen Vertrag muss dir der Arbeitgeber einen Dienstzettel mit den wichtigsten Bedingungen geben. Den Mindestlohn legt der Kollektivvertrag deiner Branche fest."},
+        "link": "https://www.arbeiterkammer.at"
+      },
+      {
+        "id": "new-job-ch-probation",
+        "countries": ["CH"],
+        "title": {"uk": "Знай правила випробувального терміну", "en": "Know your probation rules", "de": "Regeln der Probezeit kennen"},
+        "detail": {"uk": "Якщо в договорі не вказано інше, випробувальний термін — перший місяць (максимум три). У цей час договір зазвичай можна розірвати з попередженням за 7 днів.", "en": "Unless the contract says otherwise, probation is the first month (three at most). During probation the contract can usually be ended with 7 days' notice.", "de": "Ohne andere Abmachung gilt der erste Monat als Probezeit (höchstens drei Monate). In dieser Zeit kann meist mit einer Frist von 7 Tagen gekündigt werden."}
+      },
+      {
+        "id": "new-job-de-probation",
+        "countries": ["DE"],
+        "title": {"uk": "Знай правила випробувального терміну", "en": "Know your probation rules", "de": "Regeln der Probezeit kennen"},
+        "detail": {"uk": "Випробувальний термін (Probezeit) триває не більше 6 місяців. У цей час договір зазвичай можна розірвати з попередженням за 2 тижні.", "en": "Probation (Probezeit) lasts at most 6 months. During it, the contract can usually be ended with 2 weeks' notice.", "de": "Die Probezeit dauert höchstens 6 Monate. In dieser Zeit kann meist mit einer Frist von 2 Wochen gekündigt werden."}
+      },
+      {
+        "id": "new-job-at-probation",
+        "countries": ["AT"],
+        "title": {"uk": "Знай правила випробувального терміну", "en": "Know your probation rules", "de": "Regeln der Probezeit kennen"},
+        "detail": {"uk": "Випробувальний термін, як правило, триває не більше одного місяця. У цей час обидві сторони можуть будь-коли припинити роботу без пояснення причин.", "en": "Probation usually lasts at most one month. During it, either side can end the employment at any time without giving a reason.", "de": "Die Probezeit dauert in der Regel höchstens einen Monat. In dieser Zeit können beide Seiten das Dienstverhältnis jederzeit ohne Angabe von Gründen lösen."}
+      },
+      {
+        "id": "new-job-ch-ahv",
+        "countries": ["CH"],
+        "title": {"uk": "Дай роботодавцю свій номер AHV", "en": "Give your employer your AHV number", "de": "AHV-Nummer dem Arbeitgeber angeben"},
+        "detail": {"uk": "13-значний номер AHV (починається на 756) є на картці медичного страхування. Роботодавець реєструє тебе в компенсаційній касі (Ausgleichskasse) й утримує внески із зарплати.", "en": "Your 13-digit AHV number (starting with 756) is on your health insurance card. Your employer registers you with the compensation fund (Ausgleichskasse) and deducts contributions from your pay.", "de": "Die 13-stellige AHV-Nummer (beginnt mit 756) steht auf deiner Krankenversicherungskarte. Der Arbeitgeber meldet dich bei der Ausgleichskasse an und zieht die Beiträge vom Lohn ab."},
+        "link": "https://www.ahv-iv.ch"
+      },
+      {
+        "id": "new-job-de-krankenkasse",
+        "countries": ["DE"],
+        "title": {"uk": "Обери Krankenkasse і повідом її роботодавцю", "en": "Choose a health insurer and tell your employer", "de": "Krankenkasse wählen und dem Arbeitgeber melden"},
+        "detail": {"uk": "Як працівник ти застрахований у державній Krankenkasse. Якщо вже маєш страховку (наприклад, через Jobcenter), зазвичай можна залишитися в тій самій касі — просто назви її роботодавцю.", "en": "As an employee you're insured with a statutory health insurer (Krankenkasse). If you're already insured (e.g. via the Jobcenter), you can usually stay with the same one — just tell your employer which.", "de": "Als Arbeitnehmer bist du in einer gesetzlichen Krankenkasse versichert. Bist du schon versichert (z. B. über das Jobcenter), kannst du meist dort bleiben – nenne dem Arbeitgeber einfach die Kasse."}
+      },
+      {
+        "id": "new-job-de-sv-number",
+        "countries": ["DE"],
+        "title": {"uk": "Дай роботодавцю номер соціального страхування", "en": "Give your employer your social insurance number", "de": "Sozialversicherungsnummer angeben"},
+        "detail": {"uk": "Номер соціального страхування (Sozialversicherungsnummer) є в листі від Deutsche Rentenversicherung. Якщо його ще немає, роботодавець або Krankenkasse запросять його для тебе.", "en": "Your social insurance number is in a letter from the Deutsche Rentenversicherung. If you don't have one yet, your employer or health insurer will request it for you.", "de": "Die Sozialversicherungsnummer steht im Schreiben der Deutschen Rentenversicherung. Hast du noch keine, beantragt sie der Arbeitgeber oder die Krankenkasse für dich."},
+        "link": "https://www.deutsche-rentenversicherung.de"
+      },
+      {
+        "id": "new-job-at-ogk",
+        "countries": ["AT"],
+        "title": {"uk": "Перевір реєстрацію в соціальному страхуванні", "en": "Check your social insurance registration", "de": "Anmeldung zur Sozialversicherung prüfen"},
+        "detail": {"uk": "Роботодавець має зареєструвати тебе в ÖGK ще до початку роботи. Попроси копію реєстрації; твій номер соціального страхування є на e-card.", "en": "Your employer must register you with the ÖGK before you start. Ask for a copy of the registration; your social insurance number is on your e-card.", "de": "Der Arbeitgeber muss dich vor Arbeitsantritt bei der ÖGK anmelden. Lass dir eine Kopie der Anmeldung geben; deine Sozialversicherungsnummer steht auf der e-card."},
+        "when": {"uk": "до першого робочого дня", "en": "before your first working day", "de": "vor Arbeitsantritt"},
+        "link": "https://www.gesundheitskasse.at"
+      },
+      {
+        "id": "new-job-ch-accident",
+        "countries": ["CH"],
+        "title": {"uk": "Перевір страхування від нещасних випадків", "en": "Check your accident insurance", "de": "Unfallversicherung prüfen"},
+        "detail": {"uk": "Якщо працюєш щонайменше 8 годин на тиждень, роботодавець страхує тебе й від нещасних випадків поза роботою. Тоді покриття нещасних випадків у Krankenkasse можна призупинити й платити менше.", "en": "If you work at least 8 hours a week, your employer also insures you against non-work accidents. You can then suspend accident cover in your health insurance and pay a lower premium.", "de": "Arbeitest du mindestens 8 Stunden pro Woche, bist du über den Arbeitgeber auch gegen Nichtberufsunfälle versichert. Dann kannst du die Unfalldeckung bei der Krankenkasse sistieren und Prämie sparen."}
+      },
+      {
+        "id": "new-job-ch-tax",
+        "countries": ["CH"],
+        "title": {"uk": "Перевір податок біля джерела (Quellensteuer)", "en": "Check the withholding tax (Quellensteuer)", "de": "Quellensteuer prüfen"},
+        "detail": {"uk": "Якщо в тебе немає дозволу C, податок утримують прямо із зарплати. Перевір тариф у розрахунковому листі; заяву на виправлення чи перерахунок можна подати до 31 березня наступного року.", "en": "Without a C permit, tax is deducted directly from your salary. Check the tariff code on your payslip; you can request a correction or reassessment by 31 March of the following year.", "de": "Ohne Ausweis C wird die Steuer direkt vom Lohn abgezogen. Prüfe den Tarifcode auf der Lohnabrechnung; eine Korrektur oder nachträgliche Veranlagung kannst du bis 31. März des Folgejahres beantragen."},
+        "link": "https://www.estv.admin.ch"
+      },
+      {
+        "id": "new-job-de-tax",
+        "countries": ["DE"],
+        "title": {"uk": "Дай Steuer-ID і перевір податковий клас", "en": "Provide your tax ID and check your tax class", "de": "Steuer-ID angeben und Steuerklasse prüfen"},
+        "detail": {"uk": "Steuer-ID (11 цифр) надходить листом після першої реєстрації адреси. Податковий клас (Steuerklasse) призначається автоматично; клас II для самотніх батьків треба заявити у Finanzamt.", "en": "Your tax ID (11 digits) arrives by letter after your first address registration. Your tax class is assigned automatically; single parents must apply to the Finanzamt for class II.", "de": "Die Steuer-ID (11 Ziffern) kommt per Post nach der ersten Anmeldung. Die Steuerklasse wird automatisch vergeben; Alleinerziehende müssen Steuerklasse II beim Finanzamt beantragen."},
+        "link": "https://www.bzst.de"
+      },
+      {
+        "id": "new-job-at-tax",
+        "countries": ["AT"],
+        "title": {"uk": "Дізнайся про Lohnsteuer і повернення податку", "en": "Understand wage tax and tax refunds", "de": "Lohnsteuer und Arbeitnehmerveranlagung"},
+        "detail": {"uk": "Податок на зарплату (Lohnsteuer) утримує роботодавець автоматично. Через FinanzOnline можна подати Arbeitnehmerveranlagung і повернути частину податку — до 5 років заднім числом.", "en": "Wage tax (Lohnsteuer) is deducted automatically by your employer. Via FinanzOnline you can file an employee tax assessment and get some tax back — up to 5 years retroactively.", "de": "Die Lohnsteuer zieht der Arbeitgeber automatisch ab. Über FinanzOnline kannst du die Arbeitnehmerveranlagung machen und Steuer zurückholen – bis zu 5 Jahre rückwirkend."},
+        "link": "https://www.bmf.gv.at"
+      },
+      {
+        "id": "new-job-ch-social",
+        "countries": ["CH"],
+        "title": {"uk": "Повідом соцслужбу про зарплату", "en": "Report your salary to social services", "de": "Lohn dem Sozialdienst melden"},
+        "detail": {"uk": "Якщо отримуєш соціальну допомогу, одразу повідом Sozialdienst про роботу й надай договір і розрахункові листи. Дохід зараховують, а незадекларований заробіток доведеться повернути.", "en": "If you receive social assistance, tell the Sozialdienst about the job right away and provide your contract and payslips. Income is taken into account; undeclared earnings must be repaid.", "de": "Wenn du Sozialhilfe beziehst, melde die Stelle sofort dem Sozialdienst und reiche Vertrag und Lohnabrechnungen ein. Einkommen wird angerechnet; nicht gemeldete Einkünfte müssen zurückgezahlt werden."}
+      },
+      {
+        "id": "new-job-de-jobcenter",
+        "countries": ["DE"],
+        "title": {"uk": "Повідом Jobcenter або Sozialamt про роботу", "en": "Tell the Jobcenter or Sozialamt about the job", "de": "Arbeitsaufnahme dem Jobcenter oder Sozialamt melden"},
+        "detail": {"uk": "Якщо отримуєш виплати, повідом про роботу одразу (Veränderungsmitteilung) і надсилай розрахункові листи. Частина заробітку не враховується, решту віднімають від допомоги.", "en": "If you receive benefits, report the job immediately (Veränderungsmitteilung) and send your payslips. Part of your earnings is exempt; the rest is deducted from your benefits.", "de": "Wenn du Leistungen beziehst, melde die Arbeitsaufnahme sofort (Veränderungsmitteilung) und reiche Lohnabrechnungen ein. Ein Teil des Einkommens bleibt anrechnungsfrei, der Rest wird angerechnet."},
+        "link": "https://www.jobcenter-ge.de"
+      },
+      {
+        "id": "new-job-at-report",
+        "countries": ["AT"],
+        "title": {"uk": "Повідом Grundversorgung і AMS про роботу", "en": "Tell the Grundversorgung office and AMS about the job", "de": "Arbeitsaufnahme Grundversorgung und AMS melden"},
+        "detail": {"uk": "Якщо отримуєш Grundversorgung, одразу повідом про зарплату — від доходу залежить, чи збережеться допомога. Якщо ти зареєстрований в AMS, повідом і туди про початок роботи.", "en": "If you receive Grundversorgung, report your salary right away — your income decides whether support continues. If you're registered with the AMS, report the job start there too.", "de": "Beziehst du Grundversorgung, melde dein Einkommen sofort – davon hängt ab, ob die Leistung weiterläuft. Bist du beim AMS vorgemerkt, melde die Arbeitsaufnahme auch dort."},
+        "link": "https://www.ams.at"
+      },
+      {
+        "id": "new-job-payslip",
+        "countries": ["CH", "DE", "AT"],
+        "title": {"uk": "Перевір перший розрахунковий лист", "en": "Check your first payslip", "de": "Erste Lohnabrechnung prüfen"},
+        "detail": {"uk": "Звір брутто, години, відрахування на соціальне страхування й податки з договором. Зберігай усі розрахункові листи — вони знадобляться для податків, соцслужб і міграційних питань.", "en": "Compare gross pay, hours, social security and tax deductions with your contract. Keep all payslips — you'll need them for taxes, benefit offices and residence matters.", "de": "Vergleiche Bruttolohn, Stunden, Sozialabzüge und Steuern mit dem Vertrag. Bewahre alle Lohnabrechnungen auf – du brauchst sie für Steuern, Ämter und Aufenthaltsfragen."}
+      }
+    ]
+  },
+  {
+    "id": "job-loss",
+    "icon": "person.crop.circle.badge.xmark",
+    "title": {"uk": "Втрата роботи", "en": "Losing your job", "de": "Jobverlust"},
+    "subtitle": {"uk": "Реєстрація в службі зайнятості, документи і страхування", "en": "Registering as a jobseeker, documents and insurance", "de": "Arbeitslos melden, Unterlagen und Versicherung"},
+    "countries": ["CH", "DE", "AT"],
+    "steps": [
+      {
+        "id": "job-loss-ch-notice",
+        "countries": ["CH"],
+        "title": {"uk": "Перевір звільнення і попроси обґрунтування", "en": "Check the dismissal and ask for the reasons", "de": "Kündigung prüfen und Begründung verlangen"},
+        "detail": {"uk": "Перевір строк попередження в договорі. На твою вимогу роботодавець мусить письмово пояснити причину звільнення. Під час хвороби чи вагітності діють обмеження на звільнення.", "en": "Check the notice period in your contract. On request, your employer must give the reason for dismissal in writing. Restrictions on dismissal apply during illness or pregnancy.", "de": "Prüfe die Kündigungsfrist im Vertrag. Auf Verlangen muss der Arbeitgeber die Kündigung schriftlich begründen. Bei Krankheit oder Schwangerschaft gelten Sperrfristen."}
+      },
+      {
+        "id": "job-loss-de-notice",
+        "countries": ["DE"],
+        "title": {"uk": "Перевір звільнення: на оскарження 3 тижні", "en": "Check the dismissal — 3 weeks to challenge it", "de": "Kündigung prüfen – 3 Wochen Klagefrist"},
+        "detail": {"uk": "Звільнення діє лише в письмовій формі з підписом. Якщо вважаєш його незаконним, позов до трудового суду (Arbeitsgericht) треба подати протягом 3 тижнів. Порадься з профспілкою чи юристом.", "en": "A dismissal is only valid in writing with a signature. If you think it's unlawful, you must file a claim at the labour court (Arbeitsgericht) within 3 weeks. Get advice from a union or a lawyer.", "de": "Eine Kündigung ist nur schriftlich mit Unterschrift wirksam. Hältst du sie für unwirksam, musst du innerhalb von 3 Wochen Klage beim Arbeitsgericht erheben. Lass dich von Gewerkschaft oder Anwalt beraten."},
+        "when": {"uk": "позов — протягом 3 тижнів після отримання звільнення", "en": "claim within 3 weeks of receiving the notice", "de": "Klage innerhalb von 3 Wochen nach Zugang der Kündigung"}
+      },
+      {
+        "id": "job-loss-at-advice",
+        "countries": ["AT"],
+        "title": {"uk": "Отримай безкоштовну консультацію в Arbeiterkammer", "en": "Get free advice from the Arbeiterkammer", "de": "Kostenlose Beratung bei der Arbeiterkammer"},
+        "detail": {"uk": "Arbeiterkammer безкоштовно консультує працівників щодо звільнення, строків і кінцевого розрахунку. Звертайся якнайшвидше: строки на оскарження звільнення дуже короткі.", "en": "The Arbeiterkammer advises employees for free on dismissal, deadlines and final pay. Contact them quickly: the deadlines to challenge a dismissal are very short.", "de": "Die Arbeiterkammer berät Arbeitnehmer kostenlos zu Kündigung, Fristen und Endabrechnung. Melde dich rasch: Die Fristen für eine Anfechtung sind sehr kurz."},
+        "link": "https://www.arbeiterkammer.at"
+      },
+      {
+        "id": "job-loss-no-quick-agreement",
+        "countries": ["CH", "DE"],
+        "title": {"uk": "Не підписуй угоду про розірвання поспіхом", "en": "Don't rush into signing a termination agreement", "de": "Aufhebungsvertrag nicht vorschnell unterschreiben"},
+        "detail": {"uk": "Якщо погодишся припинити роботу за взаємною згодою, допомогу з безробіття можуть тимчасово не виплачувати або скоротити. Спершу порадься зі службою зайнятості чи профспілкою.", "en": "If you agree to end the job by mutual consent, unemployment benefits may be suspended or reduced for a while. Get advice from the employment office or a union first.", "de": "Stimmst du einer einvernehmlichen Auflösung zu, kann das Arbeitslosengeld vorübergehend gesperrt oder gekürzt werden. Lass dich vorher beim RAV bzw. bei der Agentur für Arbeit oder einer Gewerkschaft beraten."}
+      },
+      {
+        "id": "job-loss-ch-rav",
+        "countries": ["CH"],
+        "title": {"uk": "Зареєструйся в RAV", "en": "Register with the RAV", "de": "Beim RAV anmelden"},
+        "detail": {"uk": "Зареєструйся як шукач роботи онлайн на arbeit.swiss або в громаді — якнайраніше, ще під час строку попередження. Шукати роботу й документувати пошуки треба вже тоді.", "en": "Register as a jobseeker online at arbeit.swiss or with your municipality — as early as possible, during your notice period. You must already be applying for jobs and keep records.", "de": "Melde dich online auf arbeit.swiss oder bei der Gemeinde als stellensuchend an – möglichst früh, schon während der Kündigungsfrist. Arbeitsbemühungen musst du bereits dann nachweisen."},
+        "when": {"uk": "не пізніше першого дня, за який хочеш отримати допомогу", "en": "at the latest on the first day you claim benefits for", "de": "spätestens am ersten Tag, für den du Leistungen beanspruchst"},
+        "link": "https://www.arbeit.swiss"
+      },
+      {
+        "id": "job-loss-de-register",
+        "countries": ["DE"],
+        "title": {"uk": "Зареєструйся як шукач роботи в Agentur für Arbeit", "en": "Register as a jobseeker with the Agentur für Arbeit", "de": "Bei der Agentur für Arbeit arbeitsuchend melden"},
+        "detail": {"uk": "Можна онлайн, телефоном або особисто. Не пізніше першого дня без роботи треба ще й зареєструватися безробітним (arbeitslos melden). Запізнення може призвести до Sperrzeit — паузи у виплатах.", "en": "You can do it online, by phone or in person. By your first day without work at the latest, you must also register as unemployed (arbeitslos melden). Being late can lead to a benefit block (Sperrzeit).", "de": "Das geht online, telefonisch oder persönlich. Spätestens am ersten Tag ohne Arbeit musst du dich zusätzlich arbeitslos melden. Wer zu spät dran ist, riskiert eine Sperrzeit."},
+        "when": {"uk": "щонайменше за 3 місяці до кінця роботи; якщо дізнався пізніше — протягом 3 днів", "en": "at least 3 months before the job ends; if you find out later, within 3 days", "de": "spätestens 3 Monate vor Ende des Arbeitsverhältnisses; bei kürzerer Frist innerhalb von 3 Tagen"},
+        "link": "https://www.arbeitsagentur.de"
+      },
+      {
+        "id": "job-loss-at-ams",
+        "countries": ["AT"],
+        "title": {"uk": "Зареєструйся в AMS", "en": "Register with the AMS", "de": "Beim AMS melden"},
+        "detail": {"uk": "Зареєструйся якнайраніше — можна ще під час строку попередження, онлайн через eAMS-Konto або у відділенні. За дні до подання заяви допомогу не виплачують.", "en": "Register as early as possible — even during your notice period — online via your eAMS account or at a local office. Benefits aren't paid for days before you apply.", "de": "Melde dich so früh wie möglich – auch schon während der Kündigungsfrist – online über das eAMS-Konto oder in der Geschäftsstelle. Für Tage vor der Antragstellung gibt es kein Geld."},
+        "link": "https://www.ams.at"
+      },
+      {
+        "id": "job-loss-ch-documents",
+        "countries": ["CH"],
+        "title": {"uk": "Візьми в роботодавця Arbeitszeugnis і довідку", "en": "Get a reference and the employer's certificate", "de": "Arbeitszeugnis und Arbeitgeberbescheinigung verlangen"},
+        "detail": {"uk": "Попроси трудову характеристику (Arbeitszeugnis) — ти маєш на неї право. Для каси з безробіття роботодавець заповнює бланк Arbeitgeberbescheinigung.", "en": "Ask for a work reference (Arbeitszeugnis) — you're entitled to one. For the unemployment fund, your employer fills in the Arbeitgeberbescheinigung form.", "de": "Verlange ein Arbeitszeugnis – darauf hast du Anspruch. Für die Arbeitslosenkasse füllt der Arbeitgeber das Formular Arbeitgeberbescheinigung aus."}
+      },
+      {
+        "id": "job-loss-de-documents",
+        "countries": ["DE"],
+        "title": {"uk": "Попроси Arbeitszeugnis і перевір Arbeitsbescheinigung", "en": "Get a reference and check the employment certificate", "de": "Arbeitszeugnis verlangen, Arbeitsbescheinigung prüfen"},
+        "detail": {"uk": "Ти маєш право на письмову трудову характеристику (Arbeitszeugnis). Довідку для Agentur für Arbeit (Arbeitsbescheinigung) роботодавець надсилає електронно — уточни, що він це зробив.", "en": "You're entitled to a written reference (Arbeitszeugnis). Your employer sends the employment certificate (Arbeitsbescheinigung) to the Agentur für Arbeit electronically — check that it's been done.", "de": "Du hast Anspruch auf ein schriftliches Arbeitszeugnis. Die Arbeitsbescheinigung übermittelt der Arbeitgeber elektronisch an die Agentur für Arbeit – frag nach, ob das passiert ist."}
+      },
+      {
+        "id": "job-loss-at-documents",
+        "countries": ["AT"],
+        "title": {"uk": "Попроси Dienstzeugnis і перевір кінцевий розрахунок", "en": "Get a reference and check your final pay", "de": "Dienstzeugnis verlangen, Endabrechnung prüfen"},
+        "detail": {"uk": "Ти маєш право на Dienstzeugnis. Перевір кінцевий розрахунок (Endabrechnung): компенсацію за невикористану відпустку і пропорційні 13-ту та 14-ту зарплати, якщо вони передбачені.", "en": "You're entitled to a work reference (Dienstzeugnis). Check your final pay (Endabrechnung): compensation for unused leave and pro-rata 13th and 14th salaries, if they apply.", "de": "Du hast Anspruch auf ein Dienstzeugnis. Prüfe die Endabrechnung: Urlaubsersatzleistung und anteilige Sonderzahlungen (13./14. Gehalt), sofern vorgesehen."}
+      },
+      {
+        "id": "job-loss-ch-fund",
+        "countries": ["CH"],
+        "title": {"uk": "Подай заяву до каси з безробіття", "en": "Apply to an unemployment fund", "de": "Antrag bei einer Arbeitslosenkasse stellen"},
+        "detail": {"uk": "Обери касу (Arbeitslosenkasse) і подай документи. Право на допомогу зазвичай маєш, якщо сплачував внески щонайменше 12 місяців за останні 2 роки; рішення ухвалює каса.", "en": "Choose an unemployment fund (Arbeitslosenkasse) and submit your documents. You're usually eligible if you paid contributions for at least 12 months in the last 2 years; the fund decides.", "de": "Wähle eine Arbeitslosenkasse und reiche die Unterlagen ein. Anspruch hast du in der Regel, wenn du in den letzten 2 Jahren mindestens 12 Monate Beiträge bezahlt hast; die Kasse entscheidet."}
+      },
+      {
+        "id": "job-loss-de-benefit",
+        "countries": ["DE"],
+        "title": {"uk": "Подай заяву на Arbeitslosengeld", "en": "Apply for unemployment benefit (Arbeitslosengeld)", "de": "Arbeitslosengeld beantragen"},
+        "detail": {"uk": "Право зазвичай маєш, якщо за останні 30 місяців щонайменше 12 місяців працював зі страхуванням. Якщо ні або виплати замалі — звертайся в Jobcenter чи Sozialamt.", "en": "You're usually eligible if you worked with insurance for at least 12 months in the last 30 months. If not, or if the benefit is too low, contact the Jobcenter or Sozialamt.", "de": "Anspruch hast du meist, wenn du in den letzten 30 Monaten mindestens 12 Monate versicherungspflichtig gearbeitet hast. Sonst oder ergänzend ist das Jobcenter bzw. Sozialamt zuständig."}
+      },
+      {
+        "id": "job-loss-at-benefit",
+        "countries": ["AT"],
+        "title": {"uk": "Подай заяву на Arbeitslosengeld", "en": "Apply for unemployment benefit (Arbeitslosengeld)", "de": "Arbeitslosengeld beantragen"},
+        "detail": {"uk": "Право зазвичай є, якщо за останні 2 роки ти мав щонайменше 52 тижні застрахованої роботи (до 25 років умови м’якші). Якщо права немає, звернись до служби Grundversorgung.", "en": "You're usually eligible if you had at least 52 weeks of insured work in the last 2 years (easier rules under age 25). If you're not eligible, contact the Grundversorgung office.", "de": "Anspruch besteht meist, wenn du in den letzten 2 Jahren mindestens 52 Wochen arbeitslosenversichert gearbeitet hast (unter 25 gelten leichtere Regeln). Sonst wende dich an die Grundversorgungsstelle."}
+      },
+      {
+        "id": "job-loss-ch-accident",
+        "countries": ["CH"],
+        "title": {"uk": "Подбай про страховку від нещасних випадків", "en": "Sort out your accident insurance", "de": "Unfallversicherung regeln"},
+        "detail": {"uk": "Страхування від роботодавця діє лише недовго після звільнення. Якщо не отримуватимеш допомогу з безробіття, знову увімкни покриття нещасних випадків у своїй Krankenkasse.", "en": "Your employer's accident cover ends a short time after the job ends. If you won't receive unemployment benefits, add accident cover back to your health insurance.", "de": "Die Unfallversicherung des Arbeitgebers endet kurz nach Ende der Anstellung. Beziehst du keine Arbeitslosenentschädigung, schliesse die Unfalldeckung wieder bei der Krankenkasse ein."}
+      },
+      {
+        "id": "job-loss-de-health",
+        "countries": ["DE"],
+        "title": {"uk": "Повідом Krankenkasse", "en": "Inform your health insurer", "de": "Krankenkasse informieren"},
+        "detail": {"uk": "Поки отримуєш Arbeitslosengeld, внески на медичне страхування платить Agentur für Arbeit. Якщо виплат немає, з’ясуй у своїй Krankenkasse, як зберегти страховку без перерви.", "en": "While you receive Arbeitslosengeld, the Agentur für Arbeit pays your health insurance contributions. If you get no benefits, ask your Krankenkasse how to keep your cover without a gap.", "de": "Während du Arbeitslosengeld beziehst, zahlt die Agentur für Arbeit die Krankenversicherungsbeiträge. Ohne Leistungen klär mit deiner Krankenkasse, wie du lückenlos versichert bleibst."}
+      },
+      {
+        "id": "job-loss-at-health",
+        "countries": ["AT"],
+        "title": {"uk": "Перевір медичне страхування", "en": "Check your health insurance", "de": "Krankenversicherung prüfen"},
+        "detail": {"uk": "Поки отримуєш допомогу від AMS, ти застрахований через AMS. Якщо виплат немає, з’ясуй у Grundversorgung або ÖGK, як зберегти страховку.", "en": "While you receive AMS benefits, you're insured through the AMS. If you get no benefits, ask the Grundversorgung office or the ÖGK how to keep your cover.", "de": "Solange du AMS-Leistungen beziehst, bist du darüber krankenversichert. Ohne Leistungen klär mit der Grundversorgungsstelle oder der ÖGK, wie du versichert bleibst."}
+      },
+      {
+        "id": "job-loss-ch-pension",
+        "countries": ["CH"],
+        "title": {"uk": "Вкажи, куди перевести пенсійні кошти", "en": "Tell your pension fund where to transfer your savings", "de": "Freizügigkeitskonto für das Pensionskassenguthaben angeben"},
+        "detail": {"uk": "Якщо ти сплачував внески до пенсійної каси (BVG) і нової роботи поки немає, повідом касі реквізити рахунку вільного переходу (Freizügigkeitskonto) у банку.", "en": "If you paid into an occupational pension fund (BVG) and have no new job yet, give the fund the details of a vested benefits account (Freizügigkeitskonto) at a bank.", "de": "Hast du in eine Pensionskasse (BVG) eingezahlt und noch keine neue Stelle, gib der Kasse ein Freizügigkeitskonto bei einer Bank an."}
+      },
+      {
+        "id": "job-loss-ch-social",
+        "countries": ["CH"],
+        "title": {"uk": "Повідом соцслужбу", "en": "Inform social services", "de": "Sozialdienst informieren"},
+        "detail": {"uk": "Якщо отримуєш соціальну допомогу або грошей не вистачатиме, одразу повідом Sozialdienst про втрату роботи й принеси лист про звільнення.", "en": "If you receive social assistance or your money won't be enough, tell the Sozialdienst about the job loss right away and bring the termination letter.", "de": "Beziehst du Sozialhilfe oder reicht das Geld nicht, informiere sofort den Sozialdienst über den Stellenverlust und bring das Kündigungsschreiben mit."}
+      },
+      {
+        "id": "job-loss-de-jobcenter",
+        "countries": ["DE"],
+        "title": {"uk": "Повідом Jobcenter або Sozialamt", "en": "Inform the Jobcenter or Sozialamt", "de": "Jobcenter oder Sozialamt informieren"},
+        "detail": {"uk": "Якщо ти вже отримуєш від них виплати, одразу повідом про втрату роботи й надішли лист про звільнення та останній розрахунковий лист — допомогу перерахують.", "en": "If you already receive benefits from them, report the job loss right away and send the termination letter and your last payslip — your benefits will be recalculated.", "de": "Beziehst du dort bereits Leistungen, melde den Jobverlust sofort und reiche Kündigung und letzte Lohnabrechnung ein – die Leistung wird neu berechnet."}
+      },
+      {
+        "id": "job-loss-at-grundversorgung",
+        "countries": ["AT"],
+        "title": {"uk": "Повідом службу Grundversorgung", "en": "Inform the Grundversorgung office", "de": "Grundversorgungsstelle informieren"},
+        "detail": {"uk": "Якщо через зарплату Grundversorgung зменшили або припинили, повідом про втрату роботи — допомогу можуть відновити або збільшити.", "en": "If your wages reduced or ended your Grundversorgung, report the job loss — support may be restored or increased.", "de": "Wurde die Grundversorgung wegen deines Lohns gekürzt oder eingestellt, melde den Jobverlust – die Leistung kann wieder aufgenommen oder erhöht werden."}
+      }
+    ]
+  },
+  {
+    "id": "baby",
+    "icon": "stroller.fill",
+    "title": {"uk": "Народження дитини", "en": "Having a baby", "de": "Geburt eines Kindes"},
+    "subtitle": {"uk": "Реєстрація, страховка, виплати і статус для малюка", "en": "Registration, insurance, allowances and status for your baby", "de": "Beurkundung, Versicherung, Leistungen und Aufenthalt fürs Baby"},
+    "countries": ["CH", "DE", "AT"],
+    "steps": [
+      {
+        "id": "baby-midwife-doctor",
+        "countries": ["CH", "DE", "AT"],
+        "title": {"uk": "Знайди акушерку і педіатра ще до пологів", "en": "Find a midwife and paediatrician before the birth", "de": "Hebamme und Kinderarzt vor der Geburt suchen"},
+        "detail": {"uk": "Акушерка (Hebamme) відвідує вдома після пологів, а педіатр (Kinderarzt) веде регулярні огляди дитини. Шукай заздалегідь — у багатьох містах їх бракує.", "en": "A midwife (Hebamme) visits you at home after the birth, and a paediatrician (Kinderarzt) does the baby's regular check-ups. Start looking early — many towns have shortages.", "de": "Die Hebamme betreut dich nach der Geburt zu Hause, der Kinderarzt übernimmt die Vorsorgeuntersuchungen. Such früh – vielerorts gibt es zu wenige."}
+      },
+      {
+        "id": "baby-paternity",
+        "countries": ["CH", "DE", "AT"],
+        "title": {"uk": "Не в шлюбі? Визнайте батьківство заздалегідь", "en": "Not married? Acknowledge paternity in advance", "de": "Nicht verheiratet? Vaterschaft vorab anerkennen"},
+        "detail": {"uk": "Батько може визнати дитину ще до народження в органі реєстрації (Zivilstandsamt у CH, Standesamt у DE та AT; у DE також Jugendamt). Тоді його одразу внесуть у свідоцтво.", "en": "The father can acknowledge the child before birth at the civil registry (Zivilstandsamt in CH, Standesamt in DE and AT; in DE also the Jugendamt). He's then entered on the birth certificate right away.", "de": "Der Vater kann das Kind schon vor der Geburt beim Zivilstandsamt (CH) bzw. Standesamt (DE, AT) anerkennen, in DE auch beim Jugendamt. Dann wird er direkt in die Geburtsurkunde eingetragen."}
+      },
+      {
+        "id": "baby-ch-maternity",
+        "countries": ["CH"],
+        "title": {"uk": "Оформи декретні виплати (Mutterschaftsentschädigung)", "en": "Claim maternity allowance (Mutterschaftsentschädigung)", "de": "Mutterschaftsentschädigung beantragen"},
+        "detail": {"uk": "Працюючі мами отримують 80% заробітку 14 тижнів, якщо до пологів досить довго були застраховані в AHV і працювали. Заява — через роботодавця або Ausgleichskasse; батько має 2 тижні відпустки.", "en": "Working mothers receive 80% of earnings for 14 weeks if they were AHV-insured and employed long enough before the birth. Apply via your employer or compensation fund; fathers get 2 weeks' leave.", "de": "Erwerbstätige Mütter erhalten 14 Wochen lang 80 % des Lohns, wenn sie vor der Geburt lange genug AHV-versichert und erwerbstätig waren. Antrag über Arbeitgeber oder Ausgleichskasse; Väter haben 2 Wochen Urlaub."},
+        "link": "https://www.ahv-iv.ch"
+      },
+      {
+        "id": "baby-de-mutterschutz",
+        "countries": ["DE"],
+        "title": {"uk": "Повідом роботодавця і дізнайся про Mutterschutz", "en": "Tell your employer and learn about maternity protection", "de": "Arbeitgeber informieren, Mutterschutz nutzen"},
+        "detail": {"uk": "Mutterschutz триває 6 тижнів до і 8 тижнів після пологів. Працюючі мами отримують Mutterschaftsgeld від Krankenkasse і доплату від роботодавця — заяву подай у Krankenkasse.", "en": "Maternity protection lasts 6 weeks before and 8 weeks after the birth. Employed mothers get maternity pay from their Krankenkasse plus a top-up from the employer — apply to your Krankenkasse.", "de": "Der Mutterschutz dauert 6 Wochen vor und 8 Wochen nach der Geburt. Angestellte erhalten Mutterschaftsgeld der Krankenkasse plus Arbeitgeberzuschuss – Antrag bei der Krankenkasse."}
+      },
+      {
+        "id": "baby-at-mutterschutz",
+        "countries": ["AT"],
+        "title": {"uk": "Повідом роботодавця і подай заяву на Wochengeld", "en": "Tell your employer and apply for maternity pay (Wochengeld)", "de": "Arbeitgeber informieren, Wochengeld beantragen"},
+        "detail": {"uk": "До і після пологів діє заборона працювати — зазвичай по 8 тижнів. Працюючі мами отримують Wochengeld від ÖGK; потрібна довідка лікаря про очікувану дату пологів.", "en": "There's a ban on working before and after the birth — usually 8 weeks each. Employed mothers get Wochengeld from the ÖGK; you need a doctor's note with the expected due date.", "de": "Vor und nach der Geburt gilt ein Beschäftigungsverbot – meist je 8 Wochen. Erwerbstätige Mütter bekommen Wochengeld von der ÖGK; nötig ist eine ärztliche Bestätigung des Geburtstermins."},
+        "link": "https://www.gesundheitskasse.at"
+      },
+      {
+        "id": "baby-ch-register",
+        "countries": ["CH"],
+        "title": {"uk": "Зареєструй народження в Zivilstandsamt", "en": "Register the birth with the Zivilstandsamt", "de": "Geburt beim Zivilstandsamt beurkunden lassen"},
+        "detail": {"uk": "Лікарня повідомляє про народження, а Zivilstandsamt може попросити документи батьків (паспорти, свідоцтва про народження і шлюб). Підготуй їх заздалегідь — може знадобитися переклад.", "en": "The hospital reports the birth, but the Zivilstandsamt may ask for the parents' documents (passports, birth and marriage certificates). Prepare them early — translations may be needed.", "de": "Das Spital meldet die Geburt, das Zivilstandsamt kann aber Dokumente der Eltern verlangen (Pässe, Geburts- und Eheurkunden). Bereite sie früh vor – eventuell braucht es Übersetzungen."}
+      },
+      {
+        "id": "baby-de-register",
+        "countries": ["DE"],
+        "title": {"uk": "Зареєструй народження в Standesamt", "en": "Register the birth at the Standesamt", "de": "Geburt beim Standesamt anzeigen"},
+        "detail": {"uk": "Народження заявляють у Standesamt за місцем пологів — часто це робить лікарня. Попроси кілька свідоцтв: для Kindergeld, Elterngeld і Krankenkasse.", "en": "The birth is registered at the Standesamt where the child was born — the hospital often does this. Ask for several certificates: for Kindergeld, Elterngeld and the Krankenkasse.", "de": "Die Geburt wird beim Standesamt des Geburtsorts angezeigt – oft übernimmt das die Klinik. Lass dir mehrere Urkunden für Kindergeld, Elterngeld und Krankenkasse geben."},
+        "when": {"uk": "протягом тижня після пологів", "en": "within one week of the birth", "de": "innerhalb einer Woche nach der Geburt"}
+      },
+      {
+        "id": "baby-at-register",
+        "countries": ["AT"],
+        "title": {"uk": "Отримай свідоцтво про народження в Standesamt", "en": "Get the birth certificate from the Standesamt", "de": "Geburtsurkunde beim Standesamt erhalten"},
+        "detail": {"uk": "Лікарня повідомляє про народження в Standesamt; батьки подають свої документи й ім’я дитини. Перевір, чи дитину зареєстровано за твоєю адресою (Meldezettel), — якщо ні, зроби це в Meldeamt.", "en": "The hospital reports the birth to the Standesamt; parents submit their documents and the child's name. Check that the baby is registered at your address (Meldezettel) — if not, do it at the Meldeamt.", "de": "Die Klinik meldet die Geburt dem Standesamt; die Eltern legen ihre Dokumente vor und geben den Namen an. Prüfe, ob das Kind an deiner Adresse gemeldet ist – sonst beim Meldeamt nachholen."}
+      },
+      {
+        "id": "baby-ch-insurance",
+        "countries": ["CH"],
+        "title": {"uk": "Застрахуй дитину в Krankenkasse", "en": "Get health insurance for your baby", "de": "Baby bei der Krankenkasse versichern"},
+        "detail": {"uk": "Краще оформити ще до пологів. Якщо застрахувати протягом 3 місяців після народження, покриття діє з дня народження. Якщо страховку оформлює соцслужба, повідом її заздалегідь.", "en": "Best done before the birth. If you insure within 3 months of the birth, cover applies from the day of birth. If social services arrange your insurance, tell them in advance.", "de": "Am besten schon vor der Geburt. Bei Anmeldung innert 3 Monaten gilt die Deckung ab Geburt. Organisiert der Sozialdienst deine Versicherung, informiere ihn frühzeitig."},
+        "when": {"uk": "протягом 3 місяців після народження", "en": "within 3 months of the birth", "de": "innert 3 Monaten nach der Geburt"},
+        "link": "https://www.priminfo.admin.ch"
+      },
+      {
+        "id": "baby-de-insurance",
+        "countries": ["DE"],
+        "title": {"uk": "Застрахуй дитину в Krankenkasse", "en": "Get health insurance for your baby", "de": "Baby bei der Krankenkasse versichern"},
+        "detail": {"uk": "Якщо ти в державній Krankenkasse, дитина зазвичай застрахована безкоштовно через сімейне страхування (Familienversicherung). Надішли касі свідоцтво про народження.", "en": "If you're with a statutory health insurer, your child is usually covered free of charge through family insurance (Familienversicherung). Send the birth certificate to your Krankenkasse.", "de": "Bist du gesetzlich versichert, ist dein Kind meist beitragsfrei familienversichert. Schick der Krankenkasse die Geburtsurkunde."}
+      },
+      {
+        "id": "baby-at-insurance",
+        "countries": ["AT"],
+        "title": {"uk": "Оформи медичне страхування дитини", "en": "Arrange health insurance for your baby", "de": "Krankenversicherung des Babys klären"},
+        "detail": {"uk": "Дитина зазвичай застрахована разом з одним із батьків (Mitversicherung). Перевір в ÖGK або службі Grundversorgung, що дитина отримає e-card.", "en": "Your child is usually co-insured with a parent (Mitversicherung). Check with the ÖGK or the Grundversorgung office that the baby gets an e-card.", "de": "Kinder sind meist bei einem Elternteil mitversichert. Prüfe bei der ÖGK oder der Grundversorgungsstelle, dass das Baby eine e-card bekommt."}
+      },
+      {
+        "id": "baby-ch-status",
+        "countries": ["CH"],
+        "title": {"uk": "З’ясуй статус дитини в Migrationsamt", "en": "Check your baby's residence status", "de": "Aufenthaltsstatus des Kindes klären"},
+        "detail": {"uk": "Дитина зазвичай отримує той самий статус, що й батьки (наприклад, S). Перевір у кантональному Migrationsamt, що її внесено, і коли буде готовий її документ.", "en": "A newborn usually gets the same status as the parents (e.g. S). Check with the cantonal Migrationsamt that the baby has been included and when its permit will be ready.", "de": "Ein Neugeborenes erhält in der Regel den Status der Eltern (z. B. S). Klär beim kantonalen Migrationsamt, ob das Kind einbezogen wurde und wann sein Ausweis bereit ist."}
+      },
+      {
+        "id": "baby-de-status",
+        "countries": ["DE"],
+        "title": {"uk": "Оформи дитині дозвіл на проживання", "en": "Get a residence permit for your baby", "de": "Aufenthaltstitel für das Kind beantragen"},
+        "detail": {"uk": "Звернись в Ausländerbehörde зі свідоцтвом про народження й своїми документами. Дитині потрібен власний дозвіл — він також потрібен для Kindergeld.", "en": "Contact the Ausländerbehörde with the birth certificate and your documents. Your baby needs its own permit — it's also required for Kindergeld.", "de": "Wende dich mit Geburtsurkunde und deinen Dokumenten an die Ausländerbehörde. Das Kind braucht einen eigenen Aufenthaltstitel – auch für das Kindergeld."}
+      },
+      {
+        "id": "baby-at-status",
+        "countries": ["AT"],
+        "title": {"uk": "Оформи дитині Ausweis für Vertriebene", "en": "Get a displaced person's ID card for your baby", "de": "Ausweis für Vertriebene für das Kind beantragen"},
+        "detail": {"uk": "Дитині потрібен власний документ про статус. Дізнайся в BFA або службі Grundversorgung, як його оформити; знадобляться свідоцтво про народження і Meldezettel.", "en": "Your baby needs its own status document. Ask the BFA or the Grundversorgung office how to apply; you'll need the birth certificate and the Meldezettel.", "de": "Dein Kind braucht ein eigenes Statusdokument. Frag beim BFA oder der Grundversorgungsstelle nach dem Ablauf; du brauchst Geburtsurkunde und Meldezettel."},
+        "link": "https://www.bfa.gv.at"
+      },
+      {
+        "id": "baby-ch-allowance",
+        "countries": ["CH"],
+        "title": {"uk": "Подай заяву на дитячу допомогу (Kinderzulage)", "en": "Apply for the child allowance (Kinderzulage)", "de": "Kinderzulage beantragen"},
+        "detail": {"uk": "Якщо працюєш, заява подається через роботодавця до його каси сімейних виплат (Familienausgleichskasse). Якщо не працюєш, запитай у кантональній Ausgleichskasse AHV, чи маєш право.", "en": "If you work, apply via your employer to its family compensation fund (Familienausgleichskasse). If you don't work, ask your cantonal AHV compensation fund whether you're eligible.", "de": "Bist du erwerbstätig, läuft der Antrag über den Arbeitgeber an seine Familienausgleichskasse. Sonst frag bei der kantonalen AHV-Ausgleichskasse nach deinem Anspruch."}
+      },
+      {
+        "id": "baby-de-kindergeld",
+        "countries": ["DE"],
+        "title": {"uk": "Подай заяву на Kindergeld", "en": "Apply for Kindergeld", "de": "Kindergeld beantragen"},
+        "detail": {"uk": "Заяву подають у Familienkasse зі Steuer-ID дитини (надходить листом після реєстрації народження). Навіть якщо отримуєш виплати від Jobcenter, заяву на Kindergeld подати треба.", "en": "Apply to the Familienkasse with the child's tax ID (sent by letter after the birth is registered). Even if you receive Jobcenter benefits, you must still apply for Kindergeld.", "de": "Beantrage es bei der Familienkasse mit der Steuer-ID des Kindes (kommt per Post nach der Beurkundung). Auch wenn du Jobcenter-Leistungen beziehst, musst du Kindergeld beantragen."},
+        "when": {"uk": "не зволікай: заднім числом виплачують лише за 6 місяців", "en": "don't wait: back pay is limited to 6 months", "de": "nicht warten: rückwirkend wird nur für 6 Monate gezahlt"},
+        "link": "https://www.arbeitsagentur.de"
+      },
+      {
+        "id": "baby-de-elterngeld",
+        "countries": ["DE"],
+        "title": {"uk": "Перевір право на Elterngeld", "en": "Check your right to Elterngeld", "de": "Anspruch auf Elterngeld prüfen"},
+        "detail": {"uk": "Elterngeld компенсує частину доходу, поки ти доглядаєш дитину. Заяву подають в Elterngeldstelle своєї землі; для власників посвідки за §24 діють окремі умови.", "en": "Elterngeld replaces part of your income while you care for your baby. Apply to your state's Elterngeldstelle; special conditions apply to holders of a §24 residence permit.", "de": "Elterngeld ersetzt einen Teil des Einkommens, während du dein Kind betreust. Antrag bei der Elterngeldstelle deines Landes; für Inhaber einer Aufenthaltserlaubnis nach § 24 gelten besondere Voraussetzungen."},
+        "when": {"uk": "не зволікай: заднім числом виплачують лише за 3 місяці", "en": "don't wait: back pay is limited to 3 months", "de": "nicht warten: rückwirkend wird nur für 3 Monate gezahlt"},
+        "link": "https://www.familienportal.de"
+      },
+      {
+        "id": "baby-at-familienbeihilfe",
+        "countries": ["AT"],
+        "title": {"uk": "Перевір право на Familienbeihilfe", "en": "Check your right to Familienbeihilfe", "de": "Anspruch auf Familienbeihilfe prüfen"},
+        "detail": {"uk": "Familienbeihilfe виплачує Finanzamt. Умови для переселенців з України кілька разів змінювалися; право, зокрема, залежить від того, чи отримуєш Grundversorgung. Уточни актуальні правила у Finanzamt.", "en": "Familienbeihilfe is paid by the Finanzamt. The rules for people displaced from Ukraine have changed several times; eligibility depends partly on whether you receive Grundversorgung. Check with the Finanzamt.", "de": "Die Familienbeihilfe zahlt das Finanzamt. Die Regeln für Vertriebene aus der Ukraine haben sich mehrfach geändert; der Anspruch hängt u. a. davon ab, ob du Grundversorgung beziehst. Frag beim Finanzamt nach."},
+        "link": "https://www.bmf.gv.at"
+      },
+      {
+        "id": "baby-at-kbg",
+        "countries": ["AT"],
+        "title": {"uk": "Подай заяву на Kinderbetreuungsgeld", "en": "Apply for childcare benefit (Kinderbetreuungsgeld)", "de": "Kinderbetreuungsgeld beantragen"},
+        "detail": {"uk": "Заяву подають в ÖGK; умова — право на Familienbeihilfe. Для повної суми пройди обстеження за Eltern-Kind-Pass (раніше Mutter-Kind-Pass) під час вагітності й після пологів.", "en": "Apply to the ÖGK; you must be entitled to Familienbeihilfe. For the full amount, complete the Eltern-Kind-Pass check-ups (formerly Mutter-Kind-Pass) during pregnancy and after the birth.", "de": "Antrag bei der ÖGK; Voraussetzung ist der Bezug von Familienbeihilfe. Für den vollen Betrag müssen die Eltern-Kind-Pass-Untersuchungen (früher Mutter-Kind-Pass) gemacht werden."},
+        "link": "https://www.oesterreich.gv.at"
+      }
+    ]
+  },
+  {
+    "id": "school-start",
+    "icon": "backpack.fill",
+    "title": {"uk": "Дитина в садок або школу", "en": "Daycare or school for your child", "de": "Kind in Kita oder Schule"},
+    "subtitle": {"uk": "Запис, мовна підтримка і догляд після уроків", "en": "Enrolment, language support and after-school care", "de": "Anmeldung, Sprachförderung und Betreuung"},
+    "countries": ["CH", "DE", "AT"],
+    "steps": [
+      {
+        "id": "school-start-documents",
+        "countries": ["CH", "DE", "AT"],
+        "title": {"uk": "Підготуй документи дитини", "en": "Prepare your child's documents", "de": "Unterlagen des Kindes vorbereiten"},
+        "detail": {"uk": "Свідоцтво про народження, посвідка на проживання, підтвердження адреси, табелі з української школи та картка щеплень. Переклад оцінок допоможе школі обрати клас.", "en": "Birth certificate, residence permit, proof of address, Ukrainian school reports and vaccination record. A translation of the grades helps the school choose the right class.", "de": "Geburtsurkunde, Aufenthaltsausweis, Meldenachweis, ukrainische Zeugnisse und Impfausweis. Eine Übersetzung der Noten hilft der Schule bei der Klassenwahl."}
+      },
+      {
+        "id": "school-start-ch-daycare",
+        "countries": ["CH"],
+        "title": {"uk": "Стань у чергу в Kita або Krippe", "en": "Join the waiting list for a daycare (Kita/Krippe)", "de": "Kita- oder Krippenplatz suchen"},
+        "detail": {"uk": "Місць у дитсадках (Kita, Krippe) часто бракує, тож записуйся якомога раніше. Запитай у громаді про субсидії — у багатьох місцях вартість залежить від доходу.", "en": "Daycare places (Kita, Krippe) are often scarce, so sign up as early as possible. Ask your municipality about subsidies — in many places fees depend on income.", "de": "Kita- und Krippenplätze sind oft knapp, melde dich deshalb früh an. Frag die Gemeinde nach Subventionen – vielerorts hängen die Tarife vom Einkommen ab."}
+      },
+      {
+        "id": "school-start-de-kita",
+        "countries": ["DE"],
+        "title": {"uk": "Подай заявку на місце в Kita", "en": "Apply for a Kita place", "de": "Kita-Platz beantragen"},
+        "detail": {"uk": "З 1 року дитина має законне право на місце в дитсадку або в денної няні (Kindertagespflege). Записуйся заздалегідь через Jugendamt або портал свого міста — черги довгі.", "en": "From age 1 your child has a legal right to a place in a Kita or with a childminder (Kindertagespflege). Apply early via the Jugendamt or your city's portal — waiting lists are long.", "de": "Ab dem 1. Geburtstag besteht ein Rechtsanspruch auf einen Platz in Kita oder Kindertagespflege. Melde dich früh über das Jugendamt oder das Portal deiner Stadt an – die Wartelisten sind lang."}
+      },
+      {
+        "id": "school-start-at-kindergarten",
+        "countries": ["AT"],
+        "title": {"uk": "Запиши дитину в Kindergarten", "en": "Enrol your child in kindergarten", "de": "Kind im Kindergarten anmelden"},
+        "detail": {"uk": "В останній рік перед школою відвідування садка обов’язкове. Запис — через громаду або Magistrat; місць часто бракує, тож подавай заявку заздалегідь.", "en": "Kindergarten is compulsory in the last year before school. Enrol via your municipality or Magistrat; places are often scarce, so apply early.", "de": "Im letzten Jahr vor der Schule ist der Kindergartenbesuch verpflichtend. Anmeldung über die Gemeinde oder den Magistrat; Plätze sind knapp, daher früh anmelden."}
+      },
+      {
+        "id": "school-start-vaccinations",
+        "countries": ["CH", "AT"],
+        "title": {"uk": "Перевір щеплення дитини", "en": "Check your child's vaccinations", "de": "Impfungen des Kindes prüfen"},
+        "detail": {"uk": "Візьми картку щеплень і попроси педіатра звірити її з місцевим календарем щеплень. Щеплення не обов’язкові, але школа чи садок можуть попросити довідку.", "en": "Bring the vaccination record and ask a paediatrician to compare it with the local schedule. Vaccinations aren't mandatory, but the school or kindergarten may ask for a record.", "de": "Nimm den Impfausweis mit und lass ihn vom Kinderarzt mit dem hiesigen Impfplan abgleichen. Impfungen sind freiwillig, Schule oder Kindergarten können aber einen Nachweis verlangen."}
+      },
+      {
+        "id": "school-start-de-measles",
+        "countries": ["DE"],
+        "title": {"uk": "Підтверди щеплення від кору", "en": "Show proof of measles protection", "de": "Masernschutz nachweisen"},
+        "detail": {"uk": "Для садка і школи обов’язкове підтвердження щеплення від кору (Masernschutz). Якщо записів немає, педіатр може зробити щеплення або перевірити імунітет.", "en": "Proof of measles protection is mandatory for daycare and school. If there's no record, a paediatrician can vaccinate your child or test for immunity.", "de": "Für Kita und Schule ist ein Masernschutz-Nachweis Pflicht. Fehlen Unterlagen, kann der Kinderarzt impfen oder die Immunität prüfen."}
+      },
+      {
+        "id": "school-start-ch-enrol",
+        "countries": ["CH"],
+        "title": {"uk": "Запиши дитину в садок чи школу громади", "en": "Enrol your child at the local kindergarten or school", "de": "Kind in Kindergarten oder Schule der Gemeinde anmelden"},
+        "detail": {"uk": "У більшості кантонів обов’язкове навчання починається із садка (Kindergarten) приблизно з 4 років. Звернись у шкільну адміністрацію громади (Schulverwaltung) — школу призначають за адресою.", "en": "In most cantons compulsory schooling starts with kindergarten at around age 4. Contact the municipal school administration (Schulverwaltung) — the school is assigned by address.", "de": "In den meisten Kantonen beginnt die obligatorische Schule mit dem Kindergarten ab etwa 4 Jahren. Wende dich an die Schulverwaltung der Gemeinde – die Schule wird nach Wohnort zugeteilt."}
+      },
+      {
+        "id": "school-start-de-enrol",
+        "countries": ["DE"],
+        "title": {"uk": "Запиши дитину до школи", "en": "Enrol your child at school", "de": "Kind in der Schule anmelden"},
+        "detail": {"uk": "Шкільне навчання обов’язкове і для дітей з України. Звернись до найближчої школи або в шкільне управління (Schulamt) — порядок запису залежить від землі.", "en": "School is compulsory for children from Ukraine too. Contact the nearest school or the school authority (Schulamt) — the enrolment process depends on the federal state.", "de": "Die Schulpflicht gilt auch für Kinder aus der Ukraine. Wende dich an die nächste Schule oder das Schulamt – das Anmeldeverfahren hängt vom Bundesland ab."}
+      },
+      {
+        "id": "school-start-at-enrol",
+        "countries": ["AT"],
+        "title": {"uk": "Запиши дитину до школи", "en": "Enrol your child at school", "de": "Kind in der Schule anmelden"},
+        "detail": {"uk": "Шкільне навчання обов’язкове з 6 років. Запиши дитину в найближчу школу або звернись у Bildungsdirektion своєї землі, якщо не знаєш, куди йти.", "en": "School is compulsory from age 6. Enrol your child at the nearest school, or contact your state's Bildungsdirektion if you're not sure where to go.", "de": "Die Schulpflicht beginnt mit 6 Jahren. Melde dein Kind bei der nächsten Schule an oder wende dich an die Bildungsdirektion deines Bundeslandes."}
+      },
+      {
+        "id": "school-start-ch-language",
+        "countries": ["CH"],
+        "title": {"uk": "Запитай про мовну підтримку (DaZ)", "en": "Ask about language support (DaZ)", "de": "Nach Sprachförderung (DaZ) fragen"},
+        "detail": {"uk": "Діти, які ще не знають мови навчання, отримують додаткові уроки (у німецькомовних кантонах — DaZ) або спершу вчаться в класі для новоприбулих. Запитай школу про варіанти.", "en": "Children who don't yet speak the school language get extra lessons (DaZ in German-speaking cantons) or start in a welcome class. Ask the school what's available.", "de": "Kinder, die die Unterrichtssprache noch nicht können, erhalten Zusatzunterricht (DaZ) oder besuchen zuerst eine Aufnahmeklasse. Frag die Schule nach dem Angebot."}
+      },
+      {
+        "id": "school-start-de-language",
+        "countries": ["DE"],
+        "title": {"uk": "Дізнайся про мовну підтримку", "en": "Find out about language support", "de": "Sprachförderung klären"},
+        "detail": {"uk": "Залежно від землі діти без знання німецької навчаються в підготовчих класах (Willkommensklasse, Vorbereitungsklasse) або отримують додаткові уроки DaZ.", "en": "Depending on the state, children who don't speak German attend preparatory classes (Willkommensklasse, Vorbereitungsklasse) or get extra DaZ lessons.", "de": "Je nach Bundesland besuchen Kinder ohne Deutschkenntnisse Willkommens- oder Vorbereitungsklassen oder erhalten zusätzlichen DaZ-Unterricht."}
+      },
+      {
+        "id": "school-start-at-language",
+        "countries": ["AT"],
+        "title": {"uk": "Дізнайся про Deutschförderklasse", "en": "Find out about German support classes", "de": "Deutschförderung klären"},
+        "detail": {"uk": "На початку школа перевіряє знання німецької тестом (MIKA-D). За результатом дитина вчиться в Deutschförderklasse або відвідує курс підтримки паралельно зі звичайним класом.", "en": "The school tests German skills at the start (MIKA-D). Depending on the result, your child attends a German support class (Deutschförderklasse) or a support course alongside regular lessons.", "de": "Die Schule testet zu Beginn die Deutschkenntnisse (MIKA-D). Je nach Ergebnis besucht dein Kind eine Deutschförderklasse oder einen Deutschförderkurs neben dem Regelunterricht."}
+      },
+      {
+        "id": "school-start-ch-care",
+        "countries": ["CH"],
+        "title": {"uk": "Запиши дитину на позашкільний догляд", "en": "Sign up for after-school care", "de": "Tagesstruktur anmelden"},
+        "detail": {"uk": "Догляд до і після уроків та обід (Tagesstruktur, Hort) замовляють окремо. Вартість часто залежить від доходу — запитай у школі або громаді.", "en": "Care before and after lessons and lunch (Tagesstruktur, Hort) must be booked separately. Fees often depend on income — ask the school or municipality.", "de": "Betreuung vor und nach dem Unterricht sowie Mittagstisch (Tagesstruktur, Hort) musst du separat anmelden. Die Tarife hängen oft vom Einkommen ab – frag Schule oder Gemeinde."}
+      },
+      {
+        "id": "school-start-de-care",
+        "countries": ["DE"],
+        "title": {"uk": "Запиши дитину на догляд після уроків", "en": "Sign up for all-day care", "de": "Ganztag oder Hort anmelden"},
+        "detail": {"uk": "Догляд після уроків (Hort, Ganztagsschule, OGS) замовляють окремо. З 2026/27 навчального року першокласники мають право на цілоденний догляд.", "en": "After-school care (Hort, Ganztagsschule, OGS) must be booked separately. From the 2026/27 school year, first-graders have a legal right to all-day care.", "de": "Nachmittagsbetreuung (Hort, Ganztagsschule, OGS) musst du separat anmelden. Ab dem Schuljahr 2026/27 haben Erstklässler einen Rechtsanspruch auf Ganztagsbetreuung."}
+      },
+      {
+        "id": "school-start-at-care",
+        "countries": ["AT"],
+        "title": {"uk": "Запиши дитину на догляд після уроків", "en": "Sign up for after-school care", "de": "Nachmittagsbetreuung anmelden"},
+        "detail": {"uk": "Догляд після уроків (Nachmittagsbetreuung, Hort або школа повного дня) замовляють окремо, часто ще під час запису до школи. Запитай про знижки за низького доходу.", "en": "After-school care (Nachmittagsbetreuung, Hort or all-day school) must be booked separately, often when you enrol. Ask about reduced fees for low incomes.", "de": "Nachmittagsbetreuung (Hort oder ganztägige Schulform) musst du separat anmelden, oft schon bei der Schuleinschreibung. Frag nach Ermäßigungen bei geringem Einkommen."}
+      },
+      {
+        "id": "school-start-supplies",
+        "countries": ["CH", "AT"],
+        "title": {"uk": "Купи шкільне приладдя за списком", "en": "Buy school supplies from the list", "de": "Schulmaterial nach Liste besorgen"},
+        "detail": {"uk": "Список дасть школа: зазвичай ранець, спортивна форма і змінне взуття. Якщо отримуєш соціальну допомогу, запитай про доплату на шкільні потреби.", "en": "The school gives you a list: usually a school bag, sportswear and indoor shoes. If you receive social support, ask about help with school costs.", "de": "Die Liste bekommst du von der Schule: meist Schultasche, Turnsachen und Hausschuhe. Beziehst du Unterstützung, frag nach einem Zuschuss für Schulkosten."}
+      },
+      {
+        "id": "school-start-de-supplies",
+        "countries": ["DE"],
+        "title": {"uk": "Купи приладдя і подай заяву на BuT", "en": "Buy supplies and apply for education support (BuT)", "de": "Schulbedarf kaufen, Bildung und Teilhabe beantragen"},
+        "detail": {"uk": "Список приладдя дасть школа. Якщо отримуєш виплати від Jobcenter чи Sozialamt, Wohngeld або Kinderzuschlag, подай заяву на Bildung und Teilhabe — доплату на шкільні потреби, обіди й екскурсії.", "en": "The school gives you the supply list. If you get Jobcenter or Sozialamt benefits, Wohngeld or Kinderzuschlag, apply for Bildung und Teilhabe — support for school supplies, lunches and trips.", "de": "Die Materialliste gibt die Schule aus. Beziehst du Leistungen vom Jobcenter oder Sozialamt, Wohngeld oder Kinderzuschlag, beantrage Bildung und Teilhabe – für Schulbedarf, Mittagessen und Ausflüge."}
+      },
+      {
+        "id": "school-start-teacher",
+        "countries": ["CH", "DE", "AT"],
+        "title": {"uk": "Познайомся з учителем і попроси перекладача", "en": "Meet the teacher and ask for an interpreter", "de": "Lehrkraft kennenlernen, Dolmetschen anfragen"},
+        "detail": {"uk": "На батьківські зустрічі можна попросити перекладача — школи часто це організовують. Дізнайся, як школа зв’язується з батьками (застосунок, e-mail, щоденник).", "en": "You can ask for an interpreter at parent meetings — schools often arrange one. Find out how the school contacts parents (app, email, homework diary).", "de": "Für Elterngespräche kannst du eine Dolmetscherin oder einen Dolmetscher anfragen – Schulen organisieren das oft. Frag, wie die Schule mit Eltern kommuniziert (App, E-Mail, Heft)."}
+      }
+    ]
+  },
+  {
+    "id": "driving-licence",
+    "icon": "car.fill",
+    "title": {"uk": "Обмін водійських прав", "en": "Exchanging your driving licence", "de": "Führerschein umtauschen"},
+    "subtitle": {"uk": "Чи діють українські права і як отримати місцеві", "en": "Whether your Ukrainian licence is valid and how to get a local one", "de": "Gilt der ukrainische Führerschein und wie du einen hiesigen bekommst"},
+    "countries": ["CH", "DE", "AT"],
+    "steps": [
+      {
+        "id": "driving-licence-ch-deadline",
+        "countries": ["CH"],
+        "title": {"uk": "Перевір, до коли діють твої права", "en": "Check how long your licence is valid", "de": "Prüfen, wie lange dein Ausweis gilt"},
+        "detail": {"uk": "Іноземні права в Швейцарії діють 12 місяців від в’їзду, далі їх треба обміняти. Для частини власників статусу S діяли перехідні правила — уточни свій строк у кантональному Strassenverkehrsamt.", "en": "Foreign licences are valid in Switzerland for 12 months from entry; after that you must exchange yours. Some status S holders had transitional rules — check your deadline with the cantonal Strassenverkehrsamt.", "de": "Ausländische Führerausweise gelten in der Schweiz 12 Monate ab Einreise, danach muss umgetauscht werden. Für einen Teil der Personen mit Status S galten Übergangsregeln – frag beim kantonalen Strassenverkehrsamt nach."},
+        "when": {"uk": "протягом 12 місяців від в’їзду", "en": "within 12 months of entry", "de": "innert 12 Monaten ab Einreise"},
+        "link": "https://www.astra.admin.ch"
+      },
+      {
+        "id": "driving-licence-eu-validity",
+        "countries": ["DE", "AT"],
+        "title": {"uk": "Перевір, чи діють твої українські права", "en": "Check that your Ukrainian licence is valid", "de": "Gültigkeit des ukrainischen Führerscheins prüfen"},
+        "detail": {"uk": "Поки діє тимчасовий захист, українські права визнаються в ЄС без обміну (Регламент ЄС 2022/1280). Май при собі права і документ про статус; обмін — добровільний.", "en": "While temporary protection lasts, Ukrainian licences are recognised in the EU without exchange (Regulation (EU) 2022/1280). Carry your licence and status document; exchanging is voluntary.", "de": "Solange der vorübergehende Schutz gilt, werden ukrainische Führerscheine in der EU ohne Umschreibung anerkannt (VO (EU) 2022/1280). Führerschein und Aufenthaltsdokument mitführen; Umschreiben ist freiwillig."}
+      },
+      {
+        "id": "driving-licence-decide",
+        "countries": ["DE", "AT"],
+        "title": {"uk": "Виріши, чи обмінювати права вже зараз", "en": "Decide whether to exchange your licence now", "de": "Entscheiden, ob du jetzt umschreibst"},
+        "detail": {"uk": "Якщо плануєш залишитися надовго або змінити статус, місцеві права знадобляться, коли тимчасовий захист закінчиться. Обмін заздалегідь позбавить поспіху.", "en": "If you plan to stay long-term or change your status, you'll need a local licence once temporary protection ends. Exchanging early saves a last-minute rush.", "de": "Wenn du länger bleiben oder deinen Aufenthaltsstatus wechseln willst, brauchst du nach Ende des vorübergehenden Schutzes einen hiesigen Führerschein. Frühes Umschreiben erspart Stress."}
+      },
+      {
+        "id": "driving-licence-ch-docs",
+        "countries": ["CH"],
+        "title": {"uk": "Підготуй документи для обміну", "en": "Prepare documents for the exchange", "de": "Unterlagen für den Umtausch vorbereiten"},
+        "detail": {"uk": "Зазвичай потрібні: бланк заяви, фото, оригінал прав, посвідка (наприклад, S) і тест зору в оптика. Точний список — на сайті кантонального Strassenverkehrsamt.", "en": "Usually needed: application form, photo, original licence, permit (e.g. S) and an eye test from an optician. See your cantonal Strassenverkehrsamt website for the exact list.", "de": "Meist nötig: Gesuchsformular, Foto, Original-Führerausweis, Ausweis (z. B. S) und Sehtest beim Optiker. Die genaue Liste findest du beim kantonalen Strassenverkehrsamt."}
+      },
+      {
+        "id": "driving-licence-de-docs",
+        "countries": ["DE"],
+        "title": {"uk": "Підготуй документи для обміну", "en": "Prepare documents for the exchange", "de": "Unterlagen für die Umschreibung vorbereiten"},
+        "detail": {"uk": "Зазвичай потрібні: паспорт і посвідка, біометричне фото, оригінал прав з визнаним перекладом і підтвердження реєстрації (Meldebescheinigung). Для категорій C і D — ще медичні довідки.", "en": "Usually needed: passport and residence permit, biometric photo, original licence with a recognised translation and proof of registration (Meldebescheinigung). Classes C and D also need medical certificates.", "de": "Meist nötig: Pass und Aufenthaltstitel, biometrisches Foto, Original-Führerschein mit anerkannter Übersetzung und Meldebescheinigung. Für die Klassen C und D zusätzlich ärztliche Gutachten."}
+      },
+      {
+        "id": "driving-licence-at-docs",
+        "countries": ["AT"],
+        "title": {"uk": "Підготуй документи для обміну", "en": "Prepare documents for the exchange", "de": "Unterlagen für die Umschreibung vorbereiten"},
+        "detail": {"uk": "Зазвичай потрібні: паспорт, Ausweis für Vertriebene, фото, оригінал прав і, можливо, їх переклад. Точний список і умови уточни у відомстві.", "en": "Usually needed: passport, displaced person's ID card, photo, original licence and possibly a translation. Check the exact list and conditions with the authority.", "de": "Meist nötig: Reisepass, Ausweis für Vertriebene, Foto, Original-Führerschein und eventuell eine Übersetzung. Die genaue Liste nennt die Behörde."}
+      },
+      {
+        "id": "driving-licence-keep-copy",
+        "countries": ["CH", "DE", "AT"],
+        "title": {"uk": "Зроби копію українських прав", "en": "Make a copy of your Ukrainian licence", "de": "Kopie des ukrainischen Führerscheins machen"},
+        "detail": {"uk": "Під час обміну оригінал українських прав зазвичай залишають у відомстві. Збережи кольорову копію — вона знадобиться, якщо доведеться звертатися до українських органів.", "en": "When you exchange, the authority usually keeps your original Ukrainian licence. Keep a colour copy — it helps if you need to deal with Ukrainian authorities.", "de": "Beim Umtausch behält die Behörde in der Regel den ukrainischen Original-Führerschein. Bewahre eine Farbkopie auf – sie hilft im Kontakt mit ukrainischen Behörden."}
+      },
+      {
+        "id": "driving-licence-ch-apply",
+        "countries": ["CH"],
+        "title": {"uk": "Подай заяву в Strassenverkehrsamt", "en": "Apply at the Strassenverkehrsamt", "de": "Gesuch beim Strassenverkehrsamt einreichen"},
+        "detail": {"uk": "Заяву подають у Strassenverkehrsamt кантону проживання (у франкомовних кантонах — Service des automobiles). Подавай заздалегідь, щоб встигнути з контрольною поїздкою до кінця строку.", "en": "Apply at the Strassenverkehrsamt of your canton of residence (Service des automobiles in French-speaking cantons). Apply early so the control drive fits before your deadline.", "de": "Das Gesuch geht an das Strassenverkehrsamt deines Wohnkantons. Reiche es früh ein, damit die Kontrollfahrt noch vor Ablauf der Frist stattfinden kann."}
+      },
+      {
+        "id": "driving-licence-de-apply",
+        "countries": ["DE"],
+        "title": {"uk": "Подай заяву у Führerscheinstelle", "en": "Apply at the Führerscheinstelle", "de": "Antrag bei der Führerscheinstelle stellen"},
+        "detail": {"uk": "З серпня 2026 року права з України можна обміняти без теоретичного і практичного іспитів — уточни умови для своєї категорії. Запишися на прийом у Führerscheinstelle свого міста чи району.", "en": "Since August 2026, Ukrainian licences can be exchanged without theory or driving tests — check the conditions for your category. Book an appointment at your local Führerscheinstelle.", "de": "Seit August 2026 können ukrainische Führerscheine ohne theoretische und praktische Prüfung umgeschrieben werden – prüfe die Bedingungen für deine Klasse. Vereinbare einen Termin bei der Führerscheinstelle."}
+      },
+      {
+        "id": "driving-licence-at-apply",
+        "countries": ["AT"],
+        "title": {"uk": "Подай заяву у Führerscheinbehörde", "en": "Apply at the driving licence authority", "de": "Antrag bei der Führerscheinbehörde stellen"},
+        "detail": {"uk": "Обмін можливий, якщо живеш в Австрії щонайменше 6 місяців. Заяву подають у Bezirkshauptmannschaft, Magistrat або Landespolizeidirektion; зазвичай потрібен практичний іспит з водіння.", "en": "Exchange is possible if you've lived in Austria for at least 6 months. Apply at the Bezirkshauptmannschaft, Magistrat or Landespolizeidirektion; a practical driving test is usually required.", "de": "Umschreiben ist möglich, wenn du mindestens 6 Monate in Österreich wohnst. Zuständig ist die Bezirkshauptmannschaft, der Magistrat oder die Landespolizeidirektion; meist ist eine praktische Fahrprüfung nötig."},
+        "link": "https://www.oesterreich.gv.at"
+      },
+      {
+        "id": "driving-licence-driving-school",
+        "countries": ["CH", "AT"],
+        "title": {"uk": "Візьми кілька уроків в автошколі", "en": "Take a few driving school lessons", "de": "Ein paar Fahrstunden nehmen"},
+        "detail": {"uk": "Перед поїздкою чи іспитом візьми кілька уроків в автошколі (Fahrschule), щоб звикнути до місцевих правил. Інструктор підкаже, на що звертають увагу екзаменатори.", "en": "Before the test, take a few lessons at a driving school (Fahrschule) to get used to local rules. The instructor can tell you what examiners look for.", "de": "Nimm vor der Prüfung ein paar Stunden in einer Fahrschule, um dich an die hiesigen Regeln zu gewöhnen. In der Fahrstunde erfährst du auch, worauf bei der Prüfung geachtet wird."}
+      },
+      {
+        "id": "driving-licence-ch-test-drive",
+        "countries": ["CH"],
+        "title": {"uk": "Склади контрольну поїздку (Kontrollfahrt)", "en": "Pass the control drive (Kontrollfahrt)", "de": "Kontrollfahrt absolvieren"},
+        "detail": {"uk": "Для українських прав зазвичай потрібна контрольна поїздка. Повторити її не можна: якщо не складеш, доведеться проходити повне навчання й іспити, як для нових прав.", "en": "Ukrainian licences usually require a control drive. It can't be retaken: if you fail, you have to go through full training and exams as for a new licence.", "de": "Für ukrainische Führerausweise ist in der Regel eine Kontrollfahrt nötig. Sie kann nicht wiederholt werden – wer nicht besteht, muss den regulären Weg mit Ausbildung und Prüfungen gehen."}
+      }
+    ]
+  },
+  {
+    "id": "move-region",
+    "icon": "map.fill",
+    "title": {"uk": "Переїзд в інший кантон або іншу землю", "en": "Moving to another canton or state", "de": "Umzug in einen anderen Kanton oder ein anderes Bundesland"},
+    "subtitle": {"uk": "Дозволи, реєстрація, страховка і допомога на новому місці", "en": "Permissions, registration, insurance and support in your new region", "de": "Bewilligungen, Anmeldung, Versicherung und Unterstützung am neuen Ort"},
+    "countries": ["CH", "DE", "AT"],
+    "steps": [
+      {
+        "id": "move-region-ch-permission",
+        "countries": ["CH"],
+        "title": {"uk": "Отримай дозвіл на зміну кантону", "en": "Get permission to change canton", "de": "Kantonswechsel bewilligen lassen"},
+        "detail": {"uk": "Зі статусом S подай письмову заяву до SEM ще до переїзду; її схвалюють лише в окремих випадках (наприклад, сім’я або згода обох кантонів). З дозволом B заяву подають у новий кантон.", "en": "With status S, send a written request to the SEM before moving; it's approved only in specific cases (e.g. family, or both cantons agree). With a B permit, apply to the new canton.", "de": "Mit Status S reichst du vor dem Umzug ein schriftliches Gesuch beim SEM ein; bewilligt wird nur in bestimmten Fällen (z. B. Familie oder Zustimmung beider Kantone). Mit Ausweis B: Gesuch beim neuen Kanton."},
+        "when": {"uk": "до переїзду", "en": "before you move", "de": "vor dem Umzug"},
+        "link": "https://www.sem.admin.ch"
+      },
+      {
+        "id": "move-region-de-residence-rule",
+        "countries": ["DE"],
+        "title": {"uk": "Перевір обмеження щодо місця проживання", "en": "Check for a residence requirement (Wohnsitzauflage)", "de": "Wohnsitzauflage prüfen"},
+        "detail": {"uk": "Якщо в посвідці чи додатку до неї вказано Wohnsitzauflage, переїзд в іншу землю чи місто треба спершу погодити з Ausländerbehörde. Винятки є, зокрема, для роботи чи навчання.", "en": "If your permit or its supplementary sheet shows a residence requirement (Wohnsitzauflage), get approval from the Ausländerbehörde before moving to another state or town. Exceptions exist, e.g. for work or studies.", "de": "Steht in deinem Aufenthaltstitel oder Zusatzblatt eine Wohnsitzauflage, kläre einen Umzug in ein anderes Land oder eine andere Stadt vorher mit der Ausländerbehörde. Ausnahmen gibt es z. B. für Arbeit oder Studium."},
+        "when": {"uk": "до переїзду", "en": "before you move", "de": "vor dem Umzug"}
+      },
+      {
+        "id": "move-region-de-jobcenter",
+        "countries": ["DE"],
+        "title": {"uk": "Погодь переїзд з Jobcenter або Sozialamt", "en": "Clear the move with the Jobcenter or Sozialamt", "de": "Umzug mit Jobcenter oder Sozialamt abstimmen"},
+        "detail": {"uk": "Якщо отримуєш виплати, перед підписанням нового договору отримай погодження відомства за новою адресою. Після переїзду відповідальним стане Jobcenter чи Sozialamt нового міста.", "en": "If you receive benefits, get approval from the office responsible for your new address before signing a lease. After the move, the Jobcenter or Sozialamt in your new town takes over.", "de": "Beziehst du Leistungen, hol vor Unterschrift des Mietvertrags die Zusicherung der Stelle am neuen Wohnort ein. Nach dem Umzug ist das Jobcenter bzw. Sozialamt dort zuständig."}
+      },
+      {
+        "id": "move-region-at-grundversorgung",
+        "countries": ["AT"],
+        "title": {"uk": "Погодь переїзд зі службою Grundversorgung", "en": "Clear the move with the Grundversorgung office", "de": "Umzug mit der Grundversorgung abklären"},
+        "detail": {"uk": "Grundversorgung надає кожна земля окремо, і вона не переходить автоматично. До переїзду зв’яжися зі службами старої й нової землі, інакше допомога може припинитися.", "en": "Each federal state runs its own Grundversorgung, and it doesn't transfer automatically. Before moving, contact the offices in both your old and new state, or your support may stop.", "de": "Die Grundversorgung ist Ländersache und geht nicht automatisch mit. Kläre vor dem Umzug mit den Stellen im alten und neuen Bundesland ab, sonst kann die Leistung enden."}
+      },
+      {
+        "id": "move-region-ch-register",
+        "countries": ["CH"],
+        "title": {"uk": "Випишись у старій громаді й зареєструйся в новій", "en": "Deregister in your old municipality, register in the new one", "de": "In der alten Gemeinde ab-, in der neuen anmelden"},
+        "detail": {"uk": "Виписку оформлюють в Einwohnerkontrolle старої громади, реєстрацію — в новій. Візьми паспорт, посвідку, договір оренди і рішення про зміну кантону, якщо воно було потрібне.", "en": "Deregister at the residents' office of your old municipality and register at the new one. Bring your passport, permit, lease and the canton-change decision if one was required.", "de": "Melde dich bei der Einwohnerkontrolle der alten Gemeinde ab und bei der neuen an. Nimm Pass, Ausweis, Mietvertrag und gegebenenfalls den Entscheid zum Kantonswechsel mit."},
+        "when": {"uk": "протягом 14 днів після переїзду", "en": "within 14 days of moving", "de": "innert 14 Tagen nach dem Umzug"}
+      },
+      {
+        "id": "move-region-de-register",
+        "countries": ["DE"],
+        "title": {"uk": "Зареєструйся в Bürgeramt нового міста", "en": "Register at the Bürgeramt in your new town", "de": "Beim Bürgeramt am neuen Wohnort anmelden"},
+        "detail": {"uk": "Виписуватися зі старої адреси в Німеччині не потрібно — достатньо зареєструватися на новій. Візьми паспорт, посвідку і Wohnungsgeberbestätigung від орендодавця.", "en": "You don't need to deregister from your old address within Germany — just register at the new one. Bring your passport, residence permit and the landlord's Wohnungsgeberbestätigung.", "de": "Eine Abmeldung am alten Wohnort ist innerhalb Deutschlands nicht nötig – die Anmeldung am neuen genügt. Nimm Pass, Aufenthaltstitel und Wohnungsgeberbestätigung mit."},
+        "when": {"uk": "протягом 2 тижнів після заселення", "en": "within 2 weeks of moving in", "de": "innerhalb von 2 Wochen nach dem Einzug"}
+      },
+      {
+        "id": "move-region-at-register",
+        "countries": ["AT"],
+        "title": {"uk": "Перереєструй адресу (Meldezettel)", "en": "Re-register your address (Meldezettel)", "de": "Wohnsitz ummelden (Meldezettel)"},
+        "detail": {"uk": "Подай Meldezettel за новою адресою в Meldeamt нового місця проживання — там же можна виписатися зі старої адреси.", "en": "Submit a Meldezettel for your new address at the registration office there — you can deregister from your old address at the same time.", "de": "Melde dich mit dem Meldezettel beim Meldeamt am neuen Wohnort an – die Abmeldung des alten Wohnsitzes kannst du dort gleich miterledigen."},
+        "when": {"uk": "протягом 3 днів після заселення", "en": "within 3 days of moving in", "de": "innerhalb von 3 Tagen nach dem Einzug"}
+      },
+      {
+        "id": "move-region-de-abh",
+        "countries": ["DE"],
+        "title": {"uk": "Зв’яжися з новою Ausländerbehörde", "en": "Contact the new Ausländerbehörde", "de": "Neue Ausländerbehörde kontaktieren"},
+        "detail": {"uk": "Після переїзду за твої документи відповідає Ausländerbehörde нового міста чи району. Повідом їй нову адресу й дізнайся, як там продовжують посвідки.", "en": "After the move, the Ausländerbehörde of your new town or district handles your papers. Give them your new address and ask how renewals work there.", "de": "Nach dem Umzug ist die Ausländerbehörde am neuen Wohnort zuständig. Teile ihr die neue Adresse mit und frag, wie Verlängerungen dort ablaufen."}
+      },
+      {
+        "id": "move-region-ch-social",
+        "countries": ["CH"],
+        "title": {"uk": "Повідом соцслужби старої й нової громади", "en": "Inform social services in both places", "de": "Sozialdienst am alten und neuen Ort informieren"},
+        "detail": {"uk": "Після переїзду за соціальну допомогу відповідають новий кантон і громада. Повідом Sozialdienst старої громади дату переїзду й зареєструйся в новому.", "en": "After the move, your new canton and municipality are responsible for social assistance. Tell your old Sozialdienst the moving date and register with the new one.", "de": "Nach dem Umzug sind neuer Kanton und neue Gemeinde für die Sozialhilfe zuständig. Teile dem bisherigen Sozialdienst das Umzugsdatum mit und melde dich beim neuen."}
+      },
+      {
+        "id": "move-region-at-ams",
+        "countries": ["AT"],
+        "title": {"uk": "Повідом AMS про нову адресу", "en": "Tell the AMS your new address", "de": "Neue Adresse dem AMS melden"},
+        "detail": {"uk": "Якщо ти зареєстрований в AMS, тебе передадуть до відділення за новим місцем проживання. Повідом нову адресу заздалегідь, щоб не пропустити призначені зустрічі.", "en": "If you're registered with the AMS, your case moves to the office for your new address. Report your new address in advance so you don't miss appointments.", "de": "Bist du beim AMS vorgemerkt, wechselt die Zuständigkeit zur Geschäftsstelle am neuen Wohnort. Melde die neue Adresse vorab, damit du keine Termine verpasst."}
+      },
+      {
+        "id": "move-region-ch-insurance",
+        "countries": ["CH"],
+        "title": {"uk": "Повідом Krankenkasse — зміниться премія", "en": "Tell your health insurer — your premium will change", "de": "Krankenkasse informieren – die Prämie ändert sich"},
+        "detail": {"uk": "Розмір внеску залежить від кантону й регіону проживання. Знижку на внески (Prämienverbilligung) надає кожен кантон окремо — подай заяву в новому кантоні.", "en": "Premiums depend on your canton and region. Premium reductions (Prämienverbilligung) are granted by each canton separately — apply again in your new canton.", "de": "Die Prämie hängt von Kanton und Prämienregion ab. Prämienverbilligung gewährt jeder Kanton selbst – stell im neuen Kanton einen neuen Antrag."},
+        "link": "https://www.priminfo.admin.ch"
+      },
+      {
+        "id": "move-region-at-insurance",
+        "countries": ["AT"],
+        "title": {"uk": "Онови адресу в ÖGK", "en": "Update your address with the ÖGK", "de": "Adresse bei der ÖGK aktualisieren"},
+        "detail": {"uk": "ÖGK діє по всій Австрії, тож страховка не змінюється — достатньо оновити адресу. Можливо, варто знайти нового сімейного лікаря поблизу.", "en": "The ÖGK covers all of Austria, so your insurance stays the same — just update your address. You may want to find a new family doctor nearby.", "de": "Die ÖGK ist österreichweit zuständig, die Versicherung bleibt also gleich – aktualisiere nur die Adresse. Eventuell brauchst du eine neue Hausarztpraxis in der Nähe."}
+      },
+      {
+        "id": "move-region-ch-tax",
+        "countries": ["CH"],
+        "title": {"uk": "Повідом роботодавця про новий кантон", "en": "Tell your employer about the new canton", "de": "Arbeitgeber über den neuen Wohnkanton informieren"},
+        "detail": {"uk": "Податок біля джерела (Quellensteuer) стягують за тарифами кантону проживання. Повідом роботодавцю нову адресу, щоб він застосував правильний тариф.", "en": "Withholding tax (Quellensteuer) follows the rates of your canton of residence. Give your employer your new address so the right rate is applied.", "de": "Die Quellensteuer richtet sich nach dem Wohnkanton. Gib dem Arbeitgeber die neue Adresse, damit der richtige Tarif angewendet wird."}
+      },
+      {
+        "id": "move-region-notify",
+        "countries": ["CH", "DE", "AT"],
+        "title": {"uk": "Повідом нову адресу всім установам", "en": "Update your address everywhere", "de": "Neue Adresse überall melden"},
+        "detail": {"uk": "Повідом нову адресу страховим, банку, роботодавцю й усім установам, що виплачують тобі допомогу. На пошті оформи переадресацію листів.", "en": "Tell your insurers, bank, employer and every office that pays you benefits. Set up mail forwarding at the post office.", "de": "Informiere Versicherungen, Bank, Arbeitgeber und alle Stellen, die dir Leistungen zahlen. Richte bei der Post einen Nachsendeauftrag ein."}
+      },
+      {
+        "id": "move-region-school",
+        "countries": ["CH", "DE", "AT"],
+        "title": {"uk": "Запиши дітей до школи на новому місці", "en": "Enrol your children in the new place", "de": "Kinder am neuen Ort für Schule und Kita anmelden"},
+        "detail": {"uk": "Шкільна система відрізняється між кантонами й землями. Запиши дітей заздалегідь і візьми табелі зі старої школи; місце в садку чи Kita теж доведеться шукати знову.", "en": "School systems differ between cantons and states. Enrol your children early and bring reports from the old school; you'll also need to find a new daycare place.", "de": "Schulsysteme unterscheiden sich je nach Kanton und Bundesland. Melde deine Kinder früh an und nimm die Zeugnisse mit; einen Kita-Platz musst du ebenfalls neu suchen."}
+      }
+    ]
+  },
+  {
+    "id": "self-employed",
+    "icon": "storefront.fill",
+    "title": {"uk": "Почати свою справу", "en": "Starting your own business", "de": "Sich selbständig machen"},
+    "subtitle": {"uk": "Дозволи, реєстрація, страхування і податки для самозайнятих", "en": "Permits, registration, insurance and taxes for the self-employed", "de": "Bewilligungen, Anmeldung, Versicherung und Steuern für Selbständige"},
+    "countries": ["CH", "DE", "AT"],
+    "steps": [
+      {
+        "id": "self-employed-advice",
+        "countries": ["CH", "DE", "AT"],
+        "title": {"uk": "Отримай консультацію для засновників", "en": "Get start-up advice", "de": "Gründungsberatung nutzen"},
+        "detail": {"uk": "Перш ніж реєструватися, обговори ідею, ціни й податки з консультантом. Такі консультації часто безкоштовні — у торгових палатах (IHK, WKO), кантональних чи міських службах підтримки бізнесу.", "en": "Before registering, discuss your idea, pricing and taxes with an adviser. Start-up advice is often free — at chambers of commerce (IHK, WKO) or cantonal and city business support services.", "de": "Bevor du dich anmeldest, besprich Idee, Preise und Steuern mit einer Beratung. Gründungsberatung ist oft kostenlos – bei IHK oder WKO sowie bei kantonalen oder städtischen Wirtschaftsförderungen."}
+      },
+      {
+        "id": "self-employed-ch-social",
+        "countries": ["CH"],
+        "title": {"uk": "Обговори план із соцслужбою", "en": "Discuss your plan with social services", "de": "Vorhaben mit dem Sozialdienst besprechen"},
+        "detail": {"uk": "Якщо отримуєш соціальну допомогу, обговори бізнес-план із Sozialdienst до старту. Увесь дохід від справи треба декларувати; допомога може зменшитися.", "en": "If you receive social assistance, discuss your business plan with the Sozialdienst before starting. All business income must be declared; your support may be reduced.", "de": "Beziehst du Sozialhilfe, besprich den Businessplan vor dem Start mit dem Sozialdienst. Alle Einkünfte musst du melden; die Unterstützung kann sich verringern."}
+      },
+      {
+        "id": "self-employed-de-jobcenter",
+        "countries": ["DE"],
+        "title": {"uk": "Повідом Jobcenter або Sozialamt заздалегідь", "en": "Tell the Jobcenter or Sozialamt in advance", "de": "Jobcenter oder Sozialamt vorab informieren"},
+        "detail": {"uk": "Якщо отримуєш виплати, повідом про плани до старту. Дохід декларують спеціальною формою (Anlage EKS); Jobcenter може підтримати старт, наприклад через Einstiegsgeld.", "en": "If you receive benefits, report your plans before you start. Income is declared on a special form (Anlage EKS); the Jobcenter may support your start, e.g. with Einstiegsgeld.", "de": "Beziehst du Leistungen, melde dein Vorhaben vor dem Start. Einkommen wird mit der Anlage EKS erklärt; das Jobcenter kann die Gründung z. B. mit Einstiegsgeld fördern."}
+      },
+      {
+        "id": "self-employed-at-support",
+        "countries": ["AT"],
+        "title": {"uk": "Повідом Grundversorgung і AMS", "en": "Inform the Grundversorgung office and AMS", "de": "Grundversorgung und AMS informieren"},
+        "detail": {"uk": "Якщо отримуєш Grundversorgung, повідом про плани заздалегідь — дохід від справи може зменшити допомогу. Якщо ти зареєстрований в AMS, запитай про програму для засновників (UGP).", "en": "If you receive Grundversorgung, report your plans in advance — business income can reduce your support. If you're registered with the AMS, ask about its start-up programme (UGP).", "de": "Beziehst du Grundversorgung, melde dein Vorhaben vorab – Einkünfte können die Leistung verringern. Bist du beim AMS vorgemerkt, frag nach dem Unternehmensgründungsprogramm (UGP)."},
+        "link": "https://www.ams.at"
+      },
+      {
+        "id": "self-employed-ch-report",
+        "countries": ["CH"],
+        "title": {"uk": "Повідом кантон про самозайнятість", "en": "Report your self-employment to the canton", "de": "Selbständige Tätigkeit dem Kanton melden"},
+        "detail": {"uk": "Зі статусом S самозайняті самі повідомляють про свою діяльність до її початку — через EasyGov.swiss або бланк кантону. З іншими дозволами уточни умови в Migrationsamt.", "en": "With status S, self-employed people report their activity themselves before starting — via EasyGov.swiss or the cantonal form. With other permits, check the rules with the Migrationsamt.", "de": "Mit Status S melden Selbständige ihre Tätigkeit vor Beginn selbst – über EasyGov.swiss oder das kantonale Formular. Mit anderen Ausweisen kläre die Bedingungen beim Migrationsamt."},
+        "when": {"uk": "до початку діяльності", "en": "before you start", "de": "vor Aufnahme der Tätigkeit"},
+        "link": "https://www.easygov.swiss"
+      },
+      {
+        "id": "self-employed-de-permit",
+        "countries": ["DE"],
+        "title": {"uk": "Перевір дозвіл на діяльність у посвідці", "en": "Check that your permit allows self-employment", "de": "Erlaubnis im Aufenthaltstitel prüfen"},
+        "detail": {"uk": "Посвідка за §24 із записом «Erwerbstätigkeit erlaubt» дозволяє і самозайнятість. Якщо запис інший або його немає, спершу звернись в Ausländerbehörde.", "en": "A §24 residence permit marked \"Erwerbstätigkeit erlaubt\" also allows self-employment. If the note is different or missing, contact the Ausländerbehörde first.", "de": "Eine Aufenthaltserlaubnis nach § 24 mit dem Vermerk „Erwerbstätigkeit erlaubt“ erlaubt auch Selbständigkeit. Fehlt der Vermerk oder lautet er anders, frag zuerst bei der Ausländerbehörde."}
+      },
+      {
+        "id": "self-employed-at-status",
+        "countries": ["AT"],
+        "title": {"uk": "Перевір, чи дозволяє статус вести справу", "en": "Check that your status allows a business", "de": "Prüfen, ob dein Status ein Gewerbe erlaubt"},
+        "detail": {"uk": "Ausweis für Vertriebene дає доступ до ринку праці, але для Gewerbe можуть знадобитися додаткові документи. Уточни це в Gründerservice WKO до подання заяви.", "en": "The displaced person's ID card gives labour market access, but a trade licence may need extra documents. Check with the WKO Gründerservice before applying.", "de": "Der Ausweis für Vertriebene gibt Zugang zum Arbeitsmarkt; für eine Gewerbeanmeldung können aber weitere Nachweise nötig sein. Kläre das vorab beim Gründerservice der WKO."},
+        "link": "https://www.wko.at"
+      },
+      {
+        "id": "self-employed-ch-ahv",
+        "countries": ["CH"],
+        "title": {"uk": "Зареєструйся в AHV як самозайнятий", "en": "Register with the AHV as self-employed", "de": "Bei der AHV als selbständig erwerbend anmelden"},
+        "detail": {"uk": "Звернись до кантональної компенсаційної каси (Ausgleichskasse): вона визнає тебе самозайнятим і встановить внески. Без цього клієнти можуть вважатися твоїми роботодавцями.", "en": "Contact your cantonal compensation fund (Ausgleichskasse): it recognises you as self-employed and sets your contributions. Without this, clients may be treated as your employers.", "de": "Melde dich bei der kantonalen Ausgleichskasse: Sie anerkennt dich als selbständig erwerbend und legt die Beiträge fest. Ohne Anerkennung gelten Auftraggeber eventuell als Arbeitgeber."},
+        "link": "https://www.ahv-iv.ch"
+      },
+      {
+        "id": "self-employed-de-gewerbe",
+        "countries": ["DE"],
+        "title": {"uk": "Зареєструй Gewerbe, якщо потрібно", "en": "Register a trade (Gewerbe) if required", "de": "Gewerbe anmelden (falls nötig)"},
+        "detail": {"uk": "Торгівлю, послуги чи ремесло реєструють у Gewerbeamt міста, часто онлайн. Вільні професії (Freiberufler, наприклад перекладачі чи викладачі) Gewerbe не реєструють.", "en": "Trade, services or crafts are registered with the town's trade office (Gewerbeamt), often online. Liberal professions (Freiberufler, e.g. translators or teachers) don't register a trade.", "de": "Handel, Dienstleistungen oder Handwerk meldest du beim Gewerbeamt an, oft online. Freie Berufe (z. B. Übersetzer oder Lehrkräfte) brauchen keine Gewerbeanmeldung."}
+      },
+      {
+        "id": "self-employed-at-gewerbe",
+        "countries": ["AT"],
+        "title": {"uk": "Зареєструй Gewerbe", "en": "Register your trade (Gewerbe)", "de": "Gewerbe anmelden"},
+        "detail": {"uk": "Gewerbe реєструють онлайн через USP (GISA) або в Bezirkshauptmannschaft чи Magistrat. Для вільних видів діяльності кваліфікацію не перевіряють, для регульованих потрібне підтвердження.", "en": "Register online via the USP (GISA) or at the Bezirkshauptmannschaft or Magistrat. Free trades need no proof of qualification; regulated trades do.", "de": "Die Anmeldung geht online über das USP (GISA) oder bei Bezirkshauptmannschaft bzw. Magistrat. Freie Gewerbe brauchen keinen Befähigungsnachweis, reglementierte schon."},
+        "link": "https://www.usp.gv.at"
+      },
+      {
+        "id": "self-employed-at-svs",
+        "countries": ["AT"],
+        "title": {"uk": "Перевір страхування в SVS", "en": "Check your SVS insurance", "de": "Versicherung bei der SVS prüfen"},
+        "detail": {"uk": "Після реєстрації Gewerbe тебе автоматично страхує SVS (медицина, пенсія, нещасні випадки). Самозайняті без Gewerbe (Neue Selbständige) мають самі повідомити SVS.", "en": "Once your trade is registered, you're automatically insured with the SVS (health, pension, accident). Self-employed people without a trade licence (Neue Selbständige) must notify the SVS themselves.", "de": "Mit der Gewerbeanmeldung bist du automatisch bei der SVS versichert (Kranken-, Pensions-, Unfallversicherung). Neue Selbständige ohne Gewerbe müssen sich selbst bei der SVS melden."},
+        "link": "https://www.svs.at"
+      },
+      {
+        "id": "self-employed-ch-register",
+        "countries": ["CH"],
+        "title": {"uk": "Перевір, чи потрібні торговий реєстр і ПДВ", "en": "Check if you need a register entry and VAT", "de": "Handelsregister- und MWST-Pflicht prüfen"},
+        "detail": {"uk": "Індивідуальне підприємство вносять у Handelsregister, якщо річний оборот від 100 000 франків; з цього ж обороту зазвичай треба зареєструватися платником ПДВ (MWST).", "en": "A sole proprietorship must be entered in the commercial register once annual turnover reaches CHF 100,000; at that turnover you usually also have to register for VAT (MWST).", "de": "Ein Einzelunternehmen muss ab 100 000 Franken Jahresumsatz ins Handelsregister; ab diesem Umsatz besteht in der Regel auch MWST-Pflicht."},
+        "link": "https://www.kmu.admin.ch"
+      },
+      {
+        "id": "self-employed-de-finanzamt",
+        "countries": ["DE"],
+        "title": {"uk": "Заповни анкету для Finanzamt", "en": "Register with the tax office (Finanzamt)", "de": "Fragebogen zur steuerlichen Erfassung abgeben"},
+        "detail": {"uk": "Через ELSTER подай «Fragebogen zur steuerlichen Erfassung» — отримаєш податковий номер для рахунків. Там же можна обрати режим для малого бізнесу (Kleinunternehmerregelung).", "en": "Submit the \"Fragebogen zur steuerlichen Erfassung\" via ELSTER to get a tax number for your invoices. There you can also opt for the small business scheme (Kleinunternehmerregelung).", "de": "Reiche über ELSTER den Fragebogen zur steuerlichen Erfassung ein und erhalte eine Steuernummer für Rechnungen. Dort kannst du auch die Kleinunternehmerregelung wählen."},
+        "when": {"uk": "протягом місяця від початку діяльності", "en": "within one month of starting", "de": "innerhalb eines Monats nach Beginn der Tätigkeit"},
+        "link": "https://www.elster.de"
+      },
+      {
+        "id": "self-employed-at-finanzamt",
+        "countries": ["AT"],
+        "title": {"uk": "Повідом Finanzamt про початок діяльності", "en": "Notify the Finanzamt that you've started", "de": "Betriebseröffnung dem Finanzamt melden"},
+        "detail": {"uk": "Повідом Finanzamt про відкриття справи, щоб отримати податковий номер (онлайн через FinanzOnline або USP). Дізнайся про пільгу з ПДВ для малого бізнесу (Kleinunternehmerregelung).", "en": "Notify the Finanzamt that you've opened a business to get a tax number (online via FinanzOnline or the USP). Ask about the VAT small business exemption (Kleinunternehmerregelung).", "de": "Zeig dem Finanzamt die Betriebseröffnung an, um eine Steuernummer zu bekommen (online über FinanzOnline oder das USP). Informiere dich über die Kleinunternehmerregelung bei der Umsatzsteuer."},
+        "when": {"uk": "протягом місяця від початку діяльності", "en": "within one month of starting", "de": "innerhalb eines Monats nach Beginn der Tätigkeit"},
+        "link": "https://www.bmf.gv.at"
+      },
+      {
+        "id": "self-employed-ch-insurance",
+        "countries": ["CH"],
+        "title": {"uk": "Подбай про власне страхування", "en": "Arrange your own insurance", "de": "Eigene Versicherungen regeln"},
+        "detail": {"uk": "Самозайняті не мають страхування від нещасних випадків через роботодавця — увімкни покриття в Krankenkasse. Подумай і про страхування на випадок хвороби (Krankentaggeld) та пенсійні заощадження.", "en": "Self-employed people have no employer accident cover — include accident cover in your health insurance. Also consider sickness benefit insurance (Krankentaggeld) and retirement savings.", "de": "Selbständige haben keine Unfallversicherung über einen Arbeitgeber – schliesse die Unfalldeckung bei der Krankenkasse ein. Denk auch an Krankentaggeld und Altersvorsorge."}
+      },
+      {
+        "id": "self-employed-de-insurance",
+        "countries": ["DE"],
+        "title": {"uk": "Подбай про медичне страхування", "en": "Sort out your health insurance", "de": "Krankenversicherung klären"},
+        "detail": {"uk": "Самозайняті самі відповідають за медичну страховку. Поки отримуєш виплати від Jobcenter, страховка зазвичай зберігається; інакше з’ясуй у Krankenkasse умови добровільного страхування.", "en": "Self-employed people are responsible for their own health insurance. While you get Jobcenter benefits, cover usually continues; otherwise ask your Krankenkasse about voluntary membership.", "de": "Als Selbständige kümmerst du dich selbst um die Krankenversicherung. Bei Jobcenter-Leistungen bleibst du meist versichert; sonst frag deine Krankenkasse nach der freiwilligen Versicherung."}
+      },
+      {
+        "id": "self-employed-ch-tax",
+        "countries": ["CH"],
+        "title": {"uk": "Подавай податкову декларацію", "en": "File a tax return", "de": "Steuererklärung einreichen"},
+        "detail": {"uk": "Дохід від власної справи не оподатковується біля джерела — ти подаєш звичайну податкову декларацію. Відкладай гроші на податки й внески AHV протягом року.", "en": "Self-employment income isn't taxed at source — you file a regular tax return. Set money aside for taxes and AHV contributions throughout the year.", "de": "Einkommen aus selbständiger Tätigkeit unterliegt nicht der Quellensteuer – du reichst eine ordentliche Steuererklärung ein. Leg laufend Geld für Steuern und AHV-Beiträge zurück."}
+      },
+      {
+        "id": "self-employed-bookkeeping",
+        "countries": ["CH", "DE", "AT"],
+        "title": {"uk": "Веди облік доходів і витрат з першого дня", "en": "Track income and expenses from day one", "de": "Einnahmen und Ausgaben ab Tag 1 erfassen"},
+        "detail": {"uk": "Відкрий окремий рахунок для бізнесу, зберігай усі рахунки й квитанції. Вони потрібні для податків, соціального страхування і звітів перед установами, що виплачують допомогу.", "en": "Open a separate business account and keep all invoices and receipts. You'll need them for taxes, social insurance and reports to benefit offices.", "de": "Eröffne ein separates Geschäftskonto und bewahre alle Rechnungen und Belege auf. Du brauchst sie für Steuern, Sozialversicherung und Nachweise gegenüber Ämtern."}
+      }
+    ]
+  }
+]

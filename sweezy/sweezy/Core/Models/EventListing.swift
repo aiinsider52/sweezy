@@ -86,9 +86,12 @@ struct EventListing: Codable, Identifiable, Equatable {
     let lastModeratedAt: Date?
     let createdAt: Date?
     let updatedAt: Date?
+    /// Paid "Recommended" slot; the server lists promoted upcoming events first.
+    let isPromoted: Bool
 
     private enum CodingKeys: String, CodingKey {
         case id, title, description, category, canton, city, address, status
+        case isPromoted = "is_promoted"
         case countryCode = "country_code"
         case subdivisionCode = "subdivision_code"
         case currencyCode = "currency_code"
@@ -133,6 +136,7 @@ struct EventListing: Codable, Identifiable, Equatable {
         rejectionReason = try? c.decode(String.self, forKey: .rejectionReason)
         viewCount = (try? c.decode(Int.self, forKey: .viewCount)) ?? 0
         isVerified = (try? c.decode(Bool.self, forKey: .isVerified)) ?? false
+        isPromoted = (try? c.decode(Bool.self, forKey: .isPromoted)) ?? false
         reportCount = (try? c.decode(Int.self, forKey: .reportCount)) ?? 0
 
         if let raw = try? c.decode(String.self, forKey: .startsAt) {

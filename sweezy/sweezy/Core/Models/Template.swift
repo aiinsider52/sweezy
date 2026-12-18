@@ -106,7 +106,10 @@ struct DocumentTemplate: Codable, Identifiable, Hashable {
         
         for placeholder in placeholders {
             let placeholderPattern = "{{\(placeholder.id)}}"
-            let value = values[placeholder.id] ?? placeholder.defaultValue ?? ""
+            var value = values[placeholder.id] ?? placeholder.defaultValue ?? ""
+            if placeholder.type == .date {
+                value = letterDate(value)
+            }
             generatedContent = generatedContent.replacingOccurrences(
                 of: placeholderPattern,
                 with: value
@@ -116,6 +119,29 @@ struct DocumentTemplate: Codable, Identifiable, Hashable {
         return generatedContent
     }
     
+    /// Date pickers store yyyy-MM-dd; a letter needs "17. Dezember 2026" in the letter's language
+    /// (Austrian German writes "Jänner").
+    private func letterDate(_ raw: String) -> String {
+        let parser = DateFormatter()
+        parser.locale = Locale(identifier: "en_US_POSIX")
+        parser.timeZone = TimeZone(secondsFromGMT: 0)
+        parser.dateFormat = "yyyy-MM-dd"
+        guard let date = parser.date(from: raw) else { return raw }
+
+        let country = tags.first { $0.hasPrefix("country:") }.map { String($0.dropFirst(8)) } ?? "CH"
+        let localeID: String
+        switch language {
+        case "de": localeID = "de_\(country)"
+        case "uk": localeID = "uk_UA"
+        default: localeID = "en_GB"
+        }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: localeID)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.setLocalizedDateFormatFromTemplate("dMMMMyyyy")
+        return formatter.string(from: date)
+    }
+
     /// Check if all required fields are provided
     func hasAllRequiredFields(values: [String: String]) -> Bool {
         for requiredField in requiredFields {

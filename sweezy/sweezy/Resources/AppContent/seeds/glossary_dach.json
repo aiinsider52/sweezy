@@ -1,0 +1,3846 @@
+[
+  {
+    "id": "anmeldung",
+    "term": "Anmeldung",
+    "article": "die",
+    "forms": [
+      "Anmeldung",
+      "Anmeldungen",
+      "Wohnsitzanmeldung"
+    ],
+    "uk": "реєстрація (за адресою)",
+    "en": "registration",
+    "explanation": "Реєстрація місця проживання в громаді після переїзду. Так само називають і запис на курс, до школи чи на іспит.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "abmeldung",
+    "term": "Abmeldung",
+    "article": "die",
+    "forms": [
+      "Abmeldung",
+      "Abmeldungen",
+      "Abmeldebestätigung"
+    ],
+    "uk": "зняття з реєстрації",
+    "en": "deregistration",
+    "explanation": "Повідомлення громаді про виїзд з адреси чи з країни. Підтвердження про Abmeldung може знадобитися для закриття договорів і страховок.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "ummeldung",
+    "term": "Ummeldung",
+    "article": "die",
+    "forms": [
+      "Ummeldung",
+      "Ummeldungen"
+    ],
+    "uk": "перереєстрація адреси",
+    "en": "change of registered address",
+    "explanation": "Реєстрація нової адреси після переїзду в межах країни. Зробити її потрібно протягом короткого строку після переїзду.",
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "wohnungsgeberbestaetigung",
+    "term": "Wohnungsgeberbestätigung",
+    "article": "die",
+    "forms": [
+      "Wohnungsgeberbestätigung",
+      "Wohnungsgeberbescheinigung",
+      "Wohnungsgeberbestätigungen"
+    ],
+    "uk": "підтвердження від орендодавця",
+    "en": "landlord's confirmation of move-in",
+    "explanation": "Документ від орендодавця чи власника житла про те, що ви заїхали за адресою. Без нього в Німеччині не зареєструють адресу.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "meldebescheinigung",
+    "term": "Meldebescheinigung",
+    "article": "die",
+    "forms": [
+      "Meldebescheinigung",
+      "Meldebescheinigungen"
+    ],
+    "uk": "довідка про реєстрацію",
+    "en": "certificate of registration",
+    "explanation": "Довідка з Bürgeramt, що підтверджує вашу зареєстровану адресу. Її можуть попросити банк, роботодавець чи інші установи.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "meldezettel",
+    "term": "Meldezettel",
+    "article": "der",
+    "forms": [
+      "Meldezettel"
+    ],
+    "uk": "реєстраційний бланк",
+    "en": "registration form",
+    "explanation": "В Австрії бланк для реєстрації, зміни чи зняття з реєстрації адреси. Під час реєстрації його підписує й власник чи орендодавець житла.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "einwohnerkontrolle",
+    "term": "Einwohnerkontrolle",
+    "article": "die",
+    "forms": [
+      "Einwohnerkontrolle",
+      "Einwohnerkontrollen",
+      "Einwohneramt",
+      "Einwohnerdienste"
+    ],
+    "uk": "відділ реєстрації мешканців",
+    "en": "residents' registration office",
+    "explanation": "Відділ громади у Швейцарії, де реєструють адресу після переїзду, зміну адреси чи виїзд.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "buergeramt",
+    "term": "Bürgeramt",
+    "article": "das",
+    "forms": [
+      "Bürgeramt",
+      "Bürgerämter",
+      "Bürgerbüro",
+      "Bürgerbüros",
+      "Einwohnermeldeamt",
+      "Einwohnermeldeämter",
+      "Meldeamt"
+    ],
+    "uk": "центр обслуговування громадян",
+    "en": "citizens' service office",
+    "explanation": "Міська служба в Німеччині, де реєструють адресу (її ще називають Einwohnermeldeamt), оформлюють документи й довідки. Часто без попереднього запису не приймають.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "auslaenderbehoerde",
+    "term": "Ausländerbehörde",
+    "article": "die",
+    "forms": [
+      "Ausländerbehörde",
+      "Ausländerbehörden",
+      "Ausländeramt"
+    ],
+    "uk": "відомство у справах іноземців",
+    "en": "foreigners' authority",
+    "explanation": "Місцевий орган у Німеччині, що видає й продовжує дозволи на перебування, зокрема для українців із тимчасовим захистом.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "migrationsamt",
+    "term": "Migrationsamt",
+    "article": "das",
+    "forms": [
+      "Migrationsamt",
+      "Migrationsämter",
+      "Amt für Migration",
+      "Migrationsdienst"
+    ],
+    "uk": "міграційне відомство кантону",
+    "en": "cantonal migration office",
+    "explanation": "Кантональний орган у Швейцарії, що відповідає за посвідки на перебування, зокрема S. Назва залежить від кантону.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "sem",
+    "term": "Staatssekretariat für Migration",
+    "article": "das",
+    "forms": [
+      "Staatssekretariat für Migration",
+      "SEM"
+    ],
+    "uk": "Державний секретаріат з питань міграції",
+    "en": "State Secretariat for Migration",
+    "explanation": "Федеральне відомство Швейцарії з питань міграції та притулку. Саме SEM ухвалює рішення про надання статусу S.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "bamf",
+    "term": "Bundesamt für Migration und Flüchtlinge",
+    "article": "das",
+    "forms": [
+      "Bundesamt für Migration und Flüchtlinge",
+      "BAMF"
+    ],
+    "uk": "Федеральне відомство з питань міграції",
+    "en": "Federal Office for Migration and Refugees",
+    "explanation": "Федеральне відомство Німеччини, що відповідає за процедуру притулку та організовує інтеграційні курси.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "bfa",
+    "term": "Bundesamt für Fremdenwesen und Asyl",
+    "article": "das",
+    "forms": [
+      "Bundesamt für Fremdenwesen und Asyl",
+      "BFA"
+    ],
+    "uk": "Федеральне відомство у справах іноземців",
+    "en": "Federal Office for Immigration and Asylum",
+    "explanation": "Федеральне відомство Австрії з питань притулку й перебування іноземців. Видає, зокрема, посвідки переміщеним особам з України.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "ausweis-s",
+    "term": "Ausweis S",
+    "article": "der",
+    "forms": [
+      "Ausweis S",
+      "S-Ausweis"
+    ],
+    "uk": "посвідка S",
+    "en": "S permit",
+    "explanation": "Посвідка для людей зі статусом захисту S у Швейцарії. Її показують в установах, банку та під час працевлаштування.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "schutzstatus-s",
+    "term": "Schutzstatus S",
+    "article": "der",
+    "forms": [
+      "Schutzstatus S",
+      "Status S"
+    ],
+    "uk": "статус захисту S",
+    "en": "protection status S",
+    "explanation": "Тимчасовий захист у Швейцарії для людей, які втекли від війни в Україні. Надається без звичайної процедури притулку.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "voruebergehender-schutz",
+    "term": "vorübergehender Schutz",
+    "article": null,
+    "forms": [
+      "vorübergehender Schutz",
+      "vorübergehenden Schutz",
+      "vorübergehendem Schutz"
+    ],
+    "uk": "тимчасовий захист",
+    "en": "temporary protection",
+    "explanation": "Статус для людей, які втекли від війни в Україні. У Швейцарії це статус S, у Німеччині — дозвіл за § 24 AufenthG, в Австрії — статус переміщеної особи.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "ausweis-fuer-vertriebene",
+    "term": "Ausweis für Vertriebene",
+    "article": "der",
+    "forms": [
+      "Ausweis für Vertriebene",
+      "Vertriebenenausweis"
+    ],
+    "uk": "посвідка переміщеної особи",
+    "en": "ID card for displaced persons",
+    "explanation": "Австрійська посвідка для людей з України з тимчасовим захистом. Її видає BFA, вона підтверджує право на перебування.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "aufenthaltsbewilligung",
+    "term": "Aufenthaltsbewilligung",
+    "article": "die",
+    "forms": [
+      "Aufenthaltsbewilligung",
+      "Aufenthaltsbewilligungen"
+    ],
+    "uk": "дозвіл на перебування",
+    "en": "residence permit",
+    "explanation": "Дозвіл на перебування в країні на певний строк. У Швейцарії так зазвичай називають посвідку B, в Австрії — один із видів тимчасових дозволів.",
+    "countries": [
+      "CH",
+      "AT"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "aufenthaltstitel",
+    "term": "Aufenthaltstitel",
+    "article": "der",
+    "forms": [
+      "Aufenthaltstitel",
+      "Aufenthaltstitels",
+      "elektronischer Aufenthaltstitel",
+      "eAT"
+    ],
+    "uk": "дозвіл на перебування",
+    "en": "residence title",
+    "explanation": "Загальна назва дозволу, що дає іноземцю право перебувати в країні. Зазвичай видається у формі пластикової картки.",
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "aufenthaltserlaubnis",
+    "term": "Aufenthaltserlaubnis",
+    "article": "die",
+    "forms": [
+      "Aufenthaltserlaubnis",
+      "Aufenthaltserlaubnisse"
+    ],
+    "uk": "посвідка на тимчасове проживання",
+    "en": "temporary residence permit",
+    "explanation": "Строковий дозвіл на перебування в Німеччині. Українці з тимчасовим захистом отримують його за § 24 AufenthG.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "fiktionsbescheinigung",
+    "term": "Fiktionsbescheinigung",
+    "article": "die",
+    "forms": [
+      "Fiktionsbescheinigung",
+      "Fiktionsbescheinigungen"
+    ],
+    "uk": "тимчасова довідка про перебування",
+    "en": "provisional residence certificate",
+    "explanation": "Тимчасовий документ від Ausländerbehörde, що підтверджує ваше право на перебування, поки розглядають заяву на дозвіл чи його продовження.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "apostille",
+    "term": "Apostille",
+    "article": "die",
+    "forms": [
+      "Apostille",
+      "Apostillen"
+    ],
+    "uk": "апостиль",
+    "en": "apostille",
+    "explanation": "Міжнародна відмітка, що підтверджує справжність офіційного документа для іншої країни. Її ставить країна, яка видала документ.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "gemeinde",
+    "term": "Gemeinde",
+    "article": "die",
+    "forms": [
+      "Gemeinde",
+      "Gemeinden",
+      "Gemeindeverwaltung",
+      "Gemeindeamt"
+    ],
+    "uk": "громада (муніципалітет)",
+    "en": "municipality",
+    "explanation": "Найменша адміністративна одиниця: місто чи село з власною адміністрацією. Тут реєструють адресу та вирішують багато побутових питань.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "kanton",
+    "term": "Kanton",
+    "article": "der",
+    "forms": [
+      "Kanton",
+      "Kantone",
+      "Kantons",
+      "Kantonen"
+    ],
+    "uk": "кантон",
+    "en": "canton",
+    "explanation": "Одна з 26 адміністративних одиниць Швейцарії. Кантони мають власні правила щодо податків, шкіл, соціальної допомоги та дозволів.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "bundesland",
+    "term": "Bundesland",
+    "article": "das",
+    "forms": [
+      "Bundesland",
+      "Bundesländer",
+      "Bundesländern",
+      "Bundeslandes"
+    ],
+    "uk": "федеральна земля",
+    "en": "federal state",
+    "explanation": "Федеральна земля в Німеччині чи Австрії. Від землі залежать, зокрема, шкільні правила й частина адміністративних процедур.",
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "bezirkshauptmannschaft",
+    "term": "Bezirkshauptmannschaft",
+    "article": "die",
+    "forms": [
+      "Bezirkshauptmannschaft",
+      "Bezirkshauptmannschaften"
+    ],
+    "uk": "районне управління",
+    "en": "district authority",
+    "explanation": "Районний орган влади в Австрії. Тут, зокрема, вирішують питання дозволів на перебування, водійських посвідчень і соціальної допомоги.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "magistrat",
+    "term": "Magistrat",
+    "article": "der",
+    "forms": [
+      "Magistrat",
+      "Magistrats"
+    ],
+    "uk": "міська адміністрація (магістрат)",
+    "en": "municipal authority",
+    "explanation": "Адміністрація міста в Австрії. У Відні та інших статутарних містах магістрат виконує й функції районної влади.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "documents"
+  },
+  {
+    "id": "standesamt",
+    "term": "Standesamt",
+    "article": "das",
+    "forms": [
+      "Standesamt",
+      "Standesämter"
+    ],
+    "uk": "РАЦС",
+    "en": "civil registry office",
+    "explanation": "Орган реєстрації актів цивільного стану в Німеччині й Австрії: народження, шлюби, смерті.",
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "topic": "family"
+  },
+  {
+    "id": "zivilstandsamt",
+    "term": "Zivilstandsamt",
+    "article": "das",
+    "forms": [
+      "Zivilstandsamt",
+      "Zivilstandsämter"
+    ],
+    "uk": "РАЦС (у Швейцарії)",
+    "en": "civil registry office",
+    "explanation": "Швейцарський орган реєстрації актів цивільного стану: народження, шлюби, смерті, а також видача відповідних документів.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "family"
+  },
+  {
+    "id": "termin",
+    "term": "Termin",
+    "article": "der",
+    "forms": [
+      "Termin",
+      "Termine",
+      "Terminen",
+      "Termins",
+      "Terminvereinbarung"
+    ],
+    "uk": "запис (призначений час)",
+    "en": "appointment",
+    "explanation": "Призначений час прийому в установі чи в лікаря. Багато установ без попереднього запису не приймають.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "formular",
+    "term": "Formular",
+    "article": "das",
+    "forms": [
+      "Formular",
+      "Formulare",
+      "Formularen",
+      "Formulars"
+    ],
+    "uk": "бланк (форма)",
+    "en": "form",
+    "explanation": "Бланк, який потрібно заповнити для установи. Часто його можна завантажити на сайті установи.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "antrag",
+    "term": "Antrag",
+    "article": "der",
+    "forms": [
+      "Antrag",
+      "Anträge",
+      "Antrags",
+      "Anträgen",
+      "Antrages"
+    ],
+    "uk": "заява (клопотання)",
+    "en": "application",
+    "explanation": "Офіційна заява до установи, наприклад на допомогу чи дозвіл. Часто подається на спеціальному бланку.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "social"
+  },
+  {
+    "id": "bescheid",
+    "term": "Bescheid",
+    "article": "der",
+    "forms": [
+      "Bescheid",
+      "Bescheide",
+      "Bescheids",
+      "Bescheides"
+    ],
+    "uk": "офіційне рішення",
+    "en": "official decision / notice",
+    "explanation": "Письмове рішення установи щодо вашої справи, наприклад про призначення допомоги чи відмову. У ньому зазначено, як і до якого строку його можна оскаржити.",
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "topic": "legal"
+  },
+  {
+    "id": "entscheid",
+    "term": "Entscheid",
+    "article": "der",
+    "forms": [
+      "Entscheid",
+      "Entscheide",
+      "Entscheids"
+    ],
+    "uk": "рішення (установи)",
+    "en": "decision",
+    "explanation": "У Швейцарії так називають офіційне рішення органу влади чи суду. У ньому зазначено, чи й як його можна оскаржити.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "legal"
+  },
+  {
+    "id": "rechtsmittelbelehrung",
+    "term": "Rechtsmittelbelehrung",
+    "article": "die",
+    "forms": [
+      "Rechtsmittelbelehrung",
+      "Rechtsbehelfsbelehrung"
+    ],
+    "uk": "роз'яснення щодо оскарження",
+    "en": "notice of right to appeal",
+    "explanation": "Частина офіційного рішення, де пояснено, як, куди і до якого строку його можна оскаржити.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "legal"
+  },
+  {
+    "id": "widerspruch",
+    "term": "Widerspruch",
+    "article": "der",
+    "forms": [
+      "Widerspruch",
+      "Widersprüche",
+      "Widerspruchs"
+    ],
+    "uk": "заперечення (оскарження)",
+    "en": "objection",
+    "explanation": "Офіційне оскарження рішення установи в Німеччині, наприклад Jobcenter. Подається письмово або під запис в установі в строк, зазначений у рішенні.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "legal"
+  },
+  {
+    "id": "einspruch",
+    "term": "Einspruch",
+    "article": "der",
+    "forms": [
+      "Einspruch",
+      "Einsprüche",
+      "Einspruchs"
+    ],
+    "uk": "заперечення (оскарження)",
+    "en": "objection",
+    "explanation": "Оскарження деяких рішень, наприклад податкового рішення в Німеччині чи штрафу. Строк для подання зазначено в самому документі.",
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "topic": "legal"
+  },
+  {
+    "id": "einsprache",
+    "term": "Einsprache",
+    "article": "die",
+    "forms": [
+      "Einsprache",
+      "Einsprachen"
+    ],
+    "uk": "заперечення (у Швейцарії)",
+    "en": "objection",
+    "explanation": "Швейцарська назва письмового заперечення проти рішення, наприклад податкового чи рішення страхової каси. Строк і адресат зазначені в рішенні.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "legal"
+  },
+  {
+    "id": "frist",
+    "term": "Frist",
+    "article": "die",
+    "forms": [
+      "Frist",
+      "Fristen",
+      "fristgerecht",
+      "fristgemäß",
+      "fristgemäss"
+    ],
+    "uk": "строк",
+    "en": "deadline / time limit",
+    "explanation": "Строк, до якого треба щось подати чи сплатити. Якщо його пропустити, можна втратити право на оскарження чи виплату.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "legal"
+  },
+  {
+    "id": "fristverlaengerung",
+    "term": "Fristverlängerung",
+    "article": "die",
+    "forms": [
+      "Fristverlängerung",
+      "Fristerstreckung"
+    ],
+    "uk": "продовження строку",
+    "en": "extension of a deadline",
+    "explanation": "Прохання до установи дати більше часу на подання документів чи відповідь. Просити краще письмово і до закінчення строку.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "legal"
+  },
+  {
+    "id": "vollmacht",
+    "term": "Vollmacht",
+    "article": "die",
+    "forms": [
+      "Vollmacht",
+      "Vollmachten",
+      "bevollmächtigt",
+      "Bevollmächtigte",
+      "Bevollmächtigter"
+    ],
+    "uk": "довіреність",
+    "en": "power of attorney",
+    "explanation": "Документ, яким ви дозволяєте іншій людині діяти від вашого імені, наприклад в установі. Для деяких справ потрібен засвідчений підпис.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "legal"
+  },
+  {
+    "id": "unterschrift",
+    "term": "Unterschrift",
+    "article": "die",
+    "forms": [
+      "Unterschrift",
+      "Unterschriften",
+      "unterschreiben",
+      "unterschrieben",
+      "unterzeichnen"
+    ],
+    "uk": "підпис",
+    "en": "signature",
+    "explanation": "Ваш власноручний підпис. Документи без підпису установи часто не приймають.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "beglaubigung",
+    "term": "Beglaubigung",
+    "article": "die",
+    "forms": [
+      "Beglaubigung",
+      "Beglaubigungen",
+      "beglaubigte Kopie",
+      "beglaubigten Kopie",
+      "amtlich beglaubigt"
+    ],
+    "uk": "засвідчення (копії чи підпису)",
+    "en": "certification",
+    "explanation": "Офіційне підтвердження, що копія відповідає оригіналу або що підпис справжній. Його роблять нотаріус чи уповноважена установа.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "beglaubigte-uebersetzung",
+    "term": "beglaubigte Übersetzung",
+    "article": "die",
+    "forms": [
+      "beglaubigte Übersetzung",
+      "beglaubigten Übersetzung",
+      "beglaubigte Übersetzungen"
+    ],
+    "uk": "засвідчений переклад",
+    "en": "certified translation",
+    "explanation": "Переклад документа, засвідчений присяжним чи уповноваженим перекладачем. Його часто просять для свідоцтв і дипломів.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "einschreiben",
+    "term": "Einschreiben",
+    "article": "das",
+    "forms": [
+      "Einschreiben",
+      "Einschreibebrief",
+      "eingeschriebener Brief",
+      "eingeschriebenen Brief"
+    ],
+    "uk": "рекомендований лист",
+    "en": "registered letter",
+    "explanation": "Лист із підтвердженням відправлення і вручення. Важливі листи, наприклад про розірвання договору, краще надсилати саме так.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "bestaetigung",
+    "term": "Bestätigung",
+    "article": "die",
+    "forms": [
+      "Bestätigung",
+      "Bestätigungen",
+      "Eingangsbestätigung",
+      "Empfangsbestätigung"
+    ],
+    "uk": "підтвердження",
+    "en": "confirmation",
+    "explanation": "Письмове підтвердження, наприклад того, що установа отримала ваш лист. Просіть його, щоб мати доказ подання.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "anlage",
+    "term": "Anlage",
+    "article": "die",
+    "forms": [
+      "Anlage",
+      "Anlagen",
+      "Beilage",
+      "Beilagen"
+    ],
+    "uk": "додаток (до листа)",
+    "en": "enclosure",
+    "explanation": "Документ, доданий до листа чи заяви. У Швейцарії та Австрії частіше кажуть Beilage.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "aktenzeichen",
+    "term": "Aktenzeichen",
+    "article": "das",
+    "forms": [
+      "Aktenzeichen",
+      "Geschäftszeichen",
+      "Az."
+    ],
+    "uk": "номер справи",
+    "en": "file reference number",
+    "explanation": "Номер вашої справи в установі в Німеччині. Вказуйте його в кожному листі, щоб вашу справу швидко знайшли.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "kundennummer",
+    "term": "Kundennummer",
+    "article": "die",
+    "forms": [
+      "Kundennummer",
+      "Kunden-Nr.",
+      "Kundennr."
+    ],
+    "uk": "номер клієнта",
+    "en": "customer number",
+    "explanation": "Ваш номер у компанії, банку чи страховій. Вказуйте його в листах, щоб вас швидше знайшли в системі.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "versichertennummer",
+    "term": "Versichertennummer",
+    "article": "die",
+    "forms": [
+      "Versichertennummer",
+      "Versicherungsnummer",
+      "Versicherten-Nr."
+    ],
+    "uk": "номер застрахованої особи",
+    "en": "insurance number",
+    "explanation": "Ваш номер у страховій компанії чи касі. Він вказаний на картці страхування та в листах від страховика.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "betreff",
+    "term": "Betreff",
+    "article": "der",
+    "forms": [
+      "Betreff",
+      "Betr."
+    ],
+    "uk": "тема (листа)",
+    "en": "subject (of a letter)",
+    "explanation": "Рядок із короткою темою листа над звертанням. За ним в установі швидко визначають, кому передати лист.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "sehr-geehrte-damen-und-herren",
+    "term": "Sehr geehrte Damen und Herren",
+    "article": null,
+    "forms": [
+      "Sehr geehrte Damen und Herren"
+    ],
+    "uk": "Шановні пані та панове",
+    "en": "Dear Sir or Madam",
+    "explanation": "Стандартне звертання в офіційному листі, коли ви не знаєте імені адресата.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "freundliche-gruesse",
+    "term": "Mit freundlichen Grüßen",
+    "article": null,
+    "forms": [
+      "Mit freundlichen Grüßen",
+      "Mit freundlichen Grüssen",
+      "Freundliche Grüsse",
+      "Freundliche Grüße"
+    ],
+    "uk": "З повагою",
+    "en": "Kind regards",
+    "explanation": "Стандартне завершення офіційного листа. У Швейцарії зазвичай пишуть «Freundliche Grüsse» без літери ß.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "nachweis",
+    "term": "Nachweis",
+    "article": "der",
+    "forms": [
+      "Nachweis",
+      "Nachweise",
+      "Nachweisen"
+    ],
+    "uk": "підтвердний документ",
+    "en": "proof / evidence",
+    "explanation": "Документ, що підтверджує певний факт: дохід, адресу, навчання. Установи часто просять додати такі документи до заяви.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "unterlagen",
+    "term": "Unterlagen",
+    "article": "die",
+    "forms": [
+      "Unterlagen"
+    ],
+    "uk": "документи",
+    "en": "documents / paperwork",
+    "explanation": "Усі документи, потрібні для заяви чи справи. Фраза «fehlende Unterlagen» означає, що чогось бракує.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "dolmetscher",
+    "term": "Dolmetscher",
+    "article": "der",
+    "forms": [
+      "Dolmetscher",
+      "Dolmetscherin",
+      "Dolmetscherdienst",
+      "Dolmetschende"
+    ],
+    "uk": "усний перекладач",
+    "en": "interpreter",
+    "explanation": "Перекладач на прийомі в установі чи в лікаря. Заздалегідь запитайте, чи установа може його забезпечити.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "mietvertrag",
+    "term": "Mietvertrag",
+    "article": "der",
+    "forms": [
+      "Mietvertrag",
+      "Mietverträge",
+      "Mietvertrags",
+      "Mietvertrages",
+      "Mietverträgen"
+    ],
+    "uk": "договір оренди",
+    "en": "rental agreement",
+    "explanation": "Письмовий договір між вами та орендодавцем. Перед підписанням перевірте суму оплати, строки та умови розірвання.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "vermieter",
+    "term": "Vermieter",
+    "article": "der",
+    "forms": [
+      "Vermieter",
+      "Vermieterin",
+      "Vermieters",
+      "Vermietern",
+      "Vermieterschaft"
+    ],
+    "uk": "орендодавець",
+    "en": "landlord",
+    "explanation": "Власник чи компанія, що здає житло в оренду.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "hausverwaltung",
+    "term": "Hausverwaltung",
+    "article": "die",
+    "forms": [
+      "Hausverwaltung",
+      "Hausverwaltungen"
+    ],
+    "uk": "управитель будинку",
+    "en": "property management",
+    "explanation": "Компанія, яка від імені власника керує будинком: укладає договори, організовує ремонти, надсилає рахунки.",
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "liegenschaftsverwaltung",
+    "term": "Liegenschaftsverwaltung",
+    "article": "die",
+    "forms": [
+      "Liegenschaftsverwaltung",
+      "Liegenschaftsverwaltungen",
+      "Immobilienverwaltung"
+    ],
+    "uk": "управитель нерухомості",
+    "en": "property management",
+    "explanation": "У Швейцарії компанія, яка від імені власника здає квартири, укладає договори й організовує ремонти.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "mietzins",
+    "term": "Mietzins",
+    "article": "der",
+    "forms": [
+      "Mietzins",
+      "Mietzinse",
+      "Mietzinses",
+      "Nettomietzins",
+      "Bruttomietzins"
+    ],
+    "uk": "орендна плата",
+    "en": "rent",
+    "explanation": "Офіційна назва орендної плати у Швейцарії та Австрії. Перевірте в договорі, чи входять у суму додаткові витрати.",
+    "countries": [
+      "CH",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "kaltmiete",
+    "term": "Kaltmiete",
+    "article": "die",
+    "forms": [
+      "Kaltmiete",
+      "Nettokaltmiete",
+      "Grundmiete"
+    ],
+    "uk": "оренда без комунальних",
+    "en": "basic rent",
+    "explanation": "Орендна плата лише за саме житло, без опалення та інших додаткових витрат.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "warmmiete",
+    "term": "Warmmiete",
+    "article": "die",
+    "forms": [
+      "Warmmiete"
+    ],
+    "uk": "оренда з комунальними",
+    "en": "rent including utilities",
+    "explanation": "Орендна плата разом з опаленням та іншими додатковими витратами. Електроенергію зазвичай оплачують окремо.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "nebenkosten",
+    "term": "Nebenkosten",
+    "article": "die",
+    "forms": [
+      "Nebenkosten",
+      "Betriebskosten"
+    ],
+    "uk": "додаткові (комунальні) витрати",
+    "en": "service charges",
+    "explanation": "Витрати на опалення, воду, прибирання, вивіз сміття тощо, які сплачують разом з орендою. Що саме входить, зазначено в договорі.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "nebenkostenabrechnung",
+    "term": "Nebenkostenabrechnung",
+    "article": "die",
+    "forms": [
+      "Nebenkostenabrechnung",
+      "Nebenkostenabrechnungen",
+      "Betriebskostenabrechnung",
+      "Heizkostenabrechnung"
+    ],
+    "uk": "річний розрахунок комунальних",
+    "en": "service charge statement",
+    "explanation": "Щорічний розрахунок фактичних додаткових витрат. Залежно від результату ви доплачуєте або отримуєте повернення.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "kaution",
+    "term": "Kaution",
+    "article": "die",
+    "forms": [
+      "Kaution",
+      "Kautionen",
+      "Mietkaution"
+    ],
+    "uk": "застава (депозит)",
+    "en": "security deposit",
+    "explanation": "Застава, яку орендар вносить на початку оренди. Її повертають після виїзду, якщо немає боргів чи пошкоджень.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "mietzinsdepot",
+    "term": "Mietzinsdepot",
+    "article": "das",
+    "forms": [
+      "Mietzinsdepot",
+      "Mietzinsdepots",
+      "Mietkautionskonto"
+    ],
+    "uk": "депозитний рахунок для застави",
+    "en": "rent deposit account",
+    "explanation": "У Швейцарії заставу за оренду зберігають на окремому банківському рахунку на ім'я орендаря. Замість неї можна оформити страхування застави.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "betreibungsregisterauszug",
+    "term": "Betreibungsregisterauszug",
+    "article": "der",
+    "forms": [
+      "Betreibungsregisterauszug",
+      "Betreibungsregisterauszüge",
+      "Betreibungsauszug"
+    ],
+    "uk": "виписка з реєстру боргів",
+    "en": "debt enforcement register extract",
+    "explanation": "Швейцарська довідка про те, чи є проти вас процедури стягнення боргів. Її зазвичай просять при подачі заявки на квартиру.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "schufa",
+    "term": "SCHUFA",
+    "article": null,
+    "forms": [
+      "SCHUFA",
+      "Schufa",
+      "SCHUFA-Auskunft",
+      "Schufa-Auskunft"
+    ],
+    "uk": "кредитна історія (SCHUFA)",
+    "en": "credit report (SCHUFA)",
+    "explanation": "Приватне кредитне бюро в Німеччині. Довідку SCHUFA часто просять орендодавці й банки; безкоштовну копію своїх даних можна запросити на сайті.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "hausordnung",
+    "term": "Hausordnung",
+    "article": "die",
+    "forms": [
+      "Hausordnung",
+      "Hausordnungen"
+    ],
+    "uk": "правила будинку",
+    "en": "house rules",
+    "explanation": "Правила спільного проживання: тиша, пральня, сміття, сходи. Зазвичай є додатком до договору оренди.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "wohnungsuebergabe",
+    "term": "Wohnungsübergabe",
+    "article": "die",
+    "forms": [
+      "Wohnungsübergabe",
+      "Wohnungsabnahme",
+      "Wohnungsabgabe"
+    ],
+    "uk": "передача квартири",
+    "en": "apartment handover",
+    "explanation": "Спільний огляд квартири орендарем і орендодавцем під час заїзду чи виїзду. Стан житла записують у протокол.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "abnahmeprotokoll",
+    "term": "Abnahmeprotokoll",
+    "article": "das",
+    "forms": [
+      "Abnahmeprotokoll",
+      "Abnahmeprotokolle",
+      "Übergabeprotokoll",
+      "Wohnungsübergabeprotokoll"
+    ],
+    "uk": "акт приймання-передачі",
+    "en": "handover report",
+    "explanation": "Документ, у якому фіксують стан квартири й пошкодження під час заїзду чи виїзду. Підписуйте лише те, з чим згодні, і зберігайте копію.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "maengelliste",
+    "term": "Mängelliste",
+    "article": "die",
+    "forms": [
+      "Mängelliste",
+      "Mängellisten"
+    ],
+    "uk": "перелік недоліків",
+    "en": "list of defects",
+    "explanation": "Перелік дефектів, які ви помітили після заїзду. Надішліть його орендодавцю письмово якомога швидше.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "kuendigung",
+    "term": "Kündigung",
+    "article": "die",
+    "forms": [
+      "Kündigung",
+      "Kündigungen",
+      "Kündigungsschreiben"
+    ],
+    "uk": "розірвання договору",
+    "en": "termination / notice",
+    "explanation": "Письмове повідомлення про розірвання договору: оренди, роботи, страховки чи абонемента. Важливо дотриматися строку і форми.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "legal"
+  },
+  {
+    "id": "kuendigungsfrist",
+    "term": "Kündigungsfrist",
+    "article": "die",
+    "forms": [
+      "Kündigungsfrist",
+      "Kündigungsfristen"
+    ],
+    "uk": "строк попередження",
+    "en": "notice period",
+    "explanation": "Час між повідомленням про розірвання і фактичним завершенням договору. Його визначають закон і договір.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "kuendigungstermin",
+    "term": "Kündigungstermin",
+    "article": "der",
+    "forms": [
+      "Kündigungstermin",
+      "Kündigungstermine"
+    ],
+    "uk": "дата завершення договору",
+    "en": "termination date",
+    "explanation": "Дата, на яку договір може закінчитися після розірвання. Для оренди у Швейцарії це часто фіксовані дати з договору чи місцевих правил.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "nachmieter",
+    "term": "Nachmieter",
+    "article": "der",
+    "forms": [
+      "Nachmieter",
+      "Nachmieterin",
+      "Nachmieters",
+      "Ersatzmieter"
+    ],
+    "uk": "наступний орендар",
+    "en": "replacement tenant",
+    "explanation": "Людина, яка винайме квартиру після вас. У Швейцарії, запропонувавши прийнятного наступника, можна звільнитися від договору достроково; деінде це залежить від орендодавця.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "wohngemeinschaft",
+    "term": "Wohngemeinschaft",
+    "article": "die",
+    "forms": [
+      "Wohngemeinschaft",
+      "Wohngemeinschaften",
+      "WG-Zimmer",
+      "WGs"
+    ],
+    "uk": "спільна квартира (WG)",
+    "en": "shared flat",
+    "explanation": "Квартира, яку кілька людей винаймають разом, кожен має власну кімнату. Скорочено — WG.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "schlichtungsbehoerde",
+    "term": "Schlichtungsbehörde",
+    "article": "die",
+    "forms": [
+      "Schlichtungsbehörde",
+      "Schlichtungsbehörden"
+    ],
+    "uk": "примирний орган",
+    "en": "conciliation authority",
+    "explanation": "У Швейцарії орган, що розглядає спори між орендарем і орендодавцем, перш ніж справа потрапить до суду. Процедура там зазвичай безкоштовна.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "wohngeld",
+    "term": "Wohngeld",
+    "article": "das",
+    "forms": [
+      "Wohngeld"
+    ],
+    "uk": "житлова субсидія",
+    "en": "housing benefit",
+    "explanation": "Державна доплата до орендної плати в Німеччині для людей з невисоким доходом. Тим, хто отримує допомогу від Jobcenter, її зазвичай не призначають.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "wohnbeihilfe",
+    "term": "Wohnbeihilfe",
+    "article": "die",
+    "forms": [
+      "Wohnbeihilfe",
+      "Mietbeihilfe"
+    ],
+    "uk": "житлова допомога",
+    "en": "housing allowance",
+    "explanation": "Доплата до орендної плати в Австрії, яку надають федеральні землі. Назва й умови різняться залежно від землі.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "kollektivunterkunft",
+    "term": "Kollektivunterkunft",
+    "article": "die",
+    "forms": [
+      "Kollektivunterkunft",
+      "Kollektivunterkünfte",
+      "Asylunterkunft"
+    ],
+    "uk": "колективне житло",
+    "en": "collective accommodation",
+    "explanation": "Спільне житло у Швейцарії для людей, які шукають захисту, зокрема зі статусом S. Його надає кантон чи громада.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "gastfamilie",
+    "term": "Gastfamilie",
+    "article": "die",
+    "forms": [
+      "Gastfamilie",
+      "Gastfamilien",
+      "Privatunterbringung",
+      "Privatunterkunft"
+    ],
+    "uk": "приймаюча родина",
+    "en": "host family",
+    "explanation": "Приватна родина, яка прийняла людей у своє житло. Умови й можлива компенсація залежать від країни та регіону.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "housing"
+  },
+  {
+    "id": "ferien",
+    "term": "Ferien",
+    "article": "die",
+    "forms": [
+      "Ferien",
+      "Schulferien"
+    ],
+    "uk": "канікули / відпустка",
+    "en": "holidays",
+    "explanation": "У Швейцарії так називають і оплачувану відпустку, і шкільні канікули. У Німеччині та Австрії Ferien — переважно шкільні канікули.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "everyday"
+  },
+  {
+    "id": "arbeitsvertrag",
+    "term": "Arbeitsvertrag",
+    "article": "der",
+    "forms": [
+      "Arbeitsvertrag",
+      "Arbeitsverträge",
+      "Arbeitsvertrags",
+      "Arbeitsvertrages",
+      "Dienstvertrag"
+    ],
+    "uk": "трудовий договір",
+    "en": "employment contract",
+    "explanation": "Договір з роботодавцем: обов'язки, зарплата, робочий час, відпустка, строки розірвання. Зберігайте підписаний примірник.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "dienstzettel",
+    "term": "Dienstzettel",
+    "article": "der",
+    "forms": [
+      "Dienstzettel"
+    ],
+    "uk": "письмові умови роботи",
+    "en": "written statement of employment terms",
+    "explanation": "В Австрії письмовий документ з основними умовами роботи. Роботодавець має його видати, якщо немає письмового договору.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "probezeit",
+    "term": "Probezeit",
+    "article": "die",
+    "forms": [
+      "Probezeit"
+    ],
+    "uk": "випробувальний строк",
+    "en": "probation period",
+    "explanation": "Початковий період роботи, коли договір зазвичай можна розірвати з коротшим строком попередження. Тривалість визначають договір і закон.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "arbeitspensum",
+    "term": "Arbeitspensum",
+    "article": "das",
+    "forms": [
+      "Arbeitspensum",
+      "Pensum"
+    ],
+    "uk": "обсяг зайнятості (у %)",
+    "en": "workload percentage",
+    "explanation": "У Швейцарії обсяг роботи вказують у відсотках: 100 % — повна зайнятість, 50 % — половина.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "minijob",
+    "term": "Minijob",
+    "article": "der",
+    "forms": [
+      "Minijob",
+      "Minijobs",
+      "Minijobber"
+    ],
+    "uk": "мініджоб",
+    "en": "mini-job",
+    "explanation": "Робота в Німеччині з невеликим заробітком до встановленої межі, з особливими правилами щодо податків і внесків. Межа може змінюватися щороку.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "geringfuegige-beschaeftigung",
+    "term": "geringfügige Beschäftigung",
+    "article": null,
+    "forms": [
+      "geringfügige Beschäftigung",
+      "geringfügigen Beschäftigung",
+      "geringfügig beschäftigt",
+      "Geringfügigkeitsgrenze"
+    ],
+    "uk": "робота з малим доходом",
+    "en": "marginal employment",
+    "explanation": "Робота з доходом нижче встановленої законом межі. Для неї діють особливі правила соціального страхування; межа періодично змінюється.",
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "lohnabrechnung",
+    "term": "Lohnabrechnung",
+    "article": "die",
+    "forms": [
+      "Lohnabrechnung",
+      "Lohnabrechnungen",
+      "Gehaltsabrechnung",
+      "Gehaltsabrechnungen",
+      "Entgeltabrechnung"
+    ],
+    "uk": "розрахунковий листок",
+    "en": "payslip",
+    "explanation": "Щомісячний документ із зарплатою брутто, усіма відрахуваннями і сумою до виплати. Зберігайте їх — вони потрібні для багатьох заяв.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "lohnausweis",
+    "term": "Lohnausweis",
+    "article": "der",
+    "forms": [
+      "Lohnausweis",
+      "Lohnausweise",
+      "Lohnausweises"
+    ],
+    "uk": "річна довідка про зарплату",
+    "en": "annual salary certificate",
+    "explanation": "Швейцарський річний документ від роботодавця про всю зарплату й відрахування. Потрібен для податкової декларації.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "brutto",
+    "term": "brutto",
+    "article": null,
+    "forms": [
+      "brutto",
+      "Bruttolohn",
+      "Bruttogehalt"
+    ],
+    "uk": "брутто (до відрахувань)",
+    "en": "gross",
+    "explanation": "Сума до вирахування податків і соціальних внесків. Саме її зазвичай вказують у трудовому договорі.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "netto",
+    "term": "netto",
+    "article": null,
+    "forms": [
+      "netto",
+      "Nettolohn",
+      "Nettogehalt"
+    ],
+    "uk": "нетто (після відрахувань)",
+    "en": "net",
+    "explanation": "Сума, яку ви фактично отримуєте на рахунок після вирахування податків і внесків.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "quellensteuer",
+    "term": "Quellensteuer",
+    "article": "die",
+    "forms": [
+      "Quellensteuer",
+      "Quellensteuern"
+    ],
+    "uk": "податок у джерела",
+    "en": "withholding tax",
+    "explanation": "Податок, який роботодавець у Швейцарії утримує прямо із зарплати більшості іноземців без посвідки C, зокрема зі статусом S.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "lohnsteuer",
+    "term": "Lohnsteuer",
+    "article": "die",
+    "forms": [
+      "Lohnsteuer"
+    ],
+    "uk": "податок на зарплату",
+    "en": "wage tax",
+    "explanation": "Податок на доходи від роботи, який роботодавець утримує щомісяця і перераховує до податкової.",
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "steuerklasse",
+    "term": "Steuerklasse",
+    "article": "die",
+    "forms": [
+      "Steuerklasse",
+      "Steuerklassen",
+      "Lohnsteuerklasse"
+    ],
+    "uk": "податковий клас",
+    "en": "tax class",
+    "explanation": "У Німеччині від податкового класу залежить, скільки податку щомісяця утримують із зарплати. Він залежить, зокрема, від сімейного стану.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "ahv",
+    "term": "AHV",
+    "article": null,
+    "forms": [
+      "AHV",
+      "AHV/IV",
+      "Alters- und Hinterlassenenversicherung"
+    ],
+    "uk": "державне пенсійне страхування",
+    "en": "old-age and survivors' insurance",
+    "explanation": "Обов'язкове державне пенсійне страхування у Швейцарії (перший стовп). Внески утримують із зарплати.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "ahv-nummer",
+    "term": "AHV-Nummer",
+    "article": "die",
+    "forms": [
+      "AHV-Nummer",
+      "AHV-Nummern",
+      "AHV-Nr."
+    ],
+    "uk": "номер соціального страхування (CH)",
+    "en": "Swiss social security number",
+    "explanation": "Номер соціального страхування у Швейцарії з 13 цифр, що починається з 756. Він вказаний на картці медичного страхування.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "sozialversicherungsnummer",
+    "term": "Sozialversicherungsnummer",
+    "article": "die",
+    "forms": [
+      "Sozialversicherungsnummer",
+      "Sozialversicherungsnummern",
+      "SV-Nummer",
+      "Rentenversicherungsnummer"
+    ],
+    "uk": "номер соціального страхування",
+    "en": "social security number",
+    "explanation": "Персональний номер у системі соціального страхування: у Швейцарії це AHV-номер, у Німеччині — номер пенсійного страхування, в Австрії він є на e-card.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "arbeitslosenversicherung",
+    "term": "Arbeitslosenversicherung",
+    "article": "die",
+    "forms": [
+      "Arbeitslosenversicherung",
+      "ALV"
+    ],
+    "uk": "страхування на випадок безробіття",
+    "en": "unemployment insurance",
+    "explanation": "Обов'язкове страхування, внески до якого утримують із зарплати. За певних умов дає право на допомогу з безробіття.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "arbeitslosenkasse",
+    "term": "Arbeitslosenkasse",
+    "article": "die",
+    "forms": [
+      "Arbeitslosenkasse",
+      "Arbeitslosenkassen"
+    ],
+    "uk": "каса з безробіття",
+    "en": "unemployment fund",
+    "explanation": "У Швейцарії каса, яка розраховує й виплачує допомогу з безробіття. Її обирають під час реєстрації в RAV.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "rav",
+    "term": "RAV",
+    "article": null,
+    "forms": [
+      "RAV",
+      "Regionales Arbeitsvermittlungszentrum",
+      "Regionale Arbeitsvermittlungszentren"
+    ],
+    "uk": "регіональний центр зайнятості",
+    "en": "regional employment centre",
+    "explanation": "Швейцарський центр зайнятості: реєстрація шукачів роботи, консультації, курси й контроль пошуку роботи.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "agentur-fuer-arbeit",
+    "term": "Agentur für Arbeit",
+    "article": "die",
+    "forms": [
+      "Agentur für Arbeit",
+      "Arbeitsagentur",
+      "Bundesagentur für Arbeit"
+    ],
+    "uk": "агентство з праці",
+    "en": "Federal Employment Agency",
+    "explanation": "Державна служба зайнятості Німеччини: виплачує Arbeitslosengeld, допомагає з пошуком роботи й навчанням. До неї належить і Familienkasse.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "jobcenter",
+    "term": "Jobcenter",
+    "article": "das",
+    "forms": [
+      "Jobcenter",
+      "Jobcenters"
+    ],
+    "uk": "джобцентр",
+    "en": "job centre",
+    "explanation": "Установа в Німеччині, що виплачує базову допомогу людям, здатним працювати, і допомагає з пошуком роботи.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "social"
+  },
+  {
+    "id": "ams",
+    "term": "AMS",
+    "article": null,
+    "forms": [
+      "AMS",
+      "Arbeitsmarktservice"
+    ],
+    "uk": "служба зайнятості Австрії",
+    "en": "Public Employment Service Austria",
+    "explanation": "Державна служба зайнятості в Австрії: реєстрація шукачів роботи, курси, допомога з безробіття. Тут можуть зареєструватися й переміщені особи з України.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "arbeitslosengeld",
+    "term": "Arbeitslosengeld",
+    "article": "das",
+    "forms": [
+      "Arbeitslosengeld",
+      "ALG I"
+    ],
+    "uk": "допомога з безробіття",
+    "en": "unemployment benefit",
+    "explanation": "Страхова виплата після втрати роботи для тих, хто достатньо довго сплачував внески. Залежить від попереднього заробітку.",
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "notstandshilfe",
+    "term": "Notstandshilfe",
+    "article": "die",
+    "forms": [
+      "Notstandshilfe"
+    ],
+    "uk": "допомога після виплат з безробіття",
+    "en": "unemployment assistance",
+    "explanation": "В Австрії виплата від AMS після закінчення Arbeitslosengeld, якщо людина досі без роботи й потребує підтримки.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "arbeitszeugnis",
+    "term": "Arbeitszeugnis",
+    "article": "das",
+    "forms": [
+      "Arbeitszeugnis",
+      "Arbeitszeugnisse",
+      "Zwischenzeugnis",
+      "Dienstzeugnis",
+      "Arbeitsbestätigung"
+    ],
+    "uk": "характеристика від роботодавця",
+    "en": "employment reference",
+    "explanation": "Письмова характеристика роботодавця про вашу роботу. Ви маєте право її отримати, зокрема після завершення роботи. В Австрії кажуть Dienstzeugnis.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "arbeitsbescheinigung",
+    "term": "Arbeitsbescheinigung",
+    "article": "die",
+    "forms": [
+      "Arbeitsbescheinigung",
+      "Arbeitsbescheinigungen"
+    ],
+    "uk": "довідка роботодавця для агентства",
+    "en": "employment certificate for benefits",
+    "explanation": "Довідка роботодавця для Agentur für Arbeit про тривалість роботи й заробіток. Потрібна для отримання Arbeitslosengeld.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "arbeitgeberbescheinigung",
+    "term": "Arbeitgeberbescheinigung",
+    "article": "die",
+    "forms": [
+      "Arbeitgeberbescheinigung",
+      "Arbeitgeberbescheinigungen"
+    ],
+    "uk": "довідка роботодавця для каси",
+    "en": "employer's certificate",
+    "explanation": "Швейцарський бланк, який роботодавець заповнює після завершення роботи. Його подають до каси з безробіття.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "sperrzeit",
+    "term": "Sperrzeit",
+    "article": "die",
+    "forms": [
+      "Sperrzeit",
+      "Sperrzeiten"
+    ],
+    "uk": "період блокування виплат",
+    "en": "benefit suspension period",
+    "explanation": "Період, коли Agentur für Arbeit не виплачує допомогу, наприклад якщо ви звільнилися самі без вагомої причини.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "einstelltage",
+    "term": "Einstelltage",
+    "article": "die",
+    "forms": [
+      "Einstelltage",
+      "Einstellung in der Anspruchsberechtigung"
+    ],
+    "uk": "дні призупинення виплат",
+    "en": "suspension days",
+    "explanation": "Дні, за які каса у Швейцарії не виплачує допомогу з безробіття, наприклад після власного звільнення чи через недостатній пошук роботи.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "arbeitsbewilligung",
+    "term": "Arbeitsbewilligung",
+    "article": "die",
+    "forms": [
+      "Arbeitsbewilligung",
+      "Arbeitsbewilligungen"
+    ],
+    "uk": "дозвіл на роботу",
+    "en": "work permit",
+    "explanation": "Дозвіл на працевлаштування у Швейцарії. Як він оформлюється для людей зі статусом S, уточнюйте в кантональному відомстві.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "beschaeftigungserlaubnis",
+    "term": "Beschäftigungserlaubnis",
+    "article": "die",
+    "forms": [
+      "Beschäftigungserlaubnis",
+      "Arbeitserlaubnis",
+      "Erwerbstätigkeit erlaubt",
+      "Erwerbstätigkeit gestattet"
+    ],
+    "uk": "дозвіл на роботу",
+    "en": "work authorisation",
+    "explanation": "Дозвіл працювати в Німеччині, зазвичай записаний у посвідці. Для тимчасового захисту там часто стоїть «Erwerbstätigkeit erlaubt».",
+    "countries": [
+      "DE"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "beschaeftigungsbewilligung",
+    "term": "Beschäftigungsbewilligung",
+    "article": "die",
+    "forms": [
+      "Beschäftigungsbewilligung",
+      "Beschäftigungsbewilligungen"
+    ],
+    "uk": "дозвіл на працевлаштування",
+    "en": "employment permit",
+    "explanation": "В Австрії дозвіл, який роботодавець отримує в AMS для найму іноземця. Для переміщених осіб з України він наразі не потрібен.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "krankmeldung",
+    "term": "Krankmeldung",
+    "article": "die",
+    "forms": [
+      "Krankmeldung",
+      "Krankmeldungen",
+      "krankmelden"
+    ],
+    "uk": "повідомлення про хворобу",
+    "en": "sick notice",
+    "explanation": "Повідомлення роботодавцю, що ви захворіли і не можете працювати. Повідомте якомога раніше в перший день хвороби.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "work"
+  },
+  {
+    "id": "steuererklaerung",
+    "term": "Steuererklärung",
+    "article": "die",
+    "forms": [
+      "Steuererklärung",
+      "Steuererklärungen",
+      "Einkommensteuererklärung"
+    ],
+    "uk": "податкова декларація",
+    "en": "tax return",
+    "explanation": "Щорічний звіт про доходи й витрати для податкової. Часто дає змогу повернути частину сплаченого податку.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "arbeitnehmerveranlagung",
+    "term": "Arbeitnehmerveranlagung",
+    "article": "die",
+    "forms": [
+      "Arbeitnehmerveranlagung",
+      "Arbeitnehmerveranlagungen",
+      "Steuerausgleich",
+      "Jahresausgleich"
+    ],
+    "uk": "річне перерахування податку",
+    "en": "employee tax assessment",
+    "explanation": "В Австрії щорічне перерахування податку на зарплату, зазвичай через FinanzOnline. Часто дає змогу повернути частину податку.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "finanzamt",
+    "term": "Finanzamt",
+    "article": "das",
+    "forms": [
+      "Finanzamt",
+      "Finanzämter",
+      "Finanzamts",
+      "Finanzamtes"
+    ],
+    "uk": "податкова служба",
+    "en": "tax office",
+    "explanation": "Податкова інспекція в Німеччині та Австрії: приймає декларації й надсилає податкові рішення.",
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "steueramt",
+    "term": "Steueramt",
+    "article": "das",
+    "forms": [
+      "Steueramt",
+      "Steuerämter",
+      "Steuerverwaltung"
+    ],
+    "uk": "податкова служба",
+    "en": "tax office",
+    "explanation": "Податкова служба у Швейцарії. Залежно від кантону листи надходять від кантональної податкової адміністрації чи від податкового відділу громади.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "steuer-id",
+    "term": "Steuer-ID",
+    "article": "die",
+    "forms": [
+      "Steuer-ID",
+      "Steueridentifikationsnummer",
+      "Steuer-Identifikationsnummer"
+    ],
+    "uk": "податковий ідентифікаційний номер",
+    "en": "tax ID number",
+    "explanation": "Постійний податковий номер у Німеччині. Його надсилають поштою після першої реєстрації адреси; він потрібен роботодавцю.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "steuerbescheid",
+    "term": "Steuerbescheid",
+    "article": "der",
+    "forms": [
+      "Steuerbescheid",
+      "Steuerbescheide",
+      "Einkommensteuerbescheid"
+    ],
+    "uk": "податкове рішення",
+    "en": "tax assessment notice",
+    "explanation": "Рішення податкової з розрахунком вашого податку: доплата чи повернення. Якщо ви не згодні, його можна оскаржити у вказаний строк.",
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "kirchensteuer",
+    "term": "Kirchensteuer",
+    "article": "die",
+    "forms": [
+      "Kirchensteuer",
+      "Kirchenbeitrag"
+    ],
+    "uk": "церковний податок",
+    "en": "church tax",
+    "explanation": "Податок або внесок для членів офіційно визнаних церков. Перевірте, яку конфесію записали при реєстрації, бо від цього залежить, чи ви його сплачуєте.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "freibetrag",
+    "term": "Freibetrag",
+    "article": "der",
+    "forms": [
+      "Freibetrag",
+      "Freibeträge",
+      "Freibetrags"
+    ],
+    "uk": "неоподатковувана сума",
+    "en": "allowance / exempt amount",
+    "explanation": "Сума доходу чи майна, яку не враховують під час нарахування податку чи соціальної допомоги.",
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "rundfunkbeitrag",
+    "term": "Rundfunkbeitrag",
+    "article": "der",
+    "forms": [
+      "Rundfunkbeitrag",
+      "Rundfunkbeiträge",
+      "GEZ",
+      "Beitragsservice"
+    ],
+    "uk": "внесок на суспільне мовлення",
+    "en": "broadcasting fee",
+    "explanation": "Обов'язковий внесок на суспільне радіо й телебачення в Німеччині: один на квартиру, незалежно від техніки. Отримувачі деяких соціальних виплат можуть отримати звільнення.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "serafe",
+    "term": "Serafe",
+    "article": null,
+    "forms": [
+      "Serafe",
+      "SERAFE",
+      "Radio- und Fernsehabgabe",
+      "Haushaltabgabe"
+    ],
+    "uk": "збір за радіо й телебачення",
+    "en": "radio and TV fee",
+    "explanation": "Обов'язковий збір на суспільне радіо й телебачення у Швейцарії, який сплачує кожне домогосподарство. Рахунки надсилає компанія Serafe.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "orf-beitrag",
+    "term": "ORF-Beitrag",
+    "article": "der",
+    "forms": [
+      "ORF-Beitrag",
+      "ORF-Haushaltsabgabe",
+      "GIS-Gebühr",
+      "GIS"
+    ],
+    "uk": "внесок на суспільне мовлення (AT)",
+    "en": "ORF household levy",
+    "explanation": "Обов'язковий внесок на суспільне мовлення в Австрії з 2024 року, який сплачує кожне зареєстроване домогосподарство. Раніше існував збір GIS.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "betreibung",
+    "term": "Betreibung",
+    "article": "die",
+    "forms": [
+      "Betreibung",
+      "Betreibungen",
+      "Betreibungsverfahren"
+    ],
+    "uk": "примусове стягнення боргу",
+    "en": "debt enforcement",
+    "explanation": "Швейцарська процедура стягнення боргів через Betreibungsamt. Запис про неї потрапляє до реєстру, який перевіряють, наприклад, орендодавці.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "zahlungsbefehl",
+    "term": "Zahlungsbefehl",
+    "article": "der",
+    "forms": [
+      "Zahlungsbefehl",
+      "Zahlungsbefehle"
+    ],
+    "uk": "платіжний наказ",
+    "en": "payment order",
+    "explanation": "Офіційна вимога сплатити борг. У Швейцарії її надсилає Betreibungsamt, в Австрії — суд; в обох випадках строк на заперечення короткий.",
+    "countries": [
+      "CH",
+      "AT"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "rechtsvorschlag",
+    "term": "Rechtsvorschlag",
+    "article": "der",
+    "forms": [
+      "Rechtsvorschlag",
+      "Rechtsvorschlags"
+    ],
+    "uk": "заперечення проти стягнення",
+    "en": "objection to a payment order",
+    "explanation": "Заперечення проти Zahlungsbefehl у Швейцарії. Його можна заявити усно чи письмово в короткий строк, зазначений у документі.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "mahnbescheid",
+    "term": "Mahnbescheid",
+    "article": "der",
+    "forms": [
+      "Mahnbescheid",
+      "Mahnbescheide"
+    ],
+    "uk": "судовий наказ про сплату",
+    "en": "court payment order",
+    "explanation": "Документ від суду в Німеччині з вимогою сплатити борг. Якщо ви не згодні, подайте Widerspruch у строк, зазначений у документі.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "mahnung",
+    "term": "Mahnung",
+    "article": "die",
+    "forms": [
+      "Mahnung",
+      "Mahnungen",
+      "Zahlungserinnerung",
+      "Mahngebühr"
+    ],
+    "uk": "нагадування про оплату",
+    "en": "payment reminder",
+    "explanation": "Лист із вимогою сплатити прострочений рахунок. Після кількох нагадувань борг можуть передати до інкасо чи на примусове стягнення.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "inkasso",
+    "term": "Inkasso",
+    "article": "das",
+    "forms": [
+      "Inkasso",
+      "Inkassobüro",
+      "Inkassounternehmen"
+    ],
+    "uk": "колекторська компанія",
+    "en": "debt collection",
+    "explanation": "Компанія, якій передали стягнення вашого боргу. Перевірте, чи борг справжній, перш ніж платити, і не ігноруйте листи.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "einzahlungsschein",
+    "term": "Einzahlungsschein",
+    "article": "der",
+    "forms": [
+      "Einzahlungsschein",
+      "Einzahlungsscheine",
+      "Einzahlungsscheins"
+    ],
+    "uk": "платіжна квитанція",
+    "en": "payment slip",
+    "explanation": "Швейцарський паперовий платіжний бланк. Сьогодні його замінив QR-рахунок (QR-Rechnung).",
+    "countries": [
+      "CH"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "qr-rechnung",
+    "term": "QR-Rechnung",
+    "article": "die",
+    "forms": [
+      "QR-Rechnung",
+      "QR-Rechnungen",
+      "QR-Einzahlungsschein"
+    ],
+    "uk": "QR-рахунок",
+    "en": "QR bill",
+    "explanation": "Швейцарський рахунок із QR-кодом, який можна оплатити, відсканувавши код у банківському застосунку.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "erlagschein",
+    "term": "Erlagschein",
+    "article": "der",
+    "forms": [
+      "Erlagschein",
+      "Erlagscheine",
+      "Zahlschein",
+      "Zahlscheine"
+    ],
+    "uk": "платіжний бланк",
+    "en": "payment slip",
+    "explanation": "Австрійський платіжний бланк для переказу грошей. Його часто можна оплатити, відсканувавши код у банківському застосунку.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "iban",
+    "term": "IBAN",
+    "article": null,
+    "forms": [
+      "IBAN"
+    ],
+    "uk": "міжнародний номер рахунку",
+    "en": "IBAN",
+    "explanation": "Номер банківського рахунку для переказів. Його вказують роботодавцю, страховій і установам для виплат.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "kontoauszug",
+    "term": "Kontoauszug",
+    "article": "der",
+    "forms": [
+      "Kontoauszug",
+      "Kontoauszüge"
+    ],
+    "uk": "банківська виписка",
+    "en": "bank statement",
+    "explanation": "Виписка з операціями на рахунку. Її часто просять для заяв на соціальну допомогу.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "money"
+  },
+  {
+    "id": "krankenkasse",
+    "term": "Krankenkasse",
+    "article": "die",
+    "forms": [
+      "Krankenkasse",
+      "Krankenkassen",
+      "Krankenversicherung",
+      "Krankenversicherer"
+    ],
+    "uk": "лікарняна каса",
+    "en": "health insurance fund",
+    "explanation": "Медичне страхування, обов'язкове в усіх трьох країнах. У Швейцарії та Німеччині страхову касу зазвичай обирають самі.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "grundversicherung",
+    "term": "Grundversicherung",
+    "article": "die",
+    "forms": [
+      "Grundversicherung",
+      "obligatorische Krankenpflegeversicherung",
+      "OKP"
+    ],
+    "uk": "базове медичне страхування",
+    "en": "basic health insurance",
+    "explanation": "Обов'язкове базове медичне страхування у Швейцарії з однаковим обсягом послуг у всіх кас. Відрізняється лише ціна — премія.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "zusatzversicherung",
+    "term": "Zusatzversicherung",
+    "article": "die",
+    "forms": [
+      "Zusatzversicherung",
+      "Zusatzversicherungen"
+    ],
+    "uk": "додаткове страхування",
+    "en": "supplementary insurance",
+    "explanation": "Добровільне страхування понад базове, наприклад для стоматології чи окремої палати. Страховик може відмовити в ньому через стан здоров'я.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "praemie",
+    "term": "Prämie",
+    "article": "die",
+    "forms": [
+      "Prämie",
+      "Prämien",
+      "Krankenkassenprämie",
+      "Krankenkassenprämien"
+    ],
+    "uk": "страховий внесок (премія)",
+    "en": "insurance premium",
+    "explanation": "Щомісячний внесок за страхування. У Швейцарії премію медичного страхування сплачує кожна людина окремо, а не роботодавець.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "franchise",
+    "term": "Franchise",
+    "article": "die",
+    "forms": [
+      "Franchise",
+      "Franchisen"
+    ],
+    "uk": "франшиза",
+    "en": "annual deductible",
+    "explanation": "Сума медичних витрат за рік, яку у Швейцарії ви сплачуєте самі, перш ніж каса почне платити. Вища франшиза означає нижчу премію.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "selbstbehalt",
+    "term": "Selbstbehalt",
+    "article": "der",
+    "forms": [
+      "Selbstbehalt",
+      "Selbstbehalte",
+      "Selbstbeteiligung"
+    ],
+    "uk": "частка власних витрат",
+    "en": "co-payment / excess",
+    "explanation": "Частина витрат, яку ви сплачуєте самі. У Швейцарії це відсоток від медичних рахунків після франшизи до встановленого річного максимуму.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "zuzahlung",
+    "term": "Zuzahlung",
+    "article": "die",
+    "forms": [
+      "Zuzahlung",
+      "Zuzahlungen",
+      "Zuzahlungsbefreiung"
+    ],
+    "uk": "доплата пацієнта",
+    "en": "patient co-payment",
+    "explanation": "У Німеччині частина вартості ліків, лікарні чи терапії, яку доплачує пацієнт. Після досягнення річної межі можна отримати звільнення.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "health"
+  },
+  {
+    "id": "rezeptgebuehr",
+    "term": "Rezeptgebühr",
+    "article": "die",
+    "forms": [
+      "Rezeptgebühr",
+      "Rezeptgebühren",
+      "Rezeptgebührenbefreiung"
+    ],
+    "uk": "плата за рецепт",
+    "en": "prescription charge",
+    "explanation": "В Австрії фіксована доплата за кожен препарат за рецептом. Люди з невисоким доходом можуть отримати звільнення.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "health"
+  },
+  {
+    "id": "praemienverbilligung",
+    "term": "Prämienverbilligung",
+    "article": "die",
+    "forms": [
+      "Prämienverbilligung",
+      "Prämienverbilligungen",
+      "Prämienreduktion",
+      "IPV"
+    ],
+    "uk": "субсидія на медичне страхування",
+    "en": "health insurance premium subsidy",
+    "explanation": "Кантональна знижка на премії медичного страхування для людей із невисоким доходом. Умови й порядок подання залежать від кантону.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "versichertenkarte",
+    "term": "Versichertenkarte",
+    "article": "die",
+    "forms": [
+      "Versichertenkarte",
+      "Krankenversicherungskarte"
+    ],
+    "uk": "картка застрахованої особи",
+    "en": "health insurance card",
+    "explanation": "Картка вашої каси у Швейцарії. Показуйте її в лікаря, в аптеці та в лікарні.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "gesundheitskarte",
+    "term": "Gesundheitskarte",
+    "article": "die",
+    "forms": [
+      "Gesundheitskarte",
+      "elektronische Gesundheitskarte",
+      "eGK"
+    ],
+    "uk": "картка медичного страхування",
+    "en": "health insurance card",
+    "explanation": "Картка пацієнта в Німеччині від Krankenkasse. Її показують у практиці лікаря під час першого візиту в кожному кварталі.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "e-card",
+    "term": "e-card",
+    "article": "die",
+    "forms": [
+      "e-card",
+      "E-Card"
+    ],
+    "uk": "картка соціального страхування",
+    "en": "social insurance card",
+    "explanation": "Австрійська картка соціального страхування для візитів до лікаря й в аптеку.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "hausarzt",
+    "term": "Hausarzt",
+    "article": "der",
+    "forms": [
+      "Hausarzt",
+      "Hausärztin",
+      "Hausärzte",
+      "Hausarztpraxis",
+      "Allgemeinmediziner"
+    ],
+    "uk": "сімейний лікар",
+    "en": "family doctor / GP",
+    "explanation": "Лікар загальної практики, до якого звертаються насамперед. За потреби він направляє до спеціаліста.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "health"
+  },
+  {
+    "id": "notfall",
+    "term": "Notfall",
+    "article": "der",
+    "forms": [
+      "Notfall",
+      "Notfälle",
+      "Notaufnahme",
+      "Notfallstation"
+    ],
+    "uk": "невідкладна допомога",
+    "en": "emergency",
+    "explanation": "Ситуація, що загрожує життю чи здоров'ю. Загальноєвропейський номер екстреної допомоги — 112.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "health"
+  },
+  {
+    "id": "bereitschaftsdienst",
+    "term": "ärztlicher Bereitschaftsdienst",
+    "article": null,
+    "forms": [
+      "ärztlicher Bereitschaftsdienst",
+      "ärztlichen Bereitschaftsdienst"
+    ],
+    "uk": "чергова лікарська служба",
+    "en": "out-of-hours medical service",
+    "explanation": "Лікарська допомога в неробочий час, коли стан не загрожує життю. У Німеччині телефон — 116117.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "health"
+  },
+  {
+    "id": "gesundheitsnummer-1450",
+    "term": "Gesundheitsnummer 1450",
+    "article": null,
+    "forms": [
+      "Gesundheitsnummer 1450",
+      "Gesundheitstelefon 1450",
+      "Gesundheitshotline 1450"
+    ],
+    "uk": "медична консультація за номером 1450",
+    "en": "health hotline 1450",
+    "explanation": "В Австрії телефон 1450 для медичної консультації, коли не знаєте, куди звернутися. У невідкладних випадках дзвоніть 144 або 112.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "health"
+  },
+  {
+    "id": "rezept",
+    "term": "Rezept",
+    "article": "das",
+    "forms": [
+      "Rezept",
+      "Rezepte",
+      "Rezepts",
+      "E-Rezept",
+      "e-Rezept"
+    ],
+    "uk": "рецепт (на ліки)",
+    "en": "prescription",
+    "explanation": "Призначення лікаря на ліки чи терапію. У Німеччині та Австрії рецепти часто оформлюють електронно.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "health"
+  },
+  {
+    "id": "ueberweisung",
+    "term": "Überweisung",
+    "article": "die",
+    "forms": [
+      "Überweisung",
+      "Überweisungen",
+      "Überweisungsschein"
+    ],
+    "uk": "переказ / направлення",
+    "en": "bank transfer / referral",
+    "explanation": "Має два значення: банківський переказ грошей і направлення від лікаря до спеціаліста (Überweisungsschein).",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "health"
+  },
+  {
+    "id": "arztzeugnis",
+    "term": "Arztzeugnis",
+    "article": "das",
+    "forms": [
+      "Arztzeugnis",
+      "Arztzeugnisse"
+    ],
+    "uk": "лікарняна довідка",
+    "en": "medical certificate",
+    "explanation": "Довідка лікаря у Швейцарії про непрацездатність. З якого дня її подавати, визначає роботодавець або договір.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "health"
+  },
+  {
+    "id": "arbeitsunfaehigkeitsbescheinigung",
+    "term": "Arbeitsunfähigkeitsbescheinigung",
+    "article": "die",
+    "forms": [
+      "Arbeitsunfähigkeitsbescheinigung",
+      "AU-Bescheinigung",
+      "Krankschreibung",
+      "eAU"
+    ],
+    "uk": "лікарняний лист",
+    "en": "sick note",
+    "explanation": "Підтвердження лікаря про непрацездатність. У Німеччині лікар передає дані в Krankenkasse електронно, а роботодавець отримує їх звідти.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "health"
+  },
+  {
+    "id": "krankenstand",
+    "term": "Krankenstand",
+    "article": "der",
+    "forms": [
+      "Krankenstand",
+      "Krankenstandsbestätigung"
+    ],
+    "uk": "лікарняний",
+    "en": "sick leave",
+    "explanation": "В Австрії період, коли ви хворієте і не працюєте. Роботодавець може вимагати довідку лікаря (Krankenstandsbestätigung).",
+    "countries": [
+      "AT"
+    ],
+    "topic": "health"
+  },
+  {
+    "id": "krankengeld",
+    "term": "Krankengeld",
+    "article": "das",
+    "forms": [
+      "Krankengeld"
+    ],
+    "uk": "лікарняна допомога",
+    "en": "sickness benefit",
+    "explanation": "Виплата від каси медичного страхування під час тривалої хвороби, коли роботодавець уже не платить зарплату.",
+    "countries": [
+      "DE",
+      "AT"
+    ],
+    "topic": "health"
+  },
+  {
+    "id": "haftpflichtversicherung",
+    "term": "Haftpflichtversicherung",
+    "article": "die",
+    "forms": [
+      "Haftpflichtversicherung",
+      "Privathaftpflichtversicherung",
+      "Privathaftpflicht",
+      "Haftpflicht"
+    ],
+    "uk": "страхування цивільної відповідальності",
+    "en": "personal liability insurance",
+    "explanation": "Страхування, що покриває шкоду, яку ви ненавмисно завдали іншим людям чи їхньому майну. Орендодавці часто просять його мати.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "hausratversicherung",
+    "term": "Hausratversicherung",
+    "article": "die",
+    "forms": [
+      "Hausratversicherung",
+      "Hausratsversicherung",
+      "Haushaltsversicherung",
+      "Haushaltversicherung"
+    ],
+    "uk": "страхування домашнього майна",
+    "en": "household contents insurance",
+    "explanation": "Страхує ваші речі в житлі від пожежі, води, крадіжки тощо. В Австрії її називають Haushaltsversicherung.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "insurance"
+  },
+  {
+    "id": "sozialhilfe",
+    "term": "Sozialhilfe",
+    "article": "die",
+    "forms": [
+      "Sozialhilfe",
+      "wirtschaftliche Sozialhilfe",
+      "Sozialhilfeleistungen"
+    ],
+    "uk": "соціальна допомога",
+    "en": "social assistance",
+    "explanation": "Допомога на прожиття для людей без достатнього доходу. Хто і як її надає, залежить від країни, а у Швейцарії — й від кантону.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "social"
+  },
+  {
+    "id": "asylsozialhilfe",
+    "term": "Asylsozialhilfe",
+    "article": "die",
+    "forms": [
+      "Asylsozialhilfe"
+    ],
+    "uk": "соціальна допомога для шукачів захисту",
+    "en": "asylum social assistance",
+    "explanation": "Соціальна допомога у Швейцарії для шукачів притулку та людей зі статусом S. Зазвичай нижча за звичайну соціальну допомогу.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "social"
+  },
+  {
+    "id": "sozialamt",
+    "term": "Sozialamt",
+    "article": "das",
+    "forms": [
+      "Sozialamt",
+      "Sozialämter",
+      "Sozialdienst",
+      "Sozialdienste",
+      "Sozialzentrum"
+    ],
+    "uk": "соціальна служба",
+    "en": "social welfare office",
+    "explanation": "Установа, що розглядає заяви на соціальну допомогу та консультує в складних життєвих ситуаціях.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "social"
+  },
+  {
+    "id": "buergergeld",
+    "term": "Bürgergeld",
+    "article": "das",
+    "forms": [
+      "Bürgergeld"
+    ],
+    "uk": "базова допомога (Bürgergeld)",
+    "en": "citizen's income",
+    "explanation": "Основна допомога від Jobcenter для працездатних людей без достатнього доходу в Німеччині. Систему реформують, тому в листах може траплятися нова назва Grundsicherung.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "social"
+  },
+  {
+    "id": "grundsicherung",
+    "term": "Grundsicherung",
+    "article": "die",
+    "forms": [
+      "Grundsicherung",
+      "Neue Grundsicherung",
+      "Grundsicherung für Arbeitsuchende",
+      "Grundsicherung im Alter"
+    ],
+    "uk": "базове соціальне забезпечення",
+    "en": "basic income support",
+    "explanation": "Загальна назва державних виплат на прожиття в Німеччині для людей без достатнього доходу, наприклад шукачів роботи чи пенсіонерів.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "social"
+  },
+  {
+    "id": "asylbewerberleistungsgesetz",
+    "term": "Asylbewerberleistungsgesetz",
+    "article": "das",
+    "forms": [
+      "Asylbewerberleistungsgesetz",
+      "AsylbLG",
+      "Asylbewerberleistungen"
+    ],
+    "uk": "закон про допомогу шукачам притулку",
+    "en": "Asylum Seekers' Benefits Act",
+    "explanation": "Німецький закон про виплати шукачам притулку та деяким іншим групам. Розмір і порядок допомоги за ним відрізняються від Bürgergeld.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "social"
+  },
+  {
+    "id": "mindestsicherung",
+    "term": "Mindestsicherung",
+    "article": "die",
+    "forms": [
+      "Mindestsicherung",
+      "bedarfsorientierte Mindestsicherung",
+      "Sozialunterstützung"
+    ],
+    "uk": "мінімальне соціальне забезпечення",
+    "en": "minimum income benefit",
+    "explanation": "Соціальна допомога на прожиття в Австрії. Залежно від землі вона називається Mindestsicherung чи Sozialhilfe, умови теж різняться.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "social"
+  },
+  {
+    "id": "grundversorgung",
+    "term": "Grundversorgung",
+    "article": "die",
+    "forms": [
+      "Grundversorgung"
+    ],
+    "uk": "базове забезпечення",
+    "en": "basic care",
+    "explanation": "В Австрії допомога шукачам притулку та переміщеним особам з України: житло, харчування чи гроші на них, медичне страхування.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "social"
+  },
+  {
+    "id": "weiterbewilligungsantrag",
+    "term": "Weiterbewilligungsantrag",
+    "article": "der",
+    "forms": [
+      "Weiterbewilligungsantrag",
+      "Weiterbewilligung"
+    ],
+    "uk": "заява на продовження виплат",
+    "en": "application for continued benefits",
+    "explanation": "Заява до Jobcenter на продовження допомоги після закінчення періоду, на який її призначили. Подавайте вчасно, щоб не було перерви у виплатах.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "social"
+  },
+  {
+    "id": "veraenderungsmitteilung",
+    "term": "Veränderungsmitteilung",
+    "article": "die",
+    "forms": [
+      "Veränderungsmitteilung",
+      "Veränderungsanzeige",
+      "Änderungsmitteilung"
+    ],
+    "uk": "повідомлення про зміни",
+    "en": "change notification",
+    "explanation": "Повідомлення до Jobcenter чи іншої установи про зміни: нова робота, дохід, адреса, склад сім'ї. Повідомляти треба одразу.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "social"
+  },
+  {
+    "id": "bedarfsgemeinschaft",
+    "term": "Bedarfsgemeinschaft",
+    "article": "die",
+    "forms": [
+      "Bedarfsgemeinschaft",
+      "Bedarfsgemeinschaften",
+      "BG-Nummer"
+    ],
+    "uk": "спільнота потреб (домогосподарство)",
+    "en": "benefit household",
+    "explanation": "Люди, які живуть разом і чий дохід Jobcenter рахує спільно, наприклад подружжя з дітьми. Кожна така група має свій номер (BG-Nummer).",
+    "countries": [
+      "DE"
+    ],
+    "topic": "social"
+  },
+  {
+    "id": "kosten-der-unterkunft",
+    "term": "Kosten der Unterkunft",
+    "article": "die",
+    "forms": [
+      "Kosten der Unterkunft",
+      "Kosten der Unterkunft und Heizung",
+      "KdU"
+    ],
+    "uk": "витрати на житло",
+    "en": "housing costs",
+    "explanation": "Витрати на оренду й опалення, які Jobcenter чи Sozialamt оплачує, якщо вони визнані прийнятними. Новий договір оренди варто спершу погодити з установою.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "social"
+  },
+  {
+    "id": "kindergeld",
+    "term": "Kindergeld",
+    "article": "das",
+    "forms": [
+      "Kindergeld"
+    ],
+    "uk": "допомога на дитину",
+    "en": "child benefit",
+    "explanation": "Щомісячна виплата на дітей у Німеччині. Заяву подають до Familienkasse.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "family"
+  },
+  {
+    "id": "familienkasse",
+    "term": "Familienkasse",
+    "article": "die",
+    "forms": [
+      "Familienkasse",
+      "Familienkassen"
+    ],
+    "uk": "сімейна каса",
+    "en": "family benefits office",
+    "explanation": "Служба при Agentur für Arbeit, що призначає та виплачує Kindergeld і Kinderzuschlag.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "family"
+  },
+  {
+    "id": "elterngeld",
+    "term": "Elterngeld",
+    "article": "das",
+    "forms": [
+      "Elterngeld",
+      "ElterngeldPlus"
+    ],
+    "uk": "батьківська допомога",
+    "en": "parental allowance",
+    "explanation": "Виплата в Німеччині батькам, які після народження дитини працюють менше чи не працюють. Розмір залежить від попереднього доходу.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "family"
+  },
+  {
+    "id": "familienbeihilfe",
+    "term": "Familienbeihilfe",
+    "article": "die",
+    "forms": [
+      "Familienbeihilfe"
+    ],
+    "uk": "сімейна допомога на дітей",
+    "en": "family allowance",
+    "explanation": "Щомісячна виплата на дітей в Австрії; разом із нею виплачують Kinderabsetzbetrag. Заяву подають до Finanzamt.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "family"
+  },
+  {
+    "id": "kinderbetreuungsgeld",
+    "term": "Kinderbetreuungsgeld",
+    "article": "das",
+    "forms": [
+      "Kinderbetreuungsgeld"
+    ],
+    "uk": "допомога на догляд за дитиною",
+    "en": "childcare allowance",
+    "explanation": "Австрійська виплата батькам, які доглядають за маленькою дитиною. Заяву подають до каси медичного страхування.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "family"
+  },
+  {
+    "id": "kinderzulage",
+    "term": "Kinderzulage",
+    "article": "die",
+    "forms": [
+      "Kinderzulage",
+      "Kinderzulagen",
+      "Familienzulage",
+      "Familienzulagen",
+      "Ausbildungszulage"
+    ],
+    "uk": "доплата на дитину",
+    "en": "child allowance",
+    "explanation": "Швейцарська щомісячна доплата на дітей, яку зазвичай виплачують разом із зарплатою. Мінімум визначає закон, кантони можуть платити більше.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "family"
+  },
+  {
+    "id": "jugendamt",
+    "term": "Jugendamt",
+    "article": "das",
+    "forms": [
+      "Jugendamt",
+      "Jugendämter"
+    ],
+    "uk": "служба у справах дітей",
+    "en": "youth welfare office",
+    "explanation": "Німецька установа, що допомагає сім'ям і дітям: консультації, аліменти, захист дітей.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "family"
+  },
+  {
+    "id": "kesb",
+    "term": "KESB",
+    "article": null,
+    "forms": [
+      "KESB",
+      "Kindes- und Erwachsenenschutzbehörde"
+    ],
+    "uk": "орган захисту дітей і дорослих",
+    "en": "child and adult protection authority",
+    "explanation": "Швейцарський орган, що ухвалює рішення про захист дітей і дорослих, які не можуть самі подбати про себе, наприклад про опіку.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "family"
+  },
+  {
+    "id": "geburtsurkunde",
+    "term": "Geburtsurkunde",
+    "article": "die",
+    "forms": [
+      "Geburtsurkunde",
+      "Geburtsurkunden",
+      "Geburtsschein"
+    ],
+    "uk": "свідоцтво про народження",
+    "en": "birth certificate",
+    "explanation": "Офіційний документ про народження. Українські документи для установ часто треба подавати з перекладом, а інколи й з апостилем.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "family"
+  },
+  {
+    "id": "familienstand",
+    "term": "Familienstand",
+    "article": "der",
+    "forms": [
+      "Familienstand",
+      "Zivilstand"
+    ],
+    "uk": "сімейний стан",
+    "en": "marital status",
+    "explanation": "Сімейний стан у документах: ledig (неодружені), verheiratet (у шлюбі), geschieden (розлучені), verwitwet (вдівець чи вдова).",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "family"
+  },
+  {
+    "id": "kita",
+    "term": "Kita",
+    "article": "die",
+    "forms": [
+      "Kita",
+      "Kitas",
+      "Kindertagesstätte",
+      "Kindertagesstätten",
+      "Kinderkrippe",
+      "Krippe"
+    ],
+    "uk": "ясла / дитячий садок",
+    "en": "daycare centre",
+    "explanation": "Заклад денного догляду за маленькими дітьми. Місць часто бракує, тому записуватися варто заздалегідь.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "kindergarten",
+    "term": "Kindergarten",
+    "article": "der",
+    "forms": [
+      "Kindergarten",
+      "Kindergärten",
+      "Chindsgi"
+    ],
+    "uk": "дитячий садок",
+    "en": "kindergarten",
+    "explanation": "У Швейцарії садок — обов'язкова частина школи перед першим класом. У Німеччині це садок до школи, в Австрії обов'язковий останній рік перед школою.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "volksschule",
+    "term": "Volksschule",
+    "article": "die",
+    "forms": [
+      "Volksschule",
+      "Volksschulen"
+    ],
+    "uk": "державна школа",
+    "en": "primary / compulsory school",
+    "explanation": "В Австрії так називають початкову школу. У Швейцарії — усю обов'язкову державну школу: садок, початковий і середній ступені.",
+    "countries": [
+      "AT",
+      "CH"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "grundschule",
+    "term": "Grundschule",
+    "article": "die",
+    "forms": [
+      "Grundschule",
+      "Grundschulen"
+    ],
+    "uk": "початкова школа",
+    "en": "primary school",
+    "explanation": "Початкова школа в Німеччині: зазвичай перші чотири класи, а в Берліні й Бранденбурзі — шість.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "primarschule",
+    "term": "Primarschule",
+    "article": "die",
+    "forms": [
+      "Primarschule",
+      "Primarstufe"
+    ],
+    "uk": "початкова школа",
+    "en": "primary school",
+    "explanation": "Початкова школа у Швейцарії після садка. Після неї діти переходять на середній ступінь (Sekundarstufe I).",
+    "countries": [
+      "CH"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "schulpflicht",
+    "term": "Schulpflicht",
+    "article": "die",
+    "forms": [
+      "Schulpflicht",
+      "schulpflichtig"
+    ],
+    "uk": "обов'язкове навчання",
+    "en": "compulsory schooling",
+    "explanation": "Обов'язок відвідувати школу для дітей певного віку. Діти, які тут проживають, зазвичай теж мають ходити до місцевої школи.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "einschulung",
+    "term": "Einschulung",
+    "article": "die",
+    "forms": [
+      "Einschulung",
+      "Schuleinschreibung",
+      "Schulanmeldung"
+    ],
+    "uk": "вступ до першого класу",
+    "en": "school enrolment",
+    "explanation": "Запис і початок навчання дитини в першому класі. Порядок і строки запису визначають громада чи шкільне відомство.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "elternabend",
+    "term": "Elternabend",
+    "article": "der",
+    "forms": [
+      "Elternabend",
+      "Elternabende"
+    ],
+    "uk": "батьківські збори",
+    "en": "parents' evening",
+    "explanation": "Зустріч батьків із вчителями в школі чи садку. Там пояснюють правила, плани й важливі дати.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "hort",
+    "term": "Hort",
+    "article": "der",
+    "forms": [
+      "Hort",
+      "Horte",
+      "Schülerhort",
+      "Nachmittagsbetreuung",
+      "Tagesstruktur",
+      "Tagesstrukturen"
+    ],
+    "uk": "група продовженого дня",
+    "en": "after-school care",
+    "explanation": "Догляд за школярами після уроків: обід, домашні завдання, ігри. Зазвичай платний і потребує запису.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "willkommensklasse",
+    "term": "Willkommensklasse",
+    "article": "die",
+    "forms": [
+      "Willkommensklasse",
+      "Willkommensklassen",
+      "Vorbereitungsklasse",
+      "Vorbereitungsklassen"
+    ],
+    "uk": "клас для новоприбулих дітей",
+    "en": "welcome class",
+    "explanation": "У Німеччині окремий клас, де новоприбулі діти інтенсивно вивчають німецьку перед переходом у звичайний клас.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "deutschfoerderklasse",
+    "term": "Deutschförderklasse",
+    "article": "die",
+    "forms": [
+      "Deutschförderklasse",
+      "Deutschförderklassen",
+      "Deutschförderkurs",
+      "Deutschförderkurse"
+    ],
+    "uk": "клас підтримки німецької",
+    "en": "German support class",
+    "explanation": "В Австрії клас чи курс для учнів, які ще недостатньо знають німецьку для звичайного навчання. Рівень перевіряють тестом.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "lehrstelle",
+    "term": "Lehrstelle",
+    "article": "die",
+    "forms": [
+      "Lehrstelle",
+      "Lehrstellen",
+      "Berufslehre"
+    ],
+    "uk": "місце професійного навчання",
+    "en": "apprenticeship position",
+    "explanation": "Місце для професійного навчання на підприємстві з паралельним відвідуванням професійної школи. Поширений шлях після обов'язкової школи.",
+    "countries": [
+      "CH",
+      "AT"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "ausbildung",
+    "term": "Ausbildung",
+    "article": "die",
+    "forms": [
+      "Ausbildung",
+      "Berufsausbildung",
+      "Ausbildungsplatz",
+      "duale Ausbildung"
+    ],
+    "uk": "освіта / профнавчання",
+    "en": "training / vocational training",
+    "explanation": "Освіта чи професійне навчання. У Німеччині так часто називають навчання професії на підприємстві з відвідуванням Berufsschule.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "berufsschule",
+    "term": "Berufsschule",
+    "article": "die",
+    "forms": [
+      "Berufsschule",
+      "Berufsschulen"
+    ],
+    "uk": "професійна школа",
+    "en": "vocational school",
+    "explanation": "Школа, яку учні професійного навчання відвідують паралельно з роботою на підприємстві.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "anerkennung",
+    "term": "Anerkennung",
+    "article": "die",
+    "forms": [
+      "Anerkennung",
+      "Anerkennungsverfahren",
+      "Diplomanerkennung",
+      "Berufsanerkennung"
+    ],
+    "uk": "визнання дипломів",
+    "en": "recognition of qualifications",
+    "explanation": "Процедура визнання іноземного диплома чи кваліфікації. Для деяких професій, наприклад лікаря чи вчителя, вона обов'язкова.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "nostrifizierung",
+    "term": "Nostrifizierung",
+    "article": "die",
+    "forms": [
+      "Nostrifizierung",
+      "Nostrifikation"
+    ],
+    "uk": "нострифікація",
+    "en": "nostrification",
+    "explanation": "В Австрії офіційне визнання іноземного диплома рівноцінним австрійському. Потрібне, зокрема, для деяких регульованих професій.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "sprachniveau",
+    "term": "Sprachniveau",
+    "article": "das",
+    "forms": [
+      "Sprachniveau",
+      "Sprachniveaus",
+      "Sprachzertifikat",
+      "Sprachnachweis"
+    ],
+    "uk": "рівень володіння мовою",
+    "en": "language level",
+    "explanation": "Рівень мови за європейською шкалою від A1 до C2. Підтверджують його сертифікатом визнаного іспиту.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "integrationskurs",
+    "term": "Integrationskurs",
+    "article": "der",
+    "forms": [
+      "Integrationskurs",
+      "Integrationskurse",
+      "Integrationskurses"
+    ],
+    "uk": "інтеграційний курс",
+    "en": "integration course",
+    "explanation": "Курс німецької мови та основ життя в Німеччині від BAMF. Для участі потрібен допуск або направлення від установи.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "oeif",
+    "term": "Österreichischer Integrationsfonds",
+    "article": "der",
+    "forms": [
+      "Österreichischer Integrationsfonds",
+      "ÖIF"
+    ],
+    "uk": "Австрійський інтеграційний фонд",
+    "en": "Austrian Integration Fund",
+    "explanation": "Організація в Австрії, що проводить мовні курси, консультації та іспити з німецької й основ життя в країні.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "education"
+  },
+  {
+    "id": "fuehrerschein",
+    "term": "Führerschein",
+    "article": "der",
+    "forms": [
+      "Führerschein",
+      "Führerscheine",
+      "Führerausweis",
+      "Lenkberechtigung"
+    ],
+    "uk": "водійське посвідчення",
+    "en": "driving licence",
+    "explanation": "Водійське посвідчення. У Швейцарії офіційна назва — Führerausweis, в Австрії в законах — Lenkberechtigung.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "transport"
+  },
+  {
+    "id": "umschreibung",
+    "term": "Umschreibung",
+    "article": "die",
+    "forms": [
+      "Umschreibung",
+      "Führerscheinumschreibung",
+      "Führerscheinumtausch"
+    ],
+    "uk": "обмін водійського посвідчення",
+    "en": "licence conversion",
+    "explanation": "Обмін іноземного водійського посвідчення на місцеве. Для людей із тимчасовим захистом можуть діяти особливі правила — уточніть у відповідному відомстві.",
+    "countries": [
+      "CH",
+      "DE",
+      "AT"
+    ],
+    "topic": "transport"
+  },
+  {
+    "id": "strassenverkehrsamt",
+    "term": "Strassenverkehrsamt",
+    "article": "das",
+    "forms": [
+      "Strassenverkehrsamt",
+      "Straßenverkehrsamt",
+      "Strassenverkehrsämter",
+      "Straßenverkehrsämter",
+      "Führerscheinstelle",
+      "Fahrerlaubnisbehörde"
+    ],
+    "uk": "відомство дорожнього руху",
+    "en": "road traffic office",
+    "explanation": "Відомство, що займається водійськими посвідченнями та реєстрацією транспорту. У Швейцарії воно кантональне.",
+    "countries": [
+      "CH",
+      "DE"
+    ],
+    "topic": "transport"
+  },
+  {
+    "id": "fahrzeugausweis",
+    "term": "Fahrzeugausweis",
+    "article": "der",
+    "forms": [
+      "Fahrzeugausweis",
+      "Fahrzeugausweise"
+    ],
+    "uk": "свідоцтво про реєстрацію авто",
+    "en": "vehicle registration document",
+    "explanation": "Швейцарський документ про реєстрацію автомобіля. Його треба мати з собою під час поїздки.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "transport"
+  },
+  {
+    "id": "halbtax",
+    "term": "Halbtax",
+    "article": "das",
+    "forms": [
+      "Halbtax",
+      "Halbtax-Abo",
+      "Halbtaxabo"
+    ],
+    "uk": "абонемент «пів ціни»",
+    "en": "half-fare travelcard",
+    "explanation": "Річний абонемент у Швейцарії, з яким квитки на більшість поїздів, автобусів і кораблів коштують приблизно вдвічі дешевше.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "transport"
+  },
+  {
+    "id": "deutschlandticket",
+    "term": "Deutschlandticket",
+    "article": "das",
+    "forms": [
+      "Deutschlandticket",
+      "Deutschland-Ticket",
+      "D-Ticket"
+    ],
+    "uk": "проїзний Deutschlandticket",
+    "en": "Germany ticket",
+    "explanation": "Місячний проїзний на весь місцевий і регіональний транспорт Німеччини. Оформлюється як підписка, яку можна скасувати щомісяця.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "transport"
+  },
+  {
+    "id": "klimaticket",
+    "term": "KlimaTicket",
+    "article": "das",
+    "forms": [
+      "KlimaTicket",
+      "Klimaticket",
+      "KlimaTicket Österreich",
+      "KlimaTicket Ö"
+    ],
+    "uk": "проїзний KlimaTicket",
+    "en": "climate ticket",
+    "explanation": "Річний проїзний на громадський транспорт по всій Австрії; є також регіональні варіанти.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "transport"
+  },
+  {
+    "id": "vignette",
+    "term": "Vignette",
+    "article": "die",
+    "forms": [
+      "Vignette",
+      "Autobahnvignette",
+      "E-Vignette",
+      "Autobahnpickerl"
+    ],
+    "uk": "віньєтка",
+    "en": "motorway vignette",
+    "explanation": "Обов'язкова оплата користування автомагістралями у Швейцарії та Австрії. Її можна купити й в електронному вигляді.",
+    "countries": [
+      "CH",
+      "AT"
+    ],
+    "topic": "transport"
+  },
+  {
+    "id": "billett",
+    "term": "Billett",
+    "article": "das",
+    "forms": [
+      "Billett",
+      "Billette",
+      "Billetts",
+      "Fahrausweis"
+    ],
+    "uk": "квиток (CH)",
+    "en": "ticket",
+    "explanation": "Квиток на транспорт у Швейцарії. Увага: Fahrausweis — це квиток, а Führerausweis — водійське посвідчення.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "transport"
+  },
+  {
+    "id": "ordnungsbusse",
+    "term": "Ordnungsbusse",
+    "article": "die",
+    "forms": [
+      "Ordnungsbusse",
+      "Ordnungsbussen",
+      "Bussenzettel"
+    ],
+    "uk": "штраф (CH)",
+    "en": "fine",
+    "explanation": "Штраф у Швейцарії за дрібні порушення, наприклад правил паркування чи дорожнього руху. Сплачуйте вчасно, інакше справа може ускладнитися.",
+    "countries": [
+      "CH"
+    ],
+    "topic": "transport"
+  },
+  {
+    "id": "bussgeld",
+    "term": "Bußgeld",
+    "article": "das",
+    "forms": [
+      "Bußgeld",
+      "Bußgeldbescheid",
+      "Verwarnungsgeld"
+    ],
+    "uk": "штраф (DE)",
+    "en": "fine",
+    "explanation": "Штраф у Німеччині за правопорушення, наприклад перевищення швидкості. На Bußgeldbescheid можна подати Einspruch у зазначений строк.",
+    "countries": [
+      "DE"
+    ],
+    "topic": "transport"
+  },
+  {
+    "id": "strafverfuegung",
+    "term": "Strafverfügung",
+    "article": "die",
+    "forms": [
+      "Strafverfügung",
+      "Strafverfügungen"
+    ],
+    "uk": "постанова про штраф",
+    "en": "penalty notice",
+    "explanation": "В Австрії офіційне рішення про штраф за адміністративне порушення. На нього можна подати Einspruch у зазначений строк.",
+    "countries": [
+      "AT"
+    ],
+    "topic": "transport"
+  }
+]

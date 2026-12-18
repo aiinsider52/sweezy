@@ -74,6 +74,9 @@ struct MarketFollowToggle: View {
             .frame(height: 32)
             .background(isOn ? JourneyVisual.lime : Theme.Colors.card, in: Capsule())
             .overlay(Capsule().stroke(isOn ? Color.clear : JourneyVisual.softBorder, lineWidth: 1))
+            // The capsule stays small; the tap area meets the 44 pt minimum.
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.96, hapticStyle: .light))
         .disabled(isWorking)

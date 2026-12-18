@@ -1,0 +1,2529 @@
+{
+ "source": "Nager.Date (date.nager.at), public holidays API",
+ "fetchedAt": "2026-12-17",
+ "countries": {
+  "CH": [
+   {
+    "date": "2026-01-01",
+    "localName": "Neujahr",
+    "name": "New Year's Day",
+    "uk": "Новий рік",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-01-02",
+    "localName": "Berchtoldstag",
+    "name": "St. Berchtold's Day",
+    "uk": "День святого Бертольда",
+    "regions": [
+     "BE",
+     "FR",
+     "SH",
+     "AG",
+     "TG",
+     "VD"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-01-06",
+    "localName": "Heilige Drei Könige",
+    "name": "Epiphany",
+    "uk": "Богоявлення",
+    "regions": [
+     "TI"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-01-06",
+    "localName": "Heilige Drei Könige",
+    "name": "Epiphany",
+    "uk": "Богоявлення",
+    "regions": [
+     "UR",
+     "SZ"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2026-03-01",
+    "localName": "Jahrestag der Ausrufung der Republik",
+    "name": "Republic Day",
+    "uk": "День проголошення Республіки",
+    "regions": [
+     "NE"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-03-19",
+    "localName": "Josefstag",
+    "name": "Saint Joseph's Day",
+    "uk": "День святого Йосипа",
+    "regions": [
+     "SZ",
+     "VS"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-03-19",
+    "localName": "Josefstag",
+    "name": "Saint Joseph's Day",
+    "uk": "День святого Йосипа",
+    "regions": [
+     "LU",
+     "UR",
+     "NW",
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2026-04-03",
+    "localName": "Karfreitag",
+    "name": "Good Friday",
+    "uk": "Страсна пʼятниця",
+    "regions": [
+     "ZH",
+     "BE",
+     "LU",
+     "UR",
+     "SZ",
+     "OW",
+     "NW",
+     "GL",
+     "ZG",
+     "FR",
+     "SO",
+     "BS",
+     "BL",
+     "SH",
+     "AR",
+     "AI",
+     "SG",
+     "GR",
+     "AG",
+     "TG",
+     "VD",
+     "NE",
+     "GE",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-04-04",
+    "localName": "Näfelser Fahrt",
+    "name": "Näfels procession",
+    "uk": "Нефельська процесія",
+    "regions": [
+     "GL"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-04-06",
+    "localName": "Ostermontag",
+    "name": "Easter Monday",
+    "uk": "Великодній понеділок",
+    "regions": [
+     "ZH",
+     "BE",
+     "GL",
+     "FR",
+     "BS",
+     "BL",
+     "SH",
+     "AR",
+     "AI",
+     "SG",
+     "GR",
+     "AG",
+     "TG",
+     "TI",
+     "VD",
+     "GE",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-04-06",
+    "localName": "Ostermontag",
+    "name": "Easter Monday",
+    "uk": "Великодній понеділок",
+    "regions": [
+     "UR",
+     "SZ",
+     "OW"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2026-05-01",
+    "localName": "Tag der Arbeit",
+    "name": "Labour Day",
+    "uk": "День праці",
+    "regions": [
+     "ZH",
+     "SO",
+     "BS",
+     "BL",
+     "SH",
+     "NE",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-05-01",
+    "localName": "Tag der Arbeit",
+    "name": "Labour Day",
+    "uk": "День праці",
+    "regions": [
+     "TG",
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2026-05-14",
+    "localName": "Auffahrt",
+    "name": "Ascension Day",
+    "uk": "Вознесіння",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-05-25",
+    "localName": "Pfingstmontag",
+    "name": "Whit Monday",
+    "uk": "Понеділок після Трійці",
+    "regions": [
+     "ZH",
+     "BE",
+     "GL",
+     "FR",
+     "BS",
+     "BL",
+     "SH",
+     "AR",
+     "AI",
+     "SG",
+     "GR",
+     "AG",
+     "TG",
+     "VD",
+     "GE",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-05-25",
+    "localName": "Pfingstmontag",
+    "name": "Whit Monday",
+    "uk": "Понеділок після Трійці",
+    "regions": [
+     "UR",
+     "SZ",
+     "OW",
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2026-06-04",
+    "localName": "Fronleichnam",
+    "name": "Corpus Christi",
+    "uk": "Свято Тіла і Крові Христових",
+    "regions": [
+     "LU",
+     "UR",
+     "SZ",
+     "OW",
+     "NW",
+     "ZG",
+     "FR",
+     "SO",
+     "AI",
+     "AG",
+     "VS",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-06-04",
+    "localName": "Fronleichnam",
+    "name": "Corpus Christi",
+    "uk": "Свято Тіла і Крові Христових",
+    "regions": [
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2026-06-29",
+    "localName": "Peter und Paul",
+    "name": "Saint Peter and Saint Paul",
+    "uk": "День Петра і Павла",
+    "regions": [
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2026-08-01",
+    "localName": "Bundesfeier",
+    "name": "Swiss National Day",
+    "uk": "День Швейцарії",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-08-15",
+    "localName": "Maria Himmelfahrt",
+    "name": "Assumption of the Virgin Mary",
+    "uk": "Успіння Богородиці",
+    "regions": [
+     "LU",
+     "UR",
+     "SZ",
+     "OW",
+     "NW",
+     "ZG",
+     "FR",
+     "SO",
+     "AG",
+     "TI",
+     "VS"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-08-15",
+    "localName": "Maria Himmelfahrt",
+    "name": "Assumption of the Virgin Mary",
+    "uk": "Успіння Богородиці",
+    "regions": [
+     "AI",
+     "JU"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2026-09-10",
+    "localName": "Jeûne genevois",
+    "name": "Geneva Prayday",
+    "uk": "Женевський піст",
+    "regions": [
+     "GE"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-09-20",
+    "localName": "Eidgenössischer Dank-, Buss- und Bettag",
+    "name": "Federal Day of Thanksgiving",
+    "uk": "Федеральний день подяки й покаяння",
+    "regions": [
+     "ZH",
+     "BE",
+     "LU",
+     "SZ",
+     "OW",
+     "NW",
+     "GL",
+     "SO",
+     "BS",
+     "BL",
+     "SH",
+     "SG",
+     "GR"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2026-09-21",
+    "localName": "Bettagsmontag",
+    "name": "Federal Fast Monday",
+    "uk": "Понеділок після дня покаяння",
+    "regions": [
+     "VD"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-11-01",
+    "localName": "Allerheiligen",
+    "name": "All Saints' Day",
+    "uk": "День усіх святих",
+    "regions": [
+     "LU",
+     "UR",
+     "SZ",
+     "OW",
+     "NW",
+     "GL",
+     "ZG",
+     "FR",
+     "SO",
+     "SG",
+     "AG",
+     "TI",
+     "VS"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-11-01",
+    "localName": "Allerheiligen",
+    "name": "All Saints' Day",
+    "uk": "День усіх святих",
+    "regions": [
+     "AI",
+     "JU"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2026-12-08",
+    "localName": "Mariä Empfängnis",
+    "name": "Immaculate Conception",
+    "uk": "Непорочне зачаття",
+    "regions": [
+     "UR",
+     "OW",
+     "NW",
+     "ZG",
+     "FR",
+     "AG",
+     "VS"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-12-08",
+    "localName": "Mariä Empfängnis",
+    "name": "Immaculate Conception",
+    "uk": "Непорочне зачаття",
+    "regions": [
+     "AI",
+     "JU",
+     "LU",
+     "SZ",
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2026-12-25",
+    "localName": "Weihnachten",
+    "name": "Christmas Day",
+    "uk": "Різдво",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-12-26",
+    "localName": "Stephanstag",
+    "name": "St. Stephen's Day",
+    "uk": "День святого Стефана",
+    "regions": [
+     "ZH",
+     "BE",
+     "LU",
+     "GL",
+     "FR",
+     "BS",
+     "BL",
+     "SH",
+     "SG",
+     "GR",
+     "AG",
+     "TG",
+     "TI"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-12-26",
+    "localName": "Stephanstag",
+    "name": "St. Stephen's Day",
+    "uk": "День святого Стефана",
+    "regions": [
+     "UR",
+     "SZ",
+     "OW"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2026-12-31",
+    "localName": "Restauration de la République",
+    "name": "Restoration Day",
+    "uk": "День відновлення Республіки",
+    "regions": [
+     "GE"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-01-01",
+    "localName": "Neujahr",
+    "name": "New Year's Day",
+    "uk": "Новий рік",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-01-02",
+    "localName": "Berchtoldstag",
+    "name": "St. Berchtold's Day",
+    "uk": "День святого Бертольда",
+    "regions": [
+     "BE",
+     "FR",
+     "SH",
+     "AG",
+     "TG",
+     "VD"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-01-06",
+    "localName": "Heilige Drei Könige",
+    "name": "Epiphany",
+    "uk": "Богоявлення",
+    "regions": [
+     "TI"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-01-06",
+    "localName": "Heilige Drei Könige",
+    "name": "Epiphany",
+    "uk": "Богоявлення",
+    "regions": [
+     "UR",
+     "SZ"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2027-03-01",
+    "localName": "Jahrestag der Ausrufung der Republik",
+    "name": "Republic Day",
+    "uk": "День проголошення Республіки",
+    "regions": [
+     "NE"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-03-19",
+    "localName": "Josefstag",
+    "name": "Saint Joseph's Day",
+    "uk": "День святого Йосипа",
+    "regions": [
+     "SZ",
+     "VS"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-03-19",
+    "localName": "Josefstag",
+    "name": "Saint Joseph's Day",
+    "uk": "День святого Йосипа",
+    "regions": [
+     "LU",
+     "UR",
+     "NW",
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2027-03-26",
+    "localName": "Karfreitag",
+    "name": "Good Friday",
+    "uk": "Страсна пʼятниця",
+    "regions": [
+     "ZH",
+     "BE",
+     "LU",
+     "UR",
+     "SZ",
+     "OW",
+     "NW",
+     "GL",
+     "ZG",
+     "FR",
+     "SO",
+     "BS",
+     "BL",
+     "SH",
+     "AR",
+     "AI",
+     "SG",
+     "GR",
+     "AG",
+     "TG",
+     "VD",
+     "NE",
+     "GE",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-03-29",
+    "localName": "Ostermontag",
+    "name": "Easter Monday",
+    "uk": "Великодній понеділок",
+    "regions": [
+     "ZH",
+     "BE",
+     "GL",
+     "FR",
+     "BS",
+     "BL",
+     "SH",
+     "AR",
+     "AI",
+     "SG",
+     "GR",
+     "AG",
+     "TG",
+     "TI",
+     "VD",
+     "GE",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-03-29",
+    "localName": "Ostermontag",
+    "name": "Easter Monday",
+    "uk": "Великодній понеділок",
+    "regions": [
+     "UR",
+     "SZ",
+     "OW"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2027-04-04",
+    "localName": "Näfelser Fahrt",
+    "name": "Näfels procession",
+    "uk": "Нефельська процесія",
+    "regions": [
+     "GL"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-01",
+    "localName": "Tag der Arbeit",
+    "name": "Labour Day",
+    "uk": "День праці",
+    "regions": [
+     "ZH",
+     "SO",
+     "BS",
+     "BL",
+     "SH",
+     "NE",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-01",
+    "localName": "Tag der Arbeit",
+    "name": "Labour Day",
+    "uk": "День праці",
+    "regions": [
+     "TG",
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2027-05-06",
+    "localName": "Auffahrt",
+    "name": "Ascension Day",
+    "uk": "Вознесіння",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-17",
+    "localName": "Pfingstmontag",
+    "name": "Whit Monday",
+    "uk": "Понеділок після Трійці",
+    "regions": [
+     "ZH",
+     "BE",
+     "GL",
+     "FR",
+     "BS",
+     "BL",
+     "SH",
+     "AR",
+     "AI",
+     "SG",
+     "GR",
+     "AG",
+     "TG",
+     "VD",
+     "GE",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-17",
+    "localName": "Pfingstmontag",
+    "name": "Whit Monday",
+    "uk": "Понеділок після Трійці",
+    "regions": [
+     "UR",
+     "SZ",
+     "OW",
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2027-05-27",
+    "localName": "Fronleichnam",
+    "name": "Corpus Christi",
+    "uk": "Свято Тіла і Крові Христових",
+    "regions": [
+     "LU",
+     "UR",
+     "SZ",
+     "OW",
+     "NW",
+     "ZG",
+     "FR",
+     "SO",
+     "AI",
+     "AG",
+     "VS",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-27",
+    "localName": "Fronleichnam",
+    "name": "Corpus Christi",
+    "uk": "Свято Тіла і Крові Христових",
+    "regions": [
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2027-06-29",
+    "localName": "Peter und Paul",
+    "name": "Saint Peter and Saint Paul",
+    "uk": "День Петра і Павла",
+    "regions": [
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2027-08-01",
+    "localName": "Bundesfeier",
+    "name": "Swiss National Day",
+    "uk": "День Швейцарії",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-08-15",
+    "localName": "Maria Himmelfahrt",
+    "name": "Assumption of the Virgin Mary",
+    "uk": "Успіння Богородиці",
+    "regions": [
+     "LU",
+     "UR",
+     "SZ",
+     "OW",
+     "NW",
+     "ZG",
+     "FR",
+     "SO",
+     "AG",
+     "TI",
+     "VS"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-08-15",
+    "localName": "Maria Himmelfahrt",
+    "name": "Assumption of the Virgin Mary",
+    "uk": "Успіння Богородиці",
+    "regions": [
+     "AI",
+     "JU"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2027-09-09",
+    "localName": "Jeûne genevois",
+    "name": "Geneva Prayday",
+    "uk": "Женевський піст",
+    "regions": [
+     "GE"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-09-19",
+    "localName": "Eidgenössischer Dank-, Buss- und Bettag",
+    "name": "Federal Day of Thanksgiving",
+    "uk": "Федеральний день подяки й покаяння",
+    "regions": [
+     "ZH",
+     "BE",
+     "LU",
+     "SZ",
+     "OW",
+     "NW",
+     "GL",
+     "SO",
+     "BS",
+     "BL",
+     "SH",
+     "SG",
+     "GR"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2027-09-20",
+    "localName": "Bettagsmontag",
+    "name": "Federal Fast Monday",
+    "uk": "Понеділок після дня покаяння",
+    "regions": [
+     "VD"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-11-01",
+    "localName": "Allerheiligen",
+    "name": "All Saints' Day",
+    "uk": "День усіх святих",
+    "regions": [
+     "LU",
+     "UR",
+     "SZ",
+     "OW",
+     "NW",
+     "GL",
+     "ZG",
+     "FR",
+     "SO",
+     "SG",
+     "AG",
+     "TI",
+     "VS"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-11-01",
+    "localName": "Allerheiligen",
+    "name": "All Saints' Day",
+    "uk": "День усіх святих",
+    "regions": [
+     "AI",
+     "JU"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2027-12-08",
+    "localName": "Mariä Empfängnis",
+    "name": "Immaculate Conception",
+    "uk": "Непорочне зачаття",
+    "regions": [
+     "UR",
+     "OW",
+     "NW",
+     "ZG",
+     "FR",
+     "AG",
+     "VS"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-12-08",
+    "localName": "Mariä Empfängnis",
+    "name": "Immaculate Conception",
+    "uk": "Непорочне зачаття",
+    "regions": [
+     "AI",
+     "JU",
+     "LU",
+     "SZ",
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2027-12-25",
+    "localName": "Weihnachten",
+    "name": "Christmas Day",
+    "uk": "Різдво",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-12-26",
+    "localName": "Stephanstag",
+    "name": "St. Stephen's Day",
+    "uk": "День святого Стефана",
+    "regions": [
+     "ZH",
+     "BE",
+     "LU",
+     "GL",
+     "FR",
+     "BS",
+     "BL",
+     "SH",
+     "SG",
+     "GR",
+     "AG",
+     "TG",
+     "TI",
+     "AR",
+     "AI"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-12-26",
+    "localName": "Stephanstag",
+    "name": "St. Stephen's Day",
+    "uk": "День святого Стефана",
+    "regions": [
+     "UR",
+     "SZ",
+     "OW"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2027-12-31",
+    "localName": "Restauration de la République",
+    "name": "Restoration Day",
+    "uk": "День відновлення Республіки",
+    "regions": [
+     "GE"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-01-01",
+    "localName": "Neujahr",
+    "name": "New Year's Day",
+    "uk": "Новий рік",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-01-02",
+    "localName": "Berchtoldstag",
+    "name": "St. Berchtold's Day",
+    "uk": "День святого Бертольда",
+    "regions": [
+     "BE",
+     "FR",
+     "SH",
+     "AG",
+     "TG",
+     "VD"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-01-06",
+    "localName": "Heilige Drei Könige",
+    "name": "Epiphany",
+    "uk": "Богоявлення",
+    "regions": [
+     "TI"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-01-06",
+    "localName": "Heilige Drei Könige",
+    "name": "Epiphany",
+    "uk": "Богоявлення",
+    "regions": [
+     "UR",
+     "SZ"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2028-03-01",
+    "localName": "Jahrestag der Ausrufung der Republik",
+    "name": "Republic Day",
+    "uk": "День проголошення Республіки",
+    "regions": [
+     "NE"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-03-19",
+    "localName": "Josefstag",
+    "name": "Saint Joseph's Day",
+    "uk": "День святого Йосипа",
+    "regions": [
+     "SZ",
+     "VS"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-03-19",
+    "localName": "Josefstag",
+    "name": "Saint Joseph's Day",
+    "uk": "День святого Йосипа",
+    "regions": [
+     "LU",
+     "UR",
+     "NW",
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2028-04-04",
+    "localName": "Näfelser Fahrt",
+    "name": "Näfels procession",
+    "uk": "Нефельська процесія",
+    "regions": [
+     "GL"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-04-14",
+    "localName": "Karfreitag",
+    "name": "Good Friday",
+    "uk": "Страсна пʼятниця",
+    "regions": [
+     "ZH",
+     "BE",
+     "LU",
+     "UR",
+     "SZ",
+     "OW",
+     "NW",
+     "GL",
+     "ZG",
+     "FR",
+     "SO",
+     "BS",
+     "BL",
+     "SH",
+     "AR",
+     "AI",
+     "SG",
+     "GR",
+     "AG",
+     "TG",
+     "VD",
+     "NE",
+     "GE",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-04-17",
+    "localName": "Ostermontag",
+    "name": "Easter Monday",
+    "uk": "Великодній понеділок",
+    "regions": [
+     "ZH",
+     "BE",
+     "GL",
+     "FR",
+     "BS",
+     "BL",
+     "SH",
+     "AR",
+     "AI",
+     "SG",
+     "GR",
+     "AG",
+     "TG",
+     "TI",
+     "VD",
+     "GE",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-04-17",
+    "localName": "Ostermontag",
+    "name": "Easter Monday",
+    "uk": "Великодній понеділок",
+    "regions": [
+     "UR",
+     "SZ",
+     "OW"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2028-05-01",
+    "localName": "Tag der Arbeit",
+    "name": "Labour Day",
+    "uk": "День праці",
+    "regions": [
+     "ZH",
+     "SO",
+     "BS",
+     "BL",
+     "SH",
+     "NE",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-05-01",
+    "localName": "Tag der Arbeit",
+    "name": "Labour Day",
+    "uk": "День праці",
+    "regions": [
+     "TG",
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2028-05-25",
+    "localName": "Auffahrt",
+    "name": "Ascension Day",
+    "uk": "Вознесіння",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-06-05",
+    "localName": "Pfingstmontag",
+    "name": "Whit Monday",
+    "uk": "Понеділок після Трійці",
+    "regions": [
+     "ZH",
+     "BE",
+     "GL",
+     "FR",
+     "BS",
+     "BL",
+     "SH",
+     "AR",
+     "AI",
+     "SG",
+     "GR",
+     "AG",
+     "TG",
+     "VD",
+     "GE",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-06-05",
+    "localName": "Pfingstmontag",
+    "name": "Whit Monday",
+    "uk": "Понеділок після Трійці",
+    "regions": [
+     "UR",
+     "SZ",
+     "OW",
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2028-06-15",
+    "localName": "Fronleichnam",
+    "name": "Corpus Christi",
+    "uk": "Свято Тіла і Крові Христових",
+    "regions": [
+     "LU",
+     "UR",
+     "SZ",
+     "OW",
+     "NW",
+     "ZG",
+     "FR",
+     "SO",
+     "AI",
+     "AG",
+     "VS",
+     "JU"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-06-15",
+    "localName": "Fronleichnam",
+    "name": "Corpus Christi",
+    "uk": "Свято Тіла і Крові Христових",
+    "regions": [
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2028-06-29",
+    "localName": "Peter und Paul",
+    "name": "Saint Peter and Saint Paul",
+    "uk": "День Петра і Павла",
+    "regions": [
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2028-08-01",
+    "localName": "Bundesfeier",
+    "name": "Swiss National Day",
+    "uk": "День Швейцарії",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-08-15",
+    "localName": "Maria Himmelfahrt",
+    "name": "Assumption of the Virgin Mary",
+    "uk": "Успіння Богородиці",
+    "regions": [
+     "LU",
+     "UR",
+     "SZ",
+     "OW",
+     "NW",
+     "ZG",
+     "FR",
+     "SO",
+     "AG",
+     "TI",
+     "VS"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-08-15",
+    "localName": "Maria Himmelfahrt",
+    "name": "Assumption of the Virgin Mary",
+    "uk": "Успіння Богородиці",
+    "regions": [
+     "AI",
+     "JU"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2028-09-07",
+    "localName": "Jeûne genevois",
+    "name": "Geneva Prayday",
+    "uk": "Женевський піст",
+    "regions": [
+     "GE"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-09-17",
+    "localName": "Eidgenössischer Dank-, Buss- und Bettag",
+    "name": "Federal Day of Thanksgiving",
+    "uk": "Федеральний день подяки й покаяння",
+    "regions": [
+     "ZH",
+     "BE",
+     "LU",
+     "SZ",
+     "OW",
+     "NW",
+     "GL",
+     "SO",
+     "BS",
+     "BL",
+     "SH",
+     "SG",
+     "GR"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2028-09-18",
+    "localName": "Bettagsmontag",
+    "name": "Federal Fast Monday",
+    "uk": "Понеділок після дня покаяння",
+    "regions": [
+     "VD"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-11-01",
+    "localName": "Allerheiligen",
+    "name": "All Saints' Day",
+    "uk": "День усіх святих",
+    "regions": [
+     "LU",
+     "UR",
+     "SZ",
+     "OW",
+     "NW",
+     "GL",
+     "ZG",
+     "FR",
+     "SO",
+     "SG",
+     "AG",
+     "TI",
+     "VS"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-11-01",
+    "localName": "Allerheiligen",
+    "name": "All Saints' Day",
+    "uk": "День усіх святих",
+    "regions": [
+     "AI",
+     "JU"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2028-12-08",
+    "localName": "Mariä Empfängnis",
+    "name": "Immaculate Conception",
+    "uk": "Непорочне зачаття",
+    "regions": [
+     "UR",
+     "OW",
+     "NW",
+     "ZG",
+     "FR",
+     "AG",
+     "VS"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-12-08",
+    "localName": "Mariä Empfängnis",
+    "name": "Immaculate Conception",
+    "uk": "Непорочне зачаття",
+    "regions": [
+     "AI",
+     "JU",
+     "LU",
+     "SZ",
+     "TI"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2028-12-25",
+    "localName": "Weihnachten",
+    "name": "Christmas Day",
+    "uk": "Різдво",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-12-26",
+    "localName": "Stephanstag",
+    "name": "St. Stephen's Day",
+    "uk": "День святого Стефана",
+    "regions": [
+     "ZH",
+     "BE",
+     "LU",
+     "GL",
+     "FR",
+     "BS",
+     "BL",
+     "SH",
+     "SG",
+     "GR",
+     "AG",
+     "TG",
+     "TI"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-12-26",
+    "localName": "Stephanstag",
+    "name": "St. Stephen's Day",
+    "uk": "День святого Стефана",
+    "regions": [
+     "UR",
+     "SZ",
+     "OW"
+    ],
+    "kind": "observance"
+   },
+   {
+    "date": "2028-12-31",
+    "localName": "Restauration de la République",
+    "name": "Restoration Day",
+    "uk": "День відновлення Республіки",
+    "regions": [
+     "GE"
+    ],
+    "kind": "public"
+   }
+  ],
+  "DE": [
+   {
+    "date": "2026-01-01",
+    "localName": "Neujahr",
+    "name": "New Year's Day",
+    "uk": "Новий рік",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-01-06",
+    "localName": "Heilige Drei Könige",
+    "name": "Epiphany",
+    "uk": "Богоявлення",
+    "regions": [
+     "BW",
+     "BY",
+     "ST"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-03-08",
+    "localName": "Internationaler Frauentag",
+    "name": "International Women's Day",
+    "uk": "Міжнародний жіночий день",
+    "regions": [
+     "BE",
+     "MV"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-04-03",
+    "localName": "Karfreitag",
+    "name": "Good Friday",
+    "uk": "Страсна пʼятниця",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-04-05",
+    "localName": "Ostersonntag",
+    "name": "Easter Sunday",
+    "uk": "Великдень",
+    "regions": [
+     "BB"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-04-06",
+    "localName": "Ostermontag",
+    "name": "Easter Monday",
+    "uk": "Великодній понеділок",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-05-01",
+    "localName": "Tag der Arbeit",
+    "name": "Labour Day",
+    "uk": "День праці",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-05-14",
+    "localName": "Christi Himmelfahrt",
+    "name": "Ascension Day",
+    "uk": "Вознесіння",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-05-24",
+    "localName": "Pfingstsonntag",
+    "name": "Pentecost",
+    "uk": "Трійця",
+    "regions": [
+     "BB"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-05-25",
+    "localName": "Pfingstmontag",
+    "name": "Whit Monday",
+    "uk": "Понеділок після Трійці",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-06-04",
+    "localName": "Fronleichnam",
+    "name": "Corpus Christi",
+    "uk": "Свято Тіла і Крові Христових",
+    "regions": [
+     "BW",
+     "BY",
+     "HE",
+     "NW",
+     "RP",
+     "SL"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-08-15",
+    "localName": "Mariä Himmelfahrt",
+    "name": "Assumption Day",
+    "uk": "Успіння Богородиці",
+    "regions": [
+     "SL"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-09-20",
+    "localName": "Weltkindertag",
+    "name": "World Children's Day",
+    "uk": "Всесвітній день дітей",
+    "regions": [
+     "TH"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-10-03",
+    "localName": "Tag der Deutschen Einheit",
+    "name": "German Unity Day",
+    "uk": "День єдності Німеччини",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-10-31",
+    "localName": "Reformationstag",
+    "name": "Reformation Day",
+    "uk": "День Реформації",
+    "regions": [
+     "BB",
+     "MV",
+     "SN",
+     "ST",
+     "TH",
+     "HB",
+     "HH",
+     "NI",
+     "SH"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-11-01",
+    "localName": "Allerheiligen",
+    "name": "All Saints' Day",
+    "uk": "День усіх святих",
+    "regions": [
+     "BW",
+     "BY",
+     "NW",
+     "RP",
+     "SL"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-11-18",
+    "localName": "Buß- und Bettag",
+    "name": "Repentance and Prayer Day",
+    "uk": "День покаяння й молитви",
+    "regions": [
+     "SN"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2026-12-25",
+    "localName": "Erster Weihnachtstag",
+    "name": "Christmas Day",
+    "uk": "Різдво",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-12-26",
+    "localName": "Zweiter Weihnachtstag",
+    "name": "St. Stephen's Day",
+    "uk": "День святого Стефана",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-01-01",
+    "localName": "Neujahr",
+    "name": "New Year's Day",
+    "uk": "Новий рік",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-01-06",
+    "localName": "Heilige Drei Könige",
+    "name": "Epiphany",
+    "uk": "Богоявлення",
+    "regions": [
+     "BW",
+     "BY",
+     "ST"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-03-08",
+    "localName": "Internationaler Frauentag",
+    "name": "International Women's Day",
+    "uk": "Міжнародний жіночий день",
+    "regions": [
+     "BE",
+     "MV"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-03-26",
+    "localName": "Karfreitag",
+    "name": "Good Friday",
+    "uk": "Страсна пʼятниця",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-03-28",
+    "localName": "Ostersonntag",
+    "name": "Easter Sunday",
+    "uk": "Великдень",
+    "regions": [
+     "BB"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-03-29",
+    "localName": "Ostermontag",
+    "name": "Easter Monday",
+    "uk": "Великодній понеділок",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-01",
+    "localName": "Tag der Arbeit",
+    "name": "Labour Day",
+    "uk": "День праці",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-06",
+    "localName": "Christi Himmelfahrt",
+    "name": "Ascension Day",
+    "uk": "Вознесіння",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-16",
+    "localName": "Pfingstsonntag",
+    "name": "Pentecost",
+    "uk": "Трійця",
+    "regions": [
+     "BB"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-17",
+    "localName": "Pfingstmontag",
+    "name": "Whit Monday",
+    "uk": "Понеділок після Трійці",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-27",
+    "localName": "Fronleichnam",
+    "name": "Corpus Christi",
+    "uk": "Свято Тіла і Крові Христових",
+    "regions": [
+     "BW",
+     "BY",
+     "HE",
+     "NW",
+     "RP",
+     "SL"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-08-15",
+    "localName": "Mariä Himmelfahrt",
+    "name": "Assumption Day",
+    "uk": "Успіння Богородиці",
+    "regions": [
+     "SL"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-09-20",
+    "localName": "Weltkindertag",
+    "name": "World Children's Day",
+    "uk": "Всесвітній день дітей",
+    "regions": [
+     "TH"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-10-03",
+    "localName": "Tag der Deutschen Einheit",
+    "name": "German Unity Day",
+    "uk": "День єдності Німеччини",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-10-31",
+    "localName": "Reformationstag",
+    "name": "Reformation Day",
+    "uk": "День Реформації",
+    "regions": [
+     "BB",
+     "MV",
+     "SN",
+     "ST",
+     "TH",
+     "HB",
+     "HH",
+     "NI",
+     "SH"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-11-01",
+    "localName": "Allerheiligen",
+    "name": "All Saints' Day",
+    "uk": "День усіх святих",
+    "regions": [
+     "BW",
+     "BY",
+     "NW",
+     "RP",
+     "SL"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-11-17",
+    "localName": "Buß- und Bettag",
+    "name": "Repentance and Prayer Day",
+    "uk": "День покаяння й молитви",
+    "regions": [
+     "SN"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2027-12-25",
+    "localName": "Erster Weihnachtstag",
+    "name": "Christmas Day",
+    "uk": "Різдво",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-12-26",
+    "localName": "Zweiter Weihnachtstag",
+    "name": "St. Stephen's Day",
+    "uk": "День святого Стефана",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-01-01",
+    "localName": "Neujahr",
+    "name": "New Year's Day",
+    "uk": "Новий рік",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-01-06",
+    "localName": "Heilige Drei Könige",
+    "name": "Epiphany",
+    "uk": "Богоявлення",
+    "regions": [
+     "BW",
+     "BY",
+     "ST"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-03-08",
+    "localName": "Internationaler Frauentag",
+    "name": "International Women's Day",
+    "uk": "Міжнародний жіночий день",
+    "regions": [
+     "BE",
+     "MV"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-04-14",
+    "localName": "Karfreitag",
+    "name": "Good Friday",
+    "uk": "Страсна пʼятниця",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-04-16",
+    "localName": "Ostersonntag",
+    "name": "Easter Sunday",
+    "uk": "Великдень",
+    "regions": [
+     "BB"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-04-17",
+    "localName": "Ostermontag",
+    "name": "Easter Monday",
+    "uk": "Великодній понеділок",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-05-01",
+    "localName": "Tag der Arbeit",
+    "name": "Labour Day",
+    "uk": "День праці",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-05-25",
+    "localName": "Christi Himmelfahrt",
+    "name": "Ascension Day",
+    "uk": "Вознесіння",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-06-04",
+    "localName": "Pfingstsonntag",
+    "name": "Pentecost",
+    "uk": "Трійця",
+    "regions": [
+     "BB"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-06-05",
+    "localName": "Pfingstmontag",
+    "name": "Whit Monday",
+    "uk": "Понеділок після Трійці",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-06-15",
+    "localName": "Fronleichnam",
+    "name": "Corpus Christi",
+    "uk": "Свято Тіла і Крові Христових",
+    "regions": [
+     "BW",
+     "BY",
+     "HE",
+     "NW",
+     "RP",
+     "SL"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-06-17",
+    "localName": "75. Jahrestag des Aufstandes vom 17. Juni 1953",
+    "name": "75th anniversary of the uprising of June 17, 1953",
+    "uk": "75-та річниця повстання 17 червня 1953 року",
+    "regions": [
+     "BE"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-08-15",
+    "localName": "Mariä Himmelfahrt",
+    "name": "Assumption Day",
+    "uk": "Успіння Богородиці",
+    "regions": [
+     "SL"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-09-20",
+    "localName": "Weltkindertag",
+    "name": "World Children's Day",
+    "uk": "Всесвітній день дітей",
+    "regions": [
+     "TH"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-10-03",
+    "localName": "Tag der Deutschen Einheit",
+    "name": "German Unity Day",
+    "uk": "День єдності Німеччини",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-10-31",
+    "localName": "Reformationstag",
+    "name": "Reformation Day",
+    "uk": "День Реформації",
+    "regions": [
+     "BB",
+     "MV",
+     "SN",
+     "ST",
+     "TH",
+     "HB",
+     "HH",
+     "NI",
+     "SH"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-11-01",
+    "localName": "Allerheiligen",
+    "name": "All Saints' Day",
+    "uk": "День усіх святих",
+    "regions": [
+     "BW",
+     "BY",
+     "NW",
+     "RP",
+     "SL"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-11-22",
+    "localName": "Buß- und Bettag",
+    "name": "Repentance and Prayer Day",
+    "uk": "День покаяння й молитви",
+    "regions": [
+     "SN"
+    ],
+    "kind": "public"
+   },
+   {
+    "date": "2028-12-25",
+    "localName": "Erster Weihnachtstag",
+    "name": "Christmas Day",
+    "uk": "Різдво",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-12-26",
+    "localName": "Zweiter Weihnachtstag",
+    "name": "St. Stephen's Day",
+    "uk": "День святого Стефана",
+    "regions": null,
+    "kind": "public"
+   }
+  ],
+  "AT": [
+   {
+    "date": "2026-01-01",
+    "localName": "Neujahr",
+    "name": "New Year's Day",
+    "uk": "Новий рік",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-01-06",
+    "localName": "Heilige Drei Könige",
+    "name": "Epiphany",
+    "uk": "Богоявлення",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-03-19",
+    "localName": "Josefstag",
+    "name": "Saint Joseph's Day",
+    "uk": "День святого Йосипа",
+    "regions": [
+     "2",
+     "6",
+     "7",
+     "8"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2026-04-05",
+    "localName": "Ostersonntag",
+    "name": "Easter Sunday",
+    "uk": "Великдень",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-04-06",
+    "localName": "Ostermontag",
+    "name": "Easter Monday",
+    "uk": "Великодній понеділок",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-05-01",
+    "localName": "Staatsfeiertag",
+    "name": "National Holiday",
+    "uk": "Національне свято",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-05-04",
+    "localName": "Florianitag",
+    "name": "Saint Florian's Day",
+    "uk": "День святого Флоріана",
+    "regions": [
+     "4"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2026-05-14",
+    "localName": "Christi Himmelfahrt",
+    "name": "Ascension Day",
+    "uk": "Вознесіння",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-05-24",
+    "localName": "Pfingstsonntag",
+    "name": "Pentecost",
+    "uk": "Трійця",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-05-25",
+    "localName": "Pfingstmontag",
+    "name": "Whit Monday",
+    "uk": "Понеділок після Трійці",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-06-04",
+    "localName": "Fronleichnam",
+    "name": "Corpus Christi",
+    "uk": "Свято Тіла і Крові Христових",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-08-15",
+    "localName": "Maria Himmelfahrt",
+    "name": "Assumption Day",
+    "uk": "Успіння Богородиці",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-09-24",
+    "localName": "Rupertitag",
+    "name": "Saint Rupert's Day",
+    "uk": "День святого Руперта",
+    "regions": [
+     "5"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2026-10-26",
+    "localName": "Nationalfeiertag",
+    "name": "National Holiday",
+    "uk": "Національне свято",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-11-01",
+    "localName": "Allerheiligen",
+    "name": "All Saints' Day",
+    "uk": "День усіх святих",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-11-11",
+    "localName": "Martinstag",
+    "name": "Saint Martin's Day",
+    "uk": "День святого Мартина",
+    "regions": [
+     "1"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2026-11-15",
+    "localName": "Leopolditag",
+    "name": "Saint Leopold's Day",
+    "uk": "День святого Леопольда",
+    "regions": [
+     "3",
+     "9"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2026-12-08",
+    "localName": "Mariä Empfängnis",
+    "name": "Immaculate Conception",
+    "uk": "Непорочне зачаття",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-12-25",
+    "localName": "Weihnachten",
+    "name": "Christmas Day",
+    "uk": "Різдво",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2026-12-26",
+    "localName": "Stefanitag",
+    "name": "St. Stephen's Day",
+    "uk": "День святого Стефана",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-01-01",
+    "localName": "Neujahr",
+    "name": "New Year's Day",
+    "uk": "Новий рік",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-01-06",
+    "localName": "Heilige Drei Könige",
+    "name": "Epiphany",
+    "uk": "Богоявлення",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-03-19",
+    "localName": "Josefstag",
+    "name": "Saint Joseph's Day",
+    "uk": "День святого Йосипа",
+    "regions": [
+     "2",
+     "6",
+     "7",
+     "8"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2027-03-28",
+    "localName": "Ostersonntag",
+    "name": "Easter Sunday",
+    "uk": "Великдень",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-03-29",
+    "localName": "Ostermontag",
+    "name": "Easter Monday",
+    "uk": "Великодній понеділок",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-01",
+    "localName": "Staatsfeiertag",
+    "name": "National Holiday",
+    "uk": "Національне свято",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-04",
+    "localName": "Florianitag",
+    "name": "Saint Florian's Day",
+    "uk": "День святого Флоріана",
+    "regions": [
+     "4"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2027-05-06",
+    "localName": "Christi Himmelfahrt",
+    "name": "Ascension Day",
+    "uk": "Вознесіння",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-16",
+    "localName": "Pfingstsonntag",
+    "name": "Pentecost",
+    "uk": "Трійця",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-17",
+    "localName": "Pfingstmontag",
+    "name": "Whit Monday",
+    "uk": "Понеділок після Трійці",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-05-27",
+    "localName": "Fronleichnam",
+    "name": "Corpus Christi",
+    "uk": "Свято Тіла і Крові Христових",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-08-15",
+    "localName": "Maria Himmelfahrt",
+    "name": "Assumption Day",
+    "uk": "Успіння Богородиці",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-09-24",
+    "localName": "Rupertitag",
+    "name": "Saint Rupert's Day",
+    "uk": "День святого Руперта",
+    "regions": [
+     "5"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2027-10-26",
+    "localName": "Nationalfeiertag",
+    "name": "National Holiday",
+    "uk": "Національне свято",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-11-01",
+    "localName": "Allerheiligen",
+    "name": "All Saints' Day",
+    "uk": "День усіх святих",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-11-11",
+    "localName": "Martinstag",
+    "name": "Saint Martin's Day",
+    "uk": "День святого Мартина",
+    "regions": [
+     "1"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2027-11-15",
+    "localName": "Leopolditag",
+    "name": "Saint Leopold's Day",
+    "uk": "День святого Леопольда",
+    "regions": [
+     "3",
+     "9"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2027-12-08",
+    "localName": "Mariä Empfängnis",
+    "name": "Immaculate Conception",
+    "uk": "Непорочне зачаття",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-12-25",
+    "localName": "Weihnachten",
+    "name": "Christmas Day",
+    "uk": "Різдво",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2027-12-26",
+    "localName": "Stefanitag",
+    "name": "St. Stephen's Day",
+    "uk": "День святого Стефана",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-01-01",
+    "localName": "Neujahr",
+    "name": "New Year's Day",
+    "uk": "Новий рік",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-01-06",
+    "localName": "Heilige Drei Könige",
+    "name": "Epiphany",
+    "uk": "Богоявлення",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-03-19",
+    "localName": "Josefstag",
+    "name": "Saint Joseph's Day",
+    "uk": "День святого Йосипа",
+    "regions": [
+     "2",
+     "6",
+     "7",
+     "8"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2028-04-16",
+    "localName": "Ostersonntag",
+    "name": "Easter Sunday",
+    "uk": "Великдень",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-04-17",
+    "localName": "Ostermontag",
+    "name": "Easter Monday",
+    "uk": "Великодній понеділок",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-05-01",
+    "localName": "Staatsfeiertag",
+    "name": "National Holiday",
+    "uk": "Національне свято",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-05-04",
+    "localName": "Florianitag",
+    "name": "Saint Florian's Day",
+    "uk": "День святого Флоріана",
+    "regions": [
+     "4"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2028-05-25",
+    "localName": "Christi Himmelfahrt",
+    "name": "Ascension Day",
+    "uk": "Вознесіння",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-06-04",
+    "localName": "Pfingstsonntag",
+    "name": "Pentecost",
+    "uk": "Трійця",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-06-05",
+    "localName": "Pfingstmontag",
+    "name": "Whit Monday",
+    "uk": "Понеділок після Трійці",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-06-15",
+    "localName": "Fronleichnam",
+    "name": "Corpus Christi",
+    "uk": "Свято Тіла і Крові Христових",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-08-15",
+    "localName": "Maria Himmelfahrt",
+    "name": "Assumption Day",
+    "uk": "Успіння Богородиці",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-09-24",
+    "localName": "Rupertitag",
+    "name": "Saint Rupert's Day",
+    "uk": "День святого Руперта",
+    "regions": [
+     "5"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2028-10-26",
+    "localName": "Nationalfeiertag",
+    "name": "National Holiday",
+    "uk": "Національне свято",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-11-01",
+    "localName": "Allerheiligen",
+    "name": "All Saints' Day",
+    "uk": "День усіх святих",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-11-11",
+    "localName": "Martinstag",
+    "name": "Saint Martin's Day",
+    "uk": "День святого Мартина",
+    "regions": [
+     "1"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2028-11-15",
+    "localName": "Leopolditag",
+    "name": "Saint Leopold's Day",
+    "uk": "День святого Леопольда",
+    "regions": [
+     "3",
+     "9"
+    ],
+    "kind": "school"
+   },
+   {
+    "date": "2028-12-08",
+    "localName": "Mariä Empfängnis",
+    "name": "Immaculate Conception",
+    "uk": "Непорочне зачаття",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-12-25",
+    "localName": "Weihnachten",
+    "name": "Christmas Day",
+    "uk": "Різдво",
+    "regions": null,
+    "kind": "public"
+   },
+   {
+    "date": "2028-12-26",
+    "localName": "Stefanitag",
+    "name": "St. Stephen's Day",
+    "uk": "День святого Стефана",
+    "regions": null,
+    "kind": "public"
+   }
+  ]
+ }
+}

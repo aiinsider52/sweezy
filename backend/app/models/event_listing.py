@@ -38,6 +38,9 @@ class EventListing(Base):
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
     report_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     last_moderated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Paid "Рекомендуємо" slot. Set by admins after an off-app payment; the
+    # event is featured while this is in the future.
+    promoted_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(

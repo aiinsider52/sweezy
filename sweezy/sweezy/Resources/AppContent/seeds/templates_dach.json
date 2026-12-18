@@ -1,0 +1,3426 @@
+[
+  {
+    "id": "b3f9ca79-9783-4417-a937-d5d80363cd68",
+    "title": "Kündigung des Arbeitsvertrags (Schweiz)",
+    "description": "Kündigung durch die Arbeitnehmerin oder den Arbeitnehmer mit Bitte um Arbeitszeugnis und Lohnausweis. Die Kündigungsfrist steht im Arbeitsvertrag, im GAV oder im Gesetz. Ausdrucken, unterschreiben und eingeschrieben senden oder persönlich gegen Empfangsbestätigung übergeben.",
+    "category": "employment",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung meines Arbeitsverhältnisses\n\nSehr geehrte Damen und Herren\n\nHiermit kündige ich mein Arbeitsverhältnis als {{POSITION}} unter Einhaltung der geltenden Kündigungsfrist per {{END_DATE}}. Sollte dieser Termin nicht der für mich geltenden Kündigungsfrist entsprechen, gilt die Kündigung auf den nächstmöglichen Termin.\n\nIch bitte Sie, mir den Erhalt dieser Kündigung sowie das Datum der Beendigung des Arbeitsverhältnisses schriftlich zu bestätigen.\n\nGleichzeitig bitte ich Sie, mir auf das Ende des Arbeitsverhältnisses ein Arbeitszeugnis auszustellen und mir den Lohnausweis für das laufende Jahr zuzustellen.\n\nFür die Zusammenarbeit danke ich Ihnen.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ihr Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ihre Adresse",
+        "description": "Strasse und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Arbeitgeber",
+        "description": "Name der Firma, ggf. mit Abteilung, z. B. Personalabteilung",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse der Empfängerin / des Empfängers",
+        "description": "Postadresse, wie im letzten Schreiben angegeben",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "POSITION",
+        "label": "Position / Funktion",
+        "description": "Ihre Stelle, z. B. Verkäuferin oder Lagermitarbeiter",
+        "type": "text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "END_DATE",
+        "label": "Ende des Arbeitsverhältnisses",
+        "description": "Letzter Tag des Arbeitsverhältnisses gemäss Kündigungsfrist (siehe Arbeitsvertrag oder GAV)",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem Sie den Brief schreiben, z. B. Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "POSITION",
+      "END_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "employment",
+      "kuendigung",
+      "resignation",
+      "arbeitszeugnis",
+      "lohnausweis",
+      "group:resignation_ch",
+      "lang:de",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "Art. 335 ff. OR (Kündigung des Arbeitsverhältnisses), Art. 330a OR (Arbeitszeugnis)"
+  },
+  {
+    "id": "dae17db0-60ef-4c39-95e9-bd76eb0821ae",
+    "title": "Звільнення з роботи за власним бажанням (Швейцарія)",
+    "description": "Офіційний лист роботодавцю про розірвання трудового договору з проханням видати характеристику (Arbeitszeugnis) і річну довідку про зарплату (Lohnausweis). Строк попередження перевірте в договорі, GAV або законі. Лист німецькою: роздрукуйте, підпишіть і надішліть рекомендованим листом (Einschreiben) або передайте особисто під підпис про отримання.",
+    "category": "employment",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung meines Arbeitsverhältnisses\n\nSehr geehrte Damen und Herren\n\nHiermit kündige ich mein Arbeitsverhältnis als {{POSITION}} unter Einhaltung der geltenden Kündigungsfrist per {{END_DATE}}. Sollte dieser Termin nicht der für mich geltenden Kündigungsfrist entsprechen, gilt die Kündigung auf den nächstmöglichen Termin.\n\nIch bitte Sie, mir den Erhalt dieser Kündigung sowie das Datum der Beendigung des Arbeitsverhältnisses schriftlich zu bestätigen.\n\nGleichzeitig bitte ich Sie, mir auf das Ende des Arbeitsverhältnisses ein Arbeitszeugnis auszustellen und mir den Lohnausweis für das laufende Jahr zuzustellen.\n\nFür die Zusammenarbeit danke ich Ihnen.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ваше ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ваша адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Роботодавець",
+        "description": "Назва компанії, за потреби з відділом (наприклад, Personalabteilung)",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса одержувача",
+        "description": "Поштова адреса, як у їхньому останньому листі чи на сайті",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "POSITION",
+        "label": "Ваша посада",
+        "description": "Посада німецькою, як у договорі (наприклад, Verkäuferin)",
+        "type": "text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "END_DATE",
+        "label": "Дата завершення роботи",
+        "description": "Останній день роботи з урахуванням строку попередження (див. трудовий договір або GAV)",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ви пишете лист, наприклад Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "POSITION",
+      "END_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "employment",
+      "kuendigung",
+      "resignation",
+      "arbeitszeugnis",
+      "lohnausweis",
+      "group:resignation_ch",
+      "lang:uk",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "Art. 335 ff. OR (Kündigung des Arbeitsverhältnisses), Art. 330a OR (Arbeitszeugnis)"
+  },
+  {
+    "id": "2971b772-0ca4-4369-86b9-39ecf9991035",
+    "title": "Kündigung des Arbeitsvertrags (Deutschland)",
+    "description": "Ordentliche Kündigung durch die Arbeitnehmerin oder den Arbeitnehmer mit Bitte um Arbeitszeugnis und Arbeitsbescheinigung. Die Kündigung muss schriftlich mit eigenhändiger Unterschrift erfolgen – E-Mail oder Fax reichen nicht. Melden Sie sich rechtzeitig bei der Agentur für Arbeit arbeitsuchend.",
+    "category": "employment",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung meines Arbeitsverhältnisses\n\nSehr geehrte Damen und Herren,\n\nhiermit kündige ich mein Arbeitsverhältnis als {{POSITION}} ordentlich und fristgerecht zum {{END_DATE}}, hilfsweise zum nächstmöglichen Zeitpunkt.\n\nBitte bestätigen Sie mir den Erhalt dieser Kündigung sowie das Beendigungsdatum schriftlich.\n\nZudem bitte ich Sie, mir ein qualifiziertes Arbeitszeugnis sowie die Arbeitsbescheinigung nach § 312 SGB III für die Agentur für Arbeit auszustellen.\n\nFür die Zusammenarbeit bedanke ich mich.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ihr Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ihre Adresse",
+        "description": "Straße und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Arbeitgeber",
+        "description": "Name der Firma, ggf. mit Abteilung, z. B. Personalabteilung",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse der Empfängerin / des Empfängers",
+        "description": "Postadresse, wie im letzten Schreiben angegeben",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "POSITION",
+        "label": "Position / Funktion",
+        "description": "Ihre Stelle, z. B. Verkäuferin oder Lagermitarbeiter",
+        "type": "text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "END_DATE",
+        "label": "Ende des Arbeitsverhältnisses",
+        "description": "Letzter Tag gemäß Kündigungsfrist (siehe Arbeitsvertrag oder Tarifvertrag)",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem Sie den Brief schreiben, z. B. Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "POSITION",
+      "END_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "employment",
+      "kuendigung",
+      "resignation",
+      "arbeitszeugnis",
+      "arbeitsbescheinigung",
+      "group:resignation_de",
+      "lang:de",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "§ 623 BGB (Schriftform), § 622 BGB (Kündigungsfristen), § 109 GewO (Zeugnis), § 312 SGB III (Arbeitsbescheinigung)"
+  },
+  {
+    "id": "29bfe2db-ca1f-4070-99ef-7e9b866469d1",
+    "title": "Звільнення з роботи за власним бажанням (Німеччина)",
+    "description": "Офіційний лист про розірвання трудового договору з проханням видати характеристику (Arbeitszeugnis) і довідку для агентства з праці (Arbeitsbescheinigung). У Німеччині заява про звільнення дійсна лише на папері з власноручним підписом — e-mail чи факс не підходять. Не забудьте вчасно зареєструватися в Agentur für Arbeit як шукач роботи.",
+    "category": "employment",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung meines Arbeitsverhältnisses\n\nSehr geehrte Damen und Herren,\n\nhiermit kündige ich mein Arbeitsverhältnis als {{POSITION}} ordentlich und fristgerecht zum {{END_DATE}}, hilfsweise zum nächstmöglichen Zeitpunkt.\n\nBitte bestätigen Sie mir den Erhalt dieser Kündigung sowie das Beendigungsdatum schriftlich.\n\nZudem bitte ich Sie, mir ein qualifiziertes Arbeitszeugnis sowie die Arbeitsbescheinigung nach § 312 SGB III für die Agentur für Arbeit auszustellen.\n\nFür die Zusammenarbeit bedanke ich mich.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ваше ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ваша адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Роботодавець",
+        "description": "Назва компанії, за потреби з відділом (наприклад, Personalabteilung)",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса одержувача",
+        "description": "Поштова адреса, як у їхньому останньому листі чи на сайті",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "POSITION",
+        "label": "Ваша посада",
+        "description": "Посада німецькою, як у договорі (наприклад, Verkäuferin)",
+        "type": "text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "END_DATE",
+        "label": "Дата завершення роботи",
+        "description": "Останній день роботи з урахуванням строку попередження (див. трудовий або колективний договір)",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ви пишете лист, наприклад Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "POSITION",
+      "END_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "employment",
+      "kuendigung",
+      "resignation",
+      "arbeitszeugnis",
+      "arbeitsbescheinigung",
+      "group:resignation_de",
+      "lang:uk",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "§ 623 BGB (Schriftform), § 622 BGB (Kündigungsfristen), § 109 GewO (Zeugnis), § 312 SGB III (Arbeitsbescheinigung)"
+  },
+  {
+    "id": "e6b52659-f122-429d-8e1c-859e3e5ab063",
+    "title": "Kündigung des Dienstverhältnisses (Österreich)",
+    "description": "Kündigung durch die Arbeitnehmerin oder den Arbeitnehmer mit Bitte um Dienstzeugnis und Endabrechnung. Kündigungsfrist und -termin ergeben sich aus Gesetz, Kollektivvertrag und Dienstvertrag bzw. Dienstzettel. Unterschrieben gegen Empfangsbestätigung übergeben oder eingeschrieben senden.",
+    "category": "employment",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung meines Dienstverhältnisses\n\nSehr geehrte Damen und Herren,\n\nhiermit kündige ich das zwischen uns bestehende Dienstverhältnis als {{POSITION}} unter Einhaltung der geltenden Kündigungsfrist zum {{END_DATE}}. Sollte dieser Termin nicht der für mich geltenden Kündigungsfrist oder dem zulässigen Kündigungstermin entsprechen, gilt die Kündigung zum nächstmöglichen Termin.\n\nIch ersuche Sie, mir den Erhalt dieser Kündigung sowie das Ende des Dienstverhältnisses schriftlich zu bestätigen.\n\nWeiters ersuche ich Sie, mir zum Ende des Dienstverhältnisses ein Dienstzeugnis auszustellen und allfällige offene Ansprüche (z. B. Resturlaub, anteilige Sonderzahlungen) mit der Endabrechnung abzurechnen.\n\nFür die Zusammenarbeit bedanke ich mich.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ihr Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ihre Adresse",
+        "description": "Straße und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Arbeitgeber",
+        "description": "Name der Firma, ggf. mit Abteilung, z. B. Personalabteilung",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse der Empfängerin / des Empfängers",
+        "description": "Postadresse, wie im letzten Schreiben angegeben",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "POSITION",
+        "label": "Position / Funktion",
+        "description": "Ihre Stelle, z. B. Verkäuferin oder Lagermitarbeiter",
+        "type": "text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "END_DATE",
+        "label": "Ende des Dienstverhältnisses",
+        "description": "Letzter Tag gemäß Kündigungsfrist (siehe Dienstvertrag, Dienstzettel oder Kollektivvertrag)",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem Sie den Brief schreiben, z. B. Wien",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "POSITION",
+      "END_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "employment",
+      "kuendigung",
+      "resignation",
+      "dienstzeugnis",
+      "group:resignation_at",
+      "lang:de",
+      "country:AT"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z"
+  },
+  {
+    "id": "de5b9390-996f-4b47-8df4-1c6ad62aab07",
+    "title": "Звільнення з роботи за власним бажанням (Австрія)",
+    "description": "Офіційний лист про розірвання трудових відносин з проханням видати характеристику (Dienstzeugnis) і провести остаточний розрахунок. Строк попередження визначають закон, колективний договір і ваш договір або Dienstzettel. Лист німецькою: підпишіть і передайте особисто під підпис про отримання або надішліть рекомендованим листом.",
+    "category": "employment",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung meines Dienstverhältnisses\n\nSehr geehrte Damen und Herren,\n\nhiermit kündige ich das zwischen uns bestehende Dienstverhältnis als {{POSITION}} unter Einhaltung der geltenden Kündigungsfrist zum {{END_DATE}}. Sollte dieser Termin nicht der für mich geltenden Kündigungsfrist oder dem zulässigen Kündigungstermin entsprechen, gilt die Kündigung zum nächstmöglichen Termin.\n\nIch ersuche Sie, mir den Erhalt dieser Kündigung sowie das Ende des Dienstverhältnisses schriftlich zu bestätigen.\n\nWeiters ersuche ich Sie, mir zum Ende des Dienstverhältnisses ein Dienstzeugnis auszustellen und allfällige offene Ansprüche (z. B. Resturlaub, anteilige Sonderzahlungen) mit der Endabrechnung abzurechnen.\n\nFür die Zusammenarbeit bedanke ich mich.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ваше ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ваша адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Роботодавець",
+        "description": "Назва компанії, за потреби з відділом (наприклад, Personalabteilung)",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса одержувача",
+        "description": "Поштова адреса, як у їхньому останньому листі чи на сайті",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "POSITION",
+        "label": "Ваша посада",
+        "description": "Посада німецькою, як у договорі (наприклад, Verkäuferin)",
+        "type": "text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "END_DATE",
+        "label": "Дата завершення роботи",
+        "description": "Останній день роботи з урахуванням строку попередження (див. договір, Dienstzettel або колективний договір)",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ви пишете лист, наприклад Wien",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "POSITION",
+      "END_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "employment",
+      "kuendigung",
+      "resignation",
+      "dienstzeugnis",
+      "group:resignation_at",
+      "lang:uk",
+      "country:AT"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z"
+  },
+  {
+    "id": "ed322b2f-2b6c-4bc5-9ecb-a5737561a1d2",
+    "title": "Kündigung des Mietvertrags durch Mieter (Schweiz)",
+    "description": "Kündigung einer Mietwohnung in der Schweiz. Die Kündigung muss schriftlich erfolgen und von allen Mietparteien unterschrieben sein; bei einer Familienwohnung braucht es auch die Zustimmung der Ehegattin bzw. des Ehegatten oder der eingetragenen Partnerin bzw. des Partners. Sie muss vor Beginn der Kündigungsfrist bei der Vermieterschaft eintreffen. Wer früher ausziehen will, kann eine zumutbare Nachmieterin oder einen zumutbaren Nachmieter vorschlagen, die bzw. der den Vertrag zu den gleichen Bedingungen übernimmt (Art. 264 OR).",
+    "category": "housing",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung des Mietvertrags: {{RENTAL_OBJECT}}\n\nSehr geehrte Damen und Herren\n\nHiermit kündige ich den Mietvertrag für das oben genannte Mietobjekt unter Einhaltung der Kündigungsfrist per {{END_DATE}}. Sollte dieser Termin nicht zulässig sein, gilt die Kündigung auf den nächstmöglichen Termin.\n\nGerne melde ich Ihnen interessierte Nachmieterinnen und Nachmieter. Für Besichtigungen und Rückfragen erreichen Sie mich unter {{YOUR_PHONE}}.\n\nBitte bestätigen Sie mir den Erhalt dieser Kündigung schriftlich und schlagen Sie mir einen Termin für die Wohnungsabgabe vor. Nach der ordnungsgemässen Rückgabe der Wohnung bitte ich Sie, das Mietzinsdepot freizugeben.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}\n\n\n________________________\n{{CO_SIGNER_NAME}}\nWeitere Mietpartei bzw. Ehegatte, eingetragene Partnerin oder eingetragener Partner (falls zutreffend)",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ihr Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ihre Adresse",
+        "description": "Strasse und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "YOUR_PHONE",
+        "label": "Telefonnummer",
+        "description": "Für Besichtigungen und die Wohnungsübergabe",
+        "type": "phone",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Vermieterin / Verwaltung",
+        "description": "Name der Vermieterin, des Vermieters oder der Verwaltung laut Mietvertrag",
+        "type": "text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse der Empfängerin / des Empfängers",
+        "description": "Postadresse, wie im letzten Schreiben angegeben",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "RENTAL_OBJECT",
+        "label": "Mietobjekt",
+        "description": "z. B. 3½-Zimmer-Wohnung, 2. OG links, Musterstrasse 5, 8000 Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "END_DATE",
+        "label": "Ende des Mietverhältnisses",
+        "description": "Kündigungstermin gemäss Mietvertrag bzw. ortsüblichem Termin, unter Einhaltung der Kündigungsfrist",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "CO_SIGNER_NAME",
+        "label": "Weitere unterzeichnende Person",
+        "description": "Name der weiteren Mietpartei bzw. der Ehegattin/des Ehegatten bei einer Familienwohnung. Sonst leer lassen.",
+        "type": "text",
+        "isRequired": false,
+        "order": 8
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem Sie den Brief schreiben, z. B. Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 10
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "YOUR_PHONE",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "RENTAL_OBJECT",
+      "END_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "housing",
+      "kuendigung",
+      "mietvertrag",
+      "termination",
+      "nachmieter",
+      "group:rental_termination_ch",
+      "lang:de",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "Art. 266a ff. OR (Kündigung), Art. 266l OR (Schriftform), Art. 266m OR (Wohnung der Familie), Art. 264 OR (vorzeitige Rückgabe)"
+  },
+  {
+    "id": "bb61a737-79a0-43d3-b980-a50282344c7b",
+    "title": "Розірвання договору оренди житла (Швейцарія)",
+    "description": "Лист про розірвання оренди квартири у Швейцарії. Його мають підписати всі орендарі, а якщо це сімейне житло — також чоловік чи дружина (або зареєстрований партнер). Лист має надійти до орендодавця до початку строку попередження. Якщо хочете виїхати раніше, можна запропонувати наступного орендаря (Nachmieter), який готовий узяти договір на тих самих умовах. Лист німецькою: роздрукуйте, підпишіть і надішліть рекомендованим листом (Einschreiben).",
+    "category": "housing",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung des Mietvertrags: {{RENTAL_OBJECT}}\n\nSehr geehrte Damen und Herren\n\nHiermit kündige ich den Mietvertrag für das oben genannte Mietobjekt unter Einhaltung der Kündigungsfrist per {{END_DATE}}. Sollte dieser Termin nicht zulässig sein, gilt die Kündigung auf den nächstmöglichen Termin.\n\nGerne melde ich Ihnen interessierte Nachmieterinnen und Nachmieter. Für Besichtigungen und Rückfragen erreichen Sie mich unter {{YOUR_PHONE}}.\n\nBitte bestätigen Sie mir den Erhalt dieser Kündigung schriftlich und schlagen Sie mir einen Termin für die Wohnungsabgabe vor. Nach der ordnungsgemässen Rückgabe der Wohnung bitte ich Sie, das Mietzinsdepot freizugeben.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}\n\n\n________________________\n{{CO_SIGNER_NAME}}\nWeitere Mietpartei bzw. Ehegatte, eingetragene Partnerin oder eingetragener Partner (falls zutreffend)",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ваше ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ваша адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "YOUR_PHONE",
+        "label": "Номер телефону",
+        "description": "Для оглядів квартири й домовленості про її передачу",
+        "type": "phone",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Орендодавець або управитель",
+        "description": "Ім'я орендодавця чи назва компанії-управителя, як у договорі оренди",
+        "type": "text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса одержувача",
+        "description": "Поштова адреса, як у їхньому останньому листі чи на сайті",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "RENTAL_OBJECT",
+        "label": "Житло, яке ви орендуєте",
+        "description": "Опис і адреса німецькою, наприклад: 3½-Zimmer-Wohnung, 2. OG links, Musterstrasse 5, 8000 Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "END_DATE",
+        "label": "Дата завершення оренди",
+        "description": "Дата, на яку можна розірвати договір згідно з договором чи місцевими правилами, з урахуванням строку попередження",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "CO_SIGNER_NAME",
+        "label": "Друга особа, яка підписує",
+        "description": "Ім'я іншого орендаря або чоловіка/дружини, якщо це сімейне житло. Інакше залиште порожнім.",
+        "type": "text",
+        "isRequired": false,
+        "order": 8
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ви пишете лист, наприклад Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 10
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "YOUR_PHONE",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "RENTAL_OBJECT",
+      "END_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "housing",
+      "kuendigung",
+      "mietvertrag",
+      "termination",
+      "nachmieter",
+      "group:rental_termination_ch",
+      "lang:uk",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "Art. 266a ff. OR (Kündigung), Art. 266l OR (Schriftform), Art. 266m OR (Wohnung der Familie), Art. 264 OR (vorzeitige Rückgabe)"
+  },
+  {
+    "id": "19079b29-d02d-4c67-a496-daefe80d5bee",
+    "title": "Kündigung des Mietvertrags durch Mieter (Deutschland)",
+    "description": "Ordentliche Kündigung einer Mietwohnung. Die Kündigung muss schriftlich mit eigenhändiger Unterschrift aller im Mietvertrag genannten Mieter erfolgen; E-Mail reicht nicht. Für die Frist zählt der Zugang beim Vermieter – am besten per Einschreiben senden oder gegen Empfangsbestätigung abgeben.",
+    "category": "housing",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung des Mietvertrags – {{RENTAL_OBJECT}}\n\nSehr geehrte Damen und Herren,\n\nhiermit kündige ich den Mietvertrag über die oben genannte Wohnung fristgerecht zum {{END_DATE}}, hilfsweise zum nächstmöglichen Termin.\n\nBitte bestätigen Sie mir den Erhalt dieser Kündigung und das Ende des Mietverhältnisses schriftlich. Für die Vereinbarung eines Termins zur Wohnungsübergabe erreichen Sie mich unter {{YOUR_PHONE}}.\n\nIch bitte Sie, die Mietkaution nach Beendigung des Mietverhältnisses und ordnungsgemäßer Abrechnung auf mein Konto mit der IBAN {{IBAN}} zu überweisen.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}\n\n\n________________________\n{{CO_SIGNER_NAME}}\nWeitere Mieterin / weiterer Mieter laut Mietvertrag (falls zutreffend)",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ihr Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ihre Adresse",
+        "description": "Straße und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "YOUR_PHONE",
+        "label": "Telefonnummer",
+        "description": "Für Besichtigungen und die Wohnungsübergabe",
+        "type": "phone",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Vermieterin / Verwaltung",
+        "description": "Name der Vermieterin, des Vermieters oder der Verwaltung laut Mietvertrag",
+        "type": "text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse der Empfängerin / des Empfängers",
+        "description": "Postadresse, wie im letzten Schreiben angegeben",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "RENTAL_OBJECT",
+        "label": "Mietobjekt",
+        "description": "z. B. 2-Zimmer-Wohnung, 3. OG rechts, Musterstraße 5, 10115 Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "END_DATE",
+        "label": "Ende des Mietverhältnisses",
+        "description": "Datum, zu dem das Mietverhältnis enden soll (Kündigungsfrist beachten)",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "IBAN",
+        "label": "IBAN für die Kaution",
+        "description": "Konto, auf das die Kaution zurückgezahlt werden soll",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "CO_SIGNER_NAME",
+        "label": "Weitere Mieterin / weiterer Mieter",
+        "description": "Nur wenn im Mietvertrag weitere Personen als Mieter stehen – alle müssen unterschreiben. Sonst leer lassen.",
+        "type": "text",
+        "isRequired": false,
+        "order": 9
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem Sie den Brief schreiben, z. B. Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 10
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 11
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "YOUR_PHONE",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "RENTAL_OBJECT",
+      "END_DATE",
+      "IBAN",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "housing",
+      "kuendigung",
+      "mietvertrag",
+      "termination",
+      "group:rental_termination_de",
+      "lang:de",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "§ 568 BGB (Schriftform), § 573c BGB (Kündigungsfristen)"
+  },
+  {
+    "id": "dbc390cd-c276-4cdf-b36c-3fb70508dff3",
+    "title": "Розірвання договору оренди житла (Німеччина)",
+    "description": "Лист про розірвання оренди квартири в Німеччині. Він дійсний лише на папері з власноручними підписами всіх орендарів, указаних у договорі; e-mail не підходить. Строк рахують від дня, коли лист отримав орендодавець, тому надсилайте рекомендованим листом (Einschreiben) або передайте під підпис.",
+    "category": "housing",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung des Mietvertrags – {{RENTAL_OBJECT}}\n\nSehr geehrte Damen und Herren,\n\nhiermit kündige ich den Mietvertrag über die oben genannte Wohnung fristgerecht zum {{END_DATE}}, hilfsweise zum nächstmöglichen Termin.\n\nBitte bestätigen Sie mir den Erhalt dieser Kündigung und das Ende des Mietverhältnisses schriftlich. Für die Vereinbarung eines Termins zur Wohnungsübergabe erreichen Sie mich unter {{YOUR_PHONE}}.\n\nIch bitte Sie, die Mietkaution nach Beendigung des Mietverhältnisses und ordnungsgemäßer Abrechnung auf mein Konto mit der IBAN {{IBAN}} zu überweisen.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}\n\n\n________________________\n{{CO_SIGNER_NAME}}\nWeitere Mieterin / weiterer Mieter laut Mietvertrag (falls zutreffend)",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ваше ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ваша адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "YOUR_PHONE",
+        "label": "Номер телефону",
+        "description": "Для оглядів квартири й домовленості про її передачу",
+        "type": "phone",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Орендодавець або управитель",
+        "description": "Ім'я орендодавця чи назва компанії-управителя, як у договорі оренди",
+        "type": "text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса одержувача",
+        "description": "Поштова адреса, як у їхньому останньому листі чи на сайті",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "RENTAL_OBJECT",
+        "label": "Житло, яке ви орендуєте",
+        "description": "Опис і адреса німецькою, наприклад: 2-Zimmer-Wohnung, 3. OG rechts, Musterstraße 5, 10115 Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "END_DATE",
+        "label": "Дата завершення оренди",
+        "description": "Дата, коли має закінчитися оренда (з урахуванням строку попередження)",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "IBAN",
+        "label": "IBAN для повернення застави",
+        "description": "Рахунок, на який мають повернути заставу (Kaution)",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "CO_SIGNER_NAME",
+        "label": "Інший орендар",
+        "description": "Лише якщо в договорі оренди вказані ще інші орендарі — підписати мають усі. Інакше залиште порожнім.",
+        "type": "text",
+        "isRequired": false,
+        "order": 9
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ви пишете лист, наприклад Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 10
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 11
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "YOUR_PHONE",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "RENTAL_OBJECT",
+      "END_DATE",
+      "IBAN",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "housing",
+      "kuendigung",
+      "mietvertrag",
+      "termination",
+      "group:rental_termination_de",
+      "lang:uk",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "§ 568 BGB (Schriftform), § 573c BGB (Kündigungsfristen)"
+  },
+  {
+    "id": "db0c8ba4-c9c2-48e1-9c07-b99bae7fa6e6",
+    "title": "Kündigung des Mietvertrags durch Mieter (Österreich)",
+    "description": "Kündigung einer Mietwohnung in Österreich. Kündigen Sie schriftlich und lassen Sie alle Mieterinnen und Mieter unterschreiben. Frist und Termin ergeben sich aus Mietvertrag und Gesetz; bei befristeten Mietverträgen gelten eigene Regeln. Am besten eingeschrieben senden.",
+    "category": "housing",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung des Mietvertrags – {{RENTAL_OBJECT}}\n\nSehr geehrte Damen und Herren,\n\nhiermit kündige ich den Mietvertrag über das oben genannte Mietobjekt unter Einhaltung der Kündigungsfrist zum {{END_DATE}}, in eventu zum nächstmöglichen Termin.\n\nIch ersuche Sie, mir den Erhalt dieser Kündigung schriftlich zu bestätigen. Für die Vereinbarung eines Übergabetermins erreichen Sie mich unter {{YOUR_PHONE}}.\n\nDie Kaution ersuche ich nach der Rückgabe der Wohnung und allfälliger Abrechnung auf mein Konto mit der IBAN {{IBAN}} zu überweisen.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}\n\n\n________________________\n{{CO_SIGNER_NAME}}\nWeitere Mieterin / weiterer Mieter laut Mietvertrag (falls zutreffend)",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ihr Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ihre Adresse",
+        "description": "Straße und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "YOUR_PHONE",
+        "label": "Telefonnummer",
+        "description": "Für Besichtigungen und die Wohnungsübergabe",
+        "type": "phone",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Vermieterin / Verwaltung",
+        "description": "Name der Vermieterin, des Vermieters oder der Verwaltung laut Mietvertrag",
+        "type": "text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse der Empfängerin / des Empfängers",
+        "description": "Postadresse, wie im letzten Schreiben angegeben",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "RENTAL_OBJECT",
+        "label": "Mietobjekt",
+        "description": "z. B. Wohnung Top 12, Musterstraße 5, 1100 Wien",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "END_DATE",
+        "label": "Ende des Mietverhältnisses",
+        "description": "Datum, zu dem das Mietverhältnis enden soll (Kündigungsfrist laut Mietvertrag beachten)",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "IBAN",
+        "label": "IBAN für die Kaution",
+        "description": "Konto, auf das die Kaution zurückgezahlt werden soll",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "CO_SIGNER_NAME",
+        "label": "Weitere Mieterin / weiterer Mieter",
+        "description": "Nur wenn im Mietvertrag weitere Personen als Mieter stehen – alle sollten unterschreiben. Sonst leer lassen.",
+        "type": "text",
+        "isRequired": false,
+        "order": 9
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem Sie den Brief schreiben, z. B. Wien",
+        "type": "text",
+        "isRequired": true,
+        "order": 10
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 11
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "YOUR_PHONE",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "RENTAL_OBJECT",
+      "END_DATE",
+      "IBAN",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "housing",
+      "kuendigung",
+      "mietvertrag",
+      "termination",
+      "group:rental_termination_at",
+      "lang:de",
+      "country:AT"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z"
+  },
+  {
+    "id": "f1ebd4b0-2706-4092-bc6e-bb81e3da5b29",
+    "title": "Розірвання договору оренди житла (Австрія)",
+    "description": "Лист про розірвання оренди квартири в Австрії. Розривайте письмово, підписати мають усі орендарі. Строк і дату визначають договір і закон; для строкових договорів діють окремі правила. Лист німецькою: краще надіслати рекомендованим листом (Einschreiben).",
+    "category": "housing",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung des Mietvertrags – {{RENTAL_OBJECT}}\n\nSehr geehrte Damen und Herren,\n\nhiermit kündige ich den Mietvertrag über das oben genannte Mietobjekt unter Einhaltung der Kündigungsfrist zum {{END_DATE}}, in eventu zum nächstmöglichen Termin.\n\nIch ersuche Sie, mir den Erhalt dieser Kündigung schriftlich zu bestätigen. Für die Vereinbarung eines Übergabetermins erreichen Sie mich unter {{YOUR_PHONE}}.\n\nDie Kaution ersuche ich nach der Rückgabe der Wohnung und allfälliger Abrechnung auf mein Konto mit der IBAN {{IBAN}} zu überweisen.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}\n\n\n________________________\n{{CO_SIGNER_NAME}}\nWeitere Mieterin / weiterer Mieter laut Mietvertrag (falls zutreffend)",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ваше ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ваша адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "YOUR_PHONE",
+        "label": "Номер телефону",
+        "description": "Для оглядів квартири й домовленості про її передачу",
+        "type": "phone",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Орендодавець або управитель",
+        "description": "Ім'я орендодавця чи назва компанії-управителя, як у договорі оренди",
+        "type": "text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса одержувача",
+        "description": "Поштова адреса, як у їхньому останньому листі чи на сайті",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "RENTAL_OBJECT",
+        "label": "Житло, яке ви орендуєте",
+        "description": "Опис і адреса німецькою, наприклад: Wohnung Top 12, Musterstraße 5, 1100 Wien",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "END_DATE",
+        "label": "Дата завершення оренди",
+        "description": "Дата, коли має закінчитися оренда (з урахуванням строку попередження з договору)",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "IBAN",
+        "label": "IBAN для повернення застави",
+        "description": "Рахунок, на який мають повернути заставу (Kaution)",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "CO_SIGNER_NAME",
+        "label": "Інший орендар",
+        "description": "Лише якщо в договорі оренди вказані ще інші орендарі — підписати мають усі. Інакше залиште порожнім.",
+        "type": "text",
+        "isRequired": false,
+        "order": 9
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ви пишете лист, наприклад Wien",
+        "type": "text",
+        "isRequired": true,
+        "order": 10
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 11
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "YOUR_PHONE",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "RENTAL_OBJECT",
+      "END_DATE",
+      "IBAN",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "housing",
+      "kuendigung",
+      "mietvertrag",
+      "termination",
+      "group:rental_termination_at",
+      "lang:uk",
+      "country:AT"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z"
+  },
+  {
+    "id": "28d4c7e7-2c3c-4547-ab33-0004d66e0455",
+    "title": "Kündigung der Grundversicherung (Krankenkasse)",
+    "description": "Für den Wechsel der Krankenkasse in der obligatorischen Grundversicherung (KVG). Die Kündigung muss rechtzeitig bei der Krankenkasse eintreffen; die Fristen hängen von Franchise und Versicherungsmodell ab. Die bisherige Versicherung endet erst, wenn der neue Versicherer die lückenlose Weiterversicherung bestätigt hat. Eingeschrieben senden.",
+    "category": "insurance",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung der obligatorischen Krankenpflegeversicherung (Grundversicherung)\nVersichertennummer: {{INSURED_NUMBER}}\n\nSehr geehrte Damen und Herren\n\nHiermit kündige ich die obligatorische Krankenpflegeversicherung (Grundversicherung) nach KVG fristgerecht per {{END_DATE}} für folgende Person(en):\n\n{{INSURED_PERSONS}}\n\nAnschliessend sind die genannten Personen bei {{NEW_INSURER}} grundversichert. Der neue Versicherer wird Ihnen die lückenlose Weiterversicherung bestätigen.\n\n{{SUPPLEMENTARY}}\n\nBitte bestätigen Sie mir den Erhalt dieser Kündigung sowie das Ende des Versicherungsverhältnisses schriftlich.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}\n\n\n________________________\n{{CO_SIGNER_NAME}}\nWeitere erwachsene versicherte Person (falls zutreffend)",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ihr Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ihre Adresse",
+        "description": "Strasse und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Krankenkasse",
+        "description": "Name Ihrer bisherigen Krankenkasse",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse der Empfängerin / des Empfängers",
+        "description": "Postadresse, wie im letzten Schreiben angegeben",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "INSURED_NUMBER",
+        "label": "Versicherten- oder Policennummer",
+        "description": "Steht auf der Versichertenkarte oder der Police",
+        "type": "text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "INSURED_PERSONS",
+        "label": "Betroffene Personen",
+        "description": "Name, Vorname, Geburtsdatum und Versichertennummer jeder Person, auch der Kinder",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "END_DATE",
+        "label": "Kündigung per",
+        "description": "Ende der Versicherung. Die Kündigung muss rechtzeitig vorher bei der Kasse eintreffen.",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "NEW_INSURER",
+        "label": "Neue Krankenkasse",
+        "description": "Name des Versicherers, bei dem Sie ab dem Folgetag grundversichert sind",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "SUPPLEMENTARY",
+        "label": "Zusatzversicherungen",
+        "description": "Zusatzversicherungen sind separate Verträge. Ein Neuabschluss kann wegen Gesundheitsfragen abgelehnt werden.",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 9,
+        "defaultValue": "Allfällige Zusatzversicherungen sind von dieser Kündigung nicht betroffen und laufen unverändert weiter.",
+        "options": [
+          "Allfällige Zusatzversicherungen sind von dieser Kündigung nicht betroffen und laufen unverändert weiter.",
+          "Gleichzeitig kündige ich allfällige Zusatzversicherungen auf den nächstmöglichen Termin gemäss den Versicherungsbedingungen."
+        ]
+      },
+      {
+        "id": "CO_SIGNER_NAME",
+        "label": "Weitere unterzeichnende Person",
+        "description": "Weitere erwachsene versicherte Person, die mitkündigt. Sonst leer lassen.",
+        "type": "text",
+        "isRequired": false,
+        "order": 10
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem Sie den Brief schreiben, z. B. Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 11
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 12
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "INSURED_NUMBER",
+      "INSURED_PERSONS",
+      "END_DATE",
+      "NEW_INSURER",
+      "SUPPLEMENTARY",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "insurance",
+      "krankenkasse",
+      "grundversicherung",
+      "kuendigung",
+      "kvg",
+      "group:health_insurance_termination_ch",
+      "lang:de",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "Art. 7 KVG (Wechsel des Versicherers)"
+  },
+  {
+    "id": "8ad75ed6-b95b-40a5-b71a-2d199c04e379",
+    "title": "Розірвання базового медичного страхування (Швейцарія)",
+    "description": "Лист для зміни лікарняної каси в обов'язковому базовому страхуванні (KVG). Лист має вчасно надійти до каси; строки залежать від франшизи й моделі страхування. Старе страхування закінчується лише тоді, коли нова каса підтвердить, що ви застраховані без перерви. Лист німецькою: надішліть рекомендованим листом (Einschreiben).",
+    "category": "insurance",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung der obligatorischen Krankenpflegeversicherung (Grundversicherung)\nVersichertennummer: {{INSURED_NUMBER}}\n\nSehr geehrte Damen und Herren\n\nHiermit kündige ich die obligatorische Krankenpflegeversicherung (Grundversicherung) nach KVG fristgerecht per {{END_DATE}} für folgende Person(en):\n\n{{INSURED_PERSONS}}\n\nAnschliessend sind die genannten Personen bei {{NEW_INSURER}} grundversichert. Der neue Versicherer wird Ihnen die lückenlose Weiterversicherung bestätigen.\n\n{{SUPPLEMENTARY}}\n\nBitte bestätigen Sie mir den Erhalt dieser Kündigung sowie das Ende des Versicherungsverhältnisses schriftlich.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}\n\n\n________________________\n{{CO_SIGNER_NAME}}\nWeitere erwachsene versicherte Person (falls zutreffend)",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ваше ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ваша адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Ваша каса",
+        "description": "Назва вашої теперішньої лікарняної каси (Krankenkasse)",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса одержувача",
+        "description": "Поштова адреса, як у їхньому останньому листі чи на сайті",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "INSURED_NUMBER",
+        "label": "Номер застрахованої особи або поліса",
+        "description": "Вказаний на картці страхування (Versichertenkarte) або в полісі",
+        "type": "text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "INSURED_PERSONS",
+        "label": "Особи, яких це стосується",
+        "description": "Прізвище, ім'я, дата народження й номер застрахованої особи для кожного, зокрема дітей",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "END_DATE",
+        "label": "Дата завершення страхування",
+        "description": "Останній день страхування. Лист має надійти до каси заздалегідь — строк залежить від франшизи й моделі страхування.",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "NEW_INSURER",
+        "label": "Нова каса",
+        "description": "Назва каси, у якій ви будете застраховані з наступного дня",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "SUPPLEMENTARY",
+        "label": "Додаткове страхування",
+        "description": "Додаткове страхування — окремий договір. Якщо його скасувати, нова каса може відмовити в ньому через стан здоров'я. Варіанти — німецькою, бо їх вставляють у лист.",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 9,
+        "defaultValue": "Allfällige Zusatzversicherungen sind von dieser Kündigung nicht betroffen und laufen unverändert weiter.",
+        "options": [
+          "Allfällige Zusatzversicherungen sind von dieser Kündigung nicht betroffen und laufen unverändert weiter.",
+          "Gleichzeitig kündige ich allfällige Zusatzversicherungen auf den nächstmöglichen Termin gemäss den Versicherungsbedingungen."
+        ]
+      },
+      {
+        "id": "CO_SIGNER_NAME",
+        "label": "Друга особа, яка підписує",
+        "description": "Інша доросла застрахована особа, яка теж розриває страхування. Інакше залиште порожнім.",
+        "type": "text",
+        "isRequired": false,
+        "order": 10
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ви пишете лист, наприклад Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 11
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 12
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "INSURED_NUMBER",
+      "INSURED_PERSONS",
+      "END_DATE",
+      "NEW_INSURER",
+      "SUPPLEMENTARY",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "insurance",
+      "krankenkasse",
+      "grundversicherung",
+      "kuendigung",
+      "kvg",
+      "group:health_insurance_termination_ch",
+      "lang:uk",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "Art. 7 KVG (Wechsel des Versicherers)"
+  },
+  {
+    "id": "e610643f-e90c-4c65-9e91-d3bbc1509247",
+    "title": "Widerspruch gegen einen Bescheid des Jobcenters",
+    "description": "Sachlicher Widerspruch gegen einen Bescheid des Jobcenters. Frist und Adresse stehen in der Rechtsbehelfsbelehrung am Ende des Bescheids – der Widerspruch muss innerhalb dieser Frist eingehen. Unterschreiben, eine Kopie behalten und einen Nachweis über Versand oder Abgabe aufbewahren.",
+    "category": "government",
+    "templateType": "complaint",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nWiderspruch gegen Ihren Bescheid vom {{DECISION_DATE}}\nAktenzeichen / BG-Nummer: {{CASE_NUMBER}}\n\nSehr geehrte Damen und Herren,\n\nhiermit lege ich fristgerecht Widerspruch gegen Ihren Bescheid vom {{DECISION_DATE}} ein.\n\nDer Widerspruch richtet sich gegen: {{DECISION_SUBJECT}}\n\nBegründung:\n{{REASON}}\n\nIch bitte Sie, den Bescheid zu überprüfen und mir Ihre Entscheidung schriftlich mitzuteilen. Sollten Sie weitere Unterlagen benötigen, reiche ich diese gerne nach.\n\nBitte bestätigen Sie mir den Eingang dieses Widerspruchs schriftlich.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}\n\nAnlage: Kopie des Bescheids vom {{DECISION_DATE}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ihr Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ihre Adresse",
+        "description": "Straße und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Jobcenter",
+        "description": "Name des Jobcenters wie im Bescheid, z. B. Jobcenter Berlin Mitte",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse der Empfängerin / des Empfängers",
+        "description": "Postadresse, wie im letzten Schreiben angegeben",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "CASE_NUMBER",
+        "label": "Aktenzeichen / BG-Nummer",
+        "description": "Steht oben im Bescheid bzw. in jedem Schreiben des Jobcenters",
+        "type": "text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "DECISION_DATE",
+        "label": "Datum des Bescheids",
+        "description": "Datum, das auf dem Bescheid steht (nicht das Datum, an dem Sie ihn erhalten haben)",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "DECISION_SUBJECT",
+        "label": "Worum geht es?",
+        "description": "z. B. „die Ablehnung meines Antrags auf Erstausstattung“, „die Höhe der Kosten der Unterkunft“ oder „die Rückforderung von Leistungen“",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "REASON",
+        "label": "Begründung",
+        "description": "Warum ist der Bescheid aus Ihrer Sicht falsch? Wenn Sie noch keine Begründung haben: „Die Begründung reiche ich gesondert nach.“",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem Sie den Brief schreiben, z. B. Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 10
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "CASE_NUMBER",
+      "DECISION_DATE",
+      "DECISION_SUBJECT",
+      "REASON",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "jobcenter",
+      "widerspruch",
+      "bescheid",
+      "social",
+      "buergergeld",
+      "group:jobcenter_objection_de",
+      "lang:de",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "§§ 83, 84 SGG (Widerspruch), Rechtsbehelfsbelehrung im Bescheid"
+  },
+  {
+    "id": "e4c84bf5-5662-4510-a2b7-9aaf8dc99f62",
+    "title": "Заперечення (Widerspruch) на рішення Jobcenter",
+    "description": "Офіційне заперечення проти рішення (Bescheid) Jobcenter. Строк і адресу вказано в кінці рішення (Rechtsbehelfsbelehrung) — заперечення має надійти до кінця цього строку. Лист німецькою: підпишіть, залиште собі копію та збережіть доказ відправлення чи передачі.",
+    "category": "government",
+    "templateType": "complaint",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nWiderspruch gegen Ihren Bescheid vom {{DECISION_DATE}}\nAktenzeichen / BG-Nummer: {{CASE_NUMBER}}\n\nSehr geehrte Damen und Herren,\n\nhiermit lege ich fristgerecht Widerspruch gegen Ihren Bescheid vom {{DECISION_DATE}} ein.\n\nDer Widerspruch richtet sich gegen: {{DECISION_SUBJECT}}\n\nBegründung:\n{{REASON}}\n\nIch bitte Sie, den Bescheid zu überprüfen und mir Ihre Entscheidung schriftlich mitzuteilen. Sollten Sie weitere Unterlagen benötigen, reiche ich diese gerne nach.\n\nBitte bestätigen Sie mir den Eingang dieses Widerspruchs schriftlich.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}\n\nAnlage: Kopie des Bescheids vom {{DECISION_DATE}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ваше ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ваша адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Jobcenter",
+        "description": "Назва Jobcenter, як у рішенні (наприклад, Jobcenter Berlin Mitte)",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса одержувача",
+        "description": "Поштова адреса, як у їхньому останньому листі чи на сайті",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "CASE_NUMBER",
+        "label": "Номер справи / BG-Nummer",
+        "description": "Вказаний угорі рішення чи будь-якого листа від Jobcenter",
+        "type": "text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "DECISION_DATE",
+        "label": "Дата рішення",
+        "description": "Дата, вказана на самому рішенні (Bescheid), а не дата, коли ви його отримали",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "DECISION_SUBJECT",
+        "label": "Що саме ви оскаржуєте",
+        "description": "Коротко німецькою, наприклад: „die Höhe der Kosten der Unterkunft“ (сума витрат на житло) або „die Rückforderung von Leistungen“ (вимога повернути виплати)",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "REASON",
+        "label": "Обґрунтування",
+        "description": "Чому, на вашу думку, рішення неправильне (німецькою). Якщо обґрунтування ще немає, напишіть: „Die Begründung reiche ich gesondert nach.“",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ви пишете лист, наприклад Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 10
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "CASE_NUMBER",
+      "DECISION_DATE",
+      "DECISION_SUBJECT",
+      "REASON",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "jobcenter",
+      "widerspruch",
+      "bescheid",
+      "social",
+      "buergergeld",
+      "group:jobcenter_objection_de",
+      "lang:uk",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "§§ 83, 84 SGG (Widerspruch), Rechtsbehelfsbelehrung im Bescheid"
+  },
+  {
+    "id": "decc4a78-e4fb-4ede-b138-6fa90781812e",
+    "title": "Veränderungsmitteilung an das Jobcenter",
+    "description": "Mitteilung von Änderungen, die Ihre Leistungen betreffen können – z. B. neue Arbeit, geändertes Einkommen, Umzug oder Änderungen im Haushalt. Teilen Sie Änderungen sofort mit. Vor einem Umzug sollten Sie die Zusicherung des Jobcenters zu den neuen Unterkunftskosten einholen. Für die regelmäßige Weiterbewilligung nutzen Sie den Weiterbewilligungsantrag des Jobcenters.",
+    "category": "government",
+    "templateType": "notice",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nVeränderungsmitteilung\nAktenzeichen / BG-Nummer: {{CASE_NUMBER}}\n\nSehr geehrte Damen und Herren,\n\nhiermit teile ich Ihnen eine Änderung in meinen Verhältnissen mit.\n\nArt der Änderung: {{CHANGE_TYPE}}\nGültig ab: {{CHANGE_DATE}}\n\nEinzelheiten:\n{{CHANGE_DETAILS}}\n\nDie vorliegenden Nachweise füge ich bei. Fehlende Unterlagen reiche ich nach, sobald sie mir vorliegen.\n\nBitte berücksichtigen Sie diese Änderung bei meinen Leistungen und bestätigen Sie mir den Eingang dieser Mitteilung schriftlich.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}\n\nAnlagen:\n{{ATTACHMENTS}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ihr Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ihre Adresse",
+        "description": "Straße und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Jobcenter",
+        "description": "Name des Jobcenters wie im Bescheid, z. B. Jobcenter Berlin Mitte",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse der Empfängerin / des Empfängers",
+        "description": "Postadresse, wie im letzten Schreiben angegeben",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "CASE_NUMBER",
+        "label": "Aktenzeichen / BG-Nummer",
+        "description": "Steht oben im Bescheid bzw. in jedem Schreiben des Jobcenters",
+        "type": "text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "CHANGE_TYPE",
+        "label": "Art der Änderung",
+        "description": "Was hat sich geändert?",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 6,
+        "defaultValue": "Aufnahme einer Beschäftigung",
+        "options": [
+          "Aufnahme einer Beschäftigung",
+          "Änderung des Einkommens",
+          "Ende einer Beschäftigung",
+          "Umzug / neue Anschrift",
+          "Änderung im Haushalt (z. B. Geburt, Einzug oder Auszug)",
+          "Sonstige Änderung"
+        ]
+      },
+      {
+        "id": "CHANGE_DATE",
+        "label": "Gültig ab",
+        "description": "Ab wann gilt die Änderung?",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "CHANGE_DETAILS",
+        "label": "Einzelheiten",
+        "description": "z. B. Arbeitgeber, Stunden pro Woche und voraussichtlicher Lohn; neue Adresse und Miete; Name und Geburtsdatum eines neuen Haushaltsmitglieds",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "ATTACHMENTS",
+        "label": "Anlagen",
+        "description": "Liste der beigefügten Nachweise, z. B. Arbeitsvertrag, Lohnabrechnung, neuer Mietvertrag, Geburtsurkunde",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem Sie den Brief schreiben, z. B. Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 10
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 11
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "CASE_NUMBER",
+      "CHANGE_TYPE",
+      "CHANGE_DATE",
+      "CHANGE_DETAILS",
+      "ATTACHMENTS",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "jobcenter",
+      "veraenderungsmitteilung",
+      "social",
+      "buergergeld",
+      "group:jobcenter_change_notice_de",
+      "lang:de",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "§ 60 SGB I (Mitwirkungspflichten), § 22 Abs. 4 SGB II (Zusicherung bei Umzug)"
+  },
+  {
+    "id": "36323a8a-ee44-4227-9c9b-99ba61819cd0",
+    "title": "Повідомлення про зміни до Jobcenter",
+    "description": "Лист про зміни, які можуть вплинути на ваші виплати: нова робота, інший дохід, переїзд, зміни в сім'ї. Повідомляйте про зміни одразу. Перед переїздом варто спершу отримати згоду Jobcenter на нові витрати на житло. Для продовження виплат використовуйте офіційну заяву Jobcenter (Weiterbewilligungsantrag).",
+    "category": "government",
+    "templateType": "notice",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nVeränderungsmitteilung\nAktenzeichen / BG-Nummer: {{CASE_NUMBER}}\n\nSehr geehrte Damen und Herren,\n\nhiermit teile ich Ihnen eine Änderung in meinen Verhältnissen mit.\n\nArt der Änderung: {{CHANGE_TYPE}}\nGültig ab: {{CHANGE_DATE}}\n\nEinzelheiten:\n{{CHANGE_DETAILS}}\n\nDie vorliegenden Nachweise füge ich bei. Fehlende Unterlagen reiche ich nach, sobald sie mir vorliegen.\n\nBitte berücksichtigen Sie diese Änderung bei meinen Leistungen und bestätigen Sie mir den Eingang dieser Mitteilung schriftlich.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}\n\nAnlagen:\n{{ATTACHMENTS}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ваше ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ваша адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Jobcenter",
+        "description": "Назва Jobcenter, як у рішенні (наприклад, Jobcenter Berlin Mitte)",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса одержувача",
+        "description": "Поштова адреса, як у їхньому останньому листі чи на сайті",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "CASE_NUMBER",
+        "label": "Номер справи / BG-Nummer",
+        "description": "Вказаний угорі рішення чи будь-якого листа від Jobcenter",
+        "type": "text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "CHANGE_TYPE",
+        "label": "Що змінилося",
+        "description": "Оберіть варіант. Варіанти — німецькою, бо їх вставляють у лист.",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 6,
+        "defaultValue": "Aufnahme einer Beschäftigung",
+        "options": [
+          "Aufnahme einer Beschäftigung",
+          "Änderung des Einkommens",
+          "Ende einer Beschäftigung",
+          "Umzug / neue Anschrift",
+          "Änderung im Haushalt (z. B. Geburt, Einzug oder Auszug)",
+          "Sonstige Änderung"
+        ]
+      },
+      {
+        "id": "CHANGE_DATE",
+        "label": "З якої дати",
+        "description": "Дата, з якої діє зміна",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "CHANGE_DETAILS",
+        "label": "Подробиці",
+        "description": "Німецькою: наприклад, роботодавець, години на тиждень і очікувана зарплата; нова адреса й орендна плата; ім'я та дата народження нового члена сім'ї",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "ATTACHMENTS",
+        "label": "Додатки",
+        "description": "Перелік доданих документів німецькою, наприклад: Arbeitsvertrag, Lohnabrechnung, Mietvertrag, Geburtsurkunde",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ви пишете лист, наприклад Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 10
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 11
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "CASE_NUMBER",
+      "CHANGE_TYPE",
+      "CHANGE_DATE",
+      "CHANGE_DETAILS",
+      "ATTACHMENTS",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "jobcenter",
+      "veraenderungsmitteilung",
+      "social",
+      "buergergeld",
+      "group:jobcenter_change_notice_de",
+      "lang:uk",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "§ 60 SGB I (Mitwirkungspflichten), § 22 Abs. 4 SGB II (Zusicherung bei Umzug)"
+  },
+  {
+    "id": "c8a93cff-7e5a-4679-8445-235782ac76f6",
+    "title": "Kündigung von Abo, Fitnessstudio oder Handyvertrag (Deutschland)",
+    "description": "Kündigung eines Abonnements, einer Mitgliedschaft im Fitnessstudio oder eines Mobilfunk- bzw. Internetvertrags. Bei online abgeschlossenen Verträgen können Sie auch über den Kündigungsbutton („Verträge hier kündigen“) auf der Website des Anbieters kündigen. Bewahren Sie einen Versandnachweis auf.",
+    "category": "notification",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung: {{CONTRACT_TYPE}}\nVertrags- bzw. Kundennummer: {{CONTRACT_NUMBER}}\n\nSehr geehrte Damen und Herren,\n\nhiermit kündige ich den oben genannten Vertrag fristgerecht zum {{END_DATE}}, hilfsweise zum nächstmöglichen Zeitpunkt.\n\nBitte bestätigen Sie mir die Kündigung und das genaue Vertragsende schriftlich. Einer automatischen Verlängerung des Vertrags widerspreche ich.\n\nEine von mir erteilte Einzugsermächtigung bzw. ein SEPA-Lastschriftmandat widerrufe ich zum Vertragsende.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ihr Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ihre Adresse",
+        "description": "Straße und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Anbieter",
+        "description": "Name des Unternehmens bzw. Studios laut Vertrag oder Rechnung",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse der Empfängerin / des Empfängers",
+        "description": "Postadresse, wie im letzten Schreiben angegeben",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "CONTRACT_TYPE",
+        "label": "Art des Vertrags",
+        "description": "Welchen Vertrag möchten Sie kündigen?",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 5,
+        "defaultValue": "Mobilfunkvertrag",
+        "options": [
+          "Mobilfunkvertrag",
+          "Internet- oder Festnetzvertrag",
+          "Mitgliedschaft im Fitnessstudio",
+          "Zeitungs- oder Zeitschriftenabonnement",
+          "Streaming- oder Online-Abonnement",
+          "Sonstiger Vertrag"
+        ]
+      },
+      {
+        "id": "CONTRACT_NUMBER",
+        "label": "Vertrags- oder Kundennummer",
+        "description": "Steht im Vertrag, auf der Rechnung oder im Kundenkonto",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "END_DATE",
+        "label": "Kündigung zum",
+        "description": "Gewünschtes Vertragsende laut Mindestlaufzeit bzw. Kündigungsfrist",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem Sie den Brief schreiben, z. B. Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 9
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "CONTRACT_TYPE",
+      "CONTRACT_NUMBER",
+      "END_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "notification",
+      "kuendigung",
+      "contract",
+      "abo",
+      "fitness",
+      "handy",
+      "group:contract_cancellation_de",
+      "lang:de",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "§ 309 Nr. 9 BGB (Laufzeit und Kündigung), § 312k BGB (Kündigungsbutton)"
+  },
+  {
+    "id": "6d5c2e43-c843-4936-97ab-7abdda03c42b",
+    "title": "Розірвання договору: абонемент, фітнес, мобільний зв'язок (Німеччина)",
+    "description": "Лист для розірвання абонемента, членства у фітнес-клубі, договору мобільного зв'язку чи інтернету. Якщо договір укладено онлайн, розірвати його можна й кнопкою «Verträge hier kündigen» на сайті компанії. Лист німецькою; збережіть доказ відправлення.",
+    "category": "notification",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung: {{CONTRACT_TYPE}}\nVertrags- bzw. Kundennummer: {{CONTRACT_NUMBER}}\n\nSehr geehrte Damen und Herren,\n\nhiermit kündige ich den oben genannten Vertrag fristgerecht zum {{END_DATE}}, hilfsweise zum nächstmöglichen Zeitpunkt.\n\nBitte bestätigen Sie mir die Kündigung und das genaue Vertragsende schriftlich. Einer automatischen Verlängerung des Vertrags widerspreche ich.\n\nEine von mir erteilte Einzugsermächtigung bzw. ein SEPA-Lastschriftmandat widerrufe ich zum Vertragsende.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ваше ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ваша адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Компанія",
+        "description": "Назва компанії чи фітнес-клубу, як у договорі або рахунку",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса одержувача",
+        "description": "Поштова адреса, як у їхньому останньому листі чи на сайті",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "CONTRACT_TYPE",
+        "label": "Тип договору",
+        "description": "Оберіть варіант. Варіанти — німецькою, бо їх вставляють у лист.",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 5,
+        "defaultValue": "Mobilfunkvertrag",
+        "options": [
+          "Mobilfunkvertrag",
+          "Internet- oder Festnetzvertrag",
+          "Mitgliedschaft im Fitnessstudio",
+          "Zeitungs- oder Zeitschriftenabonnement",
+          "Streaming- oder Online-Abonnement",
+          "Sonstiger Vertrag"
+        ]
+      },
+      {
+        "id": "CONTRACT_NUMBER",
+        "label": "Номер договору або клієнта",
+        "description": "Вказаний у договорі, рахунку чи особистому кабінеті",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "END_DATE",
+        "label": "Дата завершення договору",
+        "description": "Бажана дата завершення з урахуванням мінімального строку договору й строку попередження",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ви пишете лист, наприклад Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 9
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "CONTRACT_TYPE",
+      "CONTRACT_NUMBER",
+      "END_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "notification",
+      "kuendigung",
+      "contract",
+      "abo",
+      "fitness",
+      "handy",
+      "group:contract_cancellation_de",
+      "lang:uk",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "§ 309 Nr. 9 BGB (Laufzeit und Kündigung), § 312k BGB (Kündigungsbutton)"
+  },
+  {
+    "id": "a511d57a-41f7-44b5-b8df-963e14c4a592",
+    "title": "Bitte um Terminverschiebung (Schweiz)",
+    "description": "Höfliche Bitte, einen Termin bei einem Amt, einer Behörde oder einer Arztpraxis zu verschieben. Melden Sie sich so früh wie möglich und vor dem Termin – bei kurzfristigen Absagen zusätzlich telefonisch.",
+    "category": "request",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nBitte um Verschiebung meines Termins vom {{APPOINTMENT_DATE}}\n\nSehr geehrte Damen und Herren\n\nIch habe bei Ihnen am {{APPOINTMENT_DATE}} um {{APPOINTMENT_TIME}} Uhr einen Termin. Leider kann ich diesen Termin aus folgendem Grund nicht wahrnehmen: {{REASON}}.\n\nZur Zuordnung: {{REFERENCE}}\n\nIch bitte Sie daher um einen neuen Termin. Folgende Zeiten wären für mich möglich:\n{{ALTERNATIVE_TIMES}}\n\nSie erreichen mich unter: {{YOUR_CONTACT}}\n\nVielen Dank für Ihr Verständnis.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ihr Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ihre Adresse",
+        "description": "Strasse und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "YOUR_CONTACT",
+        "label": "Ihre Kontaktdaten",
+        "description": "Telefonnummer und/oder E-Mail-Adresse",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Amt, Behörde oder Praxis",
+        "description": "Name der Stelle, bei der Sie den Termin haben",
+        "type": "text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse der Empfängerin / des Empfängers",
+        "description": "Postadresse, wie im letzten Schreiben angegeben",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "APPOINTMENT_DATE",
+        "label": "Datum des Termins",
+        "description": "Datum des Termins, den Sie verschieben möchten",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "APPOINTMENT_TIME",
+        "label": "Uhrzeit des Termins",
+        "description": "z. B. 10:30 (ohne „Uhr“)",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "REFERENCE",
+        "label": "Zur Zuordnung",
+        "description": "Aktenzeichen, Kunden- oder Patientennummer; falls keine vorhanden: Ihr Geburtsdatum",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "REASON",
+        "label": "Grund",
+        "description": "Kurz und ohne Punkt am Ende, z. B. „Krankheit“ oder „ein Vorstellungsgespräch zur gleichen Zeit“",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "ALTERNATIVE_TIMES",
+        "label": "Mögliche Ausweichtermine",
+        "description": "z. B. „Montag bis Mittwoch, jeweils vormittags“",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 10
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem Sie den Brief schreiben, z. B. Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 11
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 12
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "YOUR_CONTACT",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "APPOINTMENT_DATE",
+      "APPOINTMENT_TIME",
+      "REFERENCE",
+      "REASON",
+      "ALTERNATIVE_TIMES",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "appointment",
+      "termin",
+      "request",
+      "group:appointment_reschedule_ch",
+      "lang:de",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z"
+  },
+  {
+    "id": "b3d79364-61c6-4f5e-b5f9-f89eec61e728",
+    "title": "Прохання перенести запис (Швейцарія)",
+    "description": "Ввічливе прохання перенести запис до установи чи лікаря. Повідомте якомога раніше і ще до дати запису; якщо часу мало, ще й зателефонуйте. Лист німецькою.",
+    "category": "request",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nBitte um Verschiebung meines Termins vom {{APPOINTMENT_DATE}}\n\nSehr geehrte Damen und Herren\n\nIch habe bei Ihnen am {{APPOINTMENT_DATE}} um {{APPOINTMENT_TIME}} Uhr einen Termin. Leider kann ich diesen Termin aus folgendem Grund nicht wahrnehmen: {{REASON}}.\n\nZur Zuordnung: {{REFERENCE}}\n\nIch bitte Sie daher um einen neuen Termin. Folgende Zeiten wären für mich möglich:\n{{ALTERNATIVE_TIMES}}\n\nSie erreichen mich unter: {{YOUR_CONTACT}}\n\nVielen Dank für Ihr Verständnis.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ваше ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ваша адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "YOUR_CONTACT",
+        "label": "Ваші контакти",
+        "description": "Номер телефону та/або e-mail",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Установа або практика лікаря",
+        "description": "Назва установи чи лікарської практики, де у вас запис",
+        "type": "text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса одержувача",
+        "description": "Поштова адреса, як у їхньому останньому листі чи на сайті",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "APPOINTMENT_DATE",
+        "label": "Дата запису",
+        "description": "Дата запису, який потрібно перенести",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "APPOINTMENT_TIME",
+        "label": "Час запису",
+        "description": "Наприклад, 10:30 (без слова „Uhr“)",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "REFERENCE",
+        "label": "Дані для ідентифікації",
+        "description": "Номер справи, клієнта чи пацієнта; якщо його немає — ваша дата народження",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "REASON",
+        "label": "Причина",
+        "description": "Коротко німецькою, без крапки в кінці, наприклад: „Krankheit“ (хвороба) або „ein Vorstellungsgespräch zur gleichen Zeit“ (співбесіда в той самий час)",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "ALTERNATIVE_TIMES",
+        "label": "Зручний для вас час",
+        "description": "Німецькою, наприклад: „Montag bis Mittwoch, jeweils vormittags“ (з понеділка по середу, зранку)",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 10
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ви пишете лист, наприклад Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 11
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 12
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "YOUR_CONTACT",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "APPOINTMENT_DATE",
+      "APPOINTMENT_TIME",
+      "REFERENCE",
+      "REASON",
+      "ALTERNATIVE_TIMES",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "appointment",
+      "termin",
+      "request",
+      "group:appointment_reschedule_ch",
+      "lang:uk",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z"
+  },
+  {
+    "id": "aefd68cd-61e5-4300-b1d6-057d6c2409b3",
+    "title": "Bitte um Terminverschiebung (Deutschland)",
+    "description": "Höfliche Bitte, einen Termin bei einem Amt, einer Behörde oder einer Arztpraxis zu verschieben. Melden Sie sich so früh wie möglich und vor dem Termin. Bei Terminen beim Jobcenter oder bei der Agentur für Arbeit nennen Sie einen wichtigen Grund und legen nach Möglichkeit einen Nachweis bei, z. B. eine Arbeitsunfähigkeitsbescheinigung.",
+    "category": "request",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nBitte um Verschiebung meines Termins vom {{APPOINTMENT_DATE}}\n\nSehr geehrte Damen und Herren,\n\nich habe bei Ihnen am {{APPOINTMENT_DATE}} um {{APPOINTMENT_TIME}} Uhr einen Termin. Leider kann ich diesen Termin aus folgendem Grund nicht wahrnehmen: {{REASON}}.\n\nZur Zuordnung: {{REFERENCE}}\n\nIch bitte Sie daher um einen neuen Termin. Folgende Zeiten wären für mich möglich:\n{{ALTERNATIVE_TIMES}}\n\nSie erreichen mich unter: {{YOUR_CONTACT}}\n\nVielen Dank für Ihr Verständnis.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ihr Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ihre Adresse",
+        "description": "Straße und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "YOUR_CONTACT",
+        "label": "Ihre Kontaktdaten",
+        "description": "Telefonnummer und/oder E-Mail-Adresse",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Amt, Behörde oder Praxis",
+        "description": "Name der Stelle, bei der Sie den Termin haben",
+        "type": "text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse der Empfängerin / des Empfängers",
+        "description": "Postadresse, wie im letzten Schreiben angegeben",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "APPOINTMENT_DATE",
+        "label": "Datum des Termins",
+        "description": "Datum des Termins, den Sie verschieben möchten",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "APPOINTMENT_TIME",
+        "label": "Uhrzeit des Termins",
+        "description": "z. B. 10:30 (ohne „Uhr“)",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "REFERENCE",
+        "label": "Zur Zuordnung",
+        "description": "Aktenzeichen, Kunden- oder Patientennummer; falls keine vorhanden: Ihr Geburtsdatum",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "REASON",
+        "label": "Grund",
+        "description": "Kurz und ohne Punkt am Ende, z. B. „Krankheit“ oder „ein Vorstellungsgespräch zur gleichen Zeit“",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "ALTERNATIVE_TIMES",
+        "label": "Mögliche Ausweichtermine",
+        "description": "z. B. „Montag bis Mittwoch, jeweils vormittags“",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 10
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem Sie den Brief schreiben, z. B. Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 11
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 12
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "YOUR_CONTACT",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "APPOINTMENT_DATE",
+      "APPOINTMENT_TIME",
+      "REFERENCE",
+      "REASON",
+      "ALTERNATIVE_TIMES",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "appointment",
+      "termin",
+      "request",
+      "group:appointment_reschedule_de",
+      "lang:de",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z"
+  },
+  {
+    "id": "5dcc3c32-38e2-4491-8501-b6f7b4c2857c",
+    "title": "Прохання перенести запис (Німеччина)",
+    "description": "Ввічливе прохання перенести запис до установи чи лікаря. Повідомте якомога раніше і ще до дати запису. Якщо це запис до Jobcenter чи Agentur für Arbeit, назвіть вагому причину й за можливості додайте підтвердження, наприклад лікарняний лист. Лист німецькою.",
+    "category": "request",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nBitte um Verschiebung meines Termins vom {{APPOINTMENT_DATE}}\n\nSehr geehrte Damen und Herren,\n\nich habe bei Ihnen am {{APPOINTMENT_DATE}} um {{APPOINTMENT_TIME}} Uhr einen Termin. Leider kann ich diesen Termin aus folgendem Grund nicht wahrnehmen: {{REASON}}.\n\nZur Zuordnung: {{REFERENCE}}\n\nIch bitte Sie daher um einen neuen Termin. Folgende Zeiten wären für mich möglich:\n{{ALTERNATIVE_TIMES}}\n\nSie erreichen mich unter: {{YOUR_CONTACT}}\n\nVielen Dank für Ihr Verständnis.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ваше ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ваша адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "YOUR_CONTACT",
+        "label": "Ваші контакти",
+        "description": "Номер телефону та/або e-mail",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Установа або практика лікаря",
+        "description": "Назва установи чи лікарської практики, де у вас запис",
+        "type": "text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса одержувача",
+        "description": "Поштова адреса, як у їхньому останньому листі чи на сайті",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "APPOINTMENT_DATE",
+        "label": "Дата запису",
+        "description": "Дата запису, який потрібно перенести",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "APPOINTMENT_TIME",
+        "label": "Час запису",
+        "description": "Наприклад, 10:30 (без слова „Uhr“)",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "REFERENCE",
+        "label": "Дані для ідентифікації",
+        "description": "Номер справи, клієнта чи пацієнта; якщо його немає — ваша дата народження",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "REASON",
+        "label": "Причина",
+        "description": "Коротко німецькою, без крапки в кінці, наприклад: „Krankheit“ (хвороба) або „ein Vorstellungsgespräch zur gleichen Zeit“ (співбесіда в той самий час)",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "ALTERNATIVE_TIMES",
+        "label": "Зручний для вас час",
+        "description": "Німецькою, наприклад: „Montag bis Mittwoch, jeweils vormittags“ (з понеділка по середу, зранку)",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 10
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ви пишете лист, наприклад Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 11
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 12
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "YOUR_CONTACT",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "APPOINTMENT_DATE",
+      "APPOINTMENT_TIME",
+      "REFERENCE",
+      "REASON",
+      "ALTERNATIVE_TIMES",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "appointment",
+      "termin",
+      "request",
+      "group:appointment_reschedule_de",
+      "lang:uk",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z"
+  },
+  {
+    "id": "86765135-b3df-47b1-9e33-a9f318991698",
+    "title": "Vollmacht für Ämter und Behörden (Schweiz)",
+    "description": "Einfache Vollmacht, damit eine Person Sie bei einem Amt oder einer Stelle vertreten kann. Manche Stellen (z. B. Banken, Post, Gerichte, Migrationsbehörden) verlangen eigene Formulare oder eine beglaubigte Unterschrift – fragen Sie vorher nach. Eigenhändig unterschreiben und eine Ausweiskopie beilegen.",
+    "category": "legal",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nVollmacht\n\nSehr geehrte Damen und Herren\n\nHiermit bevollmächtige ich, {{YOUR_NAME}}, geboren am {{YOUR_BIRTH_DATE}},\n\n{{AGENT_NAME}}, geboren am {{AGENT_BIRTH_DATE}},\nwohnhaft {{AGENT_ADDRESS}},\n\nmich in folgender Angelegenheit bei Ihnen zu vertreten:\n{{MATTER}}\n\nDie bevollmächtigte Person ist berechtigt, in dieser Angelegenheit Auskünfte einzuholen, Unterlagen einzureichen und entgegenzunehmen sowie Termine für mich wahrzunehmen.\n\nDiese Vollmacht gilt {{VALIDITY}}.\n\nDie bevollmächtigte Person weist sich mit einem eigenen gültigen Ausweis aus. Eine Kopie meines Ausweises liegt bei.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}\nVollmachtgeberin / Vollmachtgeber\n\n\n________________________\n{{AGENT_NAME}}\nBevollmächtigte Person\n\nBeilage: Kopie meines Ausweises",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ihr Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ihre Adresse",
+        "description": "Strasse und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "YOUR_BIRTH_DATE",
+        "label": "Ihr Geburtsdatum",
+        "description": "Geburtsdatum der Person, die die Vollmacht erteilt",
+        "type": "date",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Amt oder Stelle",
+        "description": "Stelle, bei der die bevollmächtigte Person Sie vertreten soll",
+        "type": "text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse der Empfängerin / des Empfängers",
+        "description": "Postadresse, wie im letzten Schreiben angegeben",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "AGENT_NAME",
+        "label": "Bevollmächtigte Person",
+        "description": "Vor- und Nachname der Person, die Sie vertreten soll",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "AGENT_BIRTH_DATE",
+        "label": "Geburtsdatum der bevollmächtigten Person",
+        "description": "Geburtsdatum der Person, die Sie vertreten soll",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "AGENT_ADDRESS",
+        "label": "Adresse der bevollmächtigten Person",
+        "description": "Strasse und Hausnummer, PLZ und Ort in einer Zeile",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "MATTER",
+        "label": "Angelegenheit",
+        "description": "Wofür gilt die Vollmacht? z. B. „Einreichung von Unterlagen zu meinem Antrag vom …“ oder „Auskünfte zu meinem Dossier Nr. …“",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "VALIDITY",
+        "label": "Gültigkeit",
+        "description": "z. B. „bis auf schriftlichen Widerruf“ oder „bis zum 31. März 2027“",
+        "type": "text",
+        "isRequired": true,
+        "order": 10,
+        "defaultValue": "bis auf schriftlichen Widerruf"
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem Sie den Brief schreiben, z. B. Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 11
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 12
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "YOUR_BIRTH_DATE",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "AGENT_NAME",
+      "AGENT_BIRTH_DATE",
+      "AGENT_ADDRESS",
+      "MATTER",
+      "VALIDITY",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "vollmacht",
+      "power-of-attorney",
+      "legal",
+      "group:power_of_attorney_ch",
+      "lang:de",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "Art. 32 ff. OR (Stellvertretung)"
+  },
+  {
+    "id": "c0051835-d105-425f-9e96-d639b598562a",
+    "title": "Довіреність для звернень до установ (Швейцарія)",
+    "description": "Проста довіреність, щоб інша людина могла представляти вас в установі. Деякі установи (банки, пошта, суди, міграційні органи) вимагають власні бланки або засвідчений підпис — уточніть заздалегідь. Документ німецькою: підпишіть власноруч і додайте копію посвідчення особи.",
+    "category": "legal",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nVollmacht\n\nSehr geehrte Damen und Herren\n\nHiermit bevollmächtige ich, {{YOUR_NAME}}, geboren am {{YOUR_BIRTH_DATE}},\n\n{{AGENT_NAME}}, geboren am {{AGENT_BIRTH_DATE}},\nwohnhaft {{AGENT_ADDRESS}},\n\nmich in folgender Angelegenheit bei Ihnen zu vertreten:\n{{MATTER}}\n\nDie bevollmächtigte Person ist berechtigt, in dieser Angelegenheit Auskünfte einzuholen, Unterlagen einzureichen und entgegenzunehmen sowie Termine für mich wahrzunehmen.\n\nDiese Vollmacht gilt {{VALIDITY}}.\n\nDie bevollmächtigte Person weist sich mit einem eigenen gültigen Ausweis aus. Eine Kopie meines Ausweises liegt bei.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}\nVollmachtgeberin / Vollmachtgeber\n\n\n________________________\n{{AGENT_NAME}}\nBevollmächtigte Person\n\nBeilage: Kopie meines Ausweises",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ваше ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ваша адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "YOUR_BIRTH_DATE",
+        "label": "Ваша дата народження",
+        "description": "Дата народження особи, яка видає довіреність",
+        "type": "date",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Установа",
+        "description": "Установа, у якій ця людина представлятиме вас",
+        "type": "text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса одержувача",
+        "description": "Поштова адреса, як у їхньому останньому листі чи на сайті",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "AGENT_NAME",
+        "label": "Довірена особа",
+        "description": "Ім'я та прізвище людини, яка діятиме від вашого імені",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "AGENT_BIRTH_DATE",
+        "label": "Дата народження довіреної особи",
+        "description": "Дата народження людини, яка діятиме від вашого імені",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "AGENT_ADDRESS",
+        "label": "Адреса довіреної особи",
+        "description": "Вулиця й номер будинку, індекс і місто в одному рядку",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "MATTER",
+        "label": "Справа",
+        "description": "Для чого довіреність (німецькою), наприклад: „Einreichung von Unterlagen zu meinem Antrag vom …“ (подання документів до моєї заяви від …)",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "VALIDITY",
+        "label": "Строк дії",
+        "description": "Німецькою: „bis auf schriftlichen Widerruf“ (до письмового відкликання) або „bis zum 31. März 2027“ (до певної дати)",
+        "type": "text",
+        "isRequired": true,
+        "order": 10,
+        "defaultValue": "bis auf schriftlichen Widerruf"
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ви пишете лист, наприклад Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 11
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 12
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "YOUR_BIRTH_DATE",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "AGENT_NAME",
+      "AGENT_BIRTH_DATE",
+      "AGENT_ADDRESS",
+      "MATTER",
+      "VALIDITY",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "vollmacht",
+      "power-of-attorney",
+      "legal",
+      "group:power_of_attorney_ch",
+      "lang:uk",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "Art. 32 ff. OR (Stellvertretung)"
+  },
+  {
+    "id": "cf093f47-b03b-4623-a554-c53eb7c0271b",
+    "title": "Vollmacht für Ämter und Behörden (Deutschland)",
+    "description": "Einfache Vollmacht, damit eine Person Sie bei einem Amt oder einer Stelle vertreten kann; der Wortlaut eignet sich auch für Österreich. Manche Stellen (z. B. Banken, Post, Gerichte, Ausländerbehörden) verlangen eigene Formulare oder eine beglaubigte Unterschrift – fragen Sie vorher nach. Eigenhändig unterschreiben und eine Ausweiskopie beilegen.",
+    "category": "legal",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nVollmacht\n\nSehr geehrte Damen und Herren,\n\nhiermit bevollmächtige ich, {{YOUR_NAME}}, geboren am {{YOUR_BIRTH_DATE}},\n\n{{AGENT_NAME}}, geboren am {{AGENT_BIRTH_DATE}},\nwohnhaft {{AGENT_ADDRESS}},\n\nmich in folgender Angelegenheit bei Ihnen zu vertreten:\n{{MATTER}}\n\nDie bevollmächtigte Person ist berechtigt, in dieser Angelegenheit Auskünfte einzuholen, Unterlagen einzureichen und entgegenzunehmen sowie Termine für mich wahrzunehmen.\n\nDiese Vollmacht gilt {{VALIDITY}}.\n\nDie bevollmächtigte Person weist sich mit einem eigenen gültigen Ausweisdokument aus. Eine Kopie meines Ausweisdokuments liegt bei.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}\nVollmachtgeberin / Vollmachtgeber\n\n\n________________________\n{{AGENT_NAME}}\nBevollmächtigte Person\n\nAnlage: Kopie meines Ausweisdokuments",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ihr Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ihre Adresse",
+        "description": "Straße und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "YOUR_BIRTH_DATE",
+        "label": "Ihr Geburtsdatum",
+        "description": "Geburtsdatum der Person, die die Vollmacht erteilt",
+        "type": "date",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Amt oder Stelle",
+        "description": "Stelle, bei der die bevollmächtigte Person Sie vertreten soll",
+        "type": "text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse der Empfängerin / des Empfängers",
+        "description": "Postadresse, wie im letzten Schreiben angegeben",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "AGENT_NAME",
+        "label": "Bevollmächtigte Person",
+        "description": "Vor- und Nachname der Person, die Sie vertreten soll",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "AGENT_BIRTH_DATE",
+        "label": "Geburtsdatum der bevollmächtigten Person",
+        "description": "Geburtsdatum der Person, die Sie vertreten soll",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "AGENT_ADDRESS",
+        "label": "Adresse der bevollmächtigten Person",
+        "description": "Straße und Hausnummer, PLZ und Ort in einer Zeile",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "MATTER",
+        "label": "Angelegenheit",
+        "description": "Wofür gilt die Vollmacht? z. B. „Einreichung von Unterlagen zu meinem Antrag vom …“ oder „Auskünfte zu meinem Dossier Nr. …“",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "VALIDITY",
+        "label": "Gültigkeit",
+        "description": "z. B. „bis auf schriftlichen Widerruf“ oder „bis zum 31. März 2027“",
+        "type": "text",
+        "isRequired": true,
+        "order": 10,
+        "defaultValue": "bis auf schriftlichen Widerruf"
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem Sie den Brief schreiben, z. B. Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 11
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 12
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "YOUR_BIRTH_DATE",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "AGENT_NAME",
+      "AGENT_BIRTH_DATE",
+      "AGENT_ADDRESS",
+      "MATTER",
+      "VALIDITY",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "vollmacht",
+      "power-of-attorney",
+      "legal",
+      "group:power_of_attorney_de",
+      "lang:de",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "§§ 164 ff. BGB (Stellvertretung)"
+  },
+  {
+    "id": "1dc28ff4-9e27-4f6d-b649-e897a41368b5",
+    "title": "Довіреність для звернень до установ (Німеччина)",
+    "description": "Проста довіреність, щоб інша людина могла представляти вас в установі; текст підходить і для Австрії. Деякі установи (банки, пошта, суди, Ausländerbehörde) вимагають власні бланки або засвідчений підпис — уточніть заздалегідь. Документ німецькою: підпишіть власноруч і додайте копію документа, що посвідчує особу.",
+    "category": "legal",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nVollmacht\n\nSehr geehrte Damen und Herren,\n\nhiermit bevollmächtige ich, {{YOUR_NAME}}, geboren am {{YOUR_BIRTH_DATE}},\n\n{{AGENT_NAME}}, geboren am {{AGENT_BIRTH_DATE}},\nwohnhaft {{AGENT_ADDRESS}},\n\nmich in folgender Angelegenheit bei Ihnen zu vertreten:\n{{MATTER}}\n\nDie bevollmächtigte Person ist berechtigt, in dieser Angelegenheit Auskünfte einzuholen, Unterlagen einzureichen und entgegenzunehmen sowie Termine für mich wahrzunehmen.\n\nDiese Vollmacht gilt {{VALIDITY}}.\n\nDie bevollmächtigte Person weist sich mit einem eigenen gültigen Ausweisdokument aus. Eine Kopie meines Ausweisdokuments liegt bei.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}\nVollmachtgeberin / Vollmachtgeber\n\n\n________________________\n{{AGENT_NAME}}\nBevollmächtigte Person\n\nAnlage: Kopie meines Ausweisdokuments",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Ваше ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Ваша адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "YOUR_BIRTH_DATE",
+        "label": "Ваша дата народження",
+        "description": "Дата народження особи, яка видає довіреність",
+        "type": "date",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Установа",
+        "description": "Установа, у якій ця людина представлятиме вас",
+        "type": "text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса одержувача",
+        "description": "Поштова адреса, як у їхньому останньому листі чи на сайті",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "AGENT_NAME",
+        "label": "Довірена особа",
+        "description": "Ім'я та прізвище людини, яка діятиме від вашого імені",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "AGENT_BIRTH_DATE",
+        "label": "Дата народження довіреної особи",
+        "description": "Дата народження людини, яка діятиме від вашого імені",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "AGENT_ADDRESS",
+        "label": "Адреса довіреної особи",
+        "description": "Вулиця й номер будинку, індекс і місто в одному рядку",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "MATTER",
+        "label": "Справа",
+        "description": "Для чого довіреність (німецькою), наприклад: „Einreichung von Unterlagen zu meinem Antrag vom …“ (подання документів до моєї заяви від …)",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "VALIDITY",
+        "label": "Строк дії",
+        "description": "Німецькою: „bis auf schriftlichen Widerruf“ (до письмового відкликання) або „bis zum 31. März 2027“ (до певної дати)",
+        "type": "text",
+        "isRequired": true,
+        "order": 10,
+        "defaultValue": "bis auf schriftlichen Widerruf"
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ви пишете лист, наприклад Berlin",
+        "type": "text",
+        "isRequired": true,
+        "order": 11
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 12
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "YOUR_BIRTH_DATE",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "AGENT_NAME",
+      "AGENT_BIRTH_DATE",
+      "AGENT_ADDRESS",
+      "MATTER",
+      "VALIDITY",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "vollmacht",
+      "power-of-attorney",
+      "legal",
+      "group:power_of_attorney_de",
+      "lang:uk",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-17T10:00:00Z",
+    "createdAt": "2026-12-17T10:00:00Z",
+    "source": "§§ 164 ff. BGB (Stellvertretung)"
+  }
+]

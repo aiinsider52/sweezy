@@ -68,7 +68,7 @@
       {"id":"email","label":"Email","type":"email","isRequired":false,"order":7}
     ],
     "requiredFields": ["familySize","canton","permitType","fullName"],
-    "tags": ["insurance","subsidy","group:premium_subsidy_letter","lang:uk"],
+    "tags": ["insurance","subsidy","group:premium_subsidy_letter","lang:uk","country:CH"],
     "cantonCodes": [],
     "language": "uk",
     "isOfficial": false,
@@ -94,7 +94,7 @@
       {"id":"email","label":"Email","type":"email","isRequired":false,"order":9}
     ],
     "requiredFields": ["date","gemeinde","address","permitType","family","fullName"],
-    "tags": ["sozialdienst","consultation","lang:uk"],
+    "tags": ["sozialdienst","consultation","lang:uk","country:CH"],
     "cantonCodes": [],
     "language": "uk",
     "isOfficial": false,
@@ -141,7 +141,7 @@
       {"id":"DATE","label":"Datum","description":"Datum des Schreibens","type":"date","isRequired":true,"order":7}
     ],
     "requiredFields": ["YOUR_NAME","YOUR_POSITION","COMPANY_NAME","HR_CONTACT","REFERENCE_YEAR","PURPOSE","DATE"],
-    "tags": ["employment","salary-certificate","lohnausweis","lang:de"],
+    "tags": ["employment","salary-certificate","lohnausweis","lang:de","country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": false,
@@ -189,7 +189,7 @@
       {"id":"DATE","label":"Datum","description":"Datum des Schreibens","type":"date","isRequired":true,"order":7}
     ],
     "requiredFields": ["YOUR_NAME","MANAGER_NAME","VACATION_FROM","VACATION_TO","TOTAL_DAYS","DATE"],
-    "tags": ["employment","vacation","urlaub","lang:de"],
+    "tags": ["employment","vacation","urlaub","lang:de","country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": false,
@@ -213,7 +213,7 @@
       {"id":"DATE","label":"Datum","description":"Datum des Schreibens","type":"date","isRequired":true,"order":7}
     ],
     "requiredFields": ["YOUR_NAME","MANAGER_NAME","CURRENT_SCHEDULE","REQUESTED_SCHEDULE","START_DATE","REASON","DATE"],
-    "tags": ["employment","teilzeit","flexible-work","lang:de"],
+    "tags": ["employment","teilzeit","flexible-work","lang:de","country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": false,
@@ -238,7 +238,7 @@
       {"id":"DATE","label":"Datum","description":"Datum des Schreibens","type":"date","isRequired":true,"order":8}
     ],
     "requiredFields": ["YOUR_NAME","YOUR_POLICY_NUMBER","INSURANCE_COMPANY","CLAIM_DATE","REJECTION_DATE","REJECTION_REASON","YOUR_ARGUMENT","DATE"],
-    "tags": ["insurance","complaint","widerspruch","lang:de"],
+    "tags": ["insurance","complaint","widerspruch","lang:de","country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": false,
@@ -262,7 +262,7 @@
       {"id":"DATE","label":"Datum","description":"Datum des Schreibens","type":"date","isRequired":true,"order":7}
     ],
     "requiredFields": ["YOUR_NAME","YOUR_ACCOUNT_NUMBER","PROVIDER_NAME","ISSUE_DESCRIPTION","ISSUE_DATE","DESIRED_RESOLUTION","DATE"],
-    "tags": ["complaint","provider","internet","phone","lang:de"],
+    "tags": ["complaint","provider","internet","phone","lang:de","country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": false,
@@ -286,7 +286,7 @@
       {"id":"DATE","label":"Datum","description":"Datum des Schreibens","type":"date","isRequired":true,"order":7}
     ],
     "requiredFields": ["YOUR_NAME","YOUR_ADDRESS","COMPANY_NAME","CONTRACT_NUMBER","TERMINATION_DATE","DATE"],
-    "tags": ["notification","termination","kuendigung","contract","lang:de"],
+    "tags": ["notification","termination","kuendigung","contract","lang:de","country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": false,

@@ -113,7 +113,10 @@ struct SwissDiscoveryView: View {
                 toggleSaved: { toggleSaved(place) }
             )
         }
-        .sheet(isPresented: $showPlanner) { SwissTripPlannerView() }
+        .sheet(isPresented: $showPlanner, onDismiss: {
+            // The planner can open a place and save it; pick that up when the sheet closes.
+            savedPlaceIDs = SwissDiscoveryProgressStore.savedPlaceIDs()
+        }) { SwissTripPlannerView() }
         .fullScreenCover(isPresented: $showPaywall) { SubscriptionView(source: .discovery) }
         .onAppear {
             savedPlaceIDs = SwissDiscoveryProgressStore.savedPlaceIDs()
@@ -174,7 +177,7 @@ struct SwissDiscoveryView: View {
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
                 .overlay(alignment: .bottomLeading) {
-                    Label("swiss.discovery.eyebrow".localized, systemImage: "binoculars.fill")
+                    Label("swiss.discovery.places_count".localized(with: SwissDiscoveryCatalog.places.count), systemImage: "checkmark.seal.fill")
                         .font(.system(size: 11, weight: .bold))
                         .foregroundColor(.black)
                         .padding(.horizontal, 11)
@@ -189,12 +192,22 @@ struct SwissDiscoveryView: View {
                 .shadow(color: JourneyVisual.black.opacity(0.08), radius: 14, y: 6)
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) {
+                    Image(systemName: "binoculars.fill")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(JourneyVisual.kicker)
+                    EditorialKicker(text: "swiss.discovery.eyebrow".localized)
+                }
+                .accessibilityElement(children: .combine)
+
                 Text("swiss.discovery.title".localized)
-                    .font(.system(size: 28, weight: .bold, design: .default))
+                    .font(.system(size: 29, weight: .heavy, design: .default))
+                    .tracking(-0.5)
                     .foregroundStyle(JourneyVisual.primaryText)
                     .lineSpacing(1)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
 
                 Text("swiss.discovery.subtitle".localized)
                     .font(.system(size: 15, weight: .medium))
@@ -302,75 +315,141 @@ struct SwissDiscoveryView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    /// Both Plus extras side by side in one short row.
+    /// The Plus extras: the AI planner as a proper card, hidden places as a quiet toggle row under it.
     private var plusTravelCard: some View {
-        HStack(spacing: 8) {
-            plusPill(
-                icon: "sparkles",
-                swatch: JourneyCategoryPalette.lime,
-                title: "AI-план поїздки".localized
-            ) {
-                if subscription.isPremium { showPlanner = true } else { showPaywall = true }
-            }
-
-            plusPill(
-                icon: showsHiddenOnly ? "square.grid.2x2.fill" : "eye.slash.fill",
-                swatch: JourneyCategoryPalette.lilac,
-                title: showsHiddenOnly ? "Усі місця".localized : "Приховані місця".localized,
-                active: showsHiddenOnly
-            ) {
-                guard subscription.isPremium else { showPaywall = true; return }
-                withAnimation(.easeInOut(duration: 0.2)) {
-                    showsHiddenOnly.toggle()
-                    showsSavedOnly = false
-                    presentation = .list
-                }
-            }
+        VStack(spacing: 10) {
+            plannerCard
+            hiddenPlacesRow
         }
     }
 
-    private func plusPill(
-        icon: String,
-        swatch: JourneyCategorySwatch,
-        title: String,
-        active: Bool = false,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 9) {
-                JourneyCategoryIcon(symbol: icon, swatch: swatch, size: 30, selected: active)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title)
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundStyle(JourneyVisual.primaryText)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    if !subscription.isPremium {
-                        Text("PLUS")
-                            .font(.system(size: 8, weight: .black))
-                            .tracking(0.6)
-                            .foregroundStyle(JourneyVisual.accentText)
-                    }
+    private var plannerCard: some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        return Button {
+            if subscription.isPremium { showPlanner = true } else { showPaywall = true }
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 6) {
+                    Image(systemName: "sparkles")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(JourneyVisual.kicker)
+                    EditorialKicker(text: "AI-план поїздки".localized)
+                    Spacer(minLength: 8)
+                    if !subscription.isPremium { plusBadge }
                 }
-                Spacer(minLength: 0)
+
+                Text("swiss.discovery.planner.title".localized)
+                    .font(.system(size: 21, weight: .heavy))
+                    .tracking(-0.3)
+                    .foregroundStyle(JourneyVisual.primaryText)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+
+                Text("swiss.discovery.planner.subtitle".localized)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(JourneyVisual.secondaryText)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 4)
+
+                HStack(spacing: 12) {
+                    plannerPhotoStack
+                    Text("swiss.discovery.places_count".localized(with: SwissDiscoveryCatalog.places.count))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(JourneyVisual.secondaryText)
+                        .lineLimit(1)
+                    Spacer(minLength: 8)
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 16, weight: .bold))
+                        .foregroundStyle(.black)
+                        .frame(width: 48, height: 48)
+                        .background(JourneyVisual.lime, in: Circle())
+                }
+                .padding(.top, 14)
             }
-            .padding(.leading, 8)
-            .padding(.trailing, 10)
-            .frame(maxWidth: .infinity, minHeight: 50)
-            .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .stroke(active ? JourneyVisual.accentStrong : JourneyVisual.lime.opacity(0.4), lineWidth: active ? 1.5 : 1)
-            )
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(JourneyVisual.softSurface, in: shape)
+            .contentShape(shape)
         }
         .buttonStyle(CardPressStyle())
+        .accessibilityLabel("\("AI-план поїздки".localized). \("swiss.discovery.planner.subtitle".localized)")
+        .accessibilityIdentifier("swiss.discovery.planner")
+    }
+
+    /// Three overlapping place photos: a hint of where the plan can take you.
+    private var plannerPhotoStack: some View {
+        HStack(spacing: -12) {
+            ForEach(["lucerne", "aletsch", "lavaux"], id: \.self) { id in
+                Image("swiss-discovery-\(id)")
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 36, height: 36)
+                    .clipShape(Circle())
+                    .overlay(Circle().stroke(JourneyVisual.pageBackground, lineWidth: 2.5))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var plusBadge: some View {
+        Text("PLUS")
+            .font(.system(size: 9, weight: .black))
+            .tracking(0.6)
+            .foregroundStyle(.black)
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(JourneyVisual.lime, in: Capsule())
+    }
+
+    private var hiddenPlacesRow: some View {
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        return Button {
+            guard subscription.isPremium else { showPaywall = true; return }
+            withAnimation(.easeInOut(duration: 0.2)) {
+                showsHiddenOnly.toggle()
+                showsSavedOnly = false
+                presentation = .list
+            }
+        } label: {
+            HStack(spacing: 12) {
+                JourneyCategoryIcon(
+                    symbol: showsHiddenOnly ? "square.grid.2x2.fill" : "eye.slash.fill",
+                    swatch: JourneyCategoryPalette.lilac,
+                    size: 38
+                )
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(showsHiddenOnly ? "Усі місця".localized : "Приховані місця".localized)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(JourneyVisual.primaryText)
+                        .lineLimit(1)
+                    Text(showsHiddenOnly ? "swiss.discovery.hidden.reset_subtitle".localized : "swiss.discovery.hidden.subtitle".localized)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(JourneyVisual.secondaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                Spacer(minLength: 8)
+                if !subscription.isPremium { plusBadge }
+                Image(systemName: showsHiddenOnly ? "xmark" : "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(JourneyVisual.secondaryText)
+            }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 62)
+            .background(showsHiddenOnly ? JourneyVisual.softSurface : Color.clear, in: shape)
+            .overlay(shape.stroke(showsHiddenOnly ? JourneyVisual.accentStrong : JourneyVisual.softBorder, lineWidth: showsHiddenOnly ? 1.5 : 1))
+            .contentShape(shape)
+        }
+        .buttonStyle(CardPressStyle())
+        .accessibilityAddTraits(showsHiddenOnly ? .isSelected : [])
+        .accessibilityIdentifier("swiss.discovery.hidden")
     }
 
     private var settingCollections: some View {
         VStack(alignment: .leading, spacing: 11) {
-            Text("swiss.discovery.collections.title".localized)
-                .font(.system(size: 22, weight: .bold, design: .default))
-                .foregroundStyle(JourneyVisual.primaryText)
+            EditorialSectionHeader(title: "swiss.discovery.collections.title".localized)
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
@@ -400,16 +479,20 @@ struct SwissDiscoveryView: View {
             ?? SwissDiscoveryCatalog.places[0]
     }
 
+    /// Editorial section title ("ВАРТО ПОБАЧИТИ") with the place count on the right.
     private func sectionHeader(title: String, count: Int) -> some View {
         HStack(alignment: .firstTextBaseline) {
-            Text(title)
-                .font(.system(size: 22, weight: .bold, design: .default))
+            Text(title.uppercased())
+                .font(.system(size: 15, weight: .black))
+                .tracking(0.6)
                 .foregroundStyle(JourneyVisual.primaryText)
-            Spacer()
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 8)
             Text("swiss.discovery.places_count".localized(with: count))
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 12, weight: .semibold).monospacedDigit())
                 .foregroundStyle(JourneyVisual.secondaryText)
         }
+        .padding(.top, 6)
     }
 
     private var emptyState: some View {
@@ -490,9 +573,11 @@ private struct SwissDiscoveryMapView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("swiss.discovery.map.title".localized)
-                .font(.system(size: 22, weight: .bold, design: .default))
-                .foregroundStyle(.white)
+            Text("swiss.discovery.map.title".localized.uppercased())
+                .font(.system(size: 15, weight: .black))
+                .tracking(0.6)
+                .foregroundStyle(JourneyVisual.primaryText)
+                .accessibilityAddTraits(.isHeader)
 
             Map(position: $position) {
                 ForEach(places) { place in
@@ -1259,7 +1344,7 @@ struct SwissDiscoveryDetailView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(review.authorLabel)
                             .font(.system(size: 14, weight: .bold, design: .default))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(JourneyVisual.primaryText)
                         HStack(spacing: 3) {
                             ForEach(1...5, id: \.self) { value in
                                 Image(systemName: value <= review.rating ? "star.fill" : "star")
@@ -1276,14 +1361,14 @@ struct SwissDiscoveryDetailView: View {
                             }
                         } label: {
                             Image(systemName: "ellipsis")
-                                .foregroundStyle(.white.opacity(0.55))
+                                .foregroundStyle(JourneyVisual.secondaryText)
                                 .frame(width: 36, height: 36)
                         }
                     }
                 }
                 Text(review.comment)
                     .font(.system(size: 14, weight: .regular))
-                    .foregroundStyle(.white.opacity(0.74))
+                    .foregroundStyle(JourneyVisual.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(16)

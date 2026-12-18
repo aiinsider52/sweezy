@@ -393,35 +393,36 @@ class ContentService: ContentServiceProtocol {
     }
 
     private func loadTemplates() async {
-        do {
-            do {
-                let remote = try await APIClient.fetchTemplates()
-                if !remote.isEmpty {
-                    self.templates = remote.map { t in
-                            DocumentTemplate(
-                                id: UUID(uuidString: t.id) ?? UUID(),
-                                title: t.name,
-                                description: "",
-                                category: .government,
-                                templateType: .letter,
-                                content: t.content,
-                                placeholders: [],
-                                cantonCodes: t.subdivision_codes ?? [],
-                                language: t.language ?? "de"
-                            )
-                    }
-                    try? saveToCache(self.templates, filename: cacheName("templates.json"))
-                } else {
-                    templates = try loadCountryCacheOrBundle("templates.json", type: [DocumentTemplate].self) ?? []
+        // The bundled seed has fillable placeholders and country tags; it is always the base.
+        // templates.json is the Swiss seed; DE/AT start from the country-tagged DACH letters.
+        var merged = countryCode == "CH"
+            ? ((try? loadFromBundle("templates.json", type: [DocumentTemplate].self)) ?? [])
+            : []
+        if let remote = try? await APIClient.fetchTemplates(), !remote.isEmpty {
+            // Backend templates are plain text without fields. Add only letters the bundle
+            // does not already have, instead of replacing the fillable versions.
+            let bundledTitles = Set(merged.map { $0.title.lowercased() })
+            let extra = remote
+                .filter { !bundledTitles.contains($0.name.lowercased()) }
+                .map { t in
+                    DocumentTemplate(
+                        id: UUID(uuidString: t.id) ?? UUID(),
+                        title: t.name,
+                        description: "",
+                        category: .government,
+                        templateType: .letter,
+                        content: t.content,
+                        placeholders: [],
+                        tags: ["country:\(t.country_code ?? countryCode)"],
+                        cantonCodes: t.subdivision_codes ?? [],
+                        language: t.language ?? "de"
+                    )
                 }
-            } catch {
-                templates = try loadCountryCacheOrBundle("templates.json", type: [DocumentTemplate].self) ?? []
-            }
-            if countryCode == "CH" { await loadAdditionalTemplates() }
-        } catch {
-            AppLogger.content("Error loading templates: \(error)", isError: true)
-            templates = []
+            merged.append(contentsOf: extra)
         }
+        templates = merged
+        if countryCode == "CH" { await loadAdditionalTemplates() }
+        loadDachTemplates()
     }
     
     private func loadBenefitRules() async {
@@ -603,6 +604,21 @@ class ContentService: ContentServiceProtocol {
             }
         }
     }
+    /// Country-tagged letters for CH, DE and AT. Always read from the bundle so new releases
+    /// are not shadowed by an older cached copy.
+    private func loadDachTemplates() {
+        guard let bundled = try? loadFromBundle("templates_dach.json", type: [DocumentTemplate].self) else { return }
+        let existingIDs = Set(templates.map(\.id))
+        templates.append(contentsOf: bundled.filter { !existingIDs.contains($0.id) })
+    }
+
+    /// A template tagged `country:XX` is shown only in that country; untagged ones everywhere.
+    private func matchesCountry(_ template: DocumentTemplate) -> Bool {
+        let countryTags = template.tags.filter { $0.hasPrefix("country:") }
+        guard !countryTags.isEmpty else { return true }
+        return countryTags.contains("country:\(countryCode)")
+    }
+
     private func loadAdditionalNews() async {
         if let extra = try? loadFromCache("news_extra.json", type: [NewsItem].self) {
             news.append(contentsOf: extra)
@@ -740,19 +756,21 @@ class ContentService: ContentServiceProtocol {
     func getTemplatesForLocale(_ locale: String) -> [DocumentTemplate] {
         let normalizedLocale = normalizeLocale(locale)
         
+        let countryTemplates = templates.filter(matchesCountry)
+
         // Templates already have language field, use it
-        let exactMatches = templates.filter { $0.language == normalizedLocale }
+        let exactMatches = countryTemplates.filter { $0.language == normalizedLocale }
         if !exactMatches.isEmpty {
             return exactMatches
         }
         
         // Fallback to Ukrainian or English
-        let fallbackMatches = templates.filter { $0.language == "uk" || $0.language == "en" }
+        let fallbackMatches = countryTemplates.filter { $0.language == "uk" || $0.language == "en" }
         if !fallbackMatches.isEmpty {
             return fallbackMatches
         }
         
-        return templates
+        return countryTemplates
     }
     
     /// Benefit rules in exactly the requested language (no cross-language fallback).

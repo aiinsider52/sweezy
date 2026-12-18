@@ -27,7 +27,7 @@ struct EventDetailView: View {
 
             if isLoading {
                 ProgressView()
-                    .tint(JourneyVisual.lime)
+                    .tint(JourneyVisual.primaryText)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let event {
                 detailContent(event)
@@ -47,293 +47,253 @@ struct EventDetailView: View {
     }
 
     private func detailContent(_ event: EventListing) -> some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 0) {
-                heroSection(event)
+        // The column is pinned to the screen width, so nothing inside can make the page drag sideways.
+        GeometryReader { proxy in
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    heroSection(event, width: proxy.size.width)
 
-                VStack(alignment: .leading, spacing: 14) {
-                    scheduleCard(event)
-                    eventActionsCard(event)
-                    organizerCard(event)
-                    descriptionCard(event)
-                    locationCard(event)
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 18)
-                .padding(.bottom, 42)
-            }
-        }
-    }
-
-    private func eventActionsCard(_ event: EventListing) -> some View {
-        JourneyGlassPanel(cornerRadius: 22) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 10) {
-                    eventAction(
-                        title: appContainer.savedItems.isEventSaved(event.id) ? "journey.event.saved".localized : "common.save".localized,
-                        icon: appContainer.savedItems.isEventSaved(event.id) ? "heart.fill" : "heart"
-                    ) {
-                        appContainer.savedItems.toggleEvent(event.id)
-                        actionMessage = appContainer.savedItems.isEventSaved(event.id) ? "journey.event.saved_message".localized : "journey.event.removed_message".localized
-                    }
-                    eventAction(title: "journey.marketplace.calendar".localized, icon: "calendar.badge.plus") {
-                        Task { @MainActor in
-                            do {
-                                try await calendarService.add(event)
-                                actionMessage = "journey.event.added_to_calendar".localized
-                            } catch {
-                                actionMessage = error.localizedDescription
-                            }
+                    VStack(alignment: .leading, spacing: 26) {
+                        factsList(event)
+                        eventActions(event)
+                        descriptionSection(event)
+                        organizerRow(event)
+                        if let credit = event.imageCredit {
+                            Text("journey.event.photo_credit".localized(with: credit))
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundColor(JourneyVisual.secondaryText.opacity(0.8))
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
-                    eventAction(title: "journey.event.remind_me".localized, icon: "bell.badge") {
-                        scheduleEventReminder(event)
+                    .padding(.horizontal, Editorial.pagePadding)
+                    .padding(.top, 22)
+                    .padding(.bottom, 36)
+                }
+                .frame(width: proxy.size.width, alignment: .leading)
+            }
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        }
+    }
+
+    // MARK: Hero
+
+    /// The photo full width, a dark fade at the bottom, then category, "on now" and the title on it.
+    private func heroSection(_ event: EventListing, width: CGFloat) -> some View {
+        EventCoverImage(event: event, width: width, height: 430)
+            .overlay {
+                LinearGradient(
+                    stops: [
+                        .init(color: .black.opacity(0.28), location: 0),
+                        .init(color: .clear, location: 0.22),
+                        .init(color: .clear, location: 0.42),
+                        .init(color: .black.opacity(0.82), location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 8) {
+                        Text(event.category.displayName.uppercased())
+                            .font(.system(size: 11, weight: .heavy))
+                            .tracking(0.6)
+                            .foregroundColor(.black)
+                            .padding(.horizontal, 10)
+                            .frame(height: 26)
+                            .background(JourneyVisual.lime, in: Capsule())
+                        if !event.city.isEmpty {
+                            Label(event.city, systemImage: "mappin")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 10)
+                                .frame(height: 26)
+                                .background(.black.opacity(0.35), in: Capsule())
+                                .overlay(Capsule().strokeBorder(.white.opacity(0.25), lineWidth: 1))
+                        }
                     }
-                }
-                if let actionMessage {
-                    Text(actionMessage)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundColor(Theme.Colors.textPrimary)
-                }
-            }
-            .padding(13)
-        }
-    }
 
-    private func eventAction(title: String, icon: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            VStack(spacing: 7) {
-                Image(systemName: icon)
-                    .font(.system(size: 16, weight: .bold))
-                Text(title)
-                    .font(.system(size: 10, weight: .semibold))
-                    .lineLimit(1)
-            }
-            .foregroundColor(JourneyVisual.primaryText)
-            .frame(maxWidth: .infinity)
-            .frame(height: 62)
-            .background(Theme.Colors.card)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-        .buttonStyle(.plain)
-    }
+                    Text(event.title)
+                        .font(Editorial.display(32))
+                        .tracking(-0.8)
+                        .foregroundColor(.white)
+                        .lineLimit(3)
+                        .minimumScaleFactor(0.7)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .shadow(color: .black.opacity(0.25), radius: 8, y: 2)
+                        .accessibilityAddTraits(.isHeader)
 
-    private func heroSection(_ event: EventListing) -> some View {
-        ZStack(alignment: .bottomLeading) {
-            FittedAssetImage(name: eventCoverImageName(event), height: 344)
-
-            LinearGradient(
-                colors: [.black.opacity(0.08), .black.opacity(0.18), JourneyVisual.black],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-
-            VStack(alignment: .leading, spacing: 14) {
-                HStack(spacing: 8) {
-                    Text(event.category.displayName)
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.black)
+                    if let until = event.runningUntil() {
+                        HStack(spacing: 7) {
+                            Circle().fill(JourneyVisual.lime).frame(width: 7, height: 7)
+                            Text("journey.event.running_until".localized(with: until.formatted(.dateTime.day().month(.abbreviated).locale(locale))).uppercased())
+                                .font(.system(size: 11, weight: .heavy))
+                                .tracking(0.5)
+                        }
+                        .foregroundColor(JourneyVisual.lime)
                         .padding(.horizontal, 11)
-                        .frame(height: 30)
-                        .background(JourneyVisual.lime)
-                        .clipShape(Capsule())
-
-                    if !event.city.isEmpty {
-                        Label(event.city, systemImage: "mappin")
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 11)
-                            .frame(height: 30)
-                            .background(.ultraThinMaterial.opacity(0.8))
-                            .clipShape(Capsule())
+                        .frame(height: 28)
+                        .background(Color.black.opacity(0.78), in: Capsule())
                     }
                 }
-
-                Text(event.title)
-                    .font(.system(size: 34, weight: .bold, design: .default))
-                    .foregroundColor(.white)
-                    .lineSpacing(1)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                HStack(spacing: 10) {
-                    Label(priceText(event), systemImage: "ticket")
-                    Circle()
-                        .fill(Color.white.opacity(0.34))
-                        .frame(width: 3, height: 3)
-                    Label("journey.event.views_count".localized(with: event.viewCount), systemImage: "person.2")
-                }
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(.white.opacity(0.68))
+                .padding(.horizontal, Editorial.pagePadding)
+                .padding(.bottom, 22)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 22)
-        }
-        .frame(height: 344)
+            .frame(width: width, height: 430)
+            .clipped()
     }
 
-    private func scheduleCard(_ event: EventListing) -> some View {
-        JourneyGlassPanel(cornerRadius: 24) {
-            HStack(spacing: 15) {
-                CalendarLeaf(date: event.leafDate(), width: 60, highlighted: true)
-                    .padding(.top, 3)
+    // MARK: Facts
 
-                VStack(alignment: .leading, spacing: 7) {
-                    Text(dateText(event))
-                        .font(.system(size: 16, weight: .bold, design: .default))
+    private func factsList(_ event: EventListing) -> some View {
+        VStack(spacing: 0) {
+            EventFactRow(icon: "calendar", label: "journey.event.when".localized, value: dateText(event), detail: timeText(event))
+            EventFactRow(icon: "mappin.and.ellipse", label: "journey.event.location".localized, value: locationTitle(event), detail: addressLine(event)) {
+                if let mapsURL = mapsURL(event) {
+                    Link(destination: mapsURL) {
+                        Text("journey.event.route".localized)
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(JourneyVisual.primaryText)
+                            .padding(.horizontal, 12)
+                            .frame(height: 32)
+                            .overlay(Capsule().strokeBorder(JourneyVisual.softBorder, lineWidth: 1))
+                    }
+                }
+            }
+            EventFactRow(icon: "ticket", label: "journey.event.entry".localized, value: priceText(event), showsDivider: false)
+        }
+        .padding(.horizontal, 14)
+        .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(JourneyVisual.softBorder, lineWidth: 1))
+    }
+
+    // MARK: Actions
+
+    private func eventActions(_ event: EventListing) -> some View {
+        let saved = appContainer.savedItems.isEventSaved(event.id)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                EventActionPill(title: saved ? "journey.event.saved".localized : "common.save".localized, icon: saved ? "heart.fill" : "heart", isOn: saved) {
+                    appContainer.savedItems.toggleEvent(event.id)
+                    actionMessage = appContainer.savedItems.isEventSaved(event.id) ? "journey.event.saved_message".localized : "journey.event.removed_message".localized
+                }
+                EventActionPill(title: "journey.event.calendar_short".localized, icon: "calendar.badge.plus") {
+                    Task { @MainActor in
+                        do {
+                            try await calendarService.add(event)
+                            actionMessage = "journey.event.added_to_calendar".localized
+                        } catch {
+                            actionMessage = error.localizedDescription
+                        }
+                    }
+                }
+                EventActionPill(title: "journey.event.remind_me".localized, icon: "bell") {
+                    scheduleEventReminder(event)
+                }
+            }
+            if let actionMessage {
+                Label(actionMessage, systemImage: "checkmark.circle.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(JourneyVisual.secondaryText)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: actionMessage)
+    }
+
+    // MARK: About
+
+    private func descriptionSection(_ event: EventListing) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            EditorialSectionHeader(title: "journey.event.about".localized)
+            Text(event.description)
+                .font(.system(size: 16, weight: .regular))
+                .foregroundColor(JourneyVisual.primaryText.opacity(0.86))
+                .lineSpacing(5)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
+        }
+    }
+
+    @ViewBuilder
+    private func organizerRow(_ event: EventListing) -> some View {
+        // Curated markets are listed by Sweezy, not organised by it.
+        if event.organizerName.trimmingCharacters(in: .whitespaces).lowercased() != "sweezy" {
+            HStack(spacing: 12) {
+                Text(String(event.organizerName.prefix(1)).uppercased())
+                    .font(.system(size: 17, weight: .black))
+                    .foregroundColor(JourneyVisual.pageBackground)
+                    .frame(width: 42, height: 42)
+                    .background(JourneyVisual.primaryText, in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    EditorialKicker(text: "journey.event.organizer".localized, color: JourneyVisual.secondaryText)
+                    Text(event.organizerName)
+                        .font(.system(size: 16, weight: .bold))
                         .foregroundColor(JourneyVisual.primaryText)
-                    Label(timeText(event), systemImage: "clock")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(JourneyVisual.secondaryText)
-                    Label(fullLocationText(event), systemImage: "mappin.and.ellipse")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(JourneyVisual.secondaryText)
                         .lineLimit(2)
                 }
-
-                Spacer(minLength: 0)
-            }
-            .padding(15)
-        }
-    }
-
-    private func organizerCard(_ event: EventListing) -> some View {
-        HStack(spacing: 13) {
-            ZStack {
-                Circle()
-                    .fill(JourneyVisual.softBorder)
-                Text(String(event.organizerName.prefix(1)).uppercased())
-                    .font(.system(size: 19, weight: .bold))
-                    .foregroundColor(Theme.Colors.textPrimary)
-            }
-            .frame(width: 50, height: 50)
-            .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("journey.event.organizer".localized)
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(JourneyVisual.secondaryText)
-                    .textCase(.uppercase)
-                Text(event.organizerName)
-                    .font(.system(size: 16, weight: .bold, design: .default))
-                    .foregroundColor(JourneyVisual.primaryText)
-                    .lineLimit(2)
-            }
-
-            Spacer()
-
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 19))
-                .foregroundColor(Theme.Colors.textPrimary)
-        }
-        .padding(15)
-        .background(Theme.Colors.card)
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(JourneyVisual.softBorder, lineWidth: 1)
-        )
-    }
-
-    private func descriptionCard(_ event: EventListing) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("journey.event.about".localized)
-                .font(.system(size: 22, weight: .bold, design: .default))
-                .foregroundColor(JourneyVisual.primaryText)
-
-            Text(event.description)
-                .font(.system(size: 15, weight: .regular))
-                .foregroundColor(JourneyVisual.secondaryText)
-                .lineSpacing(4)
-        }
-        .padding(.vertical, 8)
-    }
-
-    private func locationCard(_ event: EventListing) -> some View {
-        VStack(alignment: .leading, spacing: 11) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("journey.event.location".localized)
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(Theme.Colors.textPrimary)
-                        .textCase(.uppercase)
-                    Text(locationTitle(event))
-                        .font(.system(size: 17, weight: .bold, design: .default))
+                Spacer(minLength: 8)
+                if event.isVerified {
+                    Image(systemName: "checkmark.seal.fill")
+                        .font(.system(size: 20))
                         .foregroundColor(JourneyVisual.primaryText)
+                        .accessibilityLabel("journey.marketplace.organizer_verified".localized)
                 }
-                Spacer()
-                Image(systemName: "map.fill")
-                    .font(.system(size: 18))
-                    .foregroundColor(JourneyVisual.secondaryText)
             }
-
-            if let address = event.address, !address.isEmpty {
-                Text(address)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(JourneyVisual.secondaryText)
-            }
+            .padding(.vertical, 14)
+            .overlay(alignment: .top) { Rectangle().fill(JourneyVisual.hairline).frame(height: 1) }
+            .overlay(alignment: .bottom) { Rectangle().fill(JourneyVisual.hairline).frame(height: 1) }
+            .accessibilityElement(children: .combine)
         }
-        .padding(16)
-        .background(Theme.Colors.card)
-        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 22, style: .continuous)
-                .stroke(JourneyVisual.softBorder, lineWidth: 1)
-        )
     }
+
+    // MARK: Bottom bar
 
     private func bottomActionBar(event: EventListing) -> some View {
         HStack(spacing: 10) {
             if let contactValue = event.contactValue, !contactValue.isEmpty {
-                Button {
+                AuthPrimaryButton(
+                    title: event.contactType == .website ? "journey.event.website".localized : "journey.event.register".localized,
+                    identifier: "event.primary"
+                ) {
                     openContact(type: event.contactType, value: contactValue)
-                } label: {
-                    HStack(spacing: 9) {
-                        Image(systemName: event.contactType.icon)
-                        Text(event.contactType == .website ? "journey.event.website".localized : "journey.event.register".localized)
-                        Spacer()
-                        Image(systemName: "arrow.right")
-                    }
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundColor(.black)
-                    .padding(.horizontal, 18)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 54)
-                    .background(JourneyVisual.lime)
-                    .clipShape(Capsule())
                 }
-                .buttonStyle(.plain)
             }
 
-            ShareLink(item: "\(event.title)\n\(event.description)") {
+            ShareLink(item: shareText(event)) {
                 Image(systemName: "square.and.arrow.up")
                     .font(.system(size: 17, weight: .semibold))
                     .foregroundColor(JourneyVisual.primaryText)
-                    .frame(width: 54, height: 54)
-                    .background(Theme.Colors.card)
-                    .clipShape(Circle())
-                    .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
+                    .frame(width: 56, height: 56)
+                    .overlay(Circle().strokeBorder(JourneyVisual.softBorder, lineWidth: 1))
+                    .contentShape(Circle())
             }
+            .accessibilityLabel("common.share".localized)
         }
-        .padding(.horizontal, 18)
+        .padding(.horizontal, Editorial.pagePadding)
         .padding(.top, 10)
         .padding(.bottom, 6)
-        .background(.ultraThinMaterial.opacity(0.9))
-        .background(Theme.Colors.card)
+        .background(
+            JourneyVisual.pageBackground
+                .overlay(alignment: .top) { Rectangle().fill(JourneyVisual.hairline).frame(height: 1) }
+                .ignoresSafeArea()
+        )
     }
 
     private var closeButton: some View {
         Button { dismiss() } label: {
             Image(systemName: "xmark")
                 .font(.system(size: 14, weight: .bold))
-                .foregroundColor(JourneyVisual.primaryText)
-                .frame(width: 38, height: 38)
-                .background(.ultraThinMaterial.opacity(0.88))
-                .background(Theme.Colors.card)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
+                .foregroundColor(.black)
+                .frame(width: 40, height: 40)
+                .background(.white.opacity(0.92), in: Circle())
+                .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
         }
-        .buttonStyle(.plain)
-        .padding(.top, 12)
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.94, hapticStyle: .light))
+        .accessibilityLabel("common.close".localized)
+        .padding(.top, 14)
         .padding(.trailing, 16)
     }
 
@@ -358,13 +318,8 @@ struct EventDetailView: View {
 
     private func timeText(_ event: EventListing) -> String {
         guard let startsAt = event.startsAt else { return "journey.event.time_tbd".localized }
-        if event.isMultiDay {
-            if let until = event.runningUntil() {
-                let date = until.formatted(.dateTime.day().month(.abbreviated).locale(locale))
-                return "journey.event.running_until".localized(with: date) + " · " + "journey.event.hours_below".localized
-            }
-            return "journey.event.hours_below".localized
-        }
+        // "On now · until …" already sits on the photo; here only where to find the hours.
+        if event.isMultiDay { return "journey.event.hours_below".localized }
         let start = startsAt.formatted(.dateTime.hour().minute().locale(locale))
         if let endsAt = event.endsAt {
             return "\(start) — \(endsAt.formatted(.dateTime.hour().minute().locale(locale)))"
@@ -390,15 +345,23 @@ struct EventDetailView: View {
         event.isFree ? "journey.marketplace.free".localized : (event.priceInfo ?? "journey.event.ticket".localized)
     }
 
-    private func eventCoverImageName(_ event: EventListing) -> String {
-        switch event.category {
-        case .community, .career: return "cityhub-zurich-viadukt"
-        case .kids, .sports: return "cityhub-zurich-lake"
-        case .education, .language: return "cityhub-zurich-landesmuseum"
-        case .legal, .health: return "cityhub-zurich-oldtown"
-        case .culture: return "cityhub-zurich-opernhaus"
-        case .other: return "cityhub-zurich-sechselaeutenplatz"
-        }
+    private func addressLine(_ event: EventListing) -> String? {
+        let parts = [event.address, event.city].compactMap { $0 }.filter { !$0.isEmpty }
+        let line = parts.joined(separator: ", ")
+        return line.isEmpty || line == locationTitle(event) ? nil : line
+    }
+
+    private func mapsURL(_ event: EventListing) -> URL? {
+        let query = [event.venueName, event.address, event.city].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+        guard !query.isEmpty,
+              let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else { return nil }
+        return URL(string: "https://maps.apple.com/?q=\(encoded)")
+    }
+
+    private func shareText(_ event: EventListing) -> String {
+        var lines = [event.title, dateText(event), fullLocationText(event)]
+        if event.contactType == .website, let link = event.contactValue { lines.append(link) }
+        return lines.joined(separator: "\n")
     }
 
     private func loadDetail() async {
@@ -476,5 +439,127 @@ struct EventDetailView: View {
                 actionMessage = "journey.event.reminder_failed".localized
             }
         }
+    }
+}
+
+// MARK: - Pieces
+
+/// The event's own photo when the server has one, otherwise the illustrated city picture.
+struct EventCoverImage: View {
+    let event: EventListing
+    let width: CGFloat
+    let height: CGFloat
+
+    var body: some View {
+        ZStack {
+            FittedAssetImage(name: EventCoverImage.fallbackName(for: event), height: height)
+            if let url = event.imageURL {
+                AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.25))) { phase in
+                    if let image = phase.image {
+                        image
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: width, height: height)
+                            .clipped()
+                            .transition(.opacity)
+                    }
+                }
+            }
+        }
+        .frame(width: width, height: height)
+        .clipped()
+        .accessibilityHidden(true)
+    }
+
+    static func fallbackName(for event: EventListing) -> String {
+        switch event.category {
+        case .community, .career: return "cityhub-zurich-viadukt"
+        case .kids, .sports: return "cityhub-zurich-lake"
+        case .education, .language: return "cityhub-zurich-landesmuseum"
+        case .legal, .health: return "cityhub-zurich-oldtown"
+        case .culture: return "cityhub-zurich-opernhaus"
+        case .other: return "cityhub-zurich-sechselaeutenplatz"
+        }
+    }
+}
+
+/// Icon square, small label, the value and an optional second line; hairline under it.
+private struct EventFactRow<Accessory: View>: View {
+    let icon: String
+    let label: String
+    let value: String
+    var detail: String? = nil
+    var showsDivider = true
+    @ViewBuilder var accessory: Accessory
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(JourneyVisual.primaryText)
+                    .frame(width: 36, height: 36)
+                    .background(JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label)
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(JourneyVisual.secondaryText)
+                    Text(value)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(JourneyVisual.primaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if let detail, !detail.isEmpty {
+                        Text(detail)
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundColor(JourneyVisual.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                Spacer(minLength: 8)
+                accessory
+            }
+            .padding(.vertical, 13)
+            if showsDivider {
+                Rectangle().fill(JourneyVisual.hairline).frame(height: 1).padding(.leading, 48)
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+}
+
+extension EventFactRow where Accessory == EmptyView {
+    init(icon: String, label: String, value: String, detail: String? = nil, showsDivider: Bool = true) {
+        self.init(icon: icon, label: label, value: value, detail: detail, showsDivider: showsDivider) { EmptyView() }
+    }
+}
+
+/// Outlined capsule action; filled ink when it is on (saved).
+private struct EventActionPill: View {
+    let title: String
+    let icon: String
+    var isOn = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(isOn ? JourneyVisual.lime : JourneyVisual.primaryText)
+                Text(title)
+                    .font(.system(size: 13, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .foregroundColor(isOn ? JourneyVisual.pageBackground : JourneyVisual.primaryText)
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .background(isOn ? JourneyVisual.primaryText : Color.clear, in: Capsule())
+            .overlay(Capsule().strokeBorder(isOn ? Color.clear : JourneyVisual.softBorder, lineWidth: 1))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.96, hapticStyle: .light))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

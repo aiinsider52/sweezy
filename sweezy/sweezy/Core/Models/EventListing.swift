@@ -88,10 +88,15 @@ struct EventListing: Codable, Identifiable, Equatable {
     let updatedAt: Date?
     /// Paid "Recommended" slot; the server lists promoted upcoming events first.
     let isPromoted: Bool
+    /// Cover photo of a curated event (https only) and its author/license line.
+    let imageURL: URL?
+    let imageCredit: String?
 
     /// Read only: the server sends it, the app never encodes it back.
     private enum PublicLinkKeys: String, CodingKey {
         case websiteURL = "website_url"
+        case imageURL = "image_url"
+        case imageCredit = "image_credit"
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -145,6 +150,13 @@ struct EventListing: Codable, Identifiable, Equatable {
         isVerified = (try? c.decode(Bool.self, forKey: .isVerified)) ?? false
         isPromoted = (try? c.decode(Bool.self, forKey: .isPromoted)) ?? false
         reportCount = (try? c.decode(Int.self, forKey: .reportCount)) ?? 0
+        let links = try? decoder.container(keyedBy: PublicLinkKeys.self)
+        if let raw = try? links?.decode(String.self, forKey: .imageURL), raw.lowercased().hasPrefix("https://") {
+            imageURL = URL(string: raw)
+        } else {
+            imageURL = nil
+        }
+        imageCredit = (try? links?.decode(String.self, forKey: .imageCredit)).flatMap { $0?.isEmpty == false ? $0 : nil }
 
         if let raw = try? c.decode(String.self, forKey: .startsAt) {
             startsAt = Self.parseDate(raw)

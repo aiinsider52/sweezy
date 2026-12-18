@@ -4751,3 +4751,7 @@
 "auth.reset.code.subtitle_format" = "Wir haben 6 Ziffern an %@ gesendet. Der Code steht auch im Betreff.";
 "auth.reset.close" = "Schliessen";
 "auth.error.keychain" = "Deine E-Mail ist bestätigt, aber die Anmeldung liess sich auf diesem Gerät nicht speichern. Melde dich mit deinem Passwort an.";
+"journey.event.when" = "Wann";
+"journey.event.route" = "Route";
+"journey.event.entry" = "Eintritt";
+"journey.event.photo_credit" = "Foto: %@";

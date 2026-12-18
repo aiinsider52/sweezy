@@ -4822,3 +4822,7 @@
 "auth.reset.code.subtitle_format" = "We sent 6 digits to %@. The code is also in the email subject.";
 "auth.reset.close" = "Close";
 "auth.error.keychain" = "Your email is confirmed, but the sign-in could not be saved on this device. Sign in with your password.";
+"journey.event.when" = "When";
+"journey.event.route" = "Directions";
+"journey.event.entry" = "Entry";
+"journey.event.photo_credit" = "Photo: %@";

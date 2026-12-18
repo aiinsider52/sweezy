@@ -114,6 +114,18 @@ struct LetterGrowthTests {
         #expect(!ContactType.userSelectable.contains(.website))
     }
 
+    @Test func eventCoverPhotoIsHttpsOnly() throws {
+        let base = #"{"id":"e2","title":"Market","description":"Ярмарок","canton":"ZH","city":"Zürich","category":"culture","contact_type":"website","organizer_name":"X","starts_at":"2026-11-19T09:00:00Z""#
+        let withPhoto = try JSONDecoder().decode(EventListing.self, from: Data((base + #","image_url":"https://www.sweezy.world/event-photos/zurich-polarzauber.webp","image_credit":"A · CC BY-SA 4.0"}"#).utf8))
+        #expect(withPhoto.imageURL?.absoluteString == "https://www.sweezy.world/event-photos/zurich-polarzauber.webp")
+        #expect(withPhoto.imageCredit == "A · CC BY-SA 4.0")
+        let insecure = try JSONDecoder().decode(EventListing.self, from: Data((base + #","image_url":"http://example.org/a.jpg","image_credit":""}"#).utf8))
+        #expect(insecure.imageURL == nil)
+        #expect(insecure.imageCredit == nil)
+        let none = try JSONDecoder().decode(EventListing.self, from: Data((base + "}").utf8))
+        #expect(none.imageURL == nil)
+    }
+
     @Test func authorPricePhrasesFollowAppLanguage() {
         #expect(ServiceListing.localizedPriceInfo("За домовленістю") == "journey.marketplace.negotiable_price".localized)
         #expect(ServiceListing.localizedPriceInfo(" Kostenlos! ") == "marketplace.price.free".localized)

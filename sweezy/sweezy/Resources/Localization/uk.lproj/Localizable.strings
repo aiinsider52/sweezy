@@ -3695,3 +3695,7 @@
 "auth.reset.code.subtitle_format" = "Ми надіслали 6 цифр на %@. Код стоїть і в темі листа.";
 "auth.reset.close" = "Закрити";
 "auth.error.keychain" = "Пошту підтверджено, але вхід не вдалося зберегти на цьому пристрої. Увійди з паролем.";
+"journey.event.when" = "Коли";
+"journey.event.route" = "Маршрут";
+"journey.event.entry" = "Вхід";
+"journey.event.photo_credit" = "Фото: %@";

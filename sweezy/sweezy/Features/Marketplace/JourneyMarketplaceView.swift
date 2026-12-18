@@ -1140,17 +1140,6 @@ private extension EventListing {
         return place
     }
 
-    var marketCoverImage: String {
-        switch category {
-        case .community, .career: return "cityhub-zurich-viadukt"
-        case .kids, .sports: return "cityhub-zurich-lake"
-        case .education, .language: return "cityhub-zurich-landesmuseum"
-        case .legal, .health: return "cityhub-zurich-oldtown"
-        case .culture: return "cityhub-zurich-opernhaus"
-        case .other: return "cityhub-zurich-sechselaeutenplatz"
-        }
-    }
-
     func marketTime(locale: Locale) -> String {
         if let schedule = multiDaySchedule(locale: locale) { return schedule }
         let start = startsAt ?? Date()
@@ -1176,8 +1165,11 @@ private struct MarketEventFeatureCard: View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: open) {
                 VStack(alignment: .leading, spacing: 0) {
-                    FittedAssetImage(name: event.marketCoverImage, height: 190)
-                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    GeometryReader { proxy in
+                        EventCoverImage(event: event, width: proxy.size.width, height: 190)
+                    }
+                    .frame(height: 190)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                         .overlay(alignment: .topLeading) {
                             MarketDateBlock(date: event.leafDate(), onPhoto: true)
                                 .padding(12)

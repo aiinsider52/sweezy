@@ -3667,3 +3667,8 @@
 "services.kicker" = "Перевірені посилання";
 "home.letter.card_title" = "Прийшов лист? Розберемо";
 "home.letter.card_subtitle" = "Фото → що від вас хочуть, до якої дати і готова відповідь";
+"letters.headline.line1" = "Лист німецькою?";
+"letters.headline.line2" = "Пояснимо";
+"marketplace.contact.website" = "Офіційний сайт";
+"journey.event.website" = "Офіційна сторінка";
+"journey.event.running_until" = "Вже триває · до %@";

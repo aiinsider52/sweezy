@@ -144,6 +144,11 @@ enum ItemCondition: String, Codable, CaseIterable, Identifiable {
 
 enum ContactType: String, Codable, CaseIterable, Identifiable {
     case telegram, whatsapp, email, phone
+    /// Official page of a public event (markets, concerts). Set by Sweezy, not offered in the create forms.
+    case website
+
+    /// What people can pick when they post a listing or an event.
+    static let userSelectable: [ContactType] = [.telegram, .whatsapp, .email, .phone]
 
     var id: String { rawValue }
 
@@ -153,6 +158,7 @@ enum ContactType: String, Codable, CaseIterable, Identifiable {
         case .whatsapp:  return "WhatsApp"
         case .email:     return "Email"
         case .phone:     return "marketplace.contact.phone".localized
+        case .website:   return "marketplace.contact.website".localized
         }
     }
 
@@ -162,6 +168,7 @@ enum ContactType: String, Codable, CaseIterable, Identifiable {
         case .whatsapp:  return "phone.bubble.fill"
         case .email:     return "envelope.fill"
         case .phone:     return "phone.fill"
+        case .website:   return "safari.fill"
         }
     }
 
@@ -171,6 +178,7 @@ enum ContactType: String, Codable, CaseIterable, Identifiable {
         case .whatsapp:  return "+41 79 123 45 67"
         case .email:     return "email@example.com"
         case .phone:     return "+41 79 123 45 67"
+        case .website:   return "https://"
         }
     }
 }
@@ -359,6 +367,24 @@ struct ServiceListing: Codable, Identifiable, Equatable {
     var categoryColor: Color { itemCategory?.color ?? category.color }
     var categorySwatch: JourneyCategorySwatch { itemCategory?.swatch ?? category.swatch }
 
+    /// Authors type the price as free text, often a stock phrase in their own language
+    /// ("За домовленістю"). Show stock phrases in the app language; keep everything else as typed.
+    static func localizedPriceInfo(_ text: String) -> String {
+        let key = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: ".!"))
+            .lowercased()
+        let negotiable: Set<String> = [
+            "за домовленістю", "ціна за домовленістю", "договірна", "договірна ціна", "за договорённостью",
+            "по договорённости", "по договоренности", "договорная", "nach vereinbarung", "preis nach vereinbarung",
+            "auf anfrage", "preis auf anfrage", "verhandlungsbasis", "vb", "by arrangement", "negotiable",
+            "price on request", "on request", "sur demande", "à discuter",
+        ]
+        let free: Set<String> = ["безкоштовно", "бесплатно", "kostenlos", "gratis", "free", "gratuit"]
+        if negotiable.contains(key) { return "journey.marketplace.negotiable_price".localized }
+        if free.contains(key) { return "marketplace.price.free".localized }
+        return text
+    }
+
     /// Country-aware price with legacy CHF fallback.
     var priceDisplay: String? {
         switch listingType {
@@ -371,7 +397,7 @@ struct ServiceListing: Codable, Identifiable, Equatable {
             guard let priceChf else { return nil }
             return "\(currencyCode) \(priceChf)"
         case .service:
-            if let priceInfo, !priceInfo.isEmpty { return priceInfo }
+            if let priceInfo, !priceInfo.isEmpty { return Self.localizedPriceInfo(priceInfo) }
             if let priceMinor {
                 let country = ResidenceCountry(rawValue: countryCode) ?? .switzerland
                 return CountryCatalog.currency(priceMinor, country: country)

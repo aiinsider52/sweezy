@@ -1448,7 +1448,7 @@
 "journey.marketplace.moderated_by_sweezy" = "Moderiert von Sweezy · %@";
 "journey.marketplace.moderated_by_sweezy_short" = "Moderiert von Sweezy";
 "journey.marketplace.more_nearby" = "Mehr in der Nähe";
-"journey.marketplace.negotiable_price" = "Verhandelbar";
+"journey.marketplace.negotiable_price" = "Nach Vereinbarung";
 "journey.marketplace.no_date" = "Kein Datum";
 "journey.marketplace.offline_data" = "Offline-Daten";
 "journey.marketplace.popular_nearby" = "Beliebt in der Nähe";
@@ -4723,3 +4723,8 @@
 "services.kicker" = "Geprüfte Links";
 "home.letter.card_title" = "Brief bekommen? Wir erklären ihn";
 "home.letter.card_subtitle" = "Foto → was verlangt wird, bis wann, und eine fertige Antwort";
+"letters.headline.line1" = "Amtlicher Brief?";
+"letters.headline.line2" = "Wir erklären ihn";
+"marketplace.contact.website" = "Offizielle Website";
+"journey.event.website" = "Offizielle Seite";
+"journey.event.running_until" = "Läuft · bis %@";

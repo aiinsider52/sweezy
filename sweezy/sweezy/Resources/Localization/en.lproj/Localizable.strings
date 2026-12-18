@@ -4794,3 +4794,8 @@
 "services.kicker" = "Checked links";
 "home.letter.card_title" = "Got a letter? We'll explain it";
 "home.letter.card_subtitle" = "Photo → what they want, by when, and a ready reply";
+"letters.headline.line1" = "Letter in German?";
+"letters.headline.line2" = "We explain it";
+"marketplace.contact.website" = "Official website";
+"journey.event.website" = "Official page";
+"journey.event.running_until" = "On now · until %@";

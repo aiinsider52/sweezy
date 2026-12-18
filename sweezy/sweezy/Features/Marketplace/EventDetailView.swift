@@ -299,7 +299,7 @@ struct EventDetailView: View {
                 } label: {
                     HStack(spacing: 9) {
                         Image(systemName: event.contactType.icon)
-                        Text("journey.event.register".localized)
+                        Text(event.contactType == .website ? "journey.event.website".localized : "journey.event.register".localized)
                         Spacer()
                         Image(systemName: "arrow.right")
                     }
@@ -443,6 +443,9 @@ struct EventDetailView: View {
         case .phone:
             let cleaned = value.replacingOccurrences(of: " ", with: "")
             urlString = "tel:\(cleaned)"
+        case .website:
+            guard value.lowercased().hasPrefix("https://") else { return }
+            urlString = value
         }
 
         guard let url = URL(string: urlString) else { return }

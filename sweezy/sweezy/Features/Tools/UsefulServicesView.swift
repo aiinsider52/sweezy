@@ -137,7 +137,7 @@ struct UsefulServicesView: View {
                     Text("services.title".localized)
                         .font(Editorial.display(30))
                         .foregroundColor(JourneyVisual.primaryText)
-                    Text("services.subtitle".localized(with: country.name))
+                    Text("services.subtitle".localized)
                         .font(.system(size: 15, weight: .medium))
                         .foregroundColor(JourneyVisual.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -160,11 +160,13 @@ struct UsefulServicesView: View {
                         }
                     }
 
+                    if list.contains(where: \.isPartner) {
                     Text("services.disclosure".localized)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundColor(JourneyVisual.secondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.top, 6)
+                    }
                 }
                 .padding(.horizontal, Editorial.pagePadding)
                 .padding(.top, 8)

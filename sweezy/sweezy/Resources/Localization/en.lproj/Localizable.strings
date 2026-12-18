@@ -4786,9 +4786,11 @@
 "office.visit.deadline_title" = "Visit: %@";
 "office.show_clerk" = "Show to the clerk";
 "services.title" = "Useful services";
-"services.subtitle" = "Checked services for life in %@: insurance, transport and more.";
+"services.subtitle" = "Official calculators, discounts and passes, checked for your country.";
 "services.tool_subtitle" = "Insurance comparison, transport passes and more";
 "services.disclosure" = "“Partner” means Sweezy may earn a commission. Your price stays the same.";
 "services.partner" = "PARTNER";
 "office.kicker" = "Documents · phrases · directions";
 "services.kicker" = "Checked links";
+"home.letter.card_title" = "Got a letter? We'll explain it";
+"home.letter.card_subtitle" = "Photo → what they want, by when, and a ready reply";

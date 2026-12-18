@@ -11,14 +11,13 @@ struct JourneyHomeView: View {
     @State private var showRoadmap = false
     @State private var showMyPlan = false
     @State private var showSubscription = false
-    @State private var showCareerHub = false
     @State private var showDeadlines = false
-    @State private var showPeople = false
     @State private var showTemplates = false
     @State private var showHolidays = false
     @State private var showCalculator = false
     @State private var showLetterExplainer = false
     @State private var showOfficeVisit = false
+    @State private var showServices = false
     @State private var selectedGuide: Guide?
     /// Bumped when guides or templates finish loading, so counts and lists refresh.
     @State private var contentRevision = 0
@@ -40,6 +39,9 @@ struct JourneyHomeView: View {
                     nextStepCard
                         .padding(.top, 18)
                         .journeyEntrance(delay: 0.12)
+                    letterCard
+                        .padding(.top, 14)
+                        .journeyEntrance(delay: 0.14)
 
                     EditorialSectionHeader(
                         title: "home.section.tools".localized,
@@ -61,10 +63,6 @@ struct JourneyHomeView: View {
                         .padding(.top, 26)
                         guidesList
                     }
-
-                    EditorialSectionHeader(title: "home.section.community".localized)
-                        .padding(.top, 26)
-                    communityList
 
                     if !subscriptionManager.isPremium {
                         SweezyPlusHomeCard(country: selectedCountry) {
@@ -92,10 +90,6 @@ struct JourneyHomeView: View {
                 DeadlinesView()
                     .environmentObject(appContainer)
             }
-            .navigationDestination(isPresented: $showCareerHub) {
-                JobsView()
-                    .environmentObject(appContainer)
-            }
             .navigationDestination(isPresented: $showTemplates) {
                 TemplatesView()
                     .environmentObject(appContainer)
@@ -109,6 +103,10 @@ struct JourneyHomeView: View {
                     .environmentObject(appContainer)
                     .environmentObject(lockManager)
                     .environmentObject(sessionManager)
+            }
+            .navigationDestination(isPresented: $showServices) {
+                UsefulServicesView(country: selectedCountry)
+                    .environmentObject(appContainer)
             }
             .navigationDestination(isPresented: $showOfficeVisit) {
                 OfficeVisitView(country: selectedCountry)
@@ -124,13 +122,6 @@ struct JourneyHomeView: View {
             }
             .fullScreenCover(isPresented: $showSubscription) {
                 SubscriptionView(source: .home)
-            }
-            .fullScreenCover(isPresented: $showPeople) {
-                FriendNetworkView(showsDismissButton: true)
-                    .featureOnboarding(.people)
-                    .environmentObject(appContainer)
-                    .environmentObject(lockManager)
-                    .environmentObject(sessionManager)
             }
             .onAppear {
                 appContainer.telemetry.retention(
@@ -155,11 +146,11 @@ struct JourneyHomeView: View {
                 showMyPlan = false
                 showRoadmap = false
                 showDeadlines = false
-                showCareerHub = false
                 showTemplates = false
                 showHolidays = false
                 showLetterExplainer = false
                 showOfficeVisit = false
+                showServices = false
                 selectedGuide = nil
             }
         }
@@ -334,21 +325,50 @@ struct JourneyHomeView: View {
         )
     }
 
+    // MARK: - Letter
+
+    /// The paid feature people come for, as the one black card on the page.
+    private var letterCard: some View {
+        Button { showLetterExplainer = true } label: {
+            HStack(alignment: .center, spacing: 14) {
+                VStack(alignment: .leading, spacing: 6) {
+                    if let left = letterUsesLeft {
+                        Text("home.letter.free_left".localized(with: left).uppercased())
+                            .font(.system(size: 10, weight: .heavy))
+                            .tracking(0.6)
+                            .foregroundColor(.black)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(JourneyVisual.lime, in: Capsule())
+                    }
+                    Text("home.letter.card_title".localized)
+                        .font(Editorial.display(22))
+                        .foregroundColor(.white)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("home.letter.card_subtitle".localized)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(.white.opacity(0.68))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "camera.viewfinder")
+                    .font(.system(size: 22, weight: .bold))
+                    .foregroundColor(.black)
+                    .frame(width: 54, height: 54)
+                    .background(JourneyVisual.lime, in: Circle())
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.black, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
+        .accessibilityIdentifier("home.letter")
+    }
+
     // MARK: - Tools
 
     private var toolsList: some View {
         VStack(spacing: 0) {
-            Button { showLetterExplainer = true } label: {
-                EditorialRow(
-                    icon: "camera.viewfinder",
-                    title: "home.letter.title".localized,
-                    subtitle: "home.letter.subtitle".localized,
-                    badge: letterUsesLeft.map { "home.letter.free_left".localized(with: $0).uppercased() }
-                )
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("home.letter")
-
             Button { showOfficeVisit = true } label: {
                 EditorialRow(
                     icon: "building.columns.fill",
@@ -358,6 +378,16 @@ struct JourneyHomeView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("home.officeVisit")
+
+            Button { showDeadlines = true } label: {
+                EditorialRow(
+                    icon: "clock.badge.exclamationmark",
+                    title: "deadline.title".localized,
+                    subtitle: deadlineSubtitle
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.deadlines")
 
             Button { showTemplates = true } label: {
                 EditorialRow(
@@ -391,16 +421,17 @@ struct JourneyHomeView: View {
                 .accessibilityIdentifier("home.tool.calculator")
             }
 
-            Button { showDeadlines = true } label: {
+            Button { showServices = true } label: {
                 EditorialRow(
-                    icon: "clock.badge.exclamationmark",
-                    title: "deadline.title".localized,
-                    subtitle: deadlineSubtitle,
+                    icon: "star.circle.fill",
+                    title: "services.title".localized,
+                    subtitle: "services.tool_subtitle".localized,
                     showsDivider: false
                 )
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("home.deadlines")
+            .accessibilityIdentifier("home.tool.services")
+
         }
     }
 
@@ -453,46 +484,6 @@ struct JourneyHomeView: View {
     }
 
     // MARK: - Community
-
-    private var communityList: some View {
-        VStack(spacing: 0) {
-            Button {
-                NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: 3))
-            } label: {
-                EditorialRow(icon: "ticket.fill", title: "home.community.events".localized, subtitle: "home.community.events.subtitle".localized)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("home.explore.market")
-
-            Button {
-                NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: 2))
-            } label: {
-                EditorialRow(icon: "map.fill", title: "journey.tab.map".localized, subtitle: "journey.home.explore.map".localized)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("home.explore.map")
-
-            Button { showCareerHub = true } label: {
-                EditorialRow(icon: "briefcase.fill", title: "journey.home.action.career".localized, subtitle: "home.community.jobs.subtitle".localized)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("home.quickAction.jobs")
-
-            Button {
-                NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: 1))
-            } label: {
-                EditorialRow(icon: "book.fill", title: "journey.tab.directory".localized, subtitle: "journey.home.explore.directory".localized)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("home.explore.directory")
-
-            Button { showPeople = true } label: {
-                EditorialRow(icon: "person.2.fill", title: "journey.tab.people".localized, subtitle: "journey.home.explore.people".localized, showsDivider: false)
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("home.explore.people")
-        }
-    }
 
     // MARK: - Data
 

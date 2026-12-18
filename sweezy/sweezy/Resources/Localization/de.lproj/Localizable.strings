@@ -4715,9 +4715,11 @@
 "office.visit.deadline_title" = "Termin: %@";
 "office.show_clerk" = "Dem Personal zeigen";
 "services.title" = "Nützliche Dienste";
-"services.subtitle" = "Geprüfte Dienste für das Leben in %@: Versicherung, Verkehr und mehr.";
+"services.subtitle" = "Offizielle Rechner, Vergünstigungen und Abos, geprüft für dein Land.";
 "services.tool_subtitle" = "Versicherungsvergleich, Abos und mehr";
 "services.disclosure" = "«Partner» heisst: Sweezy kann eine Provision erhalten. Ihr Preis bleibt gleich.";
 "services.partner" = "PARTNER";
 "office.kicker" = "Unterlagen · Sätze · Weg";
 "services.kicker" = "Geprüfte Links";
+"home.letter.card_title" = "Brief bekommen? Wir erklären ihn";
+"home.letter.card_subtitle" = "Foto → was verlangt wird, bis wann, und eine fertige Antwort";

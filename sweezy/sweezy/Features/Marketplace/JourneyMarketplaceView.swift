@@ -23,6 +23,8 @@ struct JourneyMarketplaceView: View {
     @State private var showAuth = false
     @State private var pendingCreate = false
     @State private var calendarMessage: String?
+    /// Events added to the calendar in this session; their button turns into a lime check.
+    @State private var calendarAdded: Set<String> = []
     @State private var showInbox = false
     @State private var pendingInbox = false
     @State private var selectedBusiness: BusinessPageTarget?
@@ -517,6 +519,7 @@ struct JourneyMarketplaceView: View {
                 MarketEventFeatureCard(
                     event: featuredEvent,
                     isSaved: appContainer.savedItems.isEventSaved(featuredEvent.id),
+                    isInCalendar: calendarAdded.contains(featuredEvent.id),
                     open: { selectedEvent = featuredEvent },
                     save: { appContainer.savedItems.toggleEvent(featuredEvent.id) },
                     addToCalendar: {
@@ -625,7 +628,7 @@ struct JourneyMarketplaceView: View {
         var thisWeek: [EventListing] = []
         var later: [EventListing] = []
         for event in remainingEvents.prefix(6) {
-            if let start = event.startsAt, calendar.isDate(start, equalTo: now, toGranularity: .weekOfYear) {
+            if let start = event.leafDate(now: now), calendar.isDate(start, equalTo: now, toGranularity: .weekOfYear) {
                 thisWeek.append(event)
             } else {
                 later.append(event)
@@ -753,7 +756,10 @@ struct JourneyMarketplaceView: View {
     private func addToCalendar(_ event: EventListing) async {
         do {
             try await calendarService.add(event)
-            calendarMessage = "journey.marketplace.event_added_to_calendar".localized
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
+                _ = calendarAdded.insert(event.id)
+            }
         } catch {
             calendarMessage = error.localizedDescription
         }
@@ -1097,28 +1103,12 @@ private extension ServiceListing {
 
 /// Calendar leaf: short month on top, big day number underneath.
 private struct MarketDateBlock: View {
-    @Environment(\.locale) private var locale
     let date: Date?
     var onPhoto = false
 
     var body: some View {
-        let day = date ?? Date()
-        VStack(spacing: 0) {
-            Text(day.formatted(.dateTime.month(.abbreviated).locale(locale)).uppercased().replacingOccurrences(of: ".", with: ""))
-                .font(.system(size: 11, weight: .heavy))
-                .tracking(0.6)
-                .foregroundColor(JourneyVisual.kicker)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Text(day.formatted(.dateTime.day().locale(locale)))
-                .font(.system(size: 24, weight: .black).monospacedDigit())
-                .foregroundColor(JourneyVisual.primaryText)
-        }
-        .frame(width: 56, height: 60)
-        .background(onPhoto ? Theme.Colors.card : JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .shadow(color: .black.opacity(onPhoto ? 0.16 : 0), radius: 8, y: 3)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(day.formatted(.dateTime.day().month(.wide).locale(locale)))
+        CalendarLeaf(date: date, width: 54, raised: onPhoto)
+            .padding(.top, 3)
     }
 }
 
@@ -1150,18 +1140,8 @@ private extension EventListing {
         return place
     }
 
-    var marketCoverImage: String {
-        switch category {
-        case .community, .career: return "cityhub-zurich-viadukt"
-        case .kids, .sports: return "cityhub-zurich-lake"
-        case .education, .language: return "cityhub-zurich-landesmuseum"
-        case .legal, .health: return "cityhub-zurich-oldtown"
-        case .culture: return "cityhub-zurich-opernhaus"
-        case .other: return "cityhub-zurich-sechselaeutenplatz"
-        }
-    }
-
     func marketTime(locale: Locale) -> String {
+        if let schedule = multiDaySchedule(locale: locale) { return schedule }
         let start = startsAt ?? Date()
         var text = start.formatted(.dateTime.hour().minute().locale(locale))
         if let endsAt, Calendar.current.isDate(endsAt, inSameDayAs: start) {
@@ -1176,6 +1156,7 @@ private struct MarketEventFeatureCard: View {
     @Environment(\.locale) private var locale
     let event: EventListing
     let isSaved: Bool
+    var isInCalendar = false
     let open: () -> Void
     let save: () -> Void
     let addToCalendar: () -> Void
@@ -1184,10 +1165,13 @@ private struct MarketEventFeatureCard: View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: open) {
                 VStack(alignment: .leading, spacing: 0) {
-                    FittedAssetImage(name: event.marketCoverImage, height: 190)
-                        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    GeometryReader { proxy in
+                        EventCoverImage(event: event, width: proxy.size.width, height: 190)
+                    }
+                    .frame(height: 190)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                         .overlay(alignment: .topLeading) {
-                            MarketDateBlock(date: event.startsAt, onPhoto: true)
+                            MarketDateBlock(date: event.leafDate(), onPhoto: true)
                                 .padding(12)
                         }
 
@@ -1236,25 +1220,46 @@ private struct MarketEventFeatureCard: View {
 
             HStack(spacing: 10) {
                 Button(action: addToCalendar) {
-                    Label("journey.marketplace.add_to_calendar".localized, systemImage: "calendar.badge.plus")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(JourneyVisual.pageBackground)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                        .background(JourneyVisual.primaryText, in: Capsule())
+                    HStack(spacing: 10) {
+                        Image(systemName: isInCalendar ? "checkmark" : "calendar.badge.plus")
+                            .font(.system(size: 13, weight: .heavy))
+                            .foregroundColor(isInCalendar ? JourneyVisual.lime : .black)
+                            .frame(width: 30, height: 30)
+                            .background(isInCalendar ? Color.black : JourneyVisual.lime, in: Circle())
+                            .contentTransition(.symbolEffect(.replace))
+                        Text(isInCalendar ? "journey.event.in_calendar".localized : "journey.event.calendar_short".localized)
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(isInCalendar ? .black : .white)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.leading, 8)
+                    .padding(.trailing, 14)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(isInCalendar ? JourneyVisual.lime : Color.black, in: Capsule())
                 }
                 .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .medium))
+                .disabled(isInCalendar)
+                .accessibilityLabel(isInCalendar ? "journey.event.in_calendar".localized : "journey.marketplace.add_to_calendar".localized)
 
                 ShareLink(item: shareText) {
-                    Label("common.share".localized, systemImage: "square.and.arrow.up")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(JourneyVisual.primaryText)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.85)
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                        .overlay(Capsule().strokeBorder(JourneyVisual.softBorder, lineWidth: 1))
-                        .contentShape(Capsule())
+                    HStack(spacing: 10) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(JourneyVisual.primaryText)
+                            .frame(width: 30, height: 30)
+                            .background(JourneyVisual.softSurface, in: Circle())
+                        Text("common.share".localized)
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(JourneyVisual.primaryText)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.leading, 8)
+                    .padding(.trailing, 14)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .overlay(Capsule().strokeBorder(JourneyVisual.softBorder, lineWidth: 1))
+                    .contentShape(Capsule())
                 }
                 .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
             }
@@ -1276,6 +1281,7 @@ private struct MarketEventFeatureCard: View {
     }
 
     private var scheduleText: String {
+        if let schedule = event.multiDaySchedule(locale: locale) { return schedule }
         let start = event.startsAt ?? Date()
         let day = start.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale))
         return "\(day) · \(event.marketTime(locale: locale))"
@@ -1308,7 +1314,7 @@ private struct MarketEventRow: View {
             HStack(alignment: .top, spacing: 4) {
                 Button(action: open) {
                     HStack(alignment: .top, spacing: 14) {
-                        MarketDateBlock(date: event.startsAt)
+                        MarketDateBlock(date: event.leafDate())
 
                         VStack(alignment: .leading, spacing: 4) {
                             if event.isPromoted {
@@ -1365,6 +1371,7 @@ private struct MarketEventRow: View {
     }
 
     private var timeAndPlace: String {
+        if event.isMultiDay { return "\(event.marketTime(locale: locale)) · \(event.marketPlace)" }
         let weekday = (event.startsAt ?? Date()).formatted(.dateTime.weekday(.abbreviated).locale(locale))
         return "\(weekday.capitalized(with: locale)) \(event.marketTime(locale: locale)) · \(event.marketPlace)"
     }

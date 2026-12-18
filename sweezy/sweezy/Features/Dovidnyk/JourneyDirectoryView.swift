@@ -432,6 +432,8 @@ struct JourneyDirectoryView: View {
         switch route {
         case .myPlan: MyPlanView()
         case .letters: LetterExplainerView()
+        case .officeVisit: OfficeVisitView(country: ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland)
+        case .usefulServices: UsefulServicesView(country: ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland)
         case .documents: DocumentReadinessView()
         case .ask: AskSweezyView()
         case .deadlines: DeadlineEngineView()
@@ -553,7 +555,7 @@ private enum JourneyToolkitCategory: String, CaseIterable, Identifiable {
         switch self {
         case .all: return JourneyToolRoute.everyday
         case .career: return [.careerHub]
-        case .everyday: return [.myPlan, .documents, .deadlines, .appointments, .digest, .templates, .glossary, .holidays]
+        case .everyday: return [.myPlan, .officeVisit, .documents, .usefulServices, .deadlines, .appointments, .digest, .templates, .glossary, .holidays]
         case .switzerland: return [.discoverSwitzerland, .cityHub, .roadmap]
         case .community: return [.experts, .moments]
         }
@@ -567,6 +569,8 @@ private enum JourneyToolkitCategory: String, CaseIterable, Identifiable {
 private enum JourneyToolRoute: String, Identifiable, CaseIterable {
     case myPlan
     case letters
+    case officeVisit
+    case usefulServices
     case documents
     case ask
     case deadlines
@@ -597,6 +601,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
     var swatch: JourneyCategorySwatch {
         switch self {
         case .myPlan, .roadmap, .letters: return JourneyCategoryPalette.lime
+        case .officeVisit: return JourneyCategoryPalette.sky
+        case .usefulServices: return JourneyCategoryPalette.teal
         case .documents, .cityHub: return JourneyCategoryPalette.sky
         case .deadlines, .moments: return JourneyCategoryPalette.coral
         case .appointments, .experts: return JourneyCategoryPalette.teal
@@ -611,7 +617,7 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
     var heroImage: String {
         switch self {
         case .careerHub, .cv: return "story-jobs"
-        case .letters: return "journey-tool-documents"
+        case .letters, .officeVisit, .usefulServices: return "journey-tool-documents"
         case .discoverSwitzerland: return "swiss-discovery-aletsch"
         default: return imageName
         }
@@ -626,6 +632,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         switch self {
         case .myPlan: return "journey.tool.my_plan.title".localized
         case .letters: return "letters.title".localized
+        case .officeVisit: return "office.title".localized
+        case .usefulServices: return "services.title".localized
         case .documents: return "journey.tool.documents.title".localized
         case .ask: return "journey.tool.ask.title".localized
         case .deadlines: return "journey.tool.deadlines.title".localized
@@ -649,6 +657,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         switch self {
         case .myPlan: return "journey.tool.my_plan.subtitle".localized
         case .letters: return "letters.tool_subtitle".localized
+        case .officeVisit: return "office.home.subtitle".localized
+        case .usefulServices: return "services.tool_subtitle".localized
         case .documents: return "journey.tool.documents.subtitle".localized
         case .ask: return "journey.tool.ask.subtitle".localized
         case .deadlines: return "journey.tool.deadlines.subtitle".localized
@@ -672,6 +682,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         switch self {
         case .myPlan: return "checklist.checked"
         case .letters: return "envelope.open.badge.clock"
+        case .officeVisit: return "building.columns.fill"
+        case .usefulServices: return "star.circle.fill"
         case .documents: return "doc.text.fill"
         case .ask: return "sparkles"
         case .deadlines: return "calendar.badge.exclamationmark"
@@ -694,7 +706,7 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
     var imageName: String {
         switch self {
         case .myPlan: return "journey-tool-my-plan"
-        case .letters: return "journey-tool-documents"
+        case .letters, .officeVisit, .usefulServices: return "journey-tool-documents"
         case .documents: return "journey-tool-documents"
         case .ask: return "journey-tool-ask"
         case .deadlines: return "journey-tool-deadlines"

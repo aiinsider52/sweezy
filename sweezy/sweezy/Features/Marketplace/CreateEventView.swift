@@ -200,7 +200,7 @@ struct CreateEventView: View {
                 formLabel("marketplace.field.contact".localized, icon: "paperplane.fill")
 
                 Picker("", selection: $contactType) {
-                    ForEach(ContactType.allCases) { type in
+                    ForEach(ContactType.userSelectable) { type in
                         Text(type.displayName).tag(type)
                     }
                 }

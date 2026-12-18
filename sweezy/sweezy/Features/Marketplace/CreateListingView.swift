@@ -624,7 +624,7 @@ struct CreateListingView: View {
             rowDivider
 
             segmentTrack {
-                ForEach(ContactType.allCases) { type in
+                ForEach(ContactType.userSelectable) { type in
                     segment(type.displayName, icon: type.icon, selected: contactType == type) { contactType = type }
                 }
             }

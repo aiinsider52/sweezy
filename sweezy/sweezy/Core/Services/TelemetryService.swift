@@ -30,6 +30,10 @@ final class TelemetryService {
         case letterExplained = "letter_explained"
         case letterDeadlineAdded = "letter_deadline_added"
         case letterLimitReached = "letter_limit_reached"
+        case officeVisitOpened = "office_visit_opened"
+        case officeVisitScheduled = "office_visit_scheduled"
+        case officeVisitMapOpened = "office_visit_map_opened"
+        case partnerOfferOpened = "partner_offer_opened"
     }
 
     /// The app's one telemetry pipe, for code that lives outside the view tree (purchases, sign-in).

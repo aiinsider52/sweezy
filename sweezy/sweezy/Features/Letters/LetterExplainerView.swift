@@ -45,7 +45,7 @@ struct LetterExplainerView: View {
                             .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, Editorial.pagePadding)
                 .padding(.top, 8)
                 .padding(.bottom, 128)
             }
@@ -89,64 +89,66 @@ struct LetterExplainerView: View {
     // MARK: Intro
 
     private var hero: some View {
-        ZStack(alignment: .bottomLeading) {
-            Image("journey-tool-documents")
-                .resizable()
-                .scaledToFill()
-                .frame(height: 250)
-                .frame(maxWidth: .infinity)
-                .clipped()
-            LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.45), .black.opacity(0.82)], startPoint: .top, endPoint: .bottom)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("letters.title".localized)
-                    .font(.system(size: 34, weight: .heavy))
-                    .foregroundColor(.white)
-                Text("letters.subtitle".localized)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(.white.opacity(0.86))
-                    .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear
+                .frame(height: 168)
+                .overlay {
+                    Image("journey-tool-documents")
+                        .resizable()
+                        .scaledToFill()
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .accessibilityHidden(true)
+            EditorialKicker(text: "letters.badge.ai".localized)
+                .padding(.top, 18)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("letters.headline.line1".localized.uppercased())
+                LimeMark(text: "letters.headline.line2".localized.uppercased())
             }
-            .padding(20)
-        }
-        .frame(height: 250)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(alignment: .topTrailing) {
-            Label("letters.badge.ai".localized, systemImage: "sparkles")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundColor(.black)
-                .padding(.horizontal, 11)
-                .frame(height: 28)
-                .background(JourneyVisual.lime, in: Capsule())
-                .padding(14)
+            .font(Editorial.display(32))
+            .tracking(-0.8)
+            .foregroundColor(JourneyVisual.primaryText)
+            .minimumScaleFactor(0.7)
+            .lineLimit(1)
+            .padding(.top, 6)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Text("letters.subtitle".localized)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundColor(JourneyVisual.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
         }
     }
 
     private var howItWorks: some View {
-        HStack(spacing: 10) {
-            step(icon: "camera.viewfinder", text: "letters.how.scan".localized)
-            step(icon: "text.magnifyingglass", text: "letters.how.explain".localized)
-            step(icon: "bell.badge", text: "letters.how.remind".localized)
+        VStack(spacing: 0) {
+            step(1, icon: "camera.viewfinder", text: "letters.how.scan".localized)
+            step(2, icon: "text.magnifyingglass", text: "letters.how.explain".localized)
+            step(3, icon: "bell.badge", text: "letters.how.remind".localized, last: true)
         }
     }
 
-    private func step(icon: String, text: String) -> some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundColor(JourneyVisual.accentStrong)
-                .frame(width: 44, height: 44)
-                .background(JourneyVisual.lime.opacity(0.22), in: Circle())
-            Text(text)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(JourneyVisual.primaryText)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
+    private func step(_ number: Int, icon: String, text: String, last: Bool = false) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 14) {
+                Text("\(number)")
+                    .font(.system(size: 15, weight: .black))
+                    .foregroundColor(JourneyVisual.primaryText)
+                    .frame(width: 32, height: 32)
+                    .background(JourneyVisual.lime, in: Circle())
+                Text(text)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(JourneyVisual.primaryText)
+                Spacer(minLength: 8)
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(JourneyVisual.secondaryText)
+            }
+            .padding(.vertical, 13)
+            if !last { Divider() }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(JourneyVisual.softBorder))
+        .accessibilityElement(children: .combine)
     }
 
     private var actions: some View {
@@ -155,11 +157,10 @@ struct LetterExplainerView: View {
                 Button { start { showScanner = true } } label: {
                     Label("letters.scan".localized, systemImage: "doc.viewfinder.fill")
                         .font(.system(size: 17, weight: .bold))
-                        .foregroundColor(.black)
+                        .foregroundColor(Theme.Colors.card)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 58)
-                        .background(JourneyVisual.lime, in: Capsule())
-                        .shadow(color: JourneyVisual.lime.opacity(0.4), radius: 16, y: 6)
+                        .frame(height: 56)
+                        .background(JourneyVisual.primaryText, in: Capsule())
                 }
                 .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
                 .accessibilityIdentifier("letters.scan")
@@ -181,17 +182,18 @@ struct LetterExplainerView: View {
     private func pickLabel(prominent: Bool) -> some View {
         Label("letters.pick".localized, systemImage: "photo.on.rectangle")
             .font(.system(size: 16, weight: .semibold))
-            .foregroundColor(prominent ? .black : JourneyVisual.primaryText)
+            .foregroundColor(prominent ? Theme.Colors.card : JourneyVisual.primaryText)
             .frame(maxWidth: .infinity)
             .frame(height: 54)
-            .background(prominent ? JourneyVisual.lime : Theme.Colors.card, in: Capsule())
+            .background(prominent ? JourneyVisual.primaryText : Color.clear, in: Capsule())
             .overlay(Capsule().stroke(prominent ? Color.clear : JourneyVisual.softBorder))
     }
 
     private var privacyNote: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "lock.shield.fill")
-                .foregroundColor(JourneyVisual.accentStrong)
+            Image(systemName: "lock.fill")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(JourneyVisual.secondaryText)
             Text("letters.privacy".localized)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(JourneyVisual.secondaryText)
@@ -214,10 +216,7 @@ struct LetterExplainerView: View {
 
     private var archive: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("letters.archive".localized.uppercased())
-                .font(.system(size: 11, weight: .bold))
-                .tracking(0.8)
-                .foregroundColor(JourneyVisual.secondaryText)
+            EditorialSectionHeader(title: "letters.archive".localized)
             ForEach(store.letters) { letter in
                 Button { openedLetter = letter } label: { LetterArchiveRow(letter: letter) }
                     .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .light))
@@ -604,7 +603,10 @@ struct LetterResultView: View {
             HStack {
                 label("letters.section.reply")
                 Spacer()
-                Button { copyText(reply) } label: {
+                Button {
+                    copyText(reply)
+                    AppReviewManager.recordUsefulLetter()
+                } label: {
                     Label("letters.copy".localized, systemImage: "doc.on.doc")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(JourneyVisual.primaryText)
@@ -656,7 +658,8 @@ struct LetterResultView: View {
 
     private func addDeadline(_ letter: SavedLetter, date: Date) {
         let label = letter.explanation.deadlineLabel ?? letter.explanation.title
-        appContainer.lifeAdmin.saveDeadline(kind: .other, title: "\(label) · \(letter.explanation.sender)", date: date)
+        appContainer.lifeAdmin.saveDeadline(kind: letter.explanation.deadlineKind, title: "\(label) · \(letter.explanation.sender)", date: date)
+        AppReviewManager.recordUsefulLetter()
         appContainer.telemetry.track(.letterDeadlineAdded, source: "letters", meta: ["category": letter.explanation.category])
         var updated = letter
         updated.deadlineAdded = true

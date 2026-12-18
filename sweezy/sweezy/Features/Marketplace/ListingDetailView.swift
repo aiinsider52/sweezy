@@ -397,6 +397,7 @@ struct ListingDetailView: View {
         case .whatsapp: return "message.fill"
         case .email: return "envelope.fill"
         case .phone: return "phone.fill"
+        case .website: return "safari.fill"
         }
     }
 
@@ -772,6 +773,7 @@ struct ListingDetailView: View {
         case .whatsapp: return "marketplace.contact_via_whatsapp".localized
         case .email: return "marketplace.contact_via_email".localized
         case .phone: return "marketplace.contact_via_phone".localized
+        case .website: return "marketplace.contact.website".localized
         }
     }
 
@@ -796,6 +798,8 @@ struct ListingDetailView: View {
         case .phone:
             let cleaned = value.replacingOccurrences(of: " ", with: "")
             urlString = "tel:\(cleaned)"
+        case .website:
+            urlString = value
         }
 
         guard let url = URL(string: urlString) else { return }

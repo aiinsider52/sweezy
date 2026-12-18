@@ -348,7 +348,7 @@
 "common.or" = "oder";
 
 "auth.login.title" = "Anmelden";
-"auth.login.subtitle" = "Melden Sie sich an, um fortzufahren";
+"auth.login.subtitle" = "Dein Plan, deine Dokumente und Chats warten auf dich.";
 "auth.login.email" = "E-Mail";
 "auth.login.password" = "Passwort";
 "auth.login.forgot_password" = "Passwort vergessen?";
@@ -362,8 +362,8 @@
 "auth.reset.step.done" = "Fertig";
 
 "auth.reset.title" = "Passwort zurücksetzen";
-"auth.reset.subtitle" = "Geben Sie die E-Mail-Adresse ein, mit der Sie sich registriert haben";
-"auth.reset.email_sent" = "E-Mail gesendet! Bitte Posteingang prüfen";
+"auth.reset.subtitle" = "Gib die E-Mail deines Kontos ein. Wir senden dir einen Code für ein neues Passwort.";
+"auth.reset.email_sent" = "Code gesendet. Er steht im Betreff der neuesten Sweezy-E-Mail.";
 "auth.reset.continue" = "Weiter";
 "auth.reset.send_code" = "Code senden";
 
@@ -374,7 +374,7 @@
 "auth.reset.resend_code" = "Code erneut senden";
 
 "auth.reset.new_password.title" = "Neues Passwort";
-"auth.reset.new_password.subtitle" = "Erstellen Sie ein starkes Passwort für Ihr Konto";
+"auth.reset.new_password.subtitle" = "Wähle ein sicheres Passwort für dein Konto.";
 "auth.reset.new_password.field" = "Neues Passwort";
 "auth.reset.confirm_password.field" = "Passwort bestätigen";
 "auth.reset.passwords_match" = "Passwörter stimmen überein";
@@ -382,8 +382,8 @@
 "auth.reset.change_password" = "Passwort ändern";
 
 "auth.reset.success.title" = "Passwort geändert!";
-"auth.reset.success.subtitle" = "Sie können sich jetzt mit Ihrem neuen Passwort anmelden";
-"auth.reset.success.login" = "Im Konto anmelden";
+"auth.reset.success.subtitle" = "Du kannst dich jetzt mit deinem neuen Passwort anmelden.";
+"auth.reset.success.login" = "Anmelden";
 
 "auth.reset.error.send_email_failed" = "E-Mail konnte nicht gesendet werden. Bitte später erneut versuchen.";
 "auth.reset.error.reset_failed" = "Passwort konnte nicht geändert werden. Prüfen Sie den Code.";
@@ -395,7 +395,7 @@
 "auth.verify.code_hint" = "Wir haben einen 6-stelligen Code an Ihren Posteingang gesendet.";
 "auth.verify.confirm" = "E-Mail bestätigen";
 "auth.verify.resend" = "Code erneut senden";
-"auth.verify.resent" = "Ein neuer Code wurde gesendet.";
+"auth.verify.resent" = "Neuer Code gesendet. Er steht im Betreff der neuesten Sweezy-E-Mail.";
 "auth.verify.success.title" = "E-Mail bestätigt!";
 "auth.verify.success.subtitle" = "Ihr Konto ist bereit.";
 "auth.verify.success.body" = "Sie können Ihr bestätigtes Sweezy-Konto jetzt auf diesem Gerät verwenden.";
@@ -1442,13 +1442,13 @@
 "journey.marketplace.items.empty_title" = "Noch keine Sachen";
 "journey.marketplace.items.loading" = "Sachen in der Nähe werden aktualisiert";
 "journey.marketplace.language_uk" = "UKRAINISCH";
-"journey.marketplace.mode.events" = "Veranstaltungen";
+"journey.marketplace.mode.events" = "Events";
 "journey.marketplace.mode.items" = "Sachen";
-"journey.marketplace.mode.services" = "Dienstleistungen";
+"journey.marketplace.mode.services" = "Dienste";
 "journey.marketplace.moderated_by_sweezy" = "Moderiert von Sweezy · %@";
 "journey.marketplace.moderated_by_sweezy_short" = "Moderiert von Sweezy";
 "journey.marketplace.more_nearby" = "Mehr in der Nähe";
-"journey.marketplace.negotiable_price" = "Verhandelbar";
+"journey.marketplace.negotiable_price" = "Nach Vereinbarung";
 "journey.marketplace.no_date" = "Kein Datum";
 "journey.marketplace.offline_data" = "Offline-Daten";
 "journey.marketplace.popular_nearby" = "Beliebt in der Nähe";
@@ -2612,7 +2612,7 @@
 "Начать" = "Los geht's";
 "Без пробілів" = "Keine Leerzeichen";
 "Не менше 8 символів" = "Mindestens 8 Zeichen";
-"Щонайменше 1 велика літера" = "Mindestens 1 Großbuchstabe";
+"Щонайменше 1 велика літера" = "Mindestens 1 Grossbuchstabe";
 "Щонайменше 1 мала літера" = "Mindestens 1 Kleinbuchstabe";
 "Щонайменше 1 спецсимвол" = "Mindestens 1 Sonderzeichen";
 "Щонайменше 1 цифра" = "Mindestens 1 Ziffer";
@@ -4689,3 +4689,69 @@
 "market.events.idea.language" = "Sprachcafé";
 "market.events.idea.picnic" = "Picknick am See";
 "market.events.idea.kids" = "Bastelnachmittag für Kinder";
+/* Home letter card, office visit mode, useful services */
+"home.letter.title" = "Brief erklären";
+"home.letter.subtitle" = "Foto → Erklärung, Frist und Antwort";
+"home.letter.free_left" = "noch %d gratis";
+"office.home.title" = "Ich gehe aufs Amt";
+"office.home.subtitle" = "Was mitnehmen, was sagen, wie hinkommen. Funktioniert offline.";
+"office.title" = "Ich gehe aufs Amt";
+"office.subtitle" = "Amt wählen: Checkliste, Sätze zum Vorspielen und eine Erinnerung an den Termin.";
+"office.country" = "Land";
+"office.offline_note" = "Alles ist in der App gespeichert und funktioniert offline.";
+"office.ready_count" = "%d von %d bereit";
+"office.reset" = "Zurücksetzen";
+"office.section.documents" = "Was mitnehmen";
+"office.documents_note" = "Typische Liste. Genaue Anforderungen stehen in der Einladung oder auf der Website des Amts.";
+"office.section.phrases" = "Was sagen";
+"office.section.tips" = "Tipps";
+"office.source" = "Offizielle Quelle";
+"office.map" = "Auf der Karte";
+"office.visit.add" = "Erinnern";
+"office.visit.saved" = "Gespeichert";
+"office.visit.when" = "Wann ist der Termin?";
+"office.visit.date" = "Datum";
+"office.visit.save" = "Zu «Meine Fristen» hinzufügen";
+"office.visit.deadline_title" = "Termin: %@";
+"office.show_clerk" = "Dem Personal zeigen";
+"services.title" = "Nützliche Dienste";
+"services.subtitle" = "Offizielle Rechner, Vergünstigungen und Abos, geprüft für dein Land.";
+"services.tool_subtitle" = "Versicherungsvergleich, Abos und mehr";
+"services.disclosure" = "«Partner» heisst: Sweezy kann eine Provision erhalten. Ihr Preis bleibt gleich.";
+"services.partner" = "PARTNER";
+"office.kicker" = "Unterlagen · Sätze · Weg";
+"services.kicker" = "Geprüfte Links";
+"home.letter.card_title" = "Brief bekommen? Wir erklären ihn";
+"home.letter.card_subtitle" = "Foto → was verlangt wird, bis wann, und eine fertige Antwort";
+"letters.headline.line1" = "Amtlicher Brief?";
+"letters.headline.line2" = "Wir erklären ihn";
+"marketplace.contact.website" = "Offizielle Website";
+"journey.event.website" = "Offizielle Seite";
+"journey.event.running_until" = "Läuft · bis %@";
+"journey.event.hours_below" = "Öffnungszeiten in der Beschreibung";
+"journey.event.calendar_short" = "Kalender";
+"journey.event.in_calendar" = "Im Kalender";
+"auth.registration.headline.line1" = "Konto";
+"auth.registration.headline.line2" = "erstellen";
+"auth.login.headline.line1" = "Anmelden";
+"auth.login.headline.line2" = "bei Sweezy";
+"auth.verify.headline.line1" = "Postfach";
+"auth.verify.headline.line2" = "prüfen";
+"auth.verify.success.headline.line1" = "E-Mail";
+"auth.verify.success.headline.line2" = "bestätigt";
+"auth.reset.headline.email.line1" = "Passwort";
+"auth.reset.headline.email.line2" = "vergessen?";
+"auth.reset.headline.code.line1" = "Code";
+"auth.reset.headline.code.line2" = "eingeben";
+"auth.reset.headline.password.line1" = "Neues";
+"auth.reset.headline.password.line2" = "Passwort";
+"auth.reset.headline.done.line1" = "Passwort";
+"auth.reset.headline.done.line2" = "geändert";
+"auth.reset.step_counter" = "Schritt %d von %d";
+"auth.reset.code.subtitle_format" = "Wir haben 6 Ziffern an %@ gesendet. Der Code steht auch im Betreff.";
+"auth.reset.close" = "Schliessen";
+"auth.error.keychain" = "Deine E-Mail ist bestätigt, aber die Anmeldung liess sich auf diesem Gerät nicht speichern. Melde dich mit deinem Passwort an.";
+"journey.event.when" = "Wann";
+"journey.event.route" = "Route";
+"journey.event.entry" = "Eintritt";
+"journey.event.photo_credit" = "Foto: %@";

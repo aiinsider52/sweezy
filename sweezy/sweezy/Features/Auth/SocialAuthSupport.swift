@@ -155,7 +155,7 @@ struct SocialAuthPanel: View {
                 HStack(spacing: 8) {
                     if isAppleLoading {
                         ProgressView()
-                            .tint(appleForeground)
+                            .tint(JourneyVisual.primaryText)
                     } else {
                         Image(systemName: "apple.logo")
                             .font(.system(size: 17, weight: .semibold))
@@ -165,10 +165,11 @@ struct SocialAuthPanel: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.82)
                 }
-                .foregroundColor(appleForeground)
+                .foregroundColor(JourneyVisual.primaryText)
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
-                .background(appleBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .background(Theme.Colors.card, in: Capsule())
+                .overlay(Capsule().strokeBorder(JourneyVisual.primaryText, lineWidth: 1))
             }
             .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98))
             .disabled(isAppleLoading)
@@ -194,20 +195,14 @@ struct SocialAuthPanel: View {
 
                     Text("auth.social.google".localized)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundColor(Color.black.opacity(0.86))
+                        .foregroundColor(JourneyVisual.primaryText)
                         .lineLimit(1)
                         .minimumScaleFactor(0.82)
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
-                .background(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .fill(Color(red: 0.965, green: 0.972, blue: 0.965))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                                .stroke(JourneyVisual.softBorder, lineWidth: 1)
-                        )
-                )
+                .background(Theme.Colors.card, in: Capsule())
+                .overlay(Capsule().strokeBorder(JourneyVisual.softBorder, lineWidth: 1))
             }
             .buttonStyle(.plain)
             .disabled(isGoogleLoading)
@@ -222,8 +217,6 @@ struct SocialAuthPanel: View {
         }
     }
 
-    private var appleBackground: Color { colorScheme == .dark ? .white : .black }
-    private var appleForeground: Color { colorScheme == .dark ? .black : .white }
 
     private func startAppleSignIn() async {
         isAppleLoading = true

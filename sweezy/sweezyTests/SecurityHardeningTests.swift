@@ -11,6 +11,22 @@ struct SecurityHardeningTests {
         #expect(service.parse(url: URL(string: "https://sweezy.app/guide/%2Fetc")!) == nil)
     }
 
+    @Test func websiteGuideLinksOpenInTheApp() {
+        let service = DeepLinkService.shared
+        #expect(service.parse(url: URL(string: "https://www.sweezy.world/uk/guide/de-address-registration")!) == .guide(id: "de-address-registration"))
+        #expect(service.parse(url: URL(string: "https://www.sweezy.world/guide/abc-123")!) == .guide(id: "abc-123"))
+        #expect(service.parse(url: URL(string: "https://sweezy.world/en/guide/abc-123")!) == .guide(id: "abc-123"))
+        #expect(service.parse(url: URL(string: "https://www.sweezy.world/uk/guide/abc-123/extra")!) == nil)
+        #expect(service.parse(url: URL(string: "https://www.sweezy.world.evil.example/uk/guide/abc-123")!) == nil)
+        // Locale prefixes only apply to the website host.
+        #expect(service.parse(url: URL(string: "https://sweezy.app/uk/guide/abc-123")!) == nil)
+    }
+
+    @Test func shareLinksPointAtTheWebsite() {
+        let service = DeepLinkService.shared
+        #expect(service.generateURL(for: .guide(id: "abc-123"))?.absoluteString == "https://www.sweezy.world/guide/abc-123")
+    }
+
     @Test func passwordResetLinkNeverPrefillsCredential() {
         let service = DeepLinkService.shared
         #expect(

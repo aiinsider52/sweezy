@@ -344,7 +344,7 @@ struct OfficeDetailView: View {
     }
 
     private func saveVisit() {
-        appContainer.lifeAdmin.saveDeadline(kind: .other, title: "office.visit.deadline_title".localized(with: office.nativeName), date: visitDate)
+        appContainer.lifeAdmin.saveDeadline(kind: .other, title: "office.visit.deadline_title".localized(with: office.mapQuery), date: visitDate)
         appContainer.telemetry.track(.officeVisitScheduled, source: "office_visit", meta: ["office": office.id])
         savedVisit = true
         showDatePicker = false

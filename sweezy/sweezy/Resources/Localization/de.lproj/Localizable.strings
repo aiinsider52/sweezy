@@ -1442,9 +1442,9 @@
 "journey.marketplace.items.empty_title" = "Noch keine Sachen";
 "journey.marketplace.items.loading" = "Sachen in der Nähe werden aktualisiert";
 "journey.marketplace.language_uk" = "UKRAINISCH";
-"journey.marketplace.mode.events" = "Veranstaltungen";
+"journey.marketplace.mode.events" = "Events";
 "journey.marketplace.mode.items" = "Sachen";
-"journey.marketplace.mode.services" = "Dienstleistungen";
+"journey.marketplace.mode.services" = "Dienste";
 "journey.marketplace.moderated_by_sweezy" = "Moderiert von Sweezy · %@";
 "journey.marketplace.moderated_by_sweezy_short" = "Moderiert von Sweezy";
 "journey.marketplace.more_nearby" = "Mehr in der Nähe";

@@ -102,6 +102,9 @@ class EventListingResponse(BaseModel):
     contact_type: str
     # Public link for curated events (contact_type "website"); personal contacts stay hidden.
     website_url: Optional[str] = None
+    # Cover photo of a curated event and its author/license line, e.g. "Jane Doe · CC BY-SA 4.0 · Wikimedia Commons".
+    image_url: Optional[str] = None
+    image_credit: Optional[str] = None
     organizer_name: str
     author_id: Optional[str] = None
     status: str

@@ -205,7 +205,7 @@ async def lifespan(app: FastAPI):
     try:
         added = await asyncio.to_thread(_seed_public_events)
         if added:
-            log.info("seed_public_events_ok", inserted=added)
+            log.info("seed_public_events_ok", changed=added)
     except Exception as exc:
         log.warning("seed_public_events_failed", error=str(exc))
 

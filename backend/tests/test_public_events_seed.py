@@ -126,3 +126,39 @@ def test_users_cannot_post_website_contact():
             contact_value="https://example.org",
             organizer_name="Someone",
         )
+
+
+def test_cover_photo_is_set_and_backfilled_once():
+    plain = _entry()
+    with_photo = dict(plain, image="zurich-polarzauber", image_credit="A. Author · CC BY-SA 4.0 · Wikimedia Commons")
+    now = datetime(2026, 12, 18, 12, 0)
+    try:
+        with SessionLocal() as db:
+            # Seeded before photos existed.
+            assert seed_public_events(db, now=now, entries=[plain]) == 1
+            row = db.scalar(select(EventListing).where(EventListing.title == plain["title"]))
+            assert row.image_url is None
+            # The next start fills the photo in, once.
+            assert seed_public_events(db, now=now, entries=[with_photo]) == 1
+            assert seed_public_events(db, now=now, entries=[with_photo]) == 0
+            db.refresh(row)
+            assert row.image_url == "https://www.sweezy.world/event-photos/zurich-polarzauber.webp"
+            assert row.image_credit.startswith("A. Author")
+            # An admin's own photo is not replaced.
+            row.image_url = "https://example.org/own.jpg"
+            db.commit()
+            assert seed_public_events(db, now=now, entries=[with_photo]) == 0
+            db.refresh(row)
+            assert row.image_url == "https://example.org/own.jpg"
+        listed = client.get(f"/api/v1/events/{row.id}").json()
+        assert listed["image_url"] == "https://example.org/own.jpg"
+        assert "image_credit" in listed
+    finally:
+        _cleanup([str(plain["title"])])
+
+
+def test_image_slug_is_checked():
+    import pytest
+
+    with pytest.raises(ValueError):
+        build_event(_entry(image="../etc/passwd"))

@@ -89,9 +89,12 @@ def list_events(
         stmt = stmt.where(EventListing.subdivision_code == subdivision_code)
         count_stmt = count_stmt.where(EventListing.subdivision_code == subdivision_code)
     if upcoming_only:
+        # "Upcoming" includes events that already opened and are still running
+        # (a Christmas market from 20 Nov to 23 Dec), not only future starts.
         now = datetime.utcnow()
-        stmt = stmt.where(EventListing.starts_at >= now)
-        count_stmt = count_stmt.where(EventListing.starts_at >= now)
+        still_on = func.coalesce(EventListing.ends_at, EventListing.starts_at) >= now
+        stmt = stmt.where(still_on)
+        count_stmt = count_stmt.where(still_on)
     if user_id:
         blocked_authors = select(MarketplaceBlock.blocked_author_id).where(MarketplaceBlock.user_id == user_id)
         stmt = stmt.where((EventListing.author_id.is_(None)) | (~EventListing.author_id.in_(blocked_authors)))

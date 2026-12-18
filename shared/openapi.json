@@ -2037,6 +2037,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -8473,7 +8474,8 @@
           "telegram",
           "whatsapp",
           "email",
-          "phone"
+          "phone",
+          "website"
         ],
         "title": "EventContactType",
         "type": "string"
@@ -8811,6 +8813,17 @@
           "view_count": {
             "title": "View Count",
             "type": "integer"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
           }
         },
         "required": [
@@ -9038,6 +9051,17 @@
           "view_count": {
             "title": "View Count",
             "type": "integer"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
           }
         },
         "required": [

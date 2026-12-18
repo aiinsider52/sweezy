@@ -83,19 +83,8 @@ struct EventCardView: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(alignment: .topLeading) {
-                VStack(spacing: 0) {
-                    Text(monthText)
-                        .font(.system(size: 10, weight: .heavy))
-                        .tracking(0.5)
-                        .foregroundColor(JourneyVisual.kicker)
-                    Text(dayText)
-                        .font(.system(size: 20, weight: .black).monospacedDigit())
-                        .foregroundColor(JourneyVisual.primaryText)
-                }
-                .frame(width: 46, height: 50)
-                .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .shadow(color: .black.opacity(0.14), radius: 6, y: 2)
-                .padding(8)
+                CalendarLeaf(date: leafDate, width: 44, raised: true)
+                    .padding(8)
             }
             .accessibilityHidden(true)
     }
@@ -106,16 +95,6 @@ struct EventCardView: View {
 
     /// The leaf shows today for a running event, the first day otherwise.
     private var leafDate: Date { event.leafDate() ?? Date() }
-
-    private var dayText: String {
-        leafDate.formatted(.dateTime.day().locale(locale))
-    }
-
-    private var monthText: String {
-        leafDate.formatted(.dateTime.month(.abbreviated).locale(locale))
-            .uppercased()
-            .replacingOccurrences(of: ".", with: "")
-    }
 
     private var scheduleText: String {
         if let schedule = event.multiDaySchedule(locale: locale) { return schedule }

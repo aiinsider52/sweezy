@@ -4729,3 +4729,5 @@
 "journey.event.website" = "Offizielle Seite";
 "journey.event.running_until" = "Läuft · bis %@";
 "journey.event.hours_below" = "Öffnungszeiten in der Beschreibung";
+"journey.event.calendar_short" = "Kalender";
+"journey.event.in_calendar" = "Im Kalender";

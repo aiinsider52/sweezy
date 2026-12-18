@@ -3673,3 +3673,5 @@
 "journey.event.website" = "Офіційна сторінка";
 "journey.event.running_until" = "Вже триває · до %@";
 "journey.event.hours_below" = "Години роботи — в описі";
+"journey.event.calendar_short" = "Календар";
+"journey.event.in_calendar" = "У календарі";

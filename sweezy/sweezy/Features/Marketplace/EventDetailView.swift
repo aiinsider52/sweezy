@@ -174,18 +174,8 @@ struct EventDetailView: View {
     private func scheduleCard(_ event: EventListing) -> some View {
         JourneyGlassPanel(cornerRadius: 24) {
             HStack(spacing: 15) {
-                VStack(spacing: 1) {
-                    Text(monthText(event))
-                        .font(.system(size: 10, weight: .bold))
-                        .foregroundColor(.black.opacity(0.64))
-                        .textCase(.uppercase)
-                    Text(dayText(event))
-                        .font(.system(size: 28, weight: .bold, design: .default))
-                        .foregroundColor(.black)
-                }
-                .frame(width: 58, height: 64)
-                .background(JourneyVisual.lime)
-                .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+                CalendarLeaf(date: event.leafDate(), width: 60, highlighted: true)
+                    .padding(.top, 3)
 
                 VStack(alignment: .leading, spacing: 7) {
                     Text(dateText(event))
@@ -356,14 +346,6 @@ struct EventDetailView: View {
                 .foregroundColor(JourneyVisual.secondaryText)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private func dayText(_ event: EventListing) -> String {
-        event.leafDate()?.formatted(.dateTime.day().locale(locale)) ?? "—"
-    }
-
-    private func monthText(_ event: EventListing) -> String {
-        event.leafDate()?.formatted(.dateTime.month(.abbreviated).locale(locale)) ?? ""
     }
 
     private func dateText(_ event: EventListing) -> String {

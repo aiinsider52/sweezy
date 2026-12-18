@@ -4800,3 +4800,5 @@
 "journey.event.website" = "Official page";
 "journey.event.running_until" = "On now · until %@";
 "journey.event.hours_below" = "Opening hours in the description";
+"journey.event.calendar_short" = "Calendar";
+"journey.event.in_calendar" = "In calendar";

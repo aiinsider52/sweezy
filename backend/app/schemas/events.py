@@ -100,6 +100,8 @@ class EventListingResponse(BaseModel):
     is_private: bool = False
     price_info: Optional[str] = None
     contact_type: str
+    # Public link for curated events (contact_type "website"); personal contacts stay hidden.
+    website_url: Optional[str] = None
     organizer_name: str
     author_id: Optional[str] = None
     status: str

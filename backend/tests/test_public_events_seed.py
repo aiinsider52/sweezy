@@ -75,6 +75,10 @@ def test_running_market_is_listed_as_upcoming():
         assert entry["title"] in titles
         item = next(i for i in response.json()["items"] if i["title"] == entry["title"])
         assert item["contact_type"] == "website"
+        assert item["website_url"] == "https://example.org/market"
+        assert "contact_value" not in item
+        detail = client.get(f"/api/v1/events/{item['id']}").json()
+        assert detail["website_url"] == "https://example.org/market"
     finally:
         _cleanup([str(entry["title"])])
 

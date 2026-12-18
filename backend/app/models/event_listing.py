@@ -44,6 +44,13 @@ class EventListing(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
+    @property
+    def website_url(self) -> str | None:
+        """Official page of a curated public event. Unlike personal contacts it is public."""
+        if self.contact_type == "website" and (self.contact_value or "").startswith("https://"):
+            return self.contact_value
+        return None
+
 
 class EventReport(Base):
     __tablename__ = "event_reports"

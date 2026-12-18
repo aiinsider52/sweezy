@@ -27,7 +27,8 @@ struct RegistrationView: View {
             AuthScaffold(
                 scene: "registration",
                 eyebrow: "auth.registration.eyebrow".localized,
-                title: "auth.registration.hero_title".localized,
+                headline: "auth.registration.headline.line1".localized,
+                headlineMark: "auth.registration.headline.line2".localized,
                 subtitle: "auth.registration.hero_subtitle".localized,
                 closeIdentifier: "auth.registration.close",
                 onClose: { dismiss() }

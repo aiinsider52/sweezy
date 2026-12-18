@@ -612,7 +612,7 @@
 "common.or" = "or";
 
 "auth.login.title" = "Sign In";
-"auth.login.subtitle" = "Sign in to continue";
+"auth.login.subtitle" = "Your plan, documents and chats are waiting.";
 "auth.login.email" = "Email";
 "auth.login.password" = "Password";
 "auth.login.forgot_password" = "Forgot password?";
@@ -626,8 +626,8 @@
 "auth.reset.step.done" = "Done";
 
 "auth.reset.title" = "Password reset";
-"auth.reset.subtitle" = "Enter the email you used to sign up";
-"auth.reset.email_sent" = "Email sent! Check your inbox";
+"auth.reset.subtitle" = "Enter your account email and we will send a code for a new password.";
+"auth.reset.email_sent" = "Code sent. Look for it in the subject of the newest Sweezy email.";
 "auth.reset.continue" = "Continue";
 "auth.reset.send_code" = "Send code";
 
@@ -4802,3 +4802,23 @@
 "journey.event.hours_below" = "Opening hours in the description";
 "journey.event.calendar_short" = "Calendar";
 "journey.event.in_calendar" = "In calendar";
+"auth.registration.headline.line1" = "Create your";
+"auth.registration.headline.line2" = "account";
+"auth.login.headline.line1" = "Sign in";
+"auth.login.headline.line2" = "to Sweezy";
+"auth.verify.headline.line1" = "Check your";
+"auth.verify.headline.line2" = "inbox";
+"auth.verify.success.headline.line1" = "Email";
+"auth.verify.success.headline.line2" = "confirmed";
+"auth.reset.headline.email.line1" = "Forgot your";
+"auth.reset.headline.email.line2" = "password?";
+"auth.reset.headline.code.line1" = "Enter";
+"auth.reset.headline.code.line2" = "the code";
+"auth.reset.headline.password.line1" = "New";
+"auth.reset.headline.password.line2" = "password";
+"auth.reset.headline.done.line1" = "Password";
+"auth.reset.headline.done.line2" = "changed";
+"auth.reset.step_counter" = "Step %d of %d";
+"auth.reset.code.subtitle_format" = "We sent 6 digits to %@. The code is also in the email subject.";
+"auth.reset.close" = "Close";
+"auth.error.keychain" = "Your email is confirmed, but the sign-in could not be saved on this device. Sign in with your password.";

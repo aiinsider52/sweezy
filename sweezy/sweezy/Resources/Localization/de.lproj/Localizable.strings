@@ -348,7 +348,7 @@
 "common.or" = "oder";
 
 "auth.login.title" = "Anmelden";
-"auth.login.subtitle" = "Melden Sie sich an, um fortzufahren";
+"auth.login.subtitle" = "Dein Plan, deine Dokumente und Chats warten auf dich.";
 "auth.login.email" = "E-Mail";
 "auth.login.password" = "Passwort";
 "auth.login.forgot_password" = "Passwort vergessen?";
@@ -362,8 +362,8 @@
 "auth.reset.step.done" = "Fertig";
 
 "auth.reset.title" = "Passwort zurücksetzen";
-"auth.reset.subtitle" = "Geben Sie die E-Mail-Adresse ein, mit der Sie sich registriert haben";
-"auth.reset.email_sent" = "E-Mail gesendet! Bitte Posteingang prüfen";
+"auth.reset.subtitle" = "Gib die E-Mail deines Kontos ein. Wir senden dir einen Code für ein neues Passwort.";
+"auth.reset.email_sent" = "Code gesendet. Er steht im Betreff der neuesten Sweezy-E-Mail.";
 "auth.reset.continue" = "Weiter";
 "auth.reset.send_code" = "Code senden";
 
@@ -374,7 +374,7 @@
 "auth.reset.resend_code" = "Code erneut senden";
 
 "auth.reset.new_password.title" = "Neues Passwort";
-"auth.reset.new_password.subtitle" = "Erstellen Sie ein starkes Passwort für Ihr Konto";
+"auth.reset.new_password.subtitle" = "Wähle ein sicheres Passwort für dein Konto.";
 "auth.reset.new_password.field" = "Neues Passwort";
 "auth.reset.confirm_password.field" = "Passwort bestätigen";
 "auth.reset.passwords_match" = "Passwörter stimmen überein";
@@ -382,8 +382,8 @@
 "auth.reset.change_password" = "Passwort ändern";
 
 "auth.reset.success.title" = "Passwort geändert!";
-"auth.reset.success.subtitle" = "Sie können sich jetzt mit Ihrem neuen Passwort anmelden";
-"auth.reset.success.login" = "Im Konto anmelden";
+"auth.reset.success.subtitle" = "Du kannst dich jetzt mit deinem neuen Passwort anmelden.";
+"auth.reset.success.login" = "Anmelden";
 
 "auth.reset.error.send_email_failed" = "E-Mail konnte nicht gesendet werden. Bitte später erneut versuchen.";
 "auth.reset.error.reset_failed" = "Passwort konnte nicht geändert werden. Prüfen Sie den Code.";
@@ -2612,7 +2612,7 @@
 "Начать" = "Los geht's";
 "Без пробілів" = "Keine Leerzeichen";
 "Не менше 8 символів" = "Mindestens 8 Zeichen";
-"Щонайменше 1 велика літера" = "Mindestens 1 Großbuchstabe";
+"Щонайменше 1 велика літера" = "Mindestens 1 Grossbuchstabe";
 "Щонайменше 1 мала літера" = "Mindestens 1 Kleinbuchstabe";
 "Щонайменше 1 спецсимвол" = "Mindestens 1 Sonderzeichen";
 "Щонайменше 1 цифра" = "Mindestens 1 Ziffer";
@@ -4731,3 +4731,23 @@
 "journey.event.hours_below" = "Öffnungszeiten in der Beschreibung";
 "journey.event.calendar_short" = "Kalender";
 "journey.event.in_calendar" = "Im Kalender";
+"auth.registration.headline.line1" = "Konto";
+"auth.registration.headline.line2" = "erstellen";
+"auth.login.headline.line1" = "Anmelden";
+"auth.login.headline.line2" = "bei Sweezy";
+"auth.verify.headline.line1" = "Postfach";
+"auth.verify.headline.line2" = "prüfen";
+"auth.verify.success.headline.line1" = "E-Mail";
+"auth.verify.success.headline.line2" = "bestätigt";
+"auth.reset.headline.email.line1" = "Passwort";
+"auth.reset.headline.email.line2" = "vergessen?";
+"auth.reset.headline.code.line1" = "Code";
+"auth.reset.headline.code.line2" = "eingeben";
+"auth.reset.headline.password.line1" = "Neues";
+"auth.reset.headline.password.line2" = "Passwort";
+"auth.reset.headline.done.line1" = "Passwort";
+"auth.reset.headline.done.line2" = "geändert";
+"auth.reset.step_counter" = "Schritt %d von %d";
+"auth.reset.code.subtitle_format" = "Wir haben 6 Ziffern an %@ gesendet. Der Code steht auch im Betreff.";
+"auth.reset.close" = "Schliessen";
+"auth.error.keychain" = "Deine E-Mail ist bestätigt, aber die Anmeldung liess sich auf diesem Gerät nicht speichern. Melde dich mit deinem Passwort an.";

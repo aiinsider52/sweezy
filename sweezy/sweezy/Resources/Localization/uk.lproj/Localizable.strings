@@ -3672,3 +3672,4 @@
 "marketplace.contact.website" = "Офіційний сайт";
 "journey.event.website" = "Офіційна сторінка";
 "journey.event.running_until" = "Вже триває · до %@";
+"journey.event.hours_below" = "Години роботи — в описі";

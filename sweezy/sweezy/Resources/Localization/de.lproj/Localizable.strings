@@ -4728,3 +4728,4 @@
 "marketplace.contact.website" = "Offizielle Website";
 "journey.event.website" = "Offizielle Seite";
 "journey.event.running_until" = "Läuft · bis %@";
+"journey.event.hours_below" = "Öffnungszeiten in der Beschreibung";

@@ -625,7 +625,7 @@ struct JourneyMarketplaceView: View {
         var thisWeek: [EventListing] = []
         var later: [EventListing] = []
         for event in remainingEvents.prefix(6) {
-            if let start = event.startsAt, calendar.isDate(start, equalTo: now, toGranularity: .weekOfYear) {
+            if let start = event.leafDate(now: now), calendar.isDate(start, equalTo: now, toGranularity: .weekOfYear) {
                 thisWeek.append(event)
             } else {
                 later.append(event)
@@ -1162,6 +1162,7 @@ private extension EventListing {
     }
 
     func marketTime(locale: Locale) -> String {
+        if let schedule = multiDaySchedule(locale: locale) { return schedule }
         let start = startsAt ?? Date()
         var text = start.formatted(.dateTime.hour().minute().locale(locale))
         if let endsAt, Calendar.current.isDate(endsAt, inSameDayAs: start) {
@@ -1187,7 +1188,7 @@ private struct MarketEventFeatureCard: View {
                     FittedAssetImage(name: event.marketCoverImage, height: 190)
                         .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                         .overlay(alignment: .topLeading) {
-                            MarketDateBlock(date: event.startsAt, onPhoto: true)
+                            MarketDateBlock(date: event.leafDate(), onPhoto: true)
                                 .padding(12)
                         }
 
@@ -1276,6 +1277,7 @@ private struct MarketEventFeatureCard: View {
     }
 
     private var scheduleText: String {
+        if let schedule = event.multiDaySchedule(locale: locale) { return schedule }
         let start = event.startsAt ?? Date()
         let day = start.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale))
         return "\(day) · \(event.marketTime(locale: locale))"
@@ -1308,7 +1310,7 @@ private struct MarketEventRow: View {
             HStack(alignment: .top, spacing: 4) {
                 Button(action: open) {
                     HStack(alignment: .top, spacing: 14) {
-                        MarketDateBlock(date: event.startsAt)
+                        MarketDateBlock(date: event.leafDate())
 
                         VStack(alignment: .leading, spacing: 4) {
                             if event.isPromoted {
@@ -1365,6 +1367,7 @@ private struct MarketEventRow: View {
     }
 
     private var timeAndPlace: String {
+        if event.isMultiDay { return "\(event.marketTime(locale: locale)) · \(event.marketPlace)" }
         let weekday = (event.startsAt ?? Date()).formatted(.dateTime.weekday(.abbreviated).locale(locale))
         return "\(weekday.capitalized(with: locale)) \(event.marketTime(locale: locale)) · \(event.marketPlace)"
     }

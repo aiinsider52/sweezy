@@ -89,6 +89,11 @@ struct EventListing: Codable, Identifiable, Equatable {
     /// Paid "Recommended" slot; the server lists promoted upcoming events first.
     let isPromoted: Bool
 
+    /// Read only: the server sends it, the app never encodes it back.
+    private enum PublicLinkKeys: String, CodingKey {
+        case websiteURL = "website_url"
+    }
+
     private enum CodingKeys: String, CodingKey {
         case id, title, description, category, canton, city, address, status
         case isPromoted = "is_promoted"
@@ -130,7 +135,9 @@ struct EventListing: Codable, Identifiable, Equatable {
         isPrivate = (try? c.decode(Bool.self, forKey: .isPrivate)) ?? false
         priceInfo = try? c.decode(String.self, forKey: .priceInfo)
         contactType = (try? c.decode(ContactType.self, forKey: .contactType)) ?? .telegram
-        contactValue = try? c.decode(String.self, forKey: .contactValue)
+        // Public lists hide personal contacts; curated events still carry their official page.
+        contactValue = (try? c.decode(String.self, forKey: .contactValue))
+            ?? (try? decoder.container(keyedBy: PublicLinkKeys.self).decode(String.self, forKey: .websiteURL))
         organizerName = (try? c.decode(String.self, forKey: .organizerName)) ?? "—"
         status = (try? c.decode(EventListingStatus.self, forKey: .status)) ?? .pending
         rejectionReason = try? c.decode(String.self, forKey: .rejectionReason)
@@ -173,11 +180,45 @@ struct EventListing: Codable, Identifiable, Equatable {
         iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         if let d = iso.date(from: raw) { return d }
         iso.formatOptions = [.withInternetDateTime]
-        return iso.date(from: raw)
+        if let d = iso.date(from: raw) { return d }
+        // Some servers send UTC without a zone ("2026-11-19T09:00:00"); read it as UTC.
+        let hasZone = raw.hasSuffix("Z") || raw.range(of: #"[+-]\d{2}:?\d{2}$"#, options: .regularExpression) != nil
+        guard !hasZone else { return nil }
+        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = iso.date(from: raw + "Z") { return d }
+        iso.formatOptions = [.withInternetDateTime]
+        return iso.date(from: raw + "Z")
     }
 }
 
 extension EventListing {
+    /// Runs over more than one calendar day (a Christmas market, a festival).
+    var isMultiDay: Bool {
+        guard let start = startsAt, let end = endsAt else { return false }
+        return !Calendar.current.isDate(start, inSameDayAs: end)
+    }
+
+    /// Last day of a multi-day event that has already opened and is still on.
+    func runningUntil(now: Date = Date()) -> Date? {
+        guard isMultiDay, let start = startsAt, let end = endsAt, start <= now, end >= now else { return nil }
+        return end
+    }
+
+    /// Date for the calendar leaf: today while a market runs, otherwise the first day.
+    func leafDate(now: Date = Date()) -> Date? {
+        runningUntil(now: now) == nil ? startsAt : now
+    }
+
+    /// "On now · until 23 Dec" or "19 Nov – 23 Dec" for multi-day events, nil for one-day ones.
+    func multiDaySchedule(locale: Locale, now: Date = Date()) -> String? {
+        guard isMultiDay, let start = startsAt, let end = endsAt else { return nil }
+        let short = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(locale)
+        if runningUntil(now: now) != nil {
+            return "journey.event.running_until".localized(with: end.formatted(short))
+        }
+        return "\(start.formatted(short)) – \(end.formatted(short))"
+    }
+
     var freshnessDate: Date? { lastModeratedAt ?? updatedAt ?? createdAt }
 
     var freshnessText: String {

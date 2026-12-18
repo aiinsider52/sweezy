@@ -359,19 +359,30 @@ struct EventDetailView: View {
     }
 
     private func dayText(_ event: EventListing) -> String {
-        event.startsAt?.formatted(.dateTime.day().locale(locale)) ?? "—"
+        event.leafDate()?.formatted(.dateTime.day().locale(locale)) ?? "—"
     }
 
     private func monthText(_ event: EventListing) -> String {
-        event.startsAt?.formatted(.dateTime.month(.abbreviated).locale(locale)) ?? ""
+        event.leafDate()?.formatted(.dateTime.month(.abbreviated).locale(locale)) ?? ""
     }
 
     private func dateText(_ event: EventListing) -> String {
-        event.startsAt?.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale)) ?? "journey.event.date_tbd".localized
+        if event.isMultiDay, let start = event.startsAt, let end = event.endsAt {
+            let style = Date.FormatStyle.dateTime.day().month(.wide).locale(locale)
+            return "\(start.formatted(style)) – \(end.formatted(style))"
+        }
+        return event.startsAt?.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale)) ?? "journey.event.date_tbd".localized
     }
 
     private func timeText(_ event: EventListing) -> String {
         guard let startsAt = event.startsAt else { return "journey.event.time_tbd".localized }
+        if event.isMultiDay {
+            if let until = event.runningUntil() {
+                let date = until.formatted(.dateTime.day().month(.abbreviated).locale(locale))
+                return "journey.event.running_until".localized(with: date) + " · " + "journey.event.hours_below".localized
+            }
+            return "journey.event.hours_below".localized
+        }
         let start = startsAt.formatted(.dateTime.hour().minute().locale(locale))
         if let endsAt = event.endsAt {
             return "\(start) — \(endsAt.formatted(.dateTime.hour().minute().locale(locale)))"
@@ -458,8 +469,11 @@ struct EventDetailView: View {
     }
 
     private func scheduleEventReminder(_ event: EventListing) {
-        guard let startsAt = event.startsAt,
-              let fireDate = Calendar.current.date(byAdding: .day, value: -1, to: startsAt) else {
+        // A market that is already on: remind the day before it closes.
+        let anchor = event.runningUntil() ?? event.startsAt
+        guard let anchor,
+              let fireDate = Calendar.current.date(byAdding: .day, value: -1, to: anchor),
+              fireDate > Date() else {
             actionMessage = "journey.event.date_missing".localized
             return
         }

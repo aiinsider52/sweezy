@@ -103,4 +103,20 @@ struct LetterGrowthTests {
         #expect(AppReviewManager.shouldPromptAfterLetter(count: 5, lastPromptVersion: "2.4", currentVersion: "2.5"))
         #expect(!AppReviewManager.shouldPromptAfterLetter(count: 0, lastPromptVersion: nil, currentVersion: "2.5"))
     }
+
+    @Test func curatedEventDecodesWebsiteContactAndZonelessDates() throws {
+        let json = #"{"id":"e1","title":"Bellevue Noël","description":"Ярмарок","canton":"ZH","city":"Zürich","category":"culture","contact_type":"website","website_url":"https://bellevuenoel.ch/","starts_at":"2026-11-19T09:00:00","ends_at":"2026-12-23T22:00:00Z","organizer_name":"Sweezy","is_free":true}"#
+        let event = try JSONDecoder().decode(EventListing.self, from: Data(json.utf8))
+        #expect(event.contactType == .website)
+        #expect(event.contactValue == "https://bellevuenoel.ch/")
+        #expect(event.startsAt == ISO8601DateFormatter().date(from: "2026-11-19T09:00:00Z"))
+        #expect(event.endsAt == ISO8601DateFormatter().date(from: "2026-12-23T22:00:00Z"))
+        #expect(!ContactType.userSelectable.contains(.website))
+    }
+
+    @Test func authorPricePhrasesFollowAppLanguage() {
+        #expect(ServiceListing.localizedPriceInfo("За домовленістю") == "journey.marketplace.negotiable_price".localized)
+        #expect(ServiceListing.localizedPriceInfo(" Kostenlos! ") == "marketplace.price.free".localized)
+        #expect(ServiceListing.localizedPriceInfo("50 CHF / год") == "50 CHF / год")
+    }
 }

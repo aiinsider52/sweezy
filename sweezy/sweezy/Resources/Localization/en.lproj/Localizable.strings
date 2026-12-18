@@ -4799,3 +4799,4 @@
 "marketplace.contact.website" = "Official website";
 "journey.event.website" = "Official page";
 "journey.event.running_until" = "On now · until %@";
+"journey.event.hours_below" = "Opening hours in the description";

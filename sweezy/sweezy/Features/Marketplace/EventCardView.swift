@@ -104,17 +104,8 @@ struct EventCardView: View {
         event.startsAt ?? Date()
     }
 
-    /// A market or festival that already opened and runs for more than a day.
-    private var runningUntil: Date? {
-        guard let end = event.endsAt, let start = event.startsAt else { return nil }
-        let now = Date()
-        guard start <= now, end >= now,
-              !Calendar.current.isDate(start, inSameDayAs: end) else { return nil }
-        return end
-    }
-
     /// The leaf shows today for a running event, the first day otherwise.
-    private var leafDate: Date { runningUntil == nil ? startDate : Date() }
+    private var leafDate: Date { event.leafDate() ?? Date() }
 
     private var dayText: String {
         leafDate.formatted(.dateTime.day().locale(locale))
@@ -127,10 +118,7 @@ struct EventCardView: View {
     }
 
     private var scheduleText: String {
-        if let end = runningUntil {
-            let date = end.formatted(.dateTime.day().month(.abbreviated).locale(locale))
-            return "journey.event.running_until".localized(with: date)
-        }
+        if let schedule = event.multiDaySchedule(locale: locale) { return schedule }
         let day = startDate.formatted(.dateTime.weekday(.abbreviated).locale(locale))
         let time = startDate.formatted(.dateTime.hour().minute().locale(locale))
         return "\(day), \(time)"

@@ -395,7 +395,7 @@
 "auth.verify.code_hint" = "Wir haben einen 6-stelligen Code an Ihren Posteingang gesendet.";
 "auth.verify.confirm" = "E-Mail bestätigen";
 "auth.verify.resend" = "Code erneut senden";
-"auth.verify.resent" = "Ein neuer Code wurde gesendet.";
+"auth.verify.resent" = "Neuer Code gesendet. Er steht im Betreff der neuesten Sweezy-E-Mail.";
 "auth.verify.success.title" = "E-Mail bestätigt!";
 "auth.verify.success.subtitle" = "Ihr Konto ist bereit.";
 "auth.verify.success.body" = "Sie können Ihr bestätigtes Sweezy-Konto jetzt auf diesem Gerät verwenden.";

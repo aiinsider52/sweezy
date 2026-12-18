@@ -678,7 +678,7 @@
 "auth.verify.code_hint" = "Ми надіслали 6-значний код на вашу пошту.";
 "auth.verify.confirm" = "Підтвердити пошту";
 "auth.verify.resend" = "Надіслати код повторно";
-"auth.verify.resent" = "Новий код уже надіслано.";
+"auth.verify.resent" = "Новий код надіслано. Він — у темі найновішого листа від Sweezy.";
 "auth.verify.success.title" = "Пошту підтверджено!";
 "auth.verify.success.subtitle" = "Ваш акаунт готовий.";
 "auth.verify.success.body" = "Тепер ви можете користуватися підтвердженим акаунтом Sweezy на цьому пристрої.";

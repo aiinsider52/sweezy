@@ -276,12 +276,12 @@ struct EmailVerificationSheet: View {
             .foregroundStyle(JourneyVisual.primaryText)
             .frame(maxWidth: .infinity)
             .frame(height: 58)
-            .background(Color.white.opacity(hasValue ? 0.1 : 0.055), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .background(hasValue ? Theme.Colors.card : JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 13, style: .continuous)
                     .stroke(
-                        hasValue || isCurrent ? JourneyVisual.lime.opacity(0.82) : .white.opacity(0.12),
-                        lineWidth: hasValue || isCurrent ? 1.4 : 1
+                        isCurrent ? Color.black : (hasValue ? JourneyVisual.primaryText.opacity(0.35) : JourneyVisual.softBorder),
+                        lineWidth: isCurrent ? 2 : 1
                     )
             )
     }

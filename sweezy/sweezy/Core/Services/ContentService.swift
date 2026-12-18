@@ -26,6 +26,10 @@ protocol ContentServiceProtocol: ObservableObject {
     func searchPlaces(query: String, type: PlaceType?, canton: Canton?) -> [Place]
     func latestNews(limit: Int, language: String?) -> [NewsItem]
     func getGuide(by id: UUID) -> Guide?
+    /// Website slug of a guide loaded from the API (sweezy.world/uk/guide/<slug>), if known.
+    func guideSlug(for id: UUID) -> String?
+    /// Guide for a shared link: matches the guide UUID or its website slug.
+    func guide(matchingLink raw: String) -> Guide?
     func getChecklist(by id: UUID) -> Checklist?
     func getPlace(by id: UUID) -> Place?
     func getTemplate(by id: UUID) -> DocumentTemplate?
@@ -62,6 +66,8 @@ class ContentService: ContentServiceProtocol {
     private var countryCode: String = APIClient.countryCode
     // Флаг: guides были успешно загружены з бекенду (Render). Если true — не перезаписываем их локальними JSON.
     private var didLoadRemoteGuides: Bool = false
+    /// Website slugs of API guides, keyed by guide id. Used for share links and universal links.
+    private(set) var guideSlugs: [UUID: String] = [:]
     private let errorHandler: any ErrorHandlingServiceProtocol
     private let remoteConfigService: RemoteConfigService
     private var safetyPolicy = ContentSafetyPolicy()
@@ -209,6 +215,19 @@ class ContentService: ContentServiceProtocol {
     func getGuide(by id: UUID) -> Guide? {
         guides.first { $0.id == id }
     }
+
+    func guideSlug(for id: UUID) -> String? {
+        guideSlugs[id]
+    }
+
+    func guide(matchingLink raw: String) -> Guide? {
+        let key = raw.lowercased()
+        if let match = guides.first(where: { $0.id.uuidString.lowercased() == key }) { return match }
+        if let id = guideSlugs.first(where: { $0.value == key })?.key {
+            return guides.first { $0.id == id }
+        }
+        return guides.first { $0.contentSlug == key }
+    }
     
     func getChecklist(by id: UUID) -> Checklist? {
         checklists.first { $0.id == id }
@@ -245,6 +264,11 @@ class ContentService: ContentServiceProtocol {
             do {
                 let remote = try await APIClient.fetchGuides(language: preferredLanguage)
                 if !remote.isEmpty {
+                    var slugs: [UUID: String] = [:]
+                    for g in remote where !g.slug.isEmpty {
+                        slugs[Guide.stableUUID(from: g.id)] = g.slug.lowercased()
+                    }
+                    self.guideSlugs = slugs
                     self.guides = remote.map { g in
                         Guide(
                             id: Guide.stableUUID(from: g.id),

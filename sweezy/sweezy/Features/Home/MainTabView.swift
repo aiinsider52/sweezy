@@ -196,7 +196,7 @@ struct MainTabView: View {
         }
         switch link {
         case .guide(let id):
-            deepLinkedGuide = appContainer.contentService.guides.first { matches($0.id, id) }
+            deepLinkedGuide = appContainer.contentService.guide(matchingLink: id)
         case .checklist(let id):
             deepLinkedChecklist = appContainer.contentService.checklists.first { matches($0.id, id) }
         case .template(let id):

@@ -439,7 +439,12 @@ struct JourneyGuideArticleView: View {
     }
 
     private var shareText: String {
-        [guide.title, guide.summary, guide.source].compactMap { $0 }.joined(separator: "\n\n")
+        [guide.title, guide.summary, webURL ?? guide.source].compactMap { $0 }.joined(separator: "\n\n")
+    }
+
+    /// Public page of this guide on sweezy.world; opens back in the app through universal links.
+    private var webURL: String? {
+        appContainer.contentService.guideSlug(for: guide.id).map { "\(DeepLinkService.webBaseURL)/uk/guide/\($0)" }
     }
 
     private func markReadIfEligible() {

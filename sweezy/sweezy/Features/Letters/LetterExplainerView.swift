@@ -604,7 +604,10 @@ struct LetterResultView: View {
             HStack {
                 label("letters.section.reply")
                 Spacer()
-                Button { copyText(reply) } label: {
+                Button {
+                    copyText(reply)
+                    AppReviewManager.recordUsefulLetter()
+                } label: {
                     Label("letters.copy".localized, systemImage: "doc.on.doc")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(JourneyVisual.primaryText)
@@ -656,7 +659,8 @@ struct LetterResultView: View {
 
     private func addDeadline(_ letter: SavedLetter, date: Date) {
         let label = letter.explanation.deadlineLabel ?? letter.explanation.title
-        appContainer.lifeAdmin.saveDeadline(kind: .other, title: "\(label) · \(letter.explanation.sender)", date: date)
+        appContainer.lifeAdmin.saveDeadline(kind: letter.explanation.deadlineKind, title: "\(label) · \(letter.explanation.sender)", date: date)
+        AppReviewManager.recordUsefulLetter()
         appContainer.telemetry.track(.letterDeadlineAdded, source: "letters", meta: ["category": letter.explanation.category])
         var updated = letter
         updated.deadlineAdded = true

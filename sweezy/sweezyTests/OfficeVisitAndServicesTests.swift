@@ -1,0 +1,106 @@
+import Foundation
+import Testing
+@testable import sweezy
+
+struct OfficeVisitCatalogTests {
+    @Test func everyCountryHasRegistrationResidenceAndJobOffices() {
+        for country in ResidenceCountry.allCases {
+            let offices = OfficeVisitCatalog.offices(for: country)
+            #expect(offices.count >= 3, "\(country) needs at least three offices")
+        }
+    }
+
+    @Test func officesAreCompleteInAllLanguages() {
+        let ids = OfficeVisitCatalog.all.map(\.id)
+        #expect(Set(ids).count == ids.count, "office ids must be unique")
+        for office in OfficeVisitCatalog.all {
+            #expect(office.documents.count >= 3, "\(office.id) needs a document list")
+            #expect(!office.tips.isEmpty)
+            #expect(office.sourceURL.scheme == "https")
+            let texts = [office.title, office.purpose] + office.documents + office.tips + office.allPhrases.map(\.meaning)
+            for text in texts {
+                #expect(!text.uk.isEmpty && !text.en.isEmpty && !text.de.isEmpty, "\(office.id) has an empty translation")
+            }
+            #expect(office.allPhrases.count > OfficeVisitCatalog.commonPhrases.count, "\(office.id) needs its own phrase")
+        }
+    }
+
+    @Test func phrasesUseAGermanVoiceForTheCountry() {
+        #expect(OfficeVisitCatalog.offices(for: .austria).allSatisfy { $0.speechLanguage == "de-AT" })
+        #expect(OfficeVisitCatalog.offices(for: .germany).allSatisfy { $0.speechLanguage == "de-DE" })
+        #expect(OfficeVisitCatalog.offices(for: .switzerland).allSatisfy { $0.speechLanguage == "de-CH" })
+    }
+
+    @Test func mapQueryUsesTheFirstNativeName() {
+        let office = OfficeVisitCatalog.all.first { $0.id == "de-buergeramt" }
+        #expect(office?.mapQuery == "Bürgeramt")
+    }
+
+    @Test func checklistTicksPersistAndReset() {
+        let defaults = UserDefaults(suiteName: "office-visit-tests-\(UUID().uuidString)")!
+        let store = OfficeChecklistStore(defaults: defaults)
+        store.toggle("de-buergeramt", 0)
+        store.toggle("de-buergeramt", 2)
+        #expect(store.count("de-buergeramt") == 2)
+
+        let reloaded = OfficeChecklistStore(defaults: defaults)
+        #expect(reloaded.isChecked("de-buergeramt", 2))
+        reloaded.toggle("de-buergeramt", 2)
+        #expect(!reloaded.isChecked("de-buergeramt", 2))
+        reloaded.reset("de-buergeramt")
+        #expect(reloaded.count("de-buergeramt") == 0)
+    }
+}
+
+@MainActor
+struct UsefulServicesTests {
+    @Test func bundledListCoversEveryCountryWithHttpsLinks() {
+        let store = UsefulServicesStore(defaults: UserDefaults(suiteName: "services-\(UUID().uuidString)")!)
+        for country in ResidenceCountry.allCases {
+            #expect(!store.services(for: country).isEmpty, "\(country) has no services")
+        }
+        #expect(UsefulServicesStore.bundled.allSatisfy { $0.url.scheme == "https" })
+        #expect(UsefulServicesStore.bundled.allSatisfy { !$0.isPartner }, "bundled links are neutral until partner deals exist")
+    }
+
+    @Test func remoteFeedDecodesAndRejectsUnsafeLinks() {
+        let good = """
+        {"version":1,"services":[{"id":"x","country":"ALL","category":"transfer","title":{"uk":"Т","en":"T"},"subtitle":{"en":"S"},"url":"https://example.org/x","is_partner":true}]}
+        """
+        let feed = UsefulServicesStore.decode(Data(good.utf8))
+        #expect(feed?.services.first?.isPartner == true)
+        #expect(feed?.services.first?.applies(to: .austria) == true)
+
+        let insecure = good.replacingOccurrences(of: "https://", with: "http://")
+        #expect(UsefulServicesStore.decode(Data(insecure.utf8)) == nil)
+        #expect(UsefulServicesStore.decode(Data(#"{"version":1,"services":[]}"#.utf8)) == nil)
+        #expect(UsefulServicesStore.decode(Data("not json".utf8)) == nil)
+    }
+
+    @Test func localizedTextFallsBackToEnglish() {
+        let service = UsefulService(id: "x", country: "CH", category: "insurance", title: ["en": "Compare"], subtitle: [:], url: URL(string: "https://example.org")!, isPartner: false)
+        #expect(service.localized(service.title) == "Compare")
+        #expect(service.localized(service.subtitle) == "")
+    }
+}
+
+struct LetterGrowthTests {
+    private func explanation(category: String) -> LetterExplanation {
+        LetterExplanation(sender: "Steueramt", senderAddress: nil, category: category, title: "t", summary: "s", whatTheyWant: "w", urgency: "high", deadline: "2027-01-31", deadlineLabel: nil, amount: nil, currency: nil, steps: [], replyLetter: nil, replyLanguage: nil, specialist: nil, warnings: [])
+    }
+
+    @Test func taxLettersBecomeTaxDeadlinesAndOthersStayPersonal() {
+        #expect(explanation(category: "tax").deadlineKind == .tax)
+        // Insurance and migration letters must not overwrite the insurance or permit expiry.
+        #expect(explanation(category: "insurance").deadlineKind == .other)
+        #expect(explanation(category: "migration").deadlineKind == .other)
+        #expect(explanation(category: "unknown").deadlineKind == .other)
+    }
+
+    @Test func reviewPromptAfterUsefulLetterOncePerVersion() {
+        #expect(AppReviewManager.shouldPromptAfterLetter(count: 1, lastPromptVersion: nil, currentVersion: "2.5"))
+        #expect(!AppReviewManager.shouldPromptAfterLetter(count: 2, lastPromptVersion: "2.5", currentVersion: "2.5"))
+        #expect(AppReviewManager.shouldPromptAfterLetter(count: 5, lastPromptVersion: "2.4", currentVersion: "2.5"))
+        #expect(!AppReviewManager.shouldPromptAfterLetter(count: 0, lastPromptVersion: nil, currentVersion: "2.5"))
+    }
+}

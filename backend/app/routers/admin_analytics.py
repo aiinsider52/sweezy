@@ -202,6 +202,7 @@ def errors(_: CurrentAdmin, db: DBSession, days: int = 30, limit: int = Query(50
 
 ACTIVATION_EVENTS = {
     "letter_explained",
+    "office_visit_scheduled",
     "guide_read",
     "checklist_step_completed",
     "retention_roadmap_task_completed",

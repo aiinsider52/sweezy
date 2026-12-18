@@ -56,7 +56,7 @@ enum DeadlineKind: String, Codable, CaseIterable, Identifiable {
         case (.passport, _): raw = "https://passport.mfa.gov.ua/en"
         case (.insurance, .switzerland): raw = "https://www.bag.admin.ch/bag/en/home/versicherungen/krankenversicherung.html"
         case (.insurance, .germany): raw = "https://www.germany4ukraine.de/EN/medizinische-versorgung/krankenversicherung-ukrainer/seite_node.html"
-        case (.insurance, .austria): raw = "https://www.oesterreich.gv.at/en/themen/gesundheit_und_notfaelle.html"
+        case (.insurance, .austria): raw = "https://www.gesundheitskasse.at"
         case (.tax, .switzerland): raw = "https://www.ch.ch/en/taxes-and-finances/tax-returns/"
         case (.tax, .germany): raw = "https://www.elster.de/eportal/start"
         case (.tax, .austria): raw = "https://www.oesterreich.gv.at/en/themen/steuern_und_finanzen.html"

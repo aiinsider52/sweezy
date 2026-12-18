@@ -17,6 +17,8 @@ struct JourneyHomeView: View {
     @State private var showTemplates = false
     @State private var showHolidays = false
     @State private var showCalculator = false
+    @State private var showLetterExplainer = false
+    @State private var showOfficeVisit = false
     @State private var selectedGuide: Guide?
     /// Bumped when guides or templates finish loading, so counts and lists refresh.
     @State private var contentRevision = 0
@@ -102,6 +104,16 @@ struct JourneyHomeView: View {
                 HolidaysView()
                     .environmentObject(appContainer)
             }
+            .navigationDestination(isPresented: $showLetterExplainer) {
+                LetterExplainerView()
+                    .environmentObject(appContainer)
+                    .environmentObject(lockManager)
+                    .environmentObject(sessionManager)
+            }
+            .navigationDestination(isPresented: $showOfficeVisit) {
+                OfficeVisitView(country: selectedCountry)
+                    .environmentObject(appContainer)
+            }
             .navigationDestination(item: $selectedGuide) { guide in
                 GuideDetailView(guide: guide)
                     .environmentObject(appContainer)
@@ -146,6 +158,8 @@ struct JourneyHomeView: View {
                 showCareerHub = false
                 showTemplates = false
                 showHolidays = false
+                showLetterExplainer = false
+                showOfficeVisit = false
                 selectedGuide = nil
             }
         }
@@ -324,6 +338,27 @@ struct JourneyHomeView: View {
 
     private var toolsList: some View {
         VStack(spacing: 0) {
+            Button { showLetterExplainer = true } label: {
+                EditorialRow(
+                    icon: "camera.viewfinder",
+                    title: "home.letter.title".localized,
+                    subtitle: "home.letter.subtitle".localized,
+                    badge: letterUsesLeft.map { "home.letter.free_left".localized(with: $0).uppercased() }
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.letter")
+
+            Button { showOfficeVisit = true } label: {
+                EditorialRow(
+                    icon: "building.columns.fill",
+                    title: "office.home.title".localized,
+                    subtitle: "office.home.subtitle".localized
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.officeVisit")
+
             Button { showTemplates = true } label: {
                 EditorialRow(
                     icon: "envelope.fill",
@@ -460,6 +495,13 @@ struct JourneyHomeView: View {
     }
 
     // MARK: - Data
+
+    /// Free letter explanations left, shown until the person has Plus.
+    private var letterUsesLeft: Int? {
+        guard !subscriptionManager.isPremium else { return nil }
+        let left = subscriptionManager.freeUsesRemaining["letter_explain"] ?? 0
+        return left > 0 ? left : nil
+    }
 
     private var selectedCountry: ResidenceCountry {
         appContainer.userProfile?.country

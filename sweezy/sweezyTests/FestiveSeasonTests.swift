@@ -63,7 +63,7 @@ struct FestiveSeasonTests {
     @Test func closuresCoverEveryCountryWithWeekdaysFromTheDate() {
         for country in ResidenceCountry.allCases {
             let rows = FestiveClosures.rows(for: country)
-            #expect(rows.count == 6)
+            #expect(rows.count == (country == .switzerland ? 7 : 6))
             #expect(rows.first?.day == 24 && rows.first?.status == .shortDay)
             #expect(rows.contains { $0.month == 1 && $0.day == 1 && $0.status == .dayOff })
         }
@@ -77,7 +77,8 @@ struct FestiveSeasonTests {
         let ics = FestiveClosures.icsCalendar(for: .switzerland, seasonStartYear: 2026, calendarName: "Feiertage, CH", now: date(2026, 12, 21))
         #expect(ics.hasPrefix("BEGIN:VCALENDAR\r\n"))
         #expect(ics.hasSuffix("END:VCALENDAR\r\n"))
-        #expect(ics.components(separatedBy: "BEGIN:VEVENT").count == 7)
+        #expect(ics.components(separatedBy: "BEGIN:VEVENT").count == 8)
+        #expect(ics.components(separatedBy: "\r\n").allSatisfy { $0.utf8.count <= 75 })
         #expect(ics.contains("DTSTART;VALUE=DATE:20261224\r\nDTEND;VALUE=DATE:20261225"))
         #expect(ics.contains("DTSTART;VALUE=DATE:20270102"))
         #expect(ics.contains("X-WR-CALNAME:Feiertage\\, CH"))

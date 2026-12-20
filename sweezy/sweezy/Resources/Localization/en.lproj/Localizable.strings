@@ -4865,15 +4865,16 @@
 "festive.closures.name.epiphany" = "Epiphany";
 "festive.closures.note.eve_midday" = "Not a public holiday. Many offices and shops close at midday.";
 "festive.closures.note.closed_most" = "Offices, banks and most shops are closed.";
-"festive.closures.note.stephen_cantons" = "A day off in most cantons.";
+"festive.closures.note.stephen_cantons" = "A day off in 19 of 26 cantons.";
 "festive.closures.note.last_day_ch" = "Many offices close at midday. A public holiday in Geneva.";
-"festive.closures.note.berchtold_cantons" = "A day off in many cantons, including Zurich, Bern and Vaud.";
+"festive.closures.note.berchtold_cantons" = "A day off in 14 of 26 cantons, including Zurich, Bern and Vaud.";
+"festive.closures.note.epiphany_ch" = "A day off only in Uri, Schwyz and Ticino.";
 "festive.closures.note.eve_shops_14" = "Not a public holiday. Shops close at 14:00.";
 "festive.closures.note.closed_all" = "Offices, banks and shops are closed.";
 "festive.closures.note.last_day_shops" = "Not a public holiday. Many shops close early.";
 "festive.closures.note.epiphany_de" = "A day off only in Baden-Württemberg, Bavaria and Saxony-Anhalt.";
 "festive.closures.note.last_day_offices" = "Not a public holiday. Many offices and shops close early.";
-"festive.paywall.chip" = "New Year offer · until 7 January";
+"festive.paywall.chip" = "Holiday season";
 "festive.paywall.title" = "for all of %@";
 
 /* App icon picker */

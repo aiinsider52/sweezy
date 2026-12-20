@@ -41,7 +41,8 @@ enum FestiveClosures {
                 FestiveClosure(month: 12, day: 26, nameKey: "stephens_day", noteKey: "stephen_cantons", status: .partial),
                 FestiveClosure(month: 12, day: 31, nameKey: "last_day", noteKey: "last_day_ch", status: .shortDay),
                 FestiveClosure(month: 1, day: 1, nameKey: "new_year", noteKey: "closed_most", status: .dayOff),
-                FestiveClosure(month: 1, day: 2, nameKey: "berchtoldstag", noteKey: "berchtold_cantons", status: .partial)
+                FestiveClosure(month: 1, day: 2, nameKey: "berchtoldstag", noteKey: "berchtold_cantons", status: .partial),
+                FestiveClosure(month: 1, day: 6, nameKey: "epiphany", noteKey: "epiphany_ch", status: .partial)
             ]
         case .germany:
             return [
@@ -110,14 +111,33 @@ enum FestiveClosures {
                 "DTSTAMP:\(stamp.string(from: now))",
                 "DTSTART;VALUE=DATE:\(day.string(from: start))",
                 "DTEND;VALUE=DATE:\(day.string(from: end))",
-                "SUMMARY:\(escape("\(row.name) — \(row.status.title)"))",
-                "DESCRIPTION:\(escape(row.note))",
+                fold("SUMMARY:\(escape("\(row.name) — \(row.status.title)"))"),
+                fold("DESCRIPTION:\(escape(row.note))"),
                 "TRANSP:TRANSPARENT",
                 "END:VEVENT"
             ]
         }
         lines.append("END:VCALENDAR")
         return lines.joined(separator: "\r\n") + "\r\n"
+    }
+
+    /// RFC 5545 line folding: at most 75 octets per line, never splitting a character.
+    static func fold(_ line: String) -> String {
+        var parts: [String] = []
+        var current = ""
+        var bytes = 0
+        for character in line {
+            let size = String(character).utf8.count
+            if bytes + size > (parts.isEmpty ? 75 : 74) {
+                parts.append(current)
+                current = ""
+                bytes = 0
+            }
+            current.append(character)
+            bytes += size
+        }
+        parts.append(current)
+        return parts.joined(separator: "\r\n ")
     }
 
     /// RFC 5545 text escaping.

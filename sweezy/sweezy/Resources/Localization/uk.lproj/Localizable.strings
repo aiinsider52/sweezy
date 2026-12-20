@@ -3734,19 +3734,20 @@
 "festive.closures.name.stephens_day" = "День святого Стефана";
 "festive.closures.name.last_day" = "Останній день року";
 "festive.closures.name.new_year" = "Новий рік";
-"festive.closures.name.berchtoldstag" = "Berchtoldstag";
+"festive.closures.name.berchtoldstag" = "День святого Берхтольда";
 "festive.closures.name.epiphany" = "Богоявлення";
 "festive.closures.note.eve_midday" = "Офіційно не свято. Багато установ і магазинів працюють до обіду.";
 "festive.closures.note.closed_most" = "Установи, банки й більшість магазинів зачинені.";
-"festive.closures.note.stephen_cantons" = "Вихідний у більшості кантонів.";
+"festive.closures.note.stephen_cantons" = "Вихідний у 19 з 26 кантонів.";
 "festive.closures.note.last_day_ch" = "Багато установ працюють до обіду. У Женеві — свято.";
-"festive.closures.note.berchtold_cantons" = "Вихідний у багатьох кантонах, зокрема Цюрих, Берн і Во.";
+"festive.closures.note.berchtold_cantons" = "Вихідний у 14 з 26 кантонів, зокрема Цюрих, Берн і Во.";
+"festive.closures.note.epiphany_ch" = "Вихідний лише в кантонах Урі, Швіц і Тічино.";
 "festive.closures.note.eve_shops_14" = "Офіційно не свято. Магазини працюють до 14:00.";
 "festive.closures.note.closed_all" = "Установи, банки й магазини зачинені.";
 "festive.closures.note.last_day_shops" = "Офіційно не свято. Багато магазинів зачиняються раніше.";
 "festive.closures.note.epiphany_de" = "Вихідний лише в Баден-Вюртемберзі, Баварії та Саксонії-Ангальт.";
 "festive.closures.note.last_day_offices" = "Офіційно не свято. Багато установ і магазинів зачиняються раніше.";
-"festive.paywall.chip" = "Новорічна пропозиція · до 7 січня";
+"festive.paywall.chip" = "Святковий сезон";
 "festive.paywall.title" = "на весь %@";
 
 /* App icon picker */

@@ -19,6 +19,9 @@ struct JourneyHomeView: View {
     @State private var showOfficeVisit = false
     @State private var showServices = false
     @State private var selectedGuide: Guide?
+    @StateObject private var festiveMarkets = FestiveMarketsModel()
+    @State private var selectedFestiveEvent: EventListing?
+    @State private var showFestiveClosures = false
     /// Bumped when guides or templates finish loading, so counts and lists refresh.
     @State private var contentRevision = 0
 
@@ -42,6 +45,12 @@ struct JourneyHomeView: View {
                     letterCard
                         .padding(.top, 14)
                         .journeyEntrance(delay: 0.14)
+
+                    if FestiveSeason.isActiveNow {
+                        festiveSection
+                            .padding(.top, 26)
+                            .journeyEntrance(delay: 0.15)
+                    }
 
                     EditorialSectionHeader(
                         title: "home.section.tools".localized,
@@ -98,6 +107,13 @@ struct JourneyHomeView: View {
                 HolidaysView()
                     .environmentObject(appContainer)
             }
+            .navigationDestination(isPresented: $showFestiveClosures) {
+                FestiveClosuresView(country: selectedCountry)
+            }
+            .sheet(item: $selectedFestiveEvent) { event in
+                EventDetailView(eventId: event.id, initialEvent: event)
+                    .presentationDetents([.large])
+            }
             .navigationDestination(isPresented: $showLetterExplainer) {
                 LetterExplainerView()
                     .environmentObject(appContainer)
@@ -140,6 +156,10 @@ struct JourneyHomeView: View {
             .task {
                 await subscriptionManager.load()
             }
+            .task(id: selectedCountry) {
+                guard FestiveSeason.isActiveNow else { return }
+                await festiveMarkets.load(countryCode: selectedCountry.rawValue)
+            }
             .onReceive(catalogChanges) { contentRevision += 1 }
             .onReceive(NotificationCenter.default.publisher(for: .journeyTabReselected)) { note in
                 guard note.object as? Int == 0 else { return }
@@ -148,6 +168,7 @@ struct JourneyHomeView: View {
                 showDeadlines = false
                 showTemplates = false
                 showHolidays = false
+                showFestiveClosures = false
                 showLetterExplainer = false
                 showOfficeVisit = false
                 showServices = false
@@ -363,6 +384,70 @@ struct JourneyHomeView: View {
         }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
         .accessibilityIdentifier("home.letter")
+    }
+
+    // MARK: - Festive season
+
+    /// Countdown, Christmas markets near the user and what is closed over the holidays (1 Dec – 7 Jan only).
+    private var festiveSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            FestiveCountdownPlate()
+
+            if !festiveMarkets.markets.isEmpty {
+                EditorialSectionHeader(
+                    title: "festive.markets.title".localized,
+                    actionTitle: "common.all".localized
+                ) {
+                    MarketModeRouter.opensEvents = true
+                    NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: 3))
+                }
+                .padding(.top, 22)
+                Text("\(FestiveSeason.marketsCount(festiveMarkets.total)) · \(selectedCountry.name) · \("festive.markets.details".localized)")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(JourneyVisual.secondaryText)
+
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .top, spacing: 12) {
+                        ForEach(festiveMarkets.markets) { event in
+                            Button { selectedFestiveEvent = event } label: {
+                                FestiveMarketCard(event: event)
+                            }
+                            .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .light))
+                            .accessibilityIdentifier("home.festive.market")
+                        }
+                    }
+                    .padding(.horizontal, Editorial.pagePadding)
+                }
+                .padding(.horizontal, -Editorial.pagePadding)
+                .padding(.top, 12)
+            }
+
+            Button { showFestiveClosures = true } label: {
+                EditorialRow(
+                    icon: "calendar.badge.clock",
+                    title: "festive.closures.home_title".localized,
+                    subtitle: festiveClosuresSubtitle,
+                    showsDivider: false
+                )
+            }
+            .buttonStyle(.plain)
+            .padding(.top, 14)
+            .accessibilityIdentifier("home.festive.closures")
+        }
+    }
+
+    /// "24 груд. — скорочений день, 25 груд. — вихідний": the next two rows for the user's country.
+    private var festiveClosuresSubtitle: String {
+        let language = AppLanguage.current
+        let year = FestiveSeason.seasonStartYear(for: Date())
+        let rows = FestiveClosures.upcoming(for: selectedCountry).prefix(2)
+        guard !rows.isEmpty else { return "festive.closures.lead".localized }
+        return rows.map { row in
+            let date = row.date(seasonStartYear: year).formatted(.dateTime.day().month(.abbreviated).locale(language.locale))
+            let status = language == .de ? row.status.title : row.status.title.lowercased(with: language.locale)
+            return "\(date) — \(status)"
+        }
+        .joined(separator: ", ")
     }
 
     // MARK: - Tools

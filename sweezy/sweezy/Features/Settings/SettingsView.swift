@@ -22,6 +22,9 @@ struct SettingsView: View {
     @State private var showingNotificationSettings = false
     @State private var showingChatInbox = false
     @State private var showingSubscription = false
+    @State private var showingAppIcon = false
+    /// Bumped when the icon picker closes, so the row shows the icon that is now set.
+    @State private var appIconRevision = 0
     
     @State private var regName: String = ""
     @State private var regEmail: String = ""
@@ -160,6 +163,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showingAbout) {
             AboutView()
+        }
+        .sheet(isPresented: $showingAppIcon, onDismiss: { appIconRevision += 1 }) {
+            AppIconPickerView()
         }
         .sheet(isPresented: $showingNotificationSettings) {
             NavigationStack {
@@ -389,6 +395,15 @@ private extension SettingsView {
                 }
                 editorialSettingsDivider
                 editorialSettingsRow(
+                    icon: "app.badge",
+                    title: "appicon.title".localized,
+                    value: appIconValue,
+                    accessibilityIdentifier: "settings.appIcon"
+                ) {
+                    showingAppIcon = true
+                }
+                editorialSettingsDivider
+                editorialSettingsRow(
                     icon: "bell",
                     title: "settings.notifications".localized,
                     accessibilityIdentifier: "settings.notifications.open"
@@ -479,6 +494,11 @@ private extension SettingsView {
         .padding(.top, 8)
     }
 
+    var appIconValue: String {
+        let _ = appIconRevision
+        return AppIconOption.current.title
+    }
+
     func openProfile() {
         if sessionManager.isAuthenticated {
             showingProfileEdit = true
@@ -496,7 +516,7 @@ private extension SettingsView {
     /// Each settings topic keeps one sticker colour, matching category colours elsewhere.
     func settingsSwatch(for icon: String) -> JourneyCategorySwatch {
         switch icon {
-        case "star.circle.fill", "sparkles", "info.circle", "checklist": return JourneyCategoryPalette.lime
+        case "star.circle.fill", "sparkles", "info.circle", "checklist", "app.badge": return JourneyCategoryPalette.lime
         case "globe", "envelope", "faceid", "touchid", "book.closed": return JourneyCategoryPalette.sky
         case "moon.stars": return JourneyCategoryPalette.lilac
         case "bell", "target": return JourneyCategoryPalette.coral

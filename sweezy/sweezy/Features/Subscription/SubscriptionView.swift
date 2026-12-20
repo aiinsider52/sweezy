@@ -38,6 +38,10 @@ struct SubscriptionView: View {
         GeometryReader { geometry in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
+                    if isFestive {
+                        FestiveGarland(scallops: 4, sag: 18)
+                            .padding(.bottom, 4)
+                    }
                     heroStage
                     headline.padding(.top, 22)
                     benefits.padding(.top, 26)
@@ -139,8 +143,40 @@ struct SubscriptionView: View {
         .padding(.horizontal, 18)
     }
 
+    /// 1 December – 7 January: string of lights, a New Year chip and, on the general paywall, a New Year title.
+    private var isFestive: Bool { FestiveSeason.isActiveNow }
+
+    private var festiveChip: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "snowflake")
+            Text("festive.paywall.chip".localized.uppercased())
+        }
+        .font(.system(size: 10, weight: .black))
+        .foregroundColor(JourneyVisual.lime)
+        .padding(.horizontal, 11)
+        .frame(height: 28)
+        .background(Theme.Colors.ink)
+        .clipShape(Capsule())
+        .accessibilityIdentifier("subscription.festive")
+    }
+
+    private var festiveTitle: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Sweezy+")
+                .foregroundColor(primaryText)
+            LimeMark(text: "festive.paywall.title".localized(with: "\(FestiveSeason.newYear(for: Date()))"))
+        }
+        .font(.largeTitle.bold())
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
     private var headline: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if isFestive {
+                festiveChip
+            }
             HStack(spacing: 8) {
                 Label("PLUS", systemImage: "sparkles")
                 if let days = selectedTrialDays {
@@ -172,14 +208,18 @@ struct SubscriptionView: View {
                     }
                 }
             } else {
-                VStack(alignment: .leading, spacing: -2) {
-                    Text("\(selectedCountry.name).")
-                        .foregroundColor(primaryText)
-                    Text("Твій маршрут.".localized)
-                        .foregroundColor(readableAccent)
+                if isFestive {
+                    festiveTitle
+                } else {
+                    VStack(alignment: .leading, spacing: -2) {
+                        Text("\(selectedCountry.name).")
+                            .foregroundColor(primaryText)
+                        Text("Твій маршрут.".localized)
+                            .foregroundColor(readableAccent)
+                    }
+                    .font(.largeTitle.bold())
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.largeTitle.bold())
-                .fixedSize(horizontal: false, vertical: true)
 
                 // Honest about what stays free: trust is what converts this audience.
                 Text("paywall.default.subtitle".localized)

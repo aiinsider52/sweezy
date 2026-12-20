@@ -150,6 +150,12 @@ struct JourneyMarketplaceView: View {
                 if sessionManager.isAuthenticated { await appContainer.chatStore.start() }
             }
             .onAppear {
+                // "All" under the Christmas markets on the home screen opens the events list.
+                if MarketModeRouter.opensEvents {
+                    MarketModeRouter.opensEvents = false
+                    selectedMode = .events
+                    loadSelectedModeIfNeeded()
+                }
                 #if DEBUG
                 if let raw = UserDefaults.standard.string(forKey: "screenshotMarketMode"),
                    let mode = JourneyMarketMode(rawValue: raw) {

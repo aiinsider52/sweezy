@@ -3702,12 +3702,28 @@
 "journey.event.route" = "Маршрут";
 "journey.event.entry" = "Вхід";
 "journey.event.photo_credit" = "Фото: %@";
+"journey.event.open_until" = "Відкрито · до %@";
+"journey.event.opens_at" = "Відкриється о %@";
+"journey.event.closed_now" = "Зараз зачинено";
+"journey.event.closed_today" = "Сьогодні зачинено";
+"journey.event.ended" = "Завершилась";
+"journey.event.on_now" = "Іде зараз";
+"journey.event.starts_in" = "Через %@";
+"journey.event.today_at" = "Сьогодні · %@";
+"journey.event.tomorrow_at" = "Завтра · %@";
+"journey.event.day_of" = "День %1$@ з %2$@";
+"journey.event.days_left" = "Ще %@";
+"journey.event.last_day" = "Останній день";
+"journey.event.hours" = "Години роботи";
+"journey.event.today_badge" = "Сьогодні";
+"journey.event.getting_there" = "Як дістатися";
 
 /* Festive season (1 Dec – 7 Jan) */
 "festive.days.one" = "день";
 "festive.days.few" = "дні";
 "festive.days.many" = "днів";
 "festive.countdown.title" = "До Нового року";
+"festive.countdown.chip" = "%1$@ %2$@ до %3$@";
 "festive.countdown.happy_new_year" = "З Новим %@ роком!";
 "festive.markets.title" = "Різдвяні ярмарки поруч";
 "festive.markets.count.one" = "%d ярмарок";

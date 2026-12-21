@@ -4829,12 +4829,28 @@
 "journey.event.route" = "Directions";
 "journey.event.entry" = "Entry";
 "journey.event.photo_credit" = "Photo: %@";
+"journey.event.open_until" = "Open · until %@";
+"journey.event.opens_at" = "Opens at %@";
+"journey.event.closed_now" = "Closed now";
+"journey.event.closed_today" = "Closed today";
+"journey.event.ended" = "Ended";
+"journey.event.on_now" = "On now";
+"journey.event.starts_in" = "In %@";
+"journey.event.today_at" = "Today · %@";
+"journey.event.tomorrow_at" = "Tomorrow · %@";
+"journey.event.day_of" = "Day %1$@ of %2$@";
+"journey.event.days_left" = "%@ to go";
+"journey.event.last_day" = "Last day";
+"journey.event.hours" = "Opening hours";
+"journey.event.today_badge" = "Today";
+"journey.event.getting_there" = "Getting there";
 
 /* Festive season (1 Dec – 7 Jan) */
 "festive.days.one" = "day";
 "festive.days.few" = "days";
 "festive.days.many" = "days";
 "festive.countdown.title" = "Until New Year";
+"festive.countdown.chip" = "%1$@ %2$@ to %3$@";
 "festive.countdown.happy_new_year" = "Happy New Year %@!";
 "festive.markets.title" = "Christmas markets nearby";
 "festive.markets.count.one" = "%d market";

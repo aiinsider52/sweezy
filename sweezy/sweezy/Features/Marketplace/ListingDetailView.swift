@@ -171,13 +171,13 @@ struct ListingDetailView: View {
         if urls.isEmpty {
             fallbackImage(for: listing)
         } else if urls.count == 1 {
-            CachedAsyncImage(url: urls[0]) {
+            CachedAsyncImage(url: urls[0], showsPlaceholderWhileLoading: false) {
                 fallbackImage(for: listing)
             }
         } else {
             TabView(selection: $selectedImageIndex) {
                 ForEach(Array(urls.enumerated()), id: \.offset) { index, url in
-                    CachedAsyncImage(url: url) {
+                    CachedAsyncImage(url: url, showsPlaceholderWhileLoading: false) {
                         fallbackImage(for: listing)
                     }
                     .tag(index)

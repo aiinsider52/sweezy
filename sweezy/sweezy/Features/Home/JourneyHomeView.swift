@@ -243,6 +243,12 @@ struct JourneyHomeView: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .accessibilityHidden(true)
+            .overlay(alignment: .topLeading) {
+                if FestiveSeason.isActiveNow {
+                    FestiveCountdownChip()
+                        .padding(12)
+                }
+            }
     }
 
     private var headline: some View {
@@ -388,11 +394,10 @@ struct JourneyHomeView: View {
 
     // MARK: - Festive season
 
-    /// Countdown, Christmas markets near the user and what is closed over the holidays (1 Dec – 7 Jan only).
+    /// Christmas markets near the user and what is closed over the holidays (1 Dec – 7 Jan only);
+    /// the countdown sits on the home picture.
     private var festiveSection: some View {
         VStack(alignment: .leading, spacing: 0) {
-            FestiveCountdownPlate()
-
             if !festiveMarkets.markets.isEmpty {
                 EditorialSectionHeader(
                     title: "festive.markets.title".localized,
@@ -401,7 +406,6 @@ struct JourneyHomeView: View {
                     MarketModeRouter.opensEvents = true
                     NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: 3))
                 }
-                .padding(.top, 22)
                 Text("\(FestiveSeason.marketsCount(festiveMarkets.total)) · \(selectedCountry.name) · \("festive.markets.details".localized)")
                     .font(.system(size: 13, weight: .medium))
                     .foregroundColor(JourneyVisual.secondaryText)

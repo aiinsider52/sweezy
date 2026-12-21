@@ -324,18 +324,15 @@ struct JourneyBottomBar: View {
     }
 }
 
+/// A listing or event photo. The illustrated fallback only shows when there is no photo or it
+/// failed to load, never as a stand-in while it downloads, so it is not mistaken for the real one.
 struct JourneyRemoteImage: View {
     let url: URL?
     let fallbackAsset: String
 
     var body: some View {
-        AsyncImage(url: url) { phase in
-            switch phase {
-            case .success(let image):
-                image.resizable().scaledToFill()
-            default:
-                Image(fallbackAsset).resizable().scaledToFill()
-            }
+        CachedAsyncImage(url: url, showsPlaceholderWhileLoading: false) {
+            Image(fallbackAsset).resizable().scaledToFill()
         }
     }
 }

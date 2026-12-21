@@ -32,40 +32,29 @@ enum MarketModeRouter {
     static var opensEvents = false
 }
 
-/// "До Нового року · 11 днів" on an ink plate; on 1–7 January it wishes a happy new year instead.
-struct FestiveCountdownPlate: View {
+/// "11 днів до 2027" as a lime sticker on the home picture; on 1–7 January it wishes a happy new year.
+struct FestiveCountdownChip: View {
     var now = Date()
 
     var body: some View {
         let days = FestiveSeason.daysUntilNewYear(from: now)
-        HStack(spacing: 12) {
+        let year = FestiveSeason.newYear(for: now)
+        HStack(spacing: 6) {
             Image(systemName: "snowflake")
-                .font(.system(size: 19, weight: .semibold))
-                .foregroundColor(JourneyVisual.lime)
+                .font(.system(size: 12, weight: .bold))
                 .accessibilityHidden(true)
             if days > 0 {
-                Text("festive.countdown.title".localized)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(.white)
-                Spacer(minLength: 8)
-                HStack(alignment: .firstTextBaseline, spacing: 5) {
-                    Text("\(days)")
-                        .font(.system(size: 22, weight: .heavy).monospacedDigit())
-                        .foregroundColor(JourneyVisual.lime)
-                    Text(FestiveSeason.daysWord(days))
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundColor(.white)
-                }
+                Text("festive.countdown.chip".localized(with: "\(days)", FestiveSeason.daysWord(days), "\(year)"))
             } else {
-                Text("festive.countdown.happy_new_year".localized(with: "\(FestiveSeason.newYear(for: now))"))
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundColor(.white)
-                Spacer(minLength: 0)
+                Text("festive.countdown.happy_new_year".localized(with: "\(year)"))
             }
         }
-        .padding(.horizontal, 16)
-        .frame(minHeight: 54)
-        .background(Theme.Colors.ink, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .font(.system(size: 13, weight: .heavy).monospacedDigit())
+        .foregroundColor(.black)
+        .lineLimit(1)
+        .padding(.horizontal, 11)
+        .frame(height: 30)
+        .background(JourneyVisual.lime, in: Capsule())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("home.festive.countdown")
     }
@@ -110,35 +99,29 @@ struct FestiveMarketCard: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// The event photo over the illustrated fallback; the photo credit shows only once the photo itself is on screen.
+    /// The event photo, or the illustrated city when there is none; the credit shows only on the photo itself.
     private var cover: some View {
-        ZStack(alignment: .bottomLeading) {
-            FittedAssetImage(name: EventCoverImage.fallbackName(for: event), height: Self.coverHeight)
-            if let url = event.imageURL {
-                AsyncImage(url: url, transaction: Transaction(animation: .easeOut(duration: 0.25))) { phase in
-                    if let image = phase.image {
-                        ZStack(alignment: .bottomLeading) {
-                            image
-                                .resizable()
-                                .scaledToFill()
-                                .frame(width: Self.width, height: Self.coverHeight)
-                                .clipped()
-                            if let credit = event.imageCredit {
-                                Text("journey.event.photo_credit".localized(with: credit))
-                                    .font(.system(size: 9, weight: .medium))
-                                    .foregroundColor(.white)
-                                    .lineLimit(1)
-                                    .padding(.horizontal, 10)
-                                    .padding(.top, 14)
-                                    .padding(.bottom, 6)
-                                    .frame(width: Self.width, alignment: .leading)
-                                    .background(LinearGradient(colors: [.black.opacity(0), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom))
-                            }
-                        }
-                        .transition(.opacity)
-                    }
+        CachedAsyncImage(url: event.imageURL, showsPlaceholderWhileLoading: false) { image in
+            ZStack(alignment: .bottomLeading) {
+                image
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: Self.width, height: Self.coverHeight)
+                    .clipped()
+                if let credit = event.imageCredit {
+                    Text("journey.event.photo_credit".localized(with: credit))
+                        .font(.system(size: 9, weight: .medium))
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                        .padding(.horizontal, 10)
+                        .padding(.top, 14)
+                        .padding(.bottom, 6)
+                        .frame(width: Self.width, alignment: .leading)
+                        .background(LinearGradient(colors: [.black.opacity(0), .black.opacity(0.55)], startPoint: .top, endPoint: .bottom))
                 }
             }
+        } placeholder: {
+            FittedAssetImage(name: EventCoverImage.fallbackName(for: event), height: Self.coverHeight)
         }
         .frame(width: Self.width, height: Self.coverHeight)
         .clipped()

@@ -640,11 +640,11 @@ struct SubscriptionView: View {
 
     private var hasSelectedFreeTrial: Bool { selectedTrialDays != nil }
 
-    /// The first-year price of a paid intro offer this person can still get ("19.00 CHF"), else nil.
+    /// The first-year price of a paid intro offer this person can still get ("19.95 CHF"), else nil.
     /// Shown instead of the regular price so the paywall matches what Apple charges.
     private var yearlyIntroPrice: String? {
 #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-screenshotIntro") { return "19.00 CHF" }
+        if ProcessInfo.processInfo.arguments.contains("-screenshotIntro") { return "19.95 CHF" }
 #endif
         guard let offer = manager.yearlyIntroOffer, offer.paymentMode == .payUpFront else { return nil }
         return offer.displayPrice
@@ -653,7 +653,7 @@ struct SubscriptionView: View {
     /// "−61%": how much the intro offer takes off the regular yearly price.
     private var yearlyIntroBadge: String? {
 #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-screenshotIntro") { return "paywall.yearly.save".localized(with: "61") }
+        if ProcessInfo.processInfo.arguments.contains("-screenshotIntro") { return "paywall.yearly.save".localized(with: "59") }
 #endif
         guard yearlyIntroPrice != nil,
               let offer = manager.yearlyIntroOffer,

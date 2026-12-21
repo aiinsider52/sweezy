@@ -150,9 +150,12 @@ struct MainTabView: View {
         .sheet(item: $deepLinkedGuide) { GuideDetailView(guide: $0).environmentObject(appContainer) }
         .sheet(item: $deepLinkedChecklist) { ChecklistDetailView(checklist: $0).environmentObject(appContainer) }
         .sheet(item: $deepLinkedTemplate) { TemplateDetailView(template: $0).environmentObject(appContainer) }
-        .sheet(item: $deepLinkedPlace) {
-            SwissDiscoveryDetailView(place: $0, isSaved: false, toggleSaved: {})
-                .environmentObject(appContainer)
+        .sheet(item: $deepLinkedPlace) { place in
+            // In a stack so "similar places" can open from a shared link too.
+            NavigationStack {
+                SwissDiscoveryDetailView(place: place, isSaved: false, toggleSaved: {})
+            }
+            .environmentObject(appContainer)
         }
         .sheet(item: $deepLinkedNews) { NewsDetailView(news: $0) }
         .sheet(isPresented: $showCalculator) { NavigationStack { BenefitsCalculatorView() }.environmentObject(appContainer) }

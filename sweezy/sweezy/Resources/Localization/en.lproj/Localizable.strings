@@ -4921,3 +4921,30 @@
 "appicon.option.winter.text" = "The same cabin, under snow";
 "appicon.note" = "The icon changes on your iPhone home screen and iOS shows a short confirmation. You can switch back to the lime S any time.";
 "appicon.error" = "Couldn't change the icon. Please try again.";
+
+/* Guides and step-by-step plans in one library */
+"journey.directory.subtitle.guides_plans" = "Guides: %d · plans: %d · verified sources";
+"journey.directory.plans.title" = "Step-by-step plans";
+"journey.directory.plans.subtitle" = "Tick off steps, your progress is saved";
+"journey.directory.plans.continue" = "Continue your plan";
+"journey.directory.plans.in_progress" = "In progress";
+"journey.directory.plan_chip" = "Plan";
+"journey.plan.complete_short" = "Done";
+"journey.plan.kicker" = "Step-by-step plan";
+"journey.plan.next_step" = "Next step";
+"journey.plan.mark_done" = "Done";
+"journey.plan.all_done" = "Plan complete";
+"journey.plan.all_steps" = "All steps";
+"journey.plan.read_guide" = "Read the guide";
+"journey.guide.plan.title" = "Step-by-step plan";
+"journey.guide.plan.subtitle" = "Tick off steps right here, the plan keeps your progress.";
+"journey.guide.plan.open" = "Open the plan";
+
+/* Swiss places redesign */
+"swiss.discovery.moods.title" = "Where to?";
+"swiss.discovery.hero.open" = "Explore";
+"swiss.discovery.detail.where" = "Where it is";
+"swiss.discovery.detail.similar" = "Similar places";
+"swiss.discovery.detail.season" = "Season";
+"swiss.discovery.detail.time" = "Time";
+"swiss.discovery.detail.good_for" = "Good for";

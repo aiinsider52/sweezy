@@ -3794,3 +3794,30 @@
 "appicon.option.winter.text" = "Той самий будиночок, засніжений";
 "appicon.note" = "Іконка зміниться на головному екрані iPhone, iOS покаже коротке підтвердження. Повернути лаймову S можна будь-коли.";
 "appicon.error" = "Не вдалося змінити іконку. Спробуй ще раз.";
+
+/* Guides and step-by-step plans in one library */
+"journey.directory.subtitle.guides_plans" = "Гайдів: %d · планів: %d · перевірені джерела";
+"journey.directory.plans.title" = "Покрокові плани";
+"journey.directory.plans.subtitle" = "Відмічай кроки — прогрес зберігається";
+"journey.directory.plans.continue" = "Продовжити план";
+"journey.directory.plans.in_progress" = "Триває";
+"journey.directory.plan_chip" = "План";
+"journey.plan.complete_short" = "Виконано";
+"journey.plan.kicker" = "Покроковий план";
+"journey.plan.next_step" = "Наступний крок";
+"journey.plan.mark_done" = "Готово";
+"journey.plan.all_done" = "План виконано";
+"journey.plan.all_steps" = "Усі кроки";
+"journey.plan.read_guide" = "Детально в гайді";
+"journey.guide.plan.title" = "Покроковий план";
+"journey.guide.plan.subtitle" = "Відмічай кроки прямо тут — прогрес збережеться і в плані.";
+"journey.guide.plan.open" = "Відкрити план";
+
+/* Swiss places redesign */
+"swiss.discovery.moods.title" = "Куди хочеться?";
+"swiss.discovery.hero.open" = "Дивитися";
+"swiss.discovery.detail.where" = "Де це";
+"swiss.discovery.detail.similar" = "Схожі місця";
+"swiss.discovery.detail.season" = "Сезон";
+"swiss.discovery.detail.time" = "Час";
+"swiss.discovery.detail.good_for" = "Підходить";

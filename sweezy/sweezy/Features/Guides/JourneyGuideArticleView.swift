@@ -43,6 +43,12 @@ struct JourneyGuideArticleView: View {
             return checklist
         }
 
+        // A plan on the same topic first ("registration" for document guides), then the nearest one.
+        let plans = appContainer.contentService.getChecklistsForLocale(appContainer.currentLocale.identifier)
+        if let sameTopic = plans.first(where: { $0.guideTopic == guide.category }) {
+            return sameTopic
+        }
+
         let mapping: ChecklistCategory?
         switch guide.category {
         case .housing: mapping = .housing
@@ -55,7 +61,7 @@ struct JourneyGuideArticleView: View {
         case .integration: mapping = .integration
         default: mapping = nil
         }
-        return appContainer.contentService.getChecklistsForLocale(appContainer.currentLocale.identifier).first { $0.category == mapping }
+        return plans.first { $0.category == mapping }
     }
 
     var body: some View {
@@ -94,8 +100,8 @@ struct JourneyGuideArticleView: View {
                                 usefulLinks
                             }
 
-                            if let relatedChecklist {
-                                nextStepCard(relatedChecklist)
+                            if let relatedChecklist, !relatedChecklist.steps.isEmpty {
+                                JourneyInlinePlan(checklist: relatedChecklist)
                             }
 
                             if let topic = guide.category.businessTopic {
@@ -155,12 +161,7 @@ struct JourneyGuideArticleView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .interactiveSwipeBackEnabled()
-        .onAppear {
-            NotificationCenter.default.post(name: .setJourneyBottomBarHidden, object: true)
-        }
-        .onDisappear {
-            NotificationCenter.default.post(name: .setJourneyBottomBarHidden, object: false)
-        }
+        .hidesJourneyBottomBar()
         .task(id: guide.id) {
             try? await Task.sleep(for: .seconds(20))
             guard !Task.isCancelled else { return }
@@ -394,38 +395,6 @@ struct JourneyGuideArticleView: View {
                 }
             }
         }
-    }
-
-    private func nextStepCard(_ checklist: Checklist) -> some View {
-        NavigationLink(destination: ChecklistDetailView(checklist: checklist)) {
-            HStack(spacing: 13) {
-                Image(systemName: "checklist.checked")
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundColor(.black)
-                    .frame(width: 48, height: 48)
-                    .background(JourneyVisual.lime)
-                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("journey.guide.take_action".localized)
-                        .font(.system(size: 9, weight: .black))
-                        .foregroundColor(Theme.Colors.textPrimary)
-                    Text(checklist.title)
-                        .font(.system(size: 15, weight: .bold, design: .default))
-                        .foregroundColor(JourneyVisual.primaryText)
-                        .lineLimit(2)
-                }
-
-                Spacer()
-                Image(systemName: "arrow.right")
-                    .foregroundColor(JourneyVisual.primaryText)
-            }
-            .padding(14)
-            .background(Theme.Colors.card)
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(JourneyVisual.lime.opacity(0.42), lineWidth: 1))
-        }
-        .buttonStyle(.plain)
     }
 
     private var readingProgress: some View {

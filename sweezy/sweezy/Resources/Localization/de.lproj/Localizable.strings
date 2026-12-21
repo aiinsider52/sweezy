@@ -4850,3 +4850,30 @@
 "appicon.option.winter.text" = "Dasselbe Häuschen im Schnee";
 "appicon.note" = "Das Symbol ändert sich auf dem Home-Bildschirm, iOS zeigt eine kurze Bestätigung. Zur Limetten-S kannst du jederzeit zurück.";
 "appicon.error" = "Das Symbol ließ sich nicht ändern. Versuch es noch einmal.";
+
+/* Guides and step-by-step plans in one library */
+"journey.directory.subtitle.guides_plans" = "Ratgeber: %d · Pläne: %d · geprüfte Quellen";
+"journey.directory.plans.title" = "Schritt-für-Schritt-Pläne";
+"journey.directory.plans.subtitle" = "Schritte abhaken, dein Fortschritt bleibt gespeichert";
+"journey.directory.plans.continue" = "Plan fortsetzen";
+"journey.directory.plans.in_progress" = "Läuft";
+"journey.directory.plan_chip" = "Plan";
+"journey.plan.complete_short" = "Erledigt";
+"journey.plan.kicker" = "Schritt-für-Schritt-Plan";
+"journey.plan.next_step" = "Nächster Schritt";
+"journey.plan.mark_done" = "Erledigt";
+"journey.plan.all_done" = "Plan erledigt";
+"journey.plan.all_steps" = "Alle Schritte";
+"journey.plan.read_guide" = "Im Ratgeber nachlesen";
+"journey.guide.plan.title" = "Schritt-für-Schritt-Plan";
+"journey.guide.plan.subtitle" = "Hake die Schritte gleich hier ab, der Plan merkt sich deinen Fortschritt.";
+"journey.guide.plan.open" = "Plan öffnen";
+
+/* Swiss places redesign */
+"swiss.discovery.moods.title" = "Wohin soll es gehen?";
+"swiss.discovery.hero.open" = "Ansehen";
+"swiss.discovery.detail.where" = "Wo es liegt";
+"swiss.discovery.detail.similar" = "Ähnliche Orte";
+"swiss.discovery.detail.season" = "Saison";
+"swiss.discovery.detail.time" = "Dauer";
+"swiss.discovery.detail.good_for" = "Passt für";

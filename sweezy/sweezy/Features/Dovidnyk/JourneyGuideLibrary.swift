@@ -122,6 +122,7 @@ struct JourneyWorkspaceSwitcher<Item: Hashable>: View {
 /// Editorial cover for the guide worth reading first.
 struct JourneyGuideFeatureCard: View {
     let guide: Guide
+    var isFirst = true
     let action: () -> Void
 
     var body: some View {
@@ -142,13 +143,15 @@ struct JourneyGuideFeatureCard: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 6) {
-                        Text("journey.directory.featured".localized.uppercased())
-                            .font(.system(size: 10, weight: .black))
-                            .tracking(1.2)
-                            .foregroundColor(.black)
-                            .padding(.horizontal, 9)
-                            .frame(height: 22)
-                            .background(JourneyVisual.lime, in: Capsule())
+                        if isFirst {
+                            Text("journey.directory.featured".localized.uppercased())
+                                .font(.system(size: 10, weight: .black))
+                                .tracking(1.2)
+                                .foregroundColor(.black)
+                                .padding(.horizontal, 9)
+                                .frame(height: 22)
+                                .background(JourneyVisual.lime, in: Capsule())
+                        }
                         Label(guide.category.localizedName, systemImage: guide.category.iconName)
                             .font(.system(size: 11, weight: .bold))
                             .foregroundColor(.white)

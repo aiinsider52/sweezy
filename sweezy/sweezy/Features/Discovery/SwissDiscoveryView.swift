@@ -26,6 +26,7 @@ struct SwissDiscoveryView: View {
     @State private var ratingSummaries: [String: APIClient.DiscoveryRatingSummary] = [:]
     @State private var showPlanner = false
     @State private var showPaywall = false
+    @State private var scrollOffset: CGFloat = 0
     @StateObject private var subscription = SubscriptionManager.shared
 
     private var filteredPlaces: [SwissDiscoveryPlace] {
@@ -38,72 +39,62 @@ struct SwissDiscoveryView: View {
     }
 
     var body: some View {
-        ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+        GeometryReader { proxy in
+            ZStack(alignment: .top) {
+                JourneyVisual.pageBackground.ignoresSafeArea()
 
-            ScrollView(showsIndicators: false) {
-                LazyVStack(alignment: .leading, spacing: 18) {
-                    header
-                    searchAndFilters
-
-                    plusTravelCard
-
-                    if presentation == .map, !filteredPlaces.isEmpty {
-                        SwissDiscoveryMapView(places: filteredPlaces, ratings: ratingSummaries) { selectedPlace = $0 }
-                    } else if let featured = filteredPlaces.first {
-                        sectionHeader(
-                            title: showsSavedOnly
-                                ? "swiss.discovery.saved_title".localized
-                                : "swiss.discovery.featured".localized,
-                            count: filteredPlaces.count
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        SwissDiscoveryHeroCarousel(
+                            places: Self.heroPlaces,
+                            width: proxy.size.width,
+                            topInset: proxy.safeAreaInsets.top,
+                            scrollOffset: scrollOffset,
+                            savedPlaceIDs: savedPlaceIDs,
+                            open: { selectedPlace = $0 },
+                            toggleSaved: { toggleSaved($0) }
                         )
 
-                        SwissDiscoveryFeaturedCard(
-                            place: featured,
-                            rating: ratingSummaries[featured.id],
-                            isSaved: savedPlaceIDs.contains(featured.id),
-                            action: { selectedPlace = featured },
-                            toggleSaved: { toggleSaved(featured) }
-                        )
+                        LazyVStack(alignment: .leading, spacing: 20) {
+                            searchAndFilters
+                            moodTiles
+                            plusTravelCard
 
-                        if filteredPlaces.count > 1 {
-                            if !showsSavedOnly && query.isEmpty {
-                                settingCollections
+                            if presentation == .map, !filteredPlaces.isEmpty {
+                                SwissDiscoveryMapView(places: filteredPlaces, ratings: ratingSummaries) { selectedPlace = $0 }
+                            } else if filteredPlaces.isEmpty {
+                                emptyState
+                            } else {
+                                sectionHeader(
+                                    title: showsSavedOnly ? "swiss.discovery.saved_title".localized : "swiss.discovery.all_places".localized,
+                                    count: filteredPlaces.count
+                                )
+                                magazineGrid
                             }
 
-                            sectionHeader(
-                                title: "swiss.discovery.all_places".localized,
-                                count: filteredPlaces.count - 1
-                            )
-
-                            // Two photo tiles per row: several places visible at once instead of one and a half.
-                            LazyVGrid(
-                                columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)],
-                                spacing: 12
-                            ) {
-                                ForEach(Array(filteredPlaces.dropFirst())) { place in
-                                    SwissDiscoveryEditorialCard(
-                                        place: place,
-                                        rating: ratingSummaries[place.id],
-                                        isSaved: savedPlaceIDs.contains(place.id),
-                                        action: { selectedPlace = place },
-                                        toggleSaved: { toggleSaved(place) }
-                                    )
-                                }
-                            }
+                            sourceFooter
                         }
-                    } else {
-                        emptyState
+                        .padding(.horizontal, 20)
+                        .padding(.top, 24)
+                        .padding(.bottom, 128)
+                        .background(
+                            JourneyVisual.pageBackground,
+                            in: UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)
+                        )
+                        .padding(.top, -30)
                     }
-
-                    sourceFooter
+                    .frame(width: proxy.size.width)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 128)
+                .ignoresSafeArea(edges: .top)
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.contentOffset.y + geometry.contentInsets.top
+                } action: { _, offset in
+                    scrollOffset = offset
+                }
+
+                topBar(collapsed: scrollOffset > SwissDiscoveryHeroCarousel.height - proxy.safeAreaInsets.top - 70)
             }
         }
-        .statusBarScrim()
         .navigationBarHidden(true)
         .interactiveSwipeBackEnabled()
         .navigationDestination(item: $selectedPlace) { place in
@@ -133,86 +124,132 @@ struct SwissDiscoveryView: View {
         .accessibilityIdentifier("swiss.discovery.screen")
     }
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Button { dismiss() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(JourneyVisual.primaryText)
-                        .frame(width: 46, height: 46)
-                        .background(Theme.Colors.card)
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
-                }
-                .accessibilityIdentifier("swiss.discovery.back")
-                .accessibilityLabel("common.back".localized)
+    /// Places for the cover carousel: one per mood, the postcard views of the country.
+    static let heroPlaces: [SwissDiscoveryPlace] = ["matterhorn", "lucerne", "lavaux", "oeschinensee", "jungfraujoch", "lugano"]
+        .compactMap { id in SwissDiscoveryCatalog.places.first { $0.id == id } }
 
-                Spacer()
-
-                Button {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
-                        showsSavedOnly.toggle()
-                    }
-                } label: {
-                    HStack(spacing: 7) {
-                        Image(systemName: showsSavedOnly ? "bookmark.fill" : "bookmark")
-                        Text(String(savedPlaceIDs.count))
-                            .contentTransition(.numericText(value: Double(savedPlaceIDs.count)))
-                    }
-                    .font(.system(size: 14, weight: .bold, design: .default))
-                    .foregroundStyle(showsSavedOnly ? .black : JourneyVisual.primaryText)
-                    .padding(.horizontal, 15)
-                    .frame(height: 46)
-                    .background(showsSavedOnly ? JourneyVisual.lime : Theme.Colors.card)
-                    .clipShape(Capsule())
-                    .overlay(Capsule().stroke(showsSavedOnly ? Color.clear : JourneyVisual.softBorder, lineWidth: 1))
-                }
-                .accessibilityLabel("swiss.discovery.saved".localized)
+    /// Back and saved over the cover photo; a paper bar with the title once the cover has scrolled away.
+    private func topBar(collapsed: Bool) -> some View {
+        HStack(spacing: 10) {
+            Button { dismiss() } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 17, weight: .bold))
+                    .foregroundStyle(collapsed ? JourneyVisual.primaryText : .white)
+                    .frame(width: 44, height: 44)
+                    .background(collapsed ? AnyShapeStyle(Theme.Colors.card) : AnyShapeStyle(.ultraThinMaterial), in: Circle())
+                    .overlay(Circle().stroke(collapsed ? JourneyVisual.softBorder : Color.white.opacity(0.28), lineWidth: 1))
             }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("swiss.discovery.back")
+            .accessibilityLabel("common.back".localized)
 
-            // The promenade with the signpost: "go and explore".
-            FocusedSceneImage(name: CityArtwork.name("map"), focusY: 0.35)
-                .frame(height: 190)
-                .frame(maxWidth: .infinity)
-                .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                .overlay(alignment: .bottomLeading) {
-                    Label("swiss.discovery.places_count".localized(with: SwissDiscoveryCatalog.places.count), systemImage: "checkmark.seal.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.black)
-                        .padding(.horizontal, 11)
-                        .frame(height: 28)
-                        .background(JourneyVisual.lime, in: Capsule())
-                        .padding(14)
+            Text("journey.tool.discover_switzerland.title".localized)
+                .font(.system(size: 16, weight: .heavy))
+                .foregroundStyle(JourneyVisual.primaryText)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .opacity(collapsed ? 1 : 0)
+                .accessibilityHidden(!collapsed)
+
+            Button {
+                withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+                    showsSavedOnly.toggle()
+                    if showsSavedOnly { presentation = .list }
                 }
-                .overlay(
-                    RoundedRectangle(cornerRadius: 26, style: .continuous)
-                        .stroke(JourneyVisual.softBorder, lineWidth: 1)
+            } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: showsSavedOnly ? "bookmark.fill" : "bookmark")
+                    Text(String(savedPlaceIDs.count))
+                        .contentTransition(.numericText(value: Double(savedPlaceIDs.count)))
+                }
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(showsSavedOnly ? .black : (collapsed ? JourneyVisual.primaryText : .white))
+                .padding(.horizontal, 15)
+                .frame(height: 44)
+                .background(
+                    showsSavedOnly ? AnyShapeStyle(JourneyVisual.lime)
+                        : (collapsed ? AnyShapeStyle(Theme.Colors.card) : AnyShapeStyle(.ultraThinMaterial)),
+                    in: Capsule()
                 )
-                .shadow(color: JourneyVisual.black.opacity(0.08), radius: 14, y: 6)
-                .accessibilityHidden(true)
+                .overlay(Capsule().stroke(showsSavedOnly ? Color.clear : (collapsed ? JourneyVisual.softBorder : Color.white.opacity(0.28)), lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("swiss.discovery.saved".localized)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
+        .background {
+            JourneyVisual.pageBackground
+                .overlay(alignment: .bottom) { Rectangle().fill(JourneyVisual.softBorder).frame(height: 1) }
+                .ignoresSafeArea(edges: .top)
+                .opacity(collapsed ? 1 : 0)
+        }
+        .animation(.easeOut(duration: 0.2), value: collapsed)
+    }
 
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    Image(systemName: "binoculars.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(JourneyVisual.kicker)
-                    EditorialKicker(text: "swiss.discovery.eyebrow".localized)
+    /// "Where to?": mountains, lakes or cities as three photo tiles; tap again to show everything.
+    private var moodTiles: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("swiss.discovery.moods.title".localized)
+                .font(.system(size: 20, weight: .heavy))
+                .tracking(-0.3)
+                .foregroundStyle(JourneyVisual.primaryText)
+                .accessibilityAddTraits(.isHeader)
+
+            HStack(spacing: 10) {
+                ForEach(SwissDiscoverySetting.allCases.filter { $0 != .all }) { setting in
+                    SwissDiscoveryMoodTile(
+                        setting: setting,
+                        place: representativePlace(for: setting),
+                        count: SwissDiscoveryCatalog.places.filter { $0.matches(setting: setting) }.count,
+                        selected: selectedSetting == setting
+                    ) {
+                        withAnimation(.spring(response: 0.34, dampingFraction: 0.84)) {
+                            selectedSetting = selectedSetting == setting ? .all : setting
+                        }
+                    }
                 }
-                .accessibilityElement(children: .combine)
+            }
+        }
+    }
 
-                Text("swiss.discovery.title".localized)
-                    .font(.system(size: 29, weight: .heavy, design: .default))
-                    .tracking(-0.5)
-                    .foregroundStyle(JourneyVisual.primaryText)
-                    .lineSpacing(1)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
-
-                Text("swiss.discovery.subtitle".localized)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(JourneyVisual.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
+    /// A magazine page: one wide photo, then two pairs of tall ones, numbered like an issue.
+    private var magazineGrid: some View {
+        let places = filteredPlaces
+        let blocks = stride(from: 0, to: places.count, by: 5).map { Array(places[$0..<min($0 + 5, places.count)]) }
+        return VStack(spacing: 12) {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { blockIndex, block in
+                let base = blockIndex * 5
+                if let wide = block.first {
+                    SwissDiscoveryWideCard(
+                        place: wide,
+                        number: base + 1,
+                        rating: ratingSummaries[wide.id],
+                        isSaved: savedPlaceIDs.contains(wide.id),
+                        action: { selectedPlace = wide },
+                        toggleSaved: { toggleSaved(wide) }
+                    )
+                }
+                let rest = Array(block.dropFirst())
+                ForEach(Array(stride(from: 0, to: rest.count, by: 2)), id: \.self) { pairStart in
+                    HStack(spacing: 12) {
+                        ForEach(pairStart..<min(pairStart + 2, rest.count), id: \.self) { index in
+                            let place = rest[index]
+                            SwissDiscoveryEditorialCard(
+                                place: place,
+                                number: base + 2 + index,
+                                rating: ratingSummaries[place.id],
+                                isSaved: savedPlaceIDs.contains(place.id),
+                                action: { selectedPlace = place },
+                                toggleSaved: { toggleSaved(place) }
+                            )
+                        }
+                        if pairStart + 1 >= rest.count {
+                            Color.clear.frame(maxWidth: .infinity)
+                        }
+                    }
+                }
             }
         }
     }
@@ -249,13 +286,7 @@ struct SwissDiscoveryView: View {
 
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    settingMenu
-
-                    Rectangle()
-                        .fill(JourneyVisual.softBorder)
-                        .frame(width: 1, height: 22)
-                        .padding(.horizontal, 2)
-
+                    // Scenery (city, mountains, lake) is picked with the photo tiles below.
                     ForEach(SwissDiscoveryFilter.allCases) { filter in
                         compactChip(
                             title: filter.title,
@@ -274,32 +305,6 @@ struct SwissDiscoveryView: View {
     }
 
     /// Where to go (anywhere / cities / mountains / lakes) as one menu chip instead of a second chip row.
-    private var settingMenu: some View {
-        let active = selectedSetting != .all
-        return Menu {
-            Picker("swiss.discovery.setting.all".localized, selection: $selectedSetting.animation(.easeInOut(duration: 0.2))) {
-                ForEach(SwissDiscoverySetting.allCases) { setting in
-                    Label(setting.title, systemImage: setting.icon).tag(setting)
-                }
-            }
-        } label: {
-            HStack(spacing: 5) {
-                Image(systemName: active ? selectedSetting.icon : "mappin.and.ellipse")
-                Text(selectedSetting.title)
-                    .lineLimit(1)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 9, weight: .black))
-            }
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundColor(active ? JourneyVisual.lime : JourneyVisual.primaryText)
-            .padding(.horizontal, 12)
-            .frame(height: 36)
-            .background(active ? JourneyVisual.black : Theme.Colors.card, in: Capsule())
-            .overlay(Capsule().stroke(active ? Color.clear : JourneyVisual.softBorder, lineWidth: 1))
-        }
-        .accessibilityLabel(selectedSetting.title)
-    }
-
     private func compactChip(title: String, icon: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Label(title, systemImage: icon)
@@ -447,32 +452,12 @@ struct SwissDiscoveryView: View {
         .accessibilityIdentifier("swiss.discovery.hidden")
     }
 
-    private var settingCollections: some View {
-        VStack(alignment: .leading, spacing: 11) {
-            EditorialSectionHeader(title: "swiss.discovery.collections.title".localized)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 10) {
-                    ForEach(SwissDiscoverySetting.allCases.filter { $0 != .all }) { setting in
-                        let place = representativePlace(for: setting)
-                        SwissDiscoverySettingCard(setting: setting, place: place) {
-                            withAnimation(.spring(response: 0.34, dampingFraction: 0.84)) {
-                                selectedSetting = setting
-                            }
-                        }
-                    }
-                }
-            }
-            .contentMargins(.horizontal, 0, for: .scrollContent)
-        }
-    }
-
     private func representativePlace(for setting: SwissDiscoverySetting) -> SwissDiscoveryPlace {
         let preferredID: String
         switch setting {
-        case .city: preferredID = "locarno"
-        case .mountain: preferredID = "crans-montana"
-        case .lake: preferredID = "interlaken"
+        case .city: preferredID = "bern"
+        case .mountain: preferredID = "matterhorn"
+        case .lake: preferredID = "oeschinensee"
         case .all: preferredID = "bern-region"
         }
         return SwissDiscoveryCatalog.places.first(where: { $0.id == preferredID })
@@ -483,8 +468,8 @@ struct SwissDiscoveryView: View {
     private func sectionHeader(title: String, count: Int) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title.uppercased())
-                .font(.system(size: 15, weight: .black))
-                .tracking(0.6)
+                .font(.system(size: 22, weight: .black))
+                .tracking(-0.2)
                 .foregroundStyle(JourneyVisual.primaryText)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: 8)
@@ -660,123 +645,333 @@ private struct SwissDiscoveryMapView: View {
     }
 }
 
-private struct SwissDiscoveryFeaturedCard: View {
+/// Full-bleed cover: the postcard places swipe by on their own, like stories, with a slow drift on the photo.
+private struct SwissDiscoveryHeroCarousel: View {
+    static let height: CGFloat = 610
+    private static let dwell: Double = 6
+
+    let places: [SwissDiscoveryPlace]
+    let width: CGFloat
+    let topInset: CGFloat
+    let scrollOffset: CGFloat
+    let savedPlaceIDs: Set<String>
+    let open: (SwissDiscoveryPlace) -> Void
+    let toggleSaved: (SwissDiscoveryPlace) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var index = 0
+    @State private var segmentProgress: Double = 0
+    @State private var drift = false
+
+    private var isOnScreen: Bool { scrollOffset < Self.height * 0.6 }
+    /// Words on the cover fade out as it scrolls under the top bar.
+    private var contentOpacity: Double { max(0, min(1, 1 - Double(scrollOffset) / 280)) }
+
+    var body: some View {
+        let pull = max(0, -scrollOffset)
+        ZStack(alignment: .top) {
+            TabView(selection: $index) {
+                ForEach(Array(places.enumerated()), id: \.element.id) { position, place in
+                    page(place, position: position, height: Self.height + pull)
+                        .tag(position)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(width: width, height: Self.height + pull)
+            .offset(y: -pull)
+
+            storyBars
+                .padding(.horizontal, 20)
+                .padding(.top, topInset + 62)
+                .offset(y: -pull)
+                .opacity(contentOpacity)
+        }
+        .frame(width: width, height: Self.height, alignment: .top)
+        .task(id: "\(index)-\(isOnScreen)") { await advance() }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("swiss.discovery.hero")
+    }
+
+    private func page(_ place: SwissDiscoveryPlace, position: Int, height: CGFloat) -> some View {
+        ZStack(alignment: .bottomLeading) {
+            Image(place.imageName)
+                .resizable()
+                .scaledToFill()
+                .frame(width: width, height: height)
+                .scaleEffect(position == index && drift ? 1.09 : 1.0)
+                .clipped()
+                .accessibilityHidden(true)
+
+            LinearGradient(
+                stops: [
+                    .init(color: .black.opacity(0.5), location: 0),
+                    .init(color: .clear, location: 0.24),
+                    .init(color: .clear, location: 0.42),
+                    .init(color: .black.opacity(0.55), location: 0.7),
+                    .init(color: .black.opacity(0.9), location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .allowsHitTesting(false)
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text("\("swiss.discovery.eyebrow".localized.uppercased())  ·  \(String(format: "%02d", position + 1))/\(String(format: "%02d", places.count))")
+                    .font(.system(size: 11, weight: .black).monospacedDigit())
+                    .tracking(1)
+                    .foregroundStyle(.white.opacity(0.78))
+
+                Text(place.title.uppercased())
+                    .font(.system(size: 40, weight: .black))
+                    .tracking(-1)
+                    .foregroundStyle(.white)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.55)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+
+                Label(place.region, systemImage: "mappin.and.ellipse")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 11)
+                    .frame(height: 28)
+                    .background(JourneyVisual.lime, in: Capsule())
+
+                Text(place.summary)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.8))
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                HStack(spacing: 10) {
+                    Button { open(place) } label: {
+                        HStack(spacing: 8) {
+                            Text("swiss.discovery.hero.open".localized)
+                            Image(systemName: "arrow.right")
+                        }
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 20)
+                        .frame(height: 48)
+                        .background(JourneyVisual.lime, in: Capsule())
+                    }
+                    .buttonStyle(ScaleButtonStyle(scaleAmount: 0.96, hapticStyle: .light))
+                    .accessibilityIdentifier("swiss.discovery.hero.open.\(place.id)")
+
+                    let saved = savedPlaceIDs.contains(place.id)
+                    Button { toggleSaved(place) } label: {
+                        Image(systemName: saved ? "bookmark.fill" : "bookmark")
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundStyle(saved ? .black : .white)
+                            .frame(width: 48, height: 48)
+                            .background(saved ? AnyShapeStyle(JourneyVisual.lime) : AnyShapeStyle(.ultraThinMaterial), in: Circle())
+                            .overlay(Circle().stroke(Color.white.opacity(saved ? 0 : 0.3), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(saved ? "swiss.discovery.unsave".localized : "swiss.discovery.save".localized)
+                }
+                .padding(.top, 4)
+            }
+            .padding(.horizontal, 22)
+            .padding(.bottom, 58)
+            .frame(width: width, alignment: .leading)
+            .opacity(contentOpacity)
+        }
+        .frame(width: width, height: height)
+        .contentShape(Rectangle())
+        .onTapGesture { open(place) }
+    }
+
+    /// One bar per place; the current one fills while it is on screen.
+    private var storyBars: some View {
+        HStack(spacing: 5) {
+            ForEach(places.indices, id: \.self) { position in
+                GeometryReader { geometry in
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Color.white.opacity(0.3))
+                        Capsule()
+                            .fill(Color.white)
+                            .frame(width: geometry.size.width * fill(for: position))
+                    }
+                }
+                .frame(height: 3)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func fill(for position: Int) -> Double {
+        if position < index { return 1 }
+        if position > index { return 0 }
+        return reduceMotion ? 1 : segmentProgress
+    }
+
+    private func advance() async {
+        segmentProgress = 0
+        drift = false
+        guard !reduceMotion, isOnScreen, places.count > 1 else { return }
+        withAnimation(.linear(duration: Self.dwell)) { segmentProgress = 1 }
+        withAnimation(.easeOut(duration: Self.dwell + 2)) { drift = true }
+        try? await Task.sleep(for: .seconds(Self.dwell))
+        guard !Task.isCancelled else { return }
+        withAnimation(.easeInOut(duration: 0.7)) { index = (index + 1) % places.count }
+    }
+}
+
+/// "Mountains / lakes / cities" photo tile; the chosen one gets a lime frame.
+private struct SwissDiscoveryMoodTile: View {
+    let setting: SwissDiscoverySetting
     let place: SwissDiscoveryPlace
+    let count: Int
+    let selected: Bool
+    let action: () -> Void
+
+    private let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+
+    var body: some View {
+        Button(action: action) {
+            Color.clear
+                .frame(height: 156)
+                .frame(maxWidth: .infinity)
+                .overlay {
+                    Image(place.imageNames.count > 1 ? place.imageNames[1] : place.imageName)
+                        .resizable()
+                        .scaledToFill()
+                }
+                .overlay {
+                    LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .center, endPoint: .bottom)
+                }
+                .overlay(alignment: .bottomLeading) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Image(systemName: setting.icon)
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.black)
+                            .frame(width: 28, height: 28)
+                            .background(JourneyVisual.lime, in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+                        Text(setting.title)
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Text("swiss.discovery.places_count".localized(with: count))
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(.white.opacity(0.75))
+                    }
+                    .padding(11)
+                }
+                .clipShape(shape)
+                .overlay(shape.stroke(selected ? JourneyVisual.lime : Color.white.opacity(0.2), lineWidth: selected ? 3 : 1))
+                .overlay(alignment: .topTrailing) {
+                    if selected {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 11, weight: .black))
+                            .foregroundStyle(.black)
+                            .frame(width: 26, height: 26)
+                            .background(JourneyVisual.lime, in: Circle())
+                            .padding(8)
+                    }
+                }
+                .contentShape(shape)
+        }
+        .buttonStyle(CardPressStyle())
+        .accessibilityLabel(setting.title)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Issue number on a place card: "07".
+private struct SwissDiscoveryNumberBadge: View {
+    let number: Int
+
+    var body: some View {
+        Text(String(format: "%02d", number))
+            .font(.system(size: 12, weight: .black).monospacedDigit())
+            .foregroundStyle(JourneyVisual.lime)
+            .padding(.horizontal, 9)
+            .frame(height: 26)
+            .background(Color.black.opacity(0.6), in: Capsule())
+            .accessibilityHidden(true)
+    }
+}
+
+/// The wide card that opens each page of the grid.
+private struct SwissDiscoveryWideCard: View {
+    let place: SwissDiscoveryPlace
+    let number: Int
     let rating: APIClient.DiscoveryRatingSummary?
     let isSaved: Bool
     let action: () -> Void
     let toggleSaved: () -> Void
 
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Button(action: action) {
-                featuredVisual
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("\(place.title), \(place.region)")
-            .accessibilityIdentifier("swiss.discovery.place.\(place.id)")
-
-            SwissDiscoverySaveButton(isSaved: isSaved, action: toggleSaved)
-                .padding(14)
-        }
-        .accessibilityElement(children: .contain)
-    }
-
-    private var featuredVisual: some View {
-        ZStack(alignment: .bottomLeading) {
-                FittedAssetImage(name: place.imageName, height: 270)
-
-                LinearGradient(
-                    colors: [.clear, .black.opacity(0.16), .black.opacity(0.92)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-
-                VStack(alignment: .leading, spacing: 9) {
-                    Label(place.region, systemImage: "mappin.and.ellipse")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundStyle(JourneyVisual.lime)
-                        .padding(.horizontal, 11)
-                        .frame(height: 30)
-                        .background(Color.black.opacity(0.52))
-                        .clipShape(Capsule())
-
-                    Text(place.title)
-                        .font(.system(size: 29, weight: .bold, design: .default))
-                        .foregroundStyle(.white)
-                        .multilineTextAlignment(.leading)
-                        .lineLimit(2)
-
-                    HStack(spacing: 14) {
-                        Label(place.season, systemImage: "sun.max.fill")
-                        Label(place.duration, systemImage: "clock.fill")
-                        if let rating, rating.reviewCount > 0 {
-                            Label(String(format: "%.1f", rating.averageRating), systemImage: "star.fill")
-                        }
-                    }
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(.white.opacity(0.72))
-                }
-                .padding(18)
-        }
-        .frame(height: 270)
-        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 30, style: .continuous)
-                .stroke(Color.white.opacity(0.34), lineWidth: 1)
-        )
-        .shadow(color: JourneyVisual.lime.opacity(0.09), radius: 24, y: 12)
-    }
-}
-
-private struct SwissDiscoverySettingCard: View {
-    let setting: SwissDiscoverySetting
-    let place: SwissDiscoveryPlace
-    let action: () -> Void
+    private let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
 
     var body: some View {
         Button(action: action) {
-            ZStack(alignment: .bottomLeading) {
-                Image(place.imageNames[1])
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 178, height: 166)
-                    .clipped()
-
-                LinearGradient(
-                    colors: [.clear, .black.opacity(0.82)],
-                    startPoint: .center,
-                    endPoint: .bottom
-                )
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Image(systemName: setting.icon)
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(.black)
-                        .frame(width: 34, height: 34)
-                        .background(JourneyVisual.lime)
-                        .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
-
-                    Text(setting.title)
-                        .font(.system(size: 17, weight: .bold, design: .default))
-                        .foregroundStyle(.white)
+            Color.clear
+                .frame(height: 300)
+                .frame(maxWidth: .infinity)
+                .overlay {
+                    Image(place.imageName)
+                        .resizable()
+                        .scaledToFill()
                 }
-                .padding(13)
-            }
-            .frame(width: 178, height: 166)
-            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 24, style: .continuous)
-                    .stroke(Color.white.opacity(0.28), lineWidth: 1)
-            )
+                .overlay {
+                    LinearGradient(
+                        stops: [
+                            .init(color: .clear, location: 0.35),
+                            .init(color: .black.opacity(0.5), location: 0.65),
+                            .init(color: .black.opacity(0.88), location: 1)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                }
+                .overlay(alignment: .bottomLeading) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(place.region, systemImage: "mappin")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(JourneyVisual.lime)
+                        Text(place.title)
+                            .font(.system(size: 26, weight: .heavy))
+                            .tracking(-0.4)
+                            .foregroundStyle(.white)
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: 14) {
+                            Label(place.season, systemImage: "sun.max.fill")
+                            Label(place.duration, systemImage: "clock.fill")
+                            if let rating, rating.reviewCount > 0 {
+                                Label(String(format: "%.1f", rating.averageRating), systemImage: "star.fill")
+                            }
+                        }
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(.white.opacity(0.8))
+                        .lineLimit(1)
+                    }
+                    .padding(18)
+                }
+                .overlay(alignment: .topLeading) {
+                    SwissDiscoveryNumberBadge(number: number).padding(14)
+                }
+                .clipShape(shape)
+                .overlay(shape.stroke(Color.white.opacity(0.28), lineWidth: 1))
+                .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(CardPressStyle())
+        .accessibilityLabel("\(place.title), \(place.region)")
+        .accessibilityIdentifier("swiss.discovery.place.\(place.id)")
+        .overlay(alignment: .topTrailing) {
+            SwissDiscoverySaveButton(isSaved: isSaved, action: toggleSaved).padding(12)
+        }
+        .shadow(color: .black.opacity(0.14), radius: 14, y: 7)
     }
 }
 
 /// Portrait photo tile for the two-column grid: the photo carries the card, text sits on a short fade.
 private struct SwissDiscoveryEditorialCard: View {
     let place: SwissDiscoveryPlace
+    var number: Int = 0
     let rating: APIClient.DiscoveryRatingSummary?
     let isSaved: Bool
     let action: () -> Void
@@ -787,7 +982,7 @@ private struct SwissDiscoveryEditorialCard: View {
     var body: some View {
         Button(action: action) {
             Color.clear
-                .frame(height: 236)
+                .frame(height: 250)
                 .frame(maxWidth: .infinity)
                 .overlay {
                     Image(place.imageName)
@@ -844,6 +1039,11 @@ private struct SwissDiscoveryEditorialCard: View {
             SwissDiscoverySaveButton(isSaved: isSaved, action: toggleSaved, compact: true)
                 .padding(8)
         }
+        .overlay(alignment: .topLeading) {
+            if number > 0 {
+                SwissDiscoveryNumberBadge(number: number).padding(10)
+            }
+        }
         .shadow(color: .black.opacity(0.14), radius: 10, y: 5)
     }
 }
@@ -896,24 +1096,57 @@ struct SwissDiscoveryDetailView: View {
 
     private var isVisited: Bool { visitedPlaceIDs.contains(place.id) }
 
-    var body: some View {
-        ZStack(alignment: .top) {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var scrollOffset: CGFloat = 0
+    @State private var photoDrift = false
+    @State private var similarPlace: SwissDiscoveryPlace?
+    @State private var savedRevision = 0
 
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 0) {
-                    hero
-                    detailContent
-                }
-            }
-            .ignoresSafeArea(edges: .top)
+    private static let heroHeight: CGFloat = 600
 
-            stickyHeader
+    /// Places with the same scenery, closest match first.
+    private var similarPlaces: [SwissDiscoveryPlace] {
+        let scored: [(place: SwissDiscoveryPlace, score: Int)] = SwissDiscoveryCatalog.places.compactMap { other in
+            guard other.id != place.id else { return nil }
+            let sharedSettings: Int = other.settings.intersection(place.settings).count
+            let sharedFilters: Int = other.filters.intersection(place.filters).count
+            let score = sharedSettings * 2 + sharedFilters
+            return score > 1 ? (other, score) : nil
         }
+        return scored.sorted { $0.score > $1.score }.prefix(8).map { $0.place }
+    }
+
+    private var screen: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .top) {
+                JourneyVisual.pageBackground.ignoresSafeArea()
+
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 0) {
+                        hero(width: proxy.size.width, topInset: proxy.safeAreaInsets.top)
+                        detailContent
+                    }
+                    .frame(width: proxy.size.width)
+                }
+                .ignoresSafeArea(edges: .top)
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.contentOffset.y + geometry.contentInsets.top
+                } action: { _, offset in
+                    scrollOffset = offset
+                }
+
+                stickyHeader(collapsed: scrollOffset > Self.heroHeight - proxy.safeAreaInsets.top - 80)
+            }
+        }
+    }
+
+    private var screenWithLifecycle: some View {
+        screen
+        .safeAreaInset(edge: .bottom) { bottomBar }
         .navigationBarHidden(true)
         .interactiveSwipeBackEnabled()
+        .hidesJourneyBottomBar()
         .onAppear {
-            NotificationCenter.default.post(name: .setJourneyBottomBarHidden, object: true)
             visitedPlaceIDs = SwissDiscoveryProgressStore.visitedPlaceIDs()
             appContainer.telemetry.retention(
                 .contentOpened,
@@ -921,9 +1154,18 @@ struct SwissDiscoveryDetailView: View {
                 meta: ["place": place.id]
             )
         }
-        .onDisappear {
-            NotificationCenter.default.post(name: .setJourneyBottomBarHidden, object: false)
+        .navigationDestination(item: $similarPlace) { other in
+            let _ = savedRevision
+            SwissDiscoveryDetailView(
+                place: other,
+                isSaved: SwissDiscoveryProgressStore.savedPlaceIDs().contains(other.id),
+                toggleSaved: { toggleStoredSave(other) }
+            )
         }
+    }
+
+    var body: some View {
+        screenWithLifecycle
         .task(id: sessionManager.isAuthenticated) {
             await loadReviews()
         }
@@ -955,164 +1197,182 @@ struct SwissDiscoveryDetailView: View {
         .accessibilityIdentifier("swiss.discovery.detail.\(place.id)")
     }
 
-    private var stickyHeader: some View {
+    /// Saving a place opened from "similar places": same free limit as the list.
+    private func toggleStoredSave(_ other: SwissDiscoveryPlace) {
+        var ids = SwissDiscoveryProgressStore.savedPlaceIDs()
+        if ids.contains(other.id) {
+            ids.remove(other.id)
+        } else {
+            guard subscription.isPremium || ids.count < SwissDiscoveryProgressStore.freeSavedLimit else {
+                showPaywall = true
+                return
+            }
+            ids.insert(other.id)
+        }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        SwissDiscoveryProgressStore.save(ids)
+        savedRevision &+= 1
+    }
+
+    /// Glass buttons over the photo; a paper bar with the place name once the photo has scrolled away.
+    private func stickyHeader(collapsed: Bool) -> some View {
         HStack(spacing: 10) {
             Button { dismiss() } label: {
                 Image(systemName: "chevron.left")
-                    .frame(width: 46, height: 46)
+                    .frame(width: 44, height: 44)
             }
             .accessibilityLabel("common.back".localized)
             .accessibilityIdentifier("swiss.discovery.detail.back")
 
-            Spacer()
+            Text(place.title)
+                .font(.system(size: 16, weight: .heavy))
+                .foregroundStyle(JourneyVisual.primaryText)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .opacity(collapsed ? 1 : 0)
+                .accessibilityHidden(!collapsed)
 
             ShareLink(item: place.officialURL) {
                 Image(systemName: "square.and.arrow.up")
-                    .frame(width: 46, height: 46)
+                    .frame(width: 44, height: 44)
             }
             .accessibilityLabel("common.share".localized)
-
-            Button(action: toggleSaved) {
-                Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
-                    .foregroundStyle(isSaved ? JourneyVisual.lime : .white)
-                    .frame(width: 46, height: 46)
-            }
-            .accessibilityLabel(isSaved ? "swiss.discovery.unsave".localized : "swiss.discovery.save".localized)
         }
-        .font(.system(size: 17, weight: .bold))
-        .foregroundStyle(.white)
+        .font(.system(size: 16, weight: .bold))
+        .foregroundStyle(collapsed ? JourneyVisual.primaryText : .white)
+        .buttonStyle(SwissDiscoveryHeaderButtonStyle(onPaper: collapsed))
         .padding(.horizontal, 18)
-        .padding(.vertical, 8)
-        .background(
-            LinearGradient(
-                colors: [.black.opacity(0.45), .clear],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-        )
-        .buttonStyle(SwissDiscoveryHeaderButtonStyle())
+        .padding(.top, 6)
+        .padding(.bottom, 10)
+        .background {
+            JourneyVisual.pageBackground
+                .overlay(alignment: .bottom) { Rectangle().fill(JourneyVisual.softBorder).frame(height: 1) }
+                .ignoresSafeArea(edges: .top)
+                .opacity(collapsed ? 1 : 0)
+        }
+        .animation(.easeOut(duration: 0.2), value: collapsed)
     }
 
-    private var hero: some View {
-        ZStack(alignment: .bottomLeading) {
+    /// Full-bleed photos with story bars, a slow drift on the photo and the name set big over it.
+    private func hero(width: CGFloat, topInset: CGFloat) -> some View {
+        let pull = max(0, -scrollOffset)
+        let height = Self.heroHeight + pull
+        return ZStack(alignment: .bottomLeading) {
             TabView(selection: $selectedPhotoIndex) {
                 ForEach(Array(place.imageNames.enumerated()), id: \.offset) { index, imageName in
-                    FittedAssetImage(name: imageName, height: 460)
+                    Image(imageName)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: width, height: height)
+                        .scaleEffect(index == selectedPhotoIndex && photoDrift ? 1.1 : 1.0)
+                        .clipped()
                         .tag(index)
+                        .accessibilityHidden(true)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(width: width, height: height)
 
             LinearGradient(
-                colors: [.clear, .black.opacity(0.16), .black],
+                stops: [
+                    .init(color: .black.opacity(0.5), location: 0),
+                    .init(color: .clear, location: 0.22),
+                    .init(color: .clear, location: 0.4),
+                    .init(color: .black.opacity(0.6), location: 0.72),
+                    .init(color: .black.opacity(0.92), location: 1)
+                ],
                 startPoint: .top,
                 endPoint: .bottom
             )
+            .allowsHitTesting(false)
 
-            VStack(alignment: .leading, spacing: 11) {
+            VStack(alignment: .leading, spacing: 12) {
                 Label(place.region, systemImage: "mappin.and.ellipse")
                     .font(.system(size: 12, weight: .bold))
                     .foregroundStyle(.black)
-                    .padding(.horizontal, 12)
-                    .frame(height: 32)
-                    .background(JourneyVisual.lime)
-                    .clipShape(Capsule())
+                    .padding(.horizontal, 11)
+                    .frame(height: 28)
+                    .background(JourneyVisual.lime, in: Capsule())
 
-                Text(place.title)
-                    .font(.system(size: 29, weight: .bold, design: .default))
+                Text(place.title.uppercased())
+                    .font(.system(size: 42, weight: .black))
+                    .tracking(-1.2)
                     .foregroundStyle(.white)
-                    .lineSpacing(1)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.55)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
 
                 Text(place.summary)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.76))
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.82))
+                    .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 22)
-            .padding(.bottom, 52)
+            .padding(.bottom, 58)
+            .opacity(max(0, min(1, 1 - Double(scrollOffset) / 300)))
+            .allowsHitTesting(false)
 
             HStack(spacing: 5) {
                 ForEach(place.imageNames.indices, id: \.self) { index in
                     Capsule()
-                        .fill(index == selectedPhotoIndex ? JourneyVisual.lime : Color.white.opacity(0.46))
-                        .frame(width: index == selectedPhotoIndex ? 24 : 7, height: 7)
+                        .fill(index == selectedPhotoIndex ? Color.white : Color.white.opacity(0.32))
+                        .frame(height: 3)
                 }
             }
-            // Between the summary and the paper sheet, clear of the header buttons.
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-            .padding(.bottom, 38)
+            .padding(.horizontal, 20)
+            .frame(maxHeight: .infinity, alignment: .top)
+            .padding(.top, topInset + 62)
+            .animation(.easeOut(duration: 0.2), value: selectedPhotoIndex)
+            .accessibilityHidden(true)
         }
-        .frame(height: 460)
+        .frame(width: width, height: height)
+        .offset(y: -pull)
+        .frame(height: Self.heroHeight, alignment: .top)
+        .onAppear { startDrift() }
+        .onChange(of: selectedPhotoIndex) { _, _ in startDrift() }
+    }
+
+    private func startDrift() {
+        photoDrift = false
+        guard !reduceMotion else { return }
+        withAnimation(.easeInOut(duration: 14).repeatForever(autoreverses: true)) { photoDrift = true }
     }
 
     private var detailContent: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            HStack(spacing: 9) {
-                detailMetric(icon: "sun.max.fill", value: place.season)
-                detailMetric(icon: "clock.fill", value: place.duration)
-            }
+        VStack(alignment: .leading, spacing: 26) {
+            factsStrip
 
-            gallery
-
-            VStack(alignment: .leading, spacing: 9) {
-                Text("swiss.discovery.detail.why".localized)
-                    .font(.system(size: 22, weight: .bold, design: .default))
-                    .foregroundStyle(JourneyVisual.primaryText)
+            VStack(alignment: .leading, spacing: 10) {
+                sectionKicker(number: 1, title: "swiss.discovery.detail.why".localized)
                 Text(place.details)
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(JourneyVisual.secondaryText)
-                    .lineSpacing(4)
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(JourneyVisual.primaryText.opacity(0.86))
+                    .lineSpacing(5)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("swiss.discovery.detail.description")
             }
 
-            detailInfoCard(
-                icon: "lightbulb.max.fill",
-                swatch: JourneyCategoryPalette.lime,
-                title: "swiss.discovery.detail.tip".localized,
-                text: place.tip
-            )
+            gallery
 
-            detailInfoCard(
-                icon: "figure.walk.motion",
-                swatch: JourneyCategoryPalette.sky,
-                title: "swiss.discovery.detail.route_format".localized,
-                text: place.route
-            )
+            tipCard
 
-            Button(action: openInMaps) {
-                HStack(spacing: 10) {
-                    Image(systemName: "map.fill")
-                    Text("swiss.discovery.detail.open_route".localized)
-                    Spacer()
-                    Image(systemName: "arrow.up.right")
-                }
-                .font(.system(size: 16, weight: .bold, design: .default))
-                .foregroundStyle(.black)
-                .padding(.horizontal, 20)
-                .frame(height: 58)
-                .background(JourneyVisual.lime)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            VStack(alignment: .leading, spacing: 12) {
+                sectionKicker(number: 2, title: "swiss.discovery.detail.where".localized)
+                whereMap
+                detailInfoCard(
+                    icon: "figure.walk.motion",
+                    swatch: JourneyCategoryPalette.sky,
+                    title: "swiss.discovery.detail.route_format".localized,
+                    text: place.route
+                )
+                offlineButton
             }
-            .buttonStyle(.plain)
 
-            Button {
-                guard subscription.isPremium else { showPaywall = true; return }
-                Task {
-                    downloadingOffline = true
-                    defer { downloadingOffline = false }
-                    do {
-                        try await offlineCache.saveSnapshot(for: place.id, center: place.coordinate, span: MKCoordinateSpan(latitudeDelta: 0.22, longitudeDelta: 0.22))
-                        offlineNotice = "Маршрут і карта-знімок збережені на цьому пристрої.".localized
-                    } catch { offlineNotice = "Не вдалося зберегти карту. Перевір з’єднання й спробуй ще раз.".localized }
-                }
-            } label: {
-                HStack { Image(systemName: offlineCache.hasSnapshot(for: place.id) ? "checkmark.circle.fill" : "arrow.down.circle.fill"); Text(offlineCache.hasSnapshot(for: place.id) ? "Доступно офлайн".localized : "Зберегти офлайн".localized); Spacer(); Text("PLUS").font(.caption.bold()) }
-                    .font(.headline).foregroundStyle(Theme.Colors.textPrimary).padding(.horizontal, 18).frame(height: 54).background(JourneyVisual.lime.opacity(0.09)).clipShape(RoundedRectangle(cornerRadius: 18)).overlay(RoundedRectangle(cornerRadius: 18).stroke(JourneyVisual.lime.opacity(0.25)))
-            }.buttonStyle(.plain).disabled(downloadingOffline)
+            if !similarPlaces.isEmpty {
+                similarSection
+            }
 
             Link(destination: place.officialURL) {
                 HStack(spacing: 12) {
@@ -1137,25 +1397,6 @@ struct SwissDiscoveryDetailView: View {
             }
             .buttonStyle(.plain)
 
-            Button(action: toggleVisited) {
-                HStack(spacing: 10) {
-                    Image(systemName: isVisited ? "checkmark.circle.fill" : "circle")
-                    Text(isVisited ? "swiss.discovery.detail.visited".localized : "swiss.discovery.detail.mark_visited".localized)
-                    Spacer()
-                }
-                .font(.system(size: 15, weight: .bold, design: .default))
-                .foregroundStyle(isVisited ? Theme.Colors.textPrimary : JourneyVisual.secondaryText)
-                .padding(.horizontal, 17)
-                .frame(height: 52)
-                .background(Theme.Colors.card)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(JourneyVisual.softBorder, lineWidth: 1)
-                )
-            }
-            .buttonStyle(.plain)
-
             reviewsSection
 
             Text("swiss.discovery.detail.illustration_note".localized)
@@ -1166,13 +1407,258 @@ struct SwissDiscoveryDetailView: View {
         }
         .padding(.horizontal, 20)
         .padding(.top, 22)
-        .padding(.bottom, 44)
+        .padding(.bottom, 28)
         // Paper sheet that slides over the photo instead of a hard black-to-white edge.
         .background(
             JourneyVisual.pageBackground,
-            in: UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28, style: .continuous)
+            in: UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30, style: .continuous)
         )
-        .padding(.top, -28)
+        .padding(.top, -30)
+    }
+
+    /// Season, time and region in one black strip, read at a glance before the story.
+    private var factsStrip: some View {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        return HStack(alignment: .top, spacing: 0) {
+            fact(icon: "sun.max.fill", label: "swiss.discovery.detail.season".localized, value: place.season)
+            Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1).padding(.vertical, 4)
+            fact(icon: "clock.fill", label: "swiss.discovery.detail.time".localized, value: place.duration)
+            Rectangle().fill(Color.white.opacity(0.12)).frame(width: 1).padding(.vertical, 4)
+            fact(icon: "sparkles", label: "swiss.discovery.detail.good_for".localized, value: goodFor)
+        }
+        .padding(.vertical, 14)
+        .background(JourneyVisual.black, in: shape)
+        .overlay(shape.stroke(Color.white.opacity(0.08), lineWidth: 1))
+    }
+
+    /// What the place suits, in the catalog's own filter words.
+    private var goodFor: String {
+        let titles = SwissDiscoveryFilter.allCases.filter { $0 != .all && place.filters.contains($0) }.map(\.title)
+        return titles.isEmpty ? place.region : titles.joined(separator: " · ")
+    }
+
+    private func fact(icon: String, label: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Label(label.uppercased(), systemImage: icon)
+                .font(.system(size: 9, weight: .black))
+                .tracking(0.6)
+                .foregroundStyle(JourneyVisual.lime)
+                .lineLimit(1)
+            Text(value)
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.white)
+                .lineLimit(3)
+                .minimumScaleFactor(0.85)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.horizontal, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func sectionKicker(number: Int, title: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text(String(format: "%02d", number))
+                .font(.system(size: 13, weight: .black).monospacedDigit())
+                .foregroundStyle(.black)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 2)
+                .background(JourneyVisual.lime, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+                .accessibilityHidden(true)
+            Text(title.uppercased())
+                .font(.system(size: 22, weight: .black))
+                .tracking(-0.3)
+                .foregroundStyle(JourneyVisual.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    private var tipCard: some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        return VStack(alignment: .leading, spacing: 10) {
+            Label("swiss.discovery.detail.tip".localized.uppercased(), systemImage: "lightbulb.max.fill")
+                .font(.system(size: 11, weight: .black))
+                .tracking(0.8)
+                .foregroundStyle(JourneyVisual.lime)
+            Text(place.tip)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(.white)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(JourneyVisual.black, in: shape)
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: "quote.closing")
+                .font(.system(size: 54, weight: .black))
+                .foregroundStyle(JourneyVisual.lime.opacity(0.14))
+                .padding(14)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// A still map with the pin; the route button opens it in Maps.
+    private var whereMap: some View {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        return Map(
+            initialPosition: .region(MKCoordinateRegion(center: place.coordinate, span: MKCoordinateSpan(latitudeDelta: 0.6, longitudeDelta: 0.6))),
+            interactionModes: []
+        ) {
+            Marker(place.title, systemImage: "mappin", coordinate: place.coordinate)
+                .tint(JourneyVisual.black)
+        }
+        .mapStyle(.standard(pointsOfInterest: .excludingAll))
+        .frame(height: 210)
+        .clipShape(shape)
+        .overlay(shape.stroke(JourneyVisual.softBorder, lineWidth: 1))
+        .overlay(alignment: .topLeading) {
+            Label(place.region, systemImage: "mappin")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundStyle(JourneyVisual.lime)
+                .padding(.horizontal, 11)
+                .frame(height: 30)
+                .background(JourneyVisual.black, in: Capsule())
+                .padding(12)
+        }
+        .contentShape(shape)
+        .onTapGesture(perform: openInMaps)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("swiss.discovery.detail.where".localized + ", " + place.region)
+        .accessibilityHint("swiss.discovery.detail.open_route".localized)
+        .accessibilityAddTraits(.isButton)
+    }
+
+    private var offlineButton: some View {
+        Button {
+            guard subscription.isPremium else { showPaywall = true; return }
+            Task {
+                downloadingOffline = true
+                defer { downloadingOffline = false }
+                do {
+                    try await offlineCache.saveSnapshot(for: place.id, center: place.coordinate, span: MKCoordinateSpan(latitudeDelta: 0.22, longitudeDelta: 0.22))
+                    offlineNotice = "Маршрут і карта-знімок збережені на цьому пристрої.".localized
+                } catch { offlineNotice = "Не вдалося зберегти карту. Перевір з’єднання й спробуй ще раз.".localized }
+            }
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: offlineCache.hasSnapshot(for: place.id) ? "checkmark.circle.fill" : "arrow.down.circle.fill")
+                Text(offlineCache.hasSnapshot(for: place.id) ? "Доступно офлайн".localized : "Зберегти офлайн".localized)
+                Spacer()
+                Text("PLUS")
+                    .font(.system(size: 10, weight: .black))
+                    .foregroundStyle(.black)
+                    .padding(.horizontal, 7)
+                    .frame(height: 20)
+                    .background(JourneyVisual.lime, in: Capsule())
+            }
+            .font(.system(size: 15, weight: .bold))
+            .foregroundStyle(JourneyVisual.primaryText)
+            .padding(.horizontal, 16)
+            .frame(height: 52)
+            .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .disabled(downloadingOffline)
+    }
+
+    private var similarSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionKicker(number: 3, title: "swiss.discovery.detail.similar".localized)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(similarPlaces) { other in
+                        Button { similarPlace = other } label: {
+                            Color.clear
+                                .frame(width: 168, height: 220)
+                                .overlay {
+                                    Image(other.imageName)
+                                        .resizable()
+                                        .scaledToFill()
+                                }
+                                .overlay {
+                                    LinearGradient(colors: [.clear, .black.opacity(0.82)], startPoint: .center, endPoint: .bottom)
+                                }
+                                .overlay(alignment: .bottomLeading) {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text(other.title)
+                                            .font(.system(size: 16, weight: .heavy))
+                                            .foregroundStyle(.white)
+                                            .multilineTextAlignment(.leading)
+                                            .lineLimit(2)
+                                        Text(other.region)
+                                            .font(.system(size: 11, weight: .semibold))
+                                            .foregroundStyle(JourneyVisual.lime)
+                                            .lineLimit(1)
+                                    }
+                                    .padding(12)
+                                }
+                                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        }
+                        .buttonStyle(CardPressStyle())
+                        .accessibilityLabel("\(other.title), \(other.region)")
+                        .accessibilityIdentifier("swiss.discovery.similar.\(other.id)")
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.viewAligned)
+            .scrollClipDisabled()
+        }
+    }
+
+    /// Route first, then visited and saved: the three things people do on this page.
+    private var bottomBar: some View {
+        HStack(spacing: 10) {
+            Button(action: openInMaps) {
+                HStack(spacing: 8) {
+                    Image(systemName: "map.fill")
+                    Text("swiss.discovery.detail.open_route".localized)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+                .font(.system(size: 16, weight: .bold))
+                .foregroundStyle(.black)
+                .frame(maxWidth: .infinity)
+                .frame(height: 54)
+                .background(JourneyVisual.lime, in: Capsule())
+            }
+            .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
+            .accessibilityIdentifier("swiss.discovery.detail.route")
+
+            Button(action: toggleVisited) {
+                Image(systemName: isVisited ? "checkmark.circle.fill" : "checkmark.circle")
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(isVisited ? JourneyVisual.lime : JourneyVisual.primaryText)
+                    .frame(width: 54, height: 54)
+                    .background(isVisited ? AnyShapeStyle(JourneyVisual.black) : AnyShapeStyle(Theme.Colors.card), in: Circle())
+                    .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: isVisited ? 0 : 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isVisited ? "swiss.discovery.detail.visited".localized : "swiss.discovery.detail.mark_visited".localized)
+
+            Button(action: toggleSaved) {
+                Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
+                    .font(.system(size: 19, weight: .bold))
+                    .foregroundStyle(isSaved ? JourneyVisual.lime : JourneyVisual.primaryText)
+                    .frame(width: 54, height: 54)
+                    .background(isSaved ? AnyShapeStyle(JourneyVisual.black) : AnyShapeStyle(Theme.Colors.card), in: Circle())
+                    .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: isSaved ? 0 : 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isSaved ? "swiss.discovery.unsave".localized : "swiss.discovery.save".localized)
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
+        .background(
+            JourneyVisual.pageBackground
+                .overlay(alignment: .top) { Rectangle().fill(JourneyVisual.softBorder).frame(height: 1) }
+                .ignoresSafeArea()
+        )
     }
 
     private func detailInfoCard(icon: String, swatch: JourneyCategorySwatch, title: String, text: String) -> some View {
@@ -1199,8 +1685,9 @@ struct SwissDiscoveryDetailView: View {
     private var gallery: some View {
         VStack(alignment: .leading, spacing: 11) {
             HStack {
-                Text("swiss.discovery.gallery".localized)
-                    .font(.system(size: 22, weight: .bold, design: .default))
+                Text("swiss.discovery.gallery".localized.uppercased())
+                    .font(.system(size: 22, weight: .black))
+                    .tracking(-0.3)
                     .foregroundStyle(JourneyVisual.primaryText)
                 Spacer()
                 Text("swiss.discovery.photos_count".localized(with: place.imageNames.count))
@@ -1217,7 +1704,7 @@ struct SwissDiscoveryDetailView: View {
                             Image(imageName)
                                 .resizable()
                                 .scaledToFill()
-                                .frame(width: 146, height: 104)
+                                .frame(width: 200, height: 140)
                                 .clipShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 19)
@@ -1427,29 +1914,6 @@ struct SwissDiscoveryDetailView: View {
         }
     }
 
-    private func detailMetric(icon: String, value: String) -> some View {
-        HStack(spacing: 9) {
-            JourneyCategoryIcon(
-                symbol: icon,
-                swatch: icon == "sun.max.fill" ? JourneyCategoryPalette.sand : JourneyCategoryPalette.teal,
-                size: 30
-            )
-            Text(value)
-                .lineLimit(2)
-                .minimumScaleFactor(0.8)
-        }
-        .font(.system(size: 12, weight: .semibold))
-        .foregroundStyle(JourneyVisual.primaryText)
-        .padding(.horizontal, 10)
-        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-        .background(Theme.Colors.card)
-        .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 17, style: .continuous)
-                .stroke(JourneyVisual.softBorder, lineWidth: 1)
-        )
-    }
-
     private func openInMaps() {
         let mapItem = MKMapItem(
             location: CLLocation(latitude: place.coordinate.latitude, longitude: place.coordinate.longitude),
@@ -1641,11 +2105,19 @@ private struct SwissDiscoveryReviewEditor: View {
 }
 
 private struct SwissDiscoveryHeaderButtonStyle: ButtonStyle {
+    var onPaper = false
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .background(.ultraThinMaterial, in: Circle())
-            .background(Color.black.opacity(configuration.isPressed ? 0.4 : 0.22), in: Circle())
-            .overlay(Circle().stroke(Color.white.opacity(0.3), lineWidth: 1))
+            .background {
+                if onPaper {
+                    Circle().fill(Theme.Colors.card)
+                } else {
+                    Circle().fill(.ultraThinMaterial)
+                    Circle().fill(Color.black.opacity(configuration.isPressed ? 0.4 : 0.22))
+                }
+            }
+            .overlay(Circle().stroke(onPaper ? JourneyVisual.softBorder : Color.white.opacity(0.3), lineWidth: 1))
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
     }
 }

@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta, timezone
 import json
 import re
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 from typing import Annotated, List, Optional
 import os
@@ -14,6 +14,7 @@ from ..core.config import get_settings
 from ..core.rate_limit import limiter
 from ..models import Guide, PremiumUsage
 from ..services.official_sources import is_trusted_official_url
+from ..services.german_style import country_name, german_closing, german_conventions, normalize_country
 from sqlalchemy.orm import Session
 
 # Bounded OpenAI calls: a slow upstream must not hold worker threads for minutes, and a runaway
@@ -406,7 +407,13 @@ def _fallback_translation(payload: CVResumePayload) -> CVTranslationResponse:
     dependencies=[require_premium_or_free_uses("cv_tools", 3)],
 )
 @limiter.limit("10/minute")
-def cv_improve(request: Request, payload: CVImproveRequest, _user: CurrentUser) -> CVImproveResponse:
+def cv_improve(
+    request: Request,
+    payload: CVImproveRequest,
+    _user: CurrentUser,
+    country_code: str = Query("CH", min_length=2, max_length=2),
+) -> CVImproveResponse:
+    country = normalize_country(country_code)
     source = _target_source(payload)
     if not source:
         return CVImproveResponse(text="", generated_by_ai=False)
@@ -419,9 +426,9 @@ def cv_improve(request: Request, payload: CVImproveRequest, _user: CurrentUser) 
 
         client = OpenAI(api_key=settings.OPENAI_API_KEY, timeout=OPENAI_TIMEOUT_SECONDS, max_retries=1)
         instructions = (
-            "Rewrite only the supplied SOURCE for a Swiss employer. Preserve every fact, number, "
+            f"Rewrite only the supplied SOURCE for an employer in {country_name(country)}. Preserve every fact, number, "
             "employer, date, qualification and scope exactly; never infer or invent credentials or metrics. "
-            "Use concise professional de-CH conventions (including ss rather than ß). For experience, "
+            f"Keep it concise and professional; German text follows {german_conventions(country)}. For experience, "
             "use verb-led bullets and retain measurable results only where SOURCE contains them. "
             "Return only the rewritten text, in the source language, under 90 words."
         )
@@ -443,7 +450,13 @@ def cv_improve(request: Request, payload: CVImproveRequest, _user: CurrentUser) 
     dependencies=[require_premium_or_free_uses("cv_tools", 3)],
 )
 @limiter.limit("4/minute")
-def cv_translate(request: Request, payload: CVResumePayload, _user: CurrentUser) -> CVTranslationResponse:
+def cv_translate(
+    request: Request,
+    payload: CVResumePayload,
+    _user: CurrentUser,
+    country_code: str = Query("CH", min_length=2, max_length=2),
+) -> CVTranslationResponse:
+    country = normalize_country(country_code)
     settings = get_settings()
     if not settings.OPENAI_API_KEY:
         return _fallback_translation(payload)
@@ -452,11 +465,12 @@ def cv_translate(request: Request, payload: CVResumePayload, _user: CurrentUser)
 
         client = OpenAI(api_key=settings.OPENAI_API_KEY, timeout=OPENAI_TIMEOUT_SECONDS, max_retries=1)
         instructions = (
-            "Translate every user-entered textual CV field into professional German for Switzerland (de-CH). "
+            f"Translate every user-entered textual CV field into professional German for {country_name(country)}: "
+            f"{german_conventions(country)}. "
             "Translate title, summary, role, company only when it is a translatable name, location, achievements, "
             "school only when appropriate, degree, education details, skills, hobbies, and language names/labels. "
             "Keep names, emails, phone numbers, dates, IDs, company/proper names and CEFR levels unchanged. "
-            "Preserve list lengths and IDs. Never add, remove, infer or improve facts. Use ss, never ß. "
+            "Preserve list lengths and IDs. Never add, remove, infer or improve facts. "
             "Return only the required JSON structure."
         )
         response = client.responses.create(
@@ -486,6 +500,7 @@ class JobApplyRequest(BaseModel):
     description: str | None = Field(default=None, max_length=8000)
     candidateSummary: str | None = Field(default=None, max_length=4000)
     language: str | None = Field(default=None, max_length=10)  # 'en','de','ru','uk'
+    country: str | None = Field(default=None, max_length=2)
 
 
 class JobApplyResponse(BaseModel):
@@ -495,7 +510,7 @@ class JobApplyResponse(BaseModel):
 def _job_apply_fallback(req: JobApplyRequest) -> str:
     lang = (req.language or "en").lower()
     if lang.startswith("de"):
-        return f"Sehr geehrte Damen und Herren,\n\nich bewerbe mich auf die Stelle \"{req.jobTitle}\"{(' bei ' + req.company) if req.company else ''}. Ich bringe relevante Erfahrung mit und arbeite sorgfältig, zuverlässig und kundenorientiert. Gerne überzeuge ich Sie in einem persönlichen Gespräch.\n\nFreundliche Grüsse\n"
+        return f"Sehr geehrte Damen und Herren,\n\nich bewerbe mich auf die Stelle \"{req.jobTitle}\"{(' bei ' + req.company) if req.company else ''}. Ich bringe relevante Erfahrung mit und arbeite sorgfältig, zuverlässig und kundenorientiert. Gerne überzeuge ich Sie in einem persönlichen Gespräch.\n\n{german_closing(req.country)}\n"
     if lang.startswith("ru"):
         return f"Здравствуйте,\n\nПодаю заявку на позицию «{req.jobTitle}»{(' в компании ' + req.company) if req.company else ''}. Имею релевантный опыт, работаю аккуратно и ответственно, быстро обучаюсь. Буду рад обсудить детали на собеседовании.\n\nС уважением,\n"
     if lang.startswith("uk"):
@@ -513,14 +528,15 @@ def job_apply(request: Request, req: JobApplyRequest) -> JobApplyResponse:
         from openai import OpenAI
         client = OpenAI(api_key=api_key, timeout=OPENAI_TIMEOUT_SECONDS, max_retries=1)
         prompt = (
-            "You are an HR assistant in Switzerland. Write a short, professional application message/cover email.\n"
+            f"You are an HR assistant in {country_name(req.country)}. Write a short, professional application message/cover email.\n"
             f"Language: {req.language or 'en'}\n"
             f"Job Title: {req.jobTitle}\n"
             f"Company: {req.company or ''}\n"
             f"Job Description: {req.description or ''}\n"
             f"Candidate Summary: {req.candidateSummary or ''}\n"
             "Rules: 1) 90-140 words; 2) concise, neutral tone; 3) avoid clichés; 4) optionally include 2-3 bullet points; "
-            "5) Swiss style; 6) no placeholders."
+            f"5) local style for {country_name(req.country)}; German text follows {german_conventions(req.country)}; "
+            "6) no placeholders."
         )
         chat = client.chat.completions.create(
             model=os.getenv("OPENAI_MODEL", "gpt-4o-mini"),

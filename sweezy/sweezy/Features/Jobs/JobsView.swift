@@ -1495,10 +1495,21 @@ struct JobsView: View {
                 }
             } else {
                 let outcome = await APIClient.addJobFavorite(job: job)
-                if case .failure = outcome {
+                switch outcome {
+                case .success:
+                    break
+                case .failure:
                     await MainActor.run {
                         favoriteIds.remove(job.id)
                         favoritesCount = favoriteIds.count
+                    }
+                case .upgradeRequired:
+                    // Free accounts keep 3 saved jobs on the server; offer Plus instead of failing quietly.
+                    await SubscriptionManager.shared.refreshEntitlements()
+                    await MainActor.run {
+                        favoriteIds.remove(job.id)
+                        favoritesCount = favoriteIds.count
+                        showSubscription = true
                     }
                 }
             }

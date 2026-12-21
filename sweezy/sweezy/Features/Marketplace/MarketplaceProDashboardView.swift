@@ -16,6 +16,7 @@ struct MarketplaceProDashboardView: View {
     @State private var publicPage: BusinessPageTarget?
     @State private var editor: ProSheet?
     @State private var selectedConversation: ChatConversation?
+    @State private var showPlusPaywall = false
 
     init(
         dashboard: MarketplaceProDashboard?,
@@ -70,6 +71,7 @@ struct MarketplaceProDashboardView: View {
             }
             .fullScreenCover(item: $selectedConversation) { ChatConversationView(conversation: $0).environmentObject(appContainer) }
             .sheet(isPresented: $showPlans) { BusinessPlansView(growth: growth) }
+            .fullScreenCover(isPresented: $showPlusPaywall) { SubscriptionView(source: .marketplace) }
             .fullScreenCover(item: $publicPage) { target in
                 BusinessPageView(businessID: target.id)
                     .environmentObject(appContainer)
@@ -326,7 +328,19 @@ struct MarketplaceProDashboardView: View {
         return ProTab.allCases.filter { $0 != .club || model.profile?.businessKind == .club }
     }
     private func openConversation(_ lead: BusinessLead) async { guard let id = lead.conversationID else { return }; do { selectedConversation = try await ChatAPI.conversation(id: id) } catch { model.error = error.localizedDescription } }
-    private func promote(_ listing: ServiceListing) async { do { onPromoted(try await APIClient.promoteListing(id: listing.id)) } catch { model.error = error.localizedDescription } }
+    /// Promotion is a Plus feature: without it (or before the server confirms it) open the paywall,
+    /// which shows a Plus member why the server has not unlocked it yet.
+    private func promote(_ listing: ServiceListing) async {
+        guard SubscriptionManager.shared.isPremium else { showPlusPaywall = true; return }
+        do {
+            onPromoted(try await APIClient.promoteListing(id: listing.id))
+        } catch let error as NSError where error.code == 402 {
+            await SubscriptionManager.shared.refreshEntitlements()
+            showPlusPaywall = true
+        } catch {
+            model.error = error.localizedDescription
+        }
+    }
 }
 
 @MainActor final class BusinessProViewModel: ObservableObject {

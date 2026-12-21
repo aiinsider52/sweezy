@@ -513,6 +513,7 @@ struct LevelDetailSheet: View {
     
     // Track completed tasks locally
     @State private var completedTaskIds: Set<String> = []
+    @State private var showPlusPaywall = false
     @StateObject private var roadmapService = RoadmapService()
     
     var body: some View {
@@ -555,6 +556,7 @@ struct LevelDetailSheet: View {
         .journeyScreen(.alpine, darkness: 0.74)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
+        .fullScreenCover(isPresented: $showPlusPaywall) { SubscriptionView(source: .home) }
         .onAppear {
             loadCompletedTasks()
             recalculateAndPersistLevelProgress()
@@ -591,7 +593,8 @@ struct LevelDetailSheet: View {
                     isLocked: task.isPremiumOnly && !isPremium,
                     onTap: {
                         handleTaskTap(task)
-                    }
+                    },
+                    onLockedTap: { showPlusPaywall = true }
                 )
             }
         }
@@ -907,11 +910,15 @@ struct TaskCard: View {
     let isCompleted: Bool
     let isLocked: Bool
     let onTap: () -> Void
+    /// A Plus task for someone without Plus: show what unlocks it instead of a dead button.
+    var onLockedTap: (() -> Void)? = nil
     
     var body: some View {
         Button(action: {
             if !isLocked {
                 onTap()
+            } else {
+                onLockedTap?()
             }
         }) {
             HStack(spacing: 12) {

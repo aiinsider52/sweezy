@@ -29,6 +29,8 @@ import UIKit
   @Published var swipeDeckMeta: SocialSwipeDeck?
   @Published var swipeBusy = false
   @Published var swipeNeedsPlus = false
+  /// The last friend request hit the free weekly limit (HTTP 402): show the paywall, not an error.
+  @Published var requestNeedsPlus = false
   @Published var lastPassedProfile: SocialProfile?
   var incoming: [FriendConnection] {
     connections.filter { $0.direction == "incoming" && $0.status == "pending" }
@@ -144,9 +146,15 @@ import UIKit
       let c = try await FriendsAPI.connect(
         p.id, message: message.isEmpty ? nil : message, eventID: eventID)
       connections.insert(c, at: 0)
+      requestNeedsPlus = false
       return true
     } catch {
-      self.error = error.localizedDescription
+      if (error as NSError).code == 402 {
+        requestNeedsPlus = true
+        await SubscriptionManager.shared.refreshEntitlements()
+      } else {
+        self.error = error.localizedDescription
+      }
       return false
     }
   }
@@ -1901,6 +1909,7 @@ private struct FriendProfileDetail: View {
   @Binding var conversation: ChatConversation?
   @State var message = ""
   @State private var scrollOffset: CGFloat = 0
+  @State private var showPlusPaywall = false
   private var isDemo: Bool { profile.id.hasPrefix("preview-") }
   private var sharedSet: Set<SocialInterest> { Set(profile.sharedInterests) }
   private var orderedInterests: [SocialInterest] {
@@ -1927,6 +1936,7 @@ private struct FriendProfileDetail: View {
       topBar
     }
     .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
+    .fullScreenCover(isPresented: $showPlusPaywall) { SubscriptionView(source: .people) }
   }
 
   private var hero: some View {
@@ -2196,7 +2206,13 @@ private struct FriendProfileDetail: View {
           .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
           .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(JourneyVisual.softBorder))
         primaryButton("Запропонувати дружбу".localized, icon: "hand.wave.fill") {
-          Task { if await vm.connect(profile, message: message) { dismiss() } }
+          Task {
+            if await vm.connect(profile, message: message) {
+              dismiss()
+            } else if vm.requestNeedsPlus {
+              showPlusPaywall = true
+            }
+          }
         }
       } else {
         Label(

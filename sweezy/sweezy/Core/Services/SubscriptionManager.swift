@@ -29,11 +29,26 @@ final class SubscriptionManager: ObservableObject {
         }
     }
 
+    /// Letters, CV and career tools are unlocked by the server, so a purchase it has not
+    /// confirmed only unlocks what the app checks on its own.
+    enum ServerSyncIssue: Equatable {
+        /// Bought while signed out: the account features wait for a Sweezy account.
+        case signInRequired
+        /// This Apple subscription already belongs to another Sweezy account (HTTP 409).
+        case otherAccount
+        /// The server could not check the purchase right now (network or server error).
+        case unavailable
+    }
+
     @Published private(set) var products: [Product] = []
     @Published private(set) var isPremium = false
     @Published private(set) var isLoading = false
     @Published private(set) var purchasingProductID: String?
-    @Published private(set) var backendSyncPending = false
+    /// Apple reports an active Plus subscription for this Apple ID on this device.
+    @Published private(set) var hasStoreSubscription = false
+    /// Why Apple says Plus is active but the Sweezy server has not unlocked it (nil when it has).
+    @Published private(set) var serverSyncIssue: ServerSyncIssue?
+    @Published private(set) var isConfirmingPurchase = false
     @Published private(set) var isMonthlyTrialEligible = false
     @Published private(set) var entitlementStatus = "free"
     @Published private(set) var entitlementPlan: String?
@@ -50,6 +65,8 @@ final class SubscriptionManager: ObservableObject {
 
     private var updatesTask: Task<Void, Never>?
     private var lastLoadedAt: Date?
+    /// Who was signed in at the last load, so signing in or out never waits out the throttle.
+    private var lastLoadedAccount: String?
 
     private init() {
         updatesTask = observeTransactionUpdates()
@@ -76,10 +93,13 @@ final class SubscriptionManager: ObservableObject {
     /// five minutes are skipped unless `force` is set (purchase, restore, explicit refresh).
     func load(force: Bool = false) async {
         guard !isLoading else { return }
-        if !force, !products.isEmpty, let lastLoadedAt, Date().timeIntervalSince(lastLoadedAt) < 300 { return }
+        let account = Self.currentAccountKey
+        if !force, !products.isEmpty, let lastLoadedAt, Date().timeIntervalSince(lastLoadedAt) < 300,
+           account == lastLoadedAccount { return }
         isLoading = true
         defer { isLoading = false }
         lastLoadedAt = Date()
+        lastLoadedAccount = account
 
         do {
             products = try await Product.products(for: ProductID.all)
@@ -131,7 +151,7 @@ final class SubscriptionManager: ObservableObject {
             switch try await product.purchase(options: options) {
             case .success(let verification):
                 let transaction = try verified(verification)
-                await syncWithBackend(verification.jwsRepresentation)
+                _ = await syncWithBackend(verification.jwsRepresentation)
                 await transaction.finish()
                 await refreshEntitlements()
                 if isPremium {
@@ -166,7 +186,7 @@ final class SubscriptionManager: ObservableObject {
     }
 
     func refreshEntitlements() async {
-        var hasActiveSubscription = false
+        var activeTransaction: String?
 
         for await result in Transaction.currentEntitlements {
             guard case .verified(let transaction) = result,
@@ -176,25 +196,79 @@ final class SubscriptionManager: ObservableObject {
             if let expirationDate = transaction.expirationDate,
                expirationDate <= Date() { continue }
 
-            hasActiveSubscription = true
-            await syncWithBackend(result.jwsRepresentation)
+            activeTransaction = result.jwsRepresentation
             break
+        }
+
+        hasStoreSubscription = activeTransaction != nil
+        var syncIssue: ServerSyncIssue?
+        if let activeTransaction {
+            syncIssue = await syncWithBackend(activeTransaction)
         }
 
         if KeychainStore.get("access_token") != nil,
            let server = await APIClient.fetchEntitlements() {
-            isPremium = hasActiveSubscription || server.is_premium
+            isPremium = hasStoreSubscription || server.is_premium
             entitlementStatus = server.status
             entitlementPlan = server.plan
             entitlementProvider = server.provider
             entitlementExpiresAt = Self.parseDate(server.expire_at)
             freeUsesRemaining = server.free_uses_remaining ?? ["cv_tools": server.cv_free_uses_remaining]
+            // Synced fine but the server still says free: treat it as not confirmed yet.
+            serverSyncIssue = server.is_premium || !hasStoreSubscription ? nil : (syncIssue ?? .unavailable)
         } else {
-            isPremium = hasActiveSubscription
-            entitlementStatus = hasActiveSubscription ? "premium" : "free"
+            isPremium = hasStoreSubscription
+            entitlementStatus = hasStoreSubscription ? "premium" : "free"
             entitlementPlan = nil
-            entitlementProvider = hasActiveSubscription ? "apple" : nil
+            entitlementProvider = hasStoreSubscription ? "apple" : nil
             entitlementExpiresAt = nil
+            serverSyncIssue = hasStoreSubscription ? (syncIssue ?? .unavailable) : nil
+        }
+        #if DEBUG
+        applyScreenshotMembership()
+        #endif
+    }
+
+    #if DEBUG
+    /// `-screenshotPlusMember` shows a yearly Plus member for screenshots; add `-screenshotPlusPending`
+    /// for a purchase Apple accepted but the server has not confirmed yet. Debug builds only.
+    private func applyScreenshotMembership() {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard arguments.contains("-screenshotPlusMember") else { return }
+        isPremium = true
+        hasStoreSubscription = true
+        entitlementStatus = "premium"
+        entitlementPlan = "yearly"
+        entitlementProvider = "apple"
+        entitlementExpiresAt = Calendar.current.date(byAdding: .year, value: 1, to: Date())
+        serverSyncIssue = arguments.contains("-screenshotPlusPending") ? .unavailable : nil
+    }
+    #endif
+
+    /// Sends the Apple subscription to the server again, for the "Try again" button.
+    func retryServerConfirmation() async {
+        guard !isConfirmingPurchase else { return }
+        isConfirmingPurchase = true
+        defer { isConfirmingPurchase = false }
+        await refreshEntitlements()
+    }
+
+    /// Plus paid through Apple on this Apple ID, so Apple's own screen can manage it.
+    var canManageInAppStore: Bool {
+        hasStoreSubscription || entitlementProvider == "apple"
+    }
+
+    /// Apple's sheet to change plan or cancel. Falls back to the App Store web page.
+    func showManageSubscriptions() async {
+        if let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
+            do {
+                try await AppStore.showManageSubscriptions(in: scene)
+                await refreshEntitlements()
+                return
+            } catch {}
+        }
+        if let url = URL(string: "https://apps.apple.com/account/subscriptions") {
+            await UIApplication.shared.open(url)
         }
     }
 
@@ -268,23 +342,27 @@ final class SubscriptionManager: ObservableObject {
                 // Business placement products are credited and finished by BusinessStoreManager.
                 guard case .verified(let transaction) = result,
                       ProductID.all.contains(transaction.productID) else { continue }
-                await self?.syncWithBackend(result.jwsRepresentation)
+                _ = await self?.syncWithBackend(result.jwsRepresentation)
                 await transaction.finish()
                 await self?.refreshEntitlements()
             }
         }
     }
 
-    private func syncWithBackend(_ signedTransaction: String) async {
-        guard KeychainStore.get("access_token") != nil else {
-            backendSyncPending = true
-            return
-        }
+    private static var currentAccountKey: String {
+        if let userID = KeychainStore.get("user_id") { return userID }
+        return KeychainStore.get("access_token") == nil ? "guest" : "signed-in"
+    }
+
+    private func syncWithBackend(_ signedTransaction: String) async -> ServerSyncIssue? {
+        guard KeychainStore.get("access_token") != nil else { return .signInRequired }
         do {
             _ = try await APIClient.syncAppleTransaction(signedTransaction)
-            backendSyncPending = false
+            return nil
+        } catch let error as NSError where error.domain == "API" && error.code == 409 {
+            return .otherAccount
         } catch {
-            backendSyncPending = true
+            return .unavailable
         }
     }
 }

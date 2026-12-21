@@ -544,7 +544,7 @@ struct SwissDiscoveryView: View {
         if savedPlaceIDs.contains(place.id) {
             savedPlaceIDs.remove(place.id)
         } else {
-            if !subscription.isPremium && savedPlaceIDs.count >= 5 {
+            if !subscription.isPremium && savedPlaceIDs.count >= SwissDiscoveryProgressStore.freeSavedLimit {
                 showPaywall = true
                 return
             }

@@ -568,6 +568,9 @@ enum SwissDiscoveryCatalog {
 }
 
 enum SwissDiscoveryProgressStore {
+    /// Places a free account can keep saved; Sweezy Plus removes the limit.
+    static let freeSavedLimit = 5
+
     private static var savedKey: String {
         AccountScopedStorage.namespaced("swiss_discovery.saved_place_ids")
     }

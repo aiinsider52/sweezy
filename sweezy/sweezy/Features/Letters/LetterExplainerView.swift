@@ -10,6 +10,7 @@ struct LetterExplainerView: View {
     @EnvironmentObject private var lockManager: AppLockManager
     @EnvironmentObject private var sessionManager: SessionManager
     @StateObject private var store = LetterStore.shared
+    @ObservedObject private var subscription = SubscriptionManager.shared
 
     private enum Phase: Equatable {
         case idle
@@ -194,7 +195,10 @@ struct LetterExplainerView: View {
             Image(systemName: "lock.fill")
                 .font(.system(size: 12, weight: .bold))
                 .foregroundColor(JourneyVisual.secondaryText)
-            Text("letters.privacy".localized)
+            // The free-letter note only matters before Plus.
+            Text(subscription.isPremium
+                 ? "letters.privacy".localized
+                 : "letters.privacy".localized + " " + "letters.free_note".localized)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(JourneyVisual.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)

@@ -10165,6 +10165,12 @@
       },
       "InterviewTurnRequest": {
         "properties": {
+          "country": {
+            "default": "CH",
+            "pattern": "^(CH|DE|AT)$",
+            "title": "Country",
+            "type": "string"
+          },
           "cv_summary": {
             "default": "",
             "maxLength": 1500,
@@ -10728,6 +10734,18 @@
               }
             ],
             "title": "Company"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "maxLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
           },
           "description": {
             "anyOf": [
@@ -22361,6 +22379,20 @@
     "/api/v1/ai/cv-improve": {
       "post": {
         "operationId": "cv_improve_api_v1_ai_cv_improve_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "country_code",
+            "required": false,
+            "schema": {
+              "default": "CH",
+              "maxLength": 2,
+              "minLength": 2,
+              "title": "Country Code",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -22407,6 +22439,20 @@
     "/api/v1/ai/cv-translate": {
       "post": {
         "operationId": "cv_translate_api_v1_ai_cv_translate_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "country_code",
+            "required": false,
+            "schema": {
+              "default": "CH",
+              "maxLength": 2,
+              "minLength": 2,
+              "title": "Country Code",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

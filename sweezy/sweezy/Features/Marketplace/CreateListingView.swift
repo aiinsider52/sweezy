@@ -28,6 +28,7 @@ struct CreateListingView: View {
     @State private var showMyListings = false
     @State private var showCantonPicker = false
     @State private var errorMessage: String?
+    @State private var showPlusPaywall = false
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
     @State private var selectedImages: [SelectedListingImage] = []
 
@@ -136,6 +137,7 @@ struct CreateListingView: View {
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showSuccess) { successSheet }
             .sheet(isPresented: $showMyListings) { MyListingsView() }
+            .fullScreenCover(isPresented: $showPlusPaywall) { SubscriptionView(source: .marketplace) }
             .sheet(isPresented: $showCantonPicker) {
                 CantonPickerSheet(selectedCanton: $canton, country: country)
             }
@@ -882,6 +884,10 @@ struct CreateListingView: View {
         } catch {
             if (error as NSError).code == 401 {
                 errorMessage = "auth.session_expired".localized
+            } else if (error as NSError).code == 402 {
+                // Free accounts keep 3 live listings; Plus raises it to 20.
+                await SubscriptionManager.shared.refreshEntitlements()
+                showPlusPaywall = true
             } else {
                 errorMessage = error.localizedDescription
             }

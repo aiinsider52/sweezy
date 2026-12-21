@@ -39,6 +39,8 @@ struct JourneyMapView: View {
     @State private var presentedDiscoveryPlace: SwissDiscoveryPlace?
     @State private var presentedPlace: Place?
     @State private var discoverySavedPlaceIDs = Set<String>()
+    @State private var showDiscoveryPaywall = false
+    @ObservedObject private var subscription = SubscriptionManager.shared
     @State private var showsDiscoveryOnly = false
     @State private var ukrainianOnly = false
     @State private var searchText = ""
@@ -114,6 +116,7 @@ struct JourneyMapView: View {
             moveCamera(to: Self.defaultCenter, distance: Self.defaultCameraDistance)
             selectFirstVisiblePlace()
         }
+        .fullScreenCover(isPresented: $showDiscoveryPaywall) { SubscriptionView(source: .discovery) }
         .fullScreenCover(item: $businessPage) { target in
             BusinessPageView(businessID: target.id)
                 .environmentObject(appContainer)
@@ -1247,6 +1250,11 @@ struct JourneyMapView: View {
         if discoverySavedPlaceIDs.contains(place.id) {
             discoverySavedPlaceIDs.remove(place.id)
         } else {
+            // Same limit as the Discovery screen, so the map is not a way around it.
+            if !subscription.isPremium && discoverySavedPlaceIDs.count >= SwissDiscoveryProgressStore.freeSavedLimit {
+                showDiscoveryPaywall = true
+                return
+            }
             discoverySavedPlaceIDs.insert(place.id)
         }
         SwissDiscoveryProgressStore.save(discoverySavedPlaceIDs)

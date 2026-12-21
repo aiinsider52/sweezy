@@ -3505,6 +3505,9 @@
 "paywall.trial.badge" = "%@ ДНІВ БЕЗКОШТОВНО";
 "paywall.trial.after_days" = "Через %@ днів";
 "paywall.trial.then" = "потім %@, якщо не скасуєш";
+"paywall.intro.first_year" = "за перший рік";
+"paywall.intro.then_year" = "потім %@ / рік";
+"paywall.intro.cta_price" = "%@ за перший рік, потім %@ / рік";
 "paywall.trial.cta" = "Почати %@ днів безкоштовно";
 "paywall.offer_code" = "Маю промокод";
 "paywall.sticker.career" = "Відгук на вакансію";

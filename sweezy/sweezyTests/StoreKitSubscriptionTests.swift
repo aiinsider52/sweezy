@@ -38,6 +38,10 @@ final class StoreKitSubscriptionTests: XCTestCase {
         XCTAssertEqual(trial["paymentMode"] as? String, "free")
         XCTAssertEqual(trial["subscriptionPeriod"] as? String, "P1M")
         XCTAssertEqual(yearly["recurringSubscriptionPeriod"] as? String, "P1Y")
+        let firstYear = try XCTUnwrap(yearly["introductoryOffer"] as? [String: Any])
+        XCTAssertEqual(firstYear["paymentMode"] as? String, "payUpFront")
+        XCTAssertEqual(firstYear["subscriptionPeriod"] as? String, "P1Y")
+        XCTAssertEqual(firstYear["displayPrice"] as? String, "19.00")
     }
 
     func testPurchaseRestoreRenewAndRefundLifecycle() throws {

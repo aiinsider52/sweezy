@@ -4632,6 +4632,9 @@
 "paywall.trial.badge" = "%@ DAYS FREE";
 "paywall.trial.after_days" = "After %@ days";
 "paywall.trial.then" = "then %@ unless you cancel";
+"paywall.intro.first_year" = "for the first year";
+"paywall.intro.then_year" = "then %@ / year";
+"paywall.intro.cta_price" = "%@ for the first year, then %@ / year";
 "paywall.trial.cta" = "Start %@ days free";
 "paywall.offer_code" = "I have a code";
 "paywall.sticker.career" = "Job applications";

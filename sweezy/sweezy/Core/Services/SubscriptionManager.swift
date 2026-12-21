@@ -44,6 +44,9 @@ final class SubscriptionManager: ObservableObject {
     /// "interview_turns", "cv_tools"); empty until signed in and loaded.
     @Published private(set) var freeUsesRemaining: [String: Int] = [:]
     @Published private(set) var isYearlyTrialEligible = false
+    /// A paid intro offer on the yearly plan (e.g. the first year for less) that this person can
+    /// still get; nil when there is none, it is a free trial, or they already used it.
+    @Published private(set) var yearlyIntroOffer: Product.SubscriptionOffer?
 
     private var updatesTask: Task<Void, Never>?
     private var lastLoadedAt: Date?
@@ -88,15 +91,20 @@ final class SubscriptionManager: ObservableObject {
                 isMonthlyTrialEligible = false
             }
             if let subscription = yearlyProduct?.subscription,
-               subscription.introductoryOffer?.paymentMode == .freeTrial {
-                isYearlyTrialEligible = await subscription.isEligibleForIntroOffer
+               let offer = subscription.introductoryOffer {
+                let eligible = await subscription.isEligibleForIntroOffer
+                isYearlyTrialEligible = eligible && offer.paymentMode == .freeTrial
+                yearlyIntroOffer = eligible && offer.paymentMode != .freeTrial ? offer : nil
             } else {
                 isYearlyTrialEligible = false
+                yearlyIntroOffer = nil
             }
             lastError = nil
         } catch {
             products = []
             isMonthlyTrialEligible = false
+            isYearlyTrialEligible = false
+            yearlyIntroOffer = nil
             lastError = "Не вдалося завантажити тарифи App Store.".localized
         }
 

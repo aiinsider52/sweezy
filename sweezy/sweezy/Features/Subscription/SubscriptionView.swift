@@ -367,10 +367,11 @@ struct SubscriptionView: View {
                 planCard(
                     id: SubscriptionManager.ProductID.yearly,
                     title: "Щорічно".localized,
-                    price: yearlyPrice,
-                    period: "на рік".localized,
-                    badge: yearlyBadge,
-                    note: trialDays(for: SubscriptionManager.ProductID.yearly).map { "paywall.trial.days_free".localized(with: "\($0)") }
+                    price: yearlyIntroPrice ?? yearlyPrice,
+                    period: yearlyIntroPrice == nil ? "на рік".localized : "paywall.intro.first_year".localized,
+                    badge: yearlyIntroBadge ?? yearlyBadge,
+                    note: yearlyIntroPrice.map { _ in "paywall.intro.then_year".localized(with: "\(yearlyPrice)") }
+                        ?? trialDays(for: SubscriptionManager.ProductID.yearly).map { "paywall.trial.days_free".localized(with: "\($0)") }
                         ?? "≈ %@ / міс".localized(with: "\(yearlyPerMonth)")
                 )
                 planCard(
@@ -639,6 +640,30 @@ struct SubscriptionView: View {
 
     private var hasSelectedFreeTrial: Bool { selectedTrialDays != nil }
 
+    /// The first-year price of a paid intro offer this person can still get ("19.00 CHF"), else nil.
+    /// Shown instead of the regular price so the paywall matches what Apple charges.
+    private var yearlyIntroPrice: String? {
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-screenshotIntro") { return "19.00 CHF" }
+#endif
+        guard let offer = manager.yearlyIntroOffer, offer.paymentMode == .payUpFront else { return nil }
+        return offer.displayPrice
+    }
+
+    /// "−61%": how much the intro offer takes off the regular yearly price.
+    private var yearlyIntroBadge: String? {
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-screenshotIntro") { return "paywall.yearly.save".localized(with: "61") }
+#endif
+        guard yearlyIntroPrice != nil,
+              let offer = manager.yearlyIntroOffer,
+              let yearly = manager.yearlyProduct, yearly.price > 0 else { return nil }
+        let saving = (yearly.price - offer.price) / yearly.price * 100
+        // NSDecimalNumber.intValue is unreliable for fractional decimals; go through Double.
+        let percent = Int(NSDecimalNumber(decimal: saving).doubleValue.rounded(.down))
+        return percent > 0 ? "paywall.yearly.save".localized(with: "\(percent)") : nil
+    }
+
     private var yearlyBadge: String {
         if let percent = manager.yearlySavingsPercent {
             return "paywall.yearly.save".localized(with: "\(percent)")
@@ -651,9 +676,13 @@ struct SubscriptionView: View {
     }
 
     private var selectedPrice: String {
-        selectedProductID == SubscriptionManager.ProductID.monthly
-            ? "%@ / місяць".localized(with: "\(monthlyPrice)")
-            : "%@ / рік".localized(with: "\(yearlyPrice)")
+        if selectedProductID == SubscriptionManager.ProductID.monthly {
+            return "%@ / місяць".localized(with: "\(monthlyPrice)")
+        }
+        if let intro = yearlyIntroPrice {
+            return "paywall.intro.cta_price".localized(with: "\(intro)", "\(yearlyPrice)")
+        }
+        return "%@ / рік".localized(with: "\(yearlyPrice)")
     }
 
     /// "49.90 CHF / рік" or "6.90 CHF / місяць" for the selected plan.

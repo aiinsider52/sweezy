@@ -4808,11 +4808,11 @@
 
 /* App icon picker */
 "appicon.title" = "App-Symbol";
-"appicon.option.classic" = "Klassisch";
-"appicon.option.classic.text" = "Das Häuschen in den Alpen, wie bisher";
+"appicon.option.classic" = "Häuschen";
+"appicon.option.classic.text" = "Das Häuschen in den Alpen, wie früher";
 "appicon.option.lime" = "Limetten-S";
 "appicon.option.lime.text" = "Das Sweezy-Logo mit Schneehaube";
 "appicon.option.winter" = "Winter";
 "appicon.option.winter.text" = "Dasselbe Häuschen im Schnee";
-"appicon.note" = "Das Symbol ändert sich auf dem Home-Bildschirm, iOS zeigt eine kurze Bestätigung. Zum klassischen Symbol kannst du jederzeit zurück.";
+"appicon.note" = "Das Symbol ändert sich auf dem Home-Bildschirm, iOS zeigt eine kurze Bestätigung. Zur Limetten-S kannst du jederzeit zurück.";
 "appicon.error" = "Das Symbol ließ sich nicht ändern. Versuch es noch einmal.";

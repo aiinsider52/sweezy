@@ -3752,11 +3752,11 @@
 
 /* App icon picker */
 "appicon.title" = "Іконка застосунку";
-"appicon.option.classic" = "Класична";
-"appicon.option.classic.text" = "Будиночок в Альпах — як зараз";
+"appicon.option.classic" = "Будиночок";
+"appicon.option.classic.text" = "Будиночок в Альпах, як було раніше";
 "appicon.option.lime" = "Лаймова S";
 "appicon.option.lime.text" = "Лого Sweezy зі сніговою шапкою";
 "appicon.option.winter" = "Зимова";
 "appicon.option.winter.text" = "Той самий будиночок, засніжений";
-"appicon.note" = "Іконка зміниться на головному екрані iPhone, iOS покаже коротке підтвердження. Повернути класичну можна будь-коли.";
+"appicon.note" = "Іконка зміниться на головному екрані iPhone, iOS покаже коротке підтвердження. Повернути лаймову S можна будь-коли.";
 "appicon.error" = "Не вдалося змінити іконку. Спробуй ще раз.";

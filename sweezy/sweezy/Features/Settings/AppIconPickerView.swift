@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// The home-screen icons people can pick: the alpine cabin, the lime S with a snow cap, the cabin in snow.
+/// The home-screen icons people can pick: the lime S with a snow cap (the primary icon), the alpine cabin
+/// Sweezy used before, and the cabin in snow.
 /// The alternate ones are app icon sets in the asset catalog (built with "include all app icon assets").
 struct AppIconOption: Identifiable, Equatable {
     let id: String
@@ -12,13 +13,13 @@ struct AppIconOption: Identifiable, Equatable {
     var title: String { "appicon.option.\(id)".localized }
     var subtitle: String { "appicon.option.\(id).text".localized }
 
-    static let classic = AppIconOption(id: "classic", alternateName: nil, previewAsset: "AppIconPreviewClassic")
-    static let lime = AppIconOption(id: "lime", alternateName: "AppIconLime", previewAsset: "AppIconPreviewLime")
+    static let lime = AppIconOption(id: "lime", alternateName: nil, previewAsset: "AppIconPreviewLime")
+    static let classic = AppIconOption(id: "classic", alternateName: "AppIconCabin", previewAsset: "AppIconPreviewClassic")
     static let winter = AppIconOption(id: "winter", alternateName: "AppIconWinter", previewAsset: "AppIconPreviewWinter")
-    static let all: [AppIconOption] = [.classic, .lime, .winter]
+    static let all: [AppIconOption] = [.lime, .classic, .winter]
 
     static func option(alternateName: String?) -> AppIconOption {
-        all.first { $0.alternateName == alternateName } ?? .classic
+        all.first { $0.alternateName == alternateName } ?? .lime
     }
 
     @MainActor static var current: AppIconOption {

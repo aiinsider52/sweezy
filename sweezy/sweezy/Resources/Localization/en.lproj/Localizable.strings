@@ -4879,11 +4879,11 @@
 
 /* App icon picker */
 "appicon.title" = "App icon";
-"appicon.option.classic" = "Classic";
-"appicon.option.classic.text" = "The alpine cabin, as it is now";
+"appicon.option.classic" = "Cabin";
+"appicon.option.classic.text" = "The alpine cabin Sweezy had before";
 "appicon.option.lime" = "Lime S";
 "appicon.option.lime.text" = "The Sweezy logo with a snow cap";
 "appicon.option.winter" = "Winter";
 "appicon.option.winter.text" = "The same cabin, under snow";
-"appicon.note" = "The icon changes on your iPhone home screen and iOS shows a short confirmation. You can switch back to the classic one any time.";
+"appicon.note" = "The icon changes on your iPhone home screen and iOS shows a short confirmation. You can switch back to the lime S any time.";
 "appicon.error" = "Couldn't change the icon. Please try again.";

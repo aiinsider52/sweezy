@@ -8,6 +8,7 @@ struct JourneyHomeView: View {
     @EnvironmentObject private var lockManager: AppLockManager
     @EnvironmentObject private var sessionManager: SessionManager
     @StateObject private var subscriptionManager = SubscriptionManager.shared
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
     @State private var showRoadmap = false
     @State private var showMyPlan = false
     @State private var showSubscription = false
@@ -46,7 +47,7 @@ struct JourneyHomeView: View {
                         .padding(.top, 14)
                         .journeyEntrance(delay: 0.14)
 
-                    if FestiveSeason.isActiveNow {
+                    if isFestive {
                         festiveSection
                             .padding(.top, 26)
                             .journeyEntrance(delay: 0.15)
@@ -108,7 +109,7 @@ struct JourneyHomeView: View {
                     .environmentObject(appContainer)
             }
             .navigationDestination(isPresented: $showFestiveClosures) {
-                FestiveClosuresView(country: selectedCountry)
+                FestiveClosuresView(country: selectedCountry, canton: selectedCountry == .switzerland ? appContainer.userProfile?.canton : nil)
             }
             .sheet(item: $selectedFestiveEvent) { event in
                 EventDetailView(eventId: event.id, initialEvent: event)
@@ -157,7 +158,7 @@ struct JourneyHomeView: View {
                 await subscriptionManager.load()
             }
             .task(id: selectedCountry) {
-                guard FestiveSeason.isActiveNow else { return }
+                guard isFestive else { return }
                 await festiveMarkets.load(countryCode: selectedCountry.rawValue)
             }
             .onReceive(catalogChanges) { contentRevision += 1 }
@@ -244,7 +245,7 @@ struct JourneyHomeView: View {
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .accessibilityHidden(true)
             .overlay(alignment: .topLeading) {
-                if FestiveSeason.isActiveNow {
+                if isFestive {
                     FestiveCountdownChip()
                         .padding(12)
                 }
@@ -444,7 +445,7 @@ struct JourneyHomeView: View {
     private var festiveClosuresSubtitle: String {
         let language = AppLanguage.current
         let year = FestiveSeason.seasonStartYear(for: Date())
-        let rows = FestiveClosures.upcoming(for: selectedCountry).prefix(2)
+        let rows = FestiveClosures.upcoming(for: selectedCountry, canton: selectedCountry == .switzerland ? appContainer.userProfile?.canton : nil).prefix(2)
         guard !rows.isEmpty else { return "festive.closures.lead".localized }
         return rows.map { row in
             let date = row.date(seasonStartYear: year).formatted(.dateTime.day().month(.abbreviated).locale(language.locale))
@@ -582,6 +583,9 @@ struct JourneyHomeView: View {
         let left = subscriptionManager.freeUsesRemaining["letter_explain"] ?? 0
         return left > 0 ? left : nil
     }
+
+    /// 1 December – 7 January, unless the festive look is off in Settings.
+    private var isFestive: Bool { festiveDecor && FestiveSeason.isSeasonNow }
 
     private var selectedCountry: ResidenceCountry {
         appContainer.userProfile?.country

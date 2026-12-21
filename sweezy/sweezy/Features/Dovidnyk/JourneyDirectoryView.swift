@@ -21,6 +21,8 @@ struct JourneyDirectoryView: View {
     @AppStorage(JourneyPlanProgress.versionKey) private var planProgressVersion = 0
     @State private var visibleGuideCount = 12
     @State private var scrollToPlansToken = 0
+    @State private var showFestiveClosures = false
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
     #if DEBUG
     @State private var didApplyUITestRoute = false
     #endif
@@ -33,6 +35,11 @@ struct JourneyDirectoryView: View {
                 ScrollViewReader { proxy in
                     ScrollView(showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 18) {
+                        if isFestive {
+                            FestiveGarland(scallops: 4, sag: 14)
+                                .padding(.horizontal, -20)
+                                .padding(.bottom, -22)
+                        }
                         VStack(alignment: .leading, spacing: 4) {
                             Text(selectedWorkspace == .guides ? "journey.tab.directory".localized : workspaceTitle)
                                 .font(.system(size: 28, weight: .heavy, design: .default))
@@ -84,6 +91,11 @@ struct JourneyDirectoryView: View {
             .navigationBarHidden(true)
             .navigationDestination(item: $selectedGuide) { guide in
                 GuideDetailView(guide: guide)
+                    .statusBarScrim()
+                    .interactiveSwipeBackEnabled()
+            }
+            .navigationDestination(isPresented: $showFestiveClosures) {
+                FestiveClosuresView(country: festiveCountry, canton: festiveCanton)
                     .statusBarScrim()
                     .interactiveSwipeBackEnabled()
             }
@@ -166,6 +178,19 @@ struct JourneyDirectoryView: View {
         }
     }
 
+    /// 1 December – 7 January, unless the festive look is off in Settings.
+    private var isFestive: Bool { festiveDecor && FestiveSeason.isSeasonNow }
+
+    private var festiveCountry: ResidenceCountry {
+        appContainer.userProfile?.country
+            ?? ResidenceCountry(rawValue: APIClient.countryCode)
+            ?? .switzerland
+    }
+
+    private var festiveCanton: Canton? {
+        festiveCountry == .switzerland ? appContainer.userProfile?.canton : nil
+    }
+
     private var guidesWorkspace: some View {
         let guides = filteredGuides
         let plans = filteredPlans
@@ -179,6 +204,14 @@ struct JourneyDirectoryView: View {
             if guides.isEmpty, appContainer.contentService.isLoading, localeGuides.isEmpty {
                 SkeletonList(rows: 3)
             } else {
+                if !isSearching, selectedCategory == nil, isFestive {
+                    FestiveDirectorySection(country: festiveCountry, canton: festiveCanton) {
+                        showFestiveClosures = true
+                    }
+                    .padding(.top, 4)
+                    .padding(.bottom, 6)
+                }
+
                 if !isSearching, selectedCategory == nil, let active = activePlan {
                     JourneyContinuePlanCard(checklist: active.checklist, nextStep: active.step, done: active.done) {
                         selectedChecklist = active.checklist

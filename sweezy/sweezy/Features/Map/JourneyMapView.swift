@@ -50,6 +50,12 @@ struct JourneyMapView: View {
     @State private var showsSuggestPlace = false
     @State private var businessPage: BusinessPageTarget?
     @State private var showsNearbyRail = true
+    @StateObject private var festiveMarkets = FestiveMarketsModel()
+    @StateObject private var marketLocator = FestiveMarketLocator()
+    @State private var showsMarketsOnly = false
+    @State private var selectedMarketID: String?
+    @State private var presentedMarket: EventListing?
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
 
     private let filters: [(PlaceType?, String, String)] = [
         (nil, "common.all".localized, "square.grid.2x2"),
@@ -70,6 +76,10 @@ struct JourneyMapView: View {
                 filterBar
                 Spacer(minLength: 16)
                     .allowsHitTesting(false)
+                if showsOfficeHours {
+                    FestiveOfficeHoursPanel(country: festiveCountry, canton: festiveCanton)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
                 if showsNearbyRail {
                     nearbyPlacesRail
                         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -83,11 +93,12 @@ struct JourneyMapView: View {
             .padding(.bottom, 10)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .animation(.spring(response: 0.36, dampingFraction: 0.86), value: showsNearbyRail)
+            .animation(.spring(response: 0.36, dampingFraction: 0.86), value: showsOfficeHours)
         }
         .overlay(alignment: .trailing) {
             zoomStepper
                 .padding(.trailing, 16)
-                .padding(.bottom, showsNearbyRail ? 210 : 96)
+                .padding(.bottom, (showsNearbyRail ? 210 : 96) + (showsOfficeHours ? 110 : 0))
         }
         .task {
             if appContainer.contentService.places.isEmpty {
@@ -100,6 +111,15 @@ struct JourneyMapView: View {
             discoverySavedPlaceIDs = SwissDiscoveryProgressStore.savedPlaceIDs()
             selectFirstVisiblePlace()
         }
+        .task(id: APIClient.countryCode) {
+            guard isFestive else { return }
+            await festiveMarkets.load(countryCode: APIClient.countryCode)
+            await marketLocator.locate(festiveMarkets.all)
+        }
+        .sheet(item: $presentedMarket) { event in
+            EventDetailView(eventId: event.id, initialEvent: event)
+                .presentationDetents([.large])
+        }
         .onAppear {
             applyPendingMapFocus()
             applyPendingDeepLinkFilter()
@@ -111,6 +131,8 @@ struct JourneyMapView: View {
         }
         .onChange(of: appContainer.userProfile?.country) { _, _ in
             showsDiscoveryOnly = false
+            showsMarketsOnly = false
+            selectedMarketID = nil
             selectedDiscoveryPlace = nil
             selectedPlace = nil
             moveCamera(to: Self.defaultCenter, distance: Self.defaultCameraDistance)
@@ -166,6 +188,7 @@ struct JourneyMapView: View {
         MapDeepLinkRouter.pendingFilter = nil
         selectedType = type
         showsDiscoveryOnly = false
+        showsMarketsOnly = false
         ukrainianOnly = false
         selectFirstVisiblePlace()
     }
@@ -218,26 +241,35 @@ struct JourneyMapView: View {
 
             UserAnnotation()
 
-            if !showsDiscoveryOnly {
+            if !showsDiscoveryOnly && !showsMarketsOnly {
                 // The selected pin is drawn last (below) so neighbours never cover it.
                 ForEach(mapAnnotationPlaces.filter { $0.id != selectedPlace?.id }) { place in
                     placeAnnotation(place)
                 }
             }
 
-            if selectedType == nil && !ukrainianOnly {
+            if selectedType == nil && !ukrainianOnly && !showsMarketsOnly {
                 ForEach(displayedDiscoveryPlaces.filter { $0.id != selectedDiscoveryPlace?.id }) { place in
                     discoveryAnnotation(place)
                 }
             }
 
-            if !showsDiscoveryOnly, let selectedPlace,
+            if !showsDiscoveryOnly, !showsMarketsOnly, let selectedPlace,
                mapAnnotationPlaces.contains(where: { $0.id == selectedPlace.id }) {
                 placeAnnotation(selectedPlace)
             }
-            if let selectedDiscoveryPlace,
+            if !showsMarketsOnly, let selectedDiscoveryPlace,
                displayedDiscoveryPlaces.contains(where: { $0.id == selectedDiscoveryPlace.id }) {
                 discoveryAnnotation(selectedDiscoveryPlace)
+            }
+
+            if showsMarketsOnly {
+                ForEach(locatedMarkets.filter { $0.id != selectedMarketID }) { market in
+                    marketAnnotation(market)
+                }
+                if let selected = locatedMarkets.first(where: { $0.id == selectedMarketID }) {
+                    marketAnnotation(selected)
+                }
             }
         }
         // Apple's own shop, café and brand pins (Coop, Lidl, Globus…) drown out the help points;
@@ -369,10 +401,21 @@ struct JourneyMapView: View {
                     JourneyFilterChip(
                         title: all.1,
                         icon: all.2,
-                        isSelected: !showsDiscoveryOnly && !ukrainianOnly && selectedType == nil
+                        isSelected: !showsDiscoveryOnly && !ukrainianOnly && !showsMarketsOnly && selectedType == nil
                     ) {
                         applyFilter(nil)
                     }
+                }
+
+                if isFestive {
+                    JourneyFilterChip(
+                        title: "festive.map.markets_filter".localized,
+                        icon: "snowflake",
+                        isSelected: showsMarketsOnly
+                    ) {
+                        applyMarketsFilter()
+                    }
+                    .accessibilityIdentifier("journey.map.markets.filter")
                 }
 
                 UkrainianFilterChip(isSelected: ukrainianOnly) {
@@ -458,6 +501,8 @@ struct JourneyMapView: View {
 
             if railCount == 0 {
                 emptyPlacesCard
+            } else if showsMarketsOnly {
+                marketCarousel
             } else if showsDiscoveryOnly || selectedDiscoveryPlace != nil {
                 discoveryCarousel
             } else {
@@ -787,6 +832,7 @@ struct JourneyMapView: View {
         HStack(spacing: 6) {
             leading()
                 .frame(width: 14)
+                .accessibilityHidden(true)
             Text(text)
                 .lineLimit(1)
         }
@@ -1140,6 +1186,7 @@ struct JourneyMapView: View {
     }
 
     private var railTitle: String {
+        if showsMarketsOnly { return "festive.markets.title".localized }
         if showsDiscoveryOnly || selectedDiscoveryPlace != nil {
             return "swiss.discovery.map_title".localized
         }
@@ -1148,6 +1195,7 @@ struct JourneyMapView: View {
     }
 
     private var railCount: Int {
+        if showsMarketsOnly { return sortedMarkets.count }
         if showsDiscoveryOnly || selectedDiscoveryPlace != nil {
             return displayedDiscoveryPlaces.count
         }
@@ -1160,6 +1208,8 @@ struct JourneyMapView: View {
 
     private func applyFilter(_ type: PlaceType?) {
         withAnimation(.easeInOut(duration: 0.22)) {
+            showsMarketsOnly = false
+            selectedMarketID = nil
             showsDiscoveryOnly = false
             ukrainianOnly = false
             selectedDiscoveryPlace = nil
@@ -1173,6 +1223,8 @@ struct JourneyMapView: View {
     /// pulls back to the whole country instead of staying on the user's street.
     private func applyUkrainianFilter() {
         withAnimation(.easeInOut(duration: 0.24)) {
+            showsMarketsOnly = false
+            selectedMarketID = nil
             showsDiscoveryOnly = false
             selectedDiscoveryPlace = nil
             selectedType = nil
@@ -1191,6 +1243,8 @@ struct JourneyMapView: View {
     private func applyDiscoveryFilter() {
         guard APIClient.countryCode == "CH" else { return }
         withAnimation(.easeInOut(duration: 0.24)) {
+            showsMarketsOnly = false
+            selectedMarketID = nil
             showsDiscoveryOnly = true
             ukrainianOnly = false
             selectedType = nil
@@ -1606,5 +1660,218 @@ private struct UkrainianFilterChip: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+// MARK: - Festive season: Christmas markets and office hours
+
+extension JourneyMapView {
+    /// 1 December – 7 January, unless the festive look is off in Settings.
+    private var isFestive: Bool { festiveDecor && FestiveSeason.isSeasonNow }
+
+    private var showsOfficeHours: Bool {
+        isFestive && selectedType == .government && !showsMarketsOnly
+    }
+
+    private var festiveCountry: ResidenceCountry {
+        appContainer.userProfile?.country
+            ?? ResidenceCountry(rawValue: APIClient.countryCode)
+            ?? .switzerland
+    }
+
+    private var festiveCanton: Canton? {
+        festiveCountry == .switzerland ? appContainer.userProfile?.canton : nil
+    }
+
+    /// Nearest first when the person is in the country; otherwise their canton's markets first.
+    private var sortedMarkets: [EventListing] {
+        let markets = festiveMarkets.all
+        let coordinates = marketLocator.coordinates
+        if let here = appContainer.locationService.currentLocation {
+            var distances: [String: CLLocationDistance] = [:]
+            for market in markets {
+                guard let point = coordinates[market.id] else { continue }
+                distances[market.id] = here.distance(from: CLLocation(latitude: point.latitude, longitude: point.longitude))
+            }
+            if let nearest = distances.values.min(), nearest < 300_000 {
+                return markets.sorted { lhs, rhs in
+                    (distances[lhs.id] ?? .greatestFiniteMagnitude) < (distances[rhs.id] ?? .greatestFiniteMagnitude)
+                }
+            }
+        }
+        let canton = festiveCanton?.rawValue
+        let local: [EventListing] = markets.filter { $0.canton == canton }
+        let rest: [EventListing] = markets.filter { $0.canton != canton }
+        return local + rest
+    }
+
+    private var locatedMarkets: [FestiveLocatedMarket] {
+        let coordinates = marketLocator.coordinates
+        return sortedMarkets.compactMap { event in
+            coordinates[event.id].map { FestiveLocatedMarket(event: event, coordinate: $0) }
+        }
+    }
+
+    private func applyMarketsFilter() {
+        withAnimation(.easeInOut(duration: 0.24)) {
+            showsMarketsOnly = true
+            showsDiscoveryOnly = false
+            ukrainianOnly = false
+            selectedType = nil
+            selectedPlace = nil
+            selectedDiscoveryPlace = nil
+            activeRoute = nil
+        }
+        showMarketCluster()
+        Task {
+            await festiveMarkets.load(countryCode: APIClient.countryCode)
+            await marketLocator.locate(festiveMarkets.all)
+            if selectedMarketID == nil { showMarketCluster() }
+        }
+    }
+
+    /// Selects the first market and frames it with the other markets in the same town.
+    private func showMarketCluster() {
+        guard let first = sortedMarkets.first else { return }
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
+            showsNearbyRail = true
+        }
+        selectedMarketID = first.id
+        guard let origin = marketLocator.coordinates[first.id] else { return }
+        let start = CLLocation(latitude: origin.latitude, longitude: origin.longitude)
+        let nearby: [CLLocationCoordinate2D] = locatedMarkets.map(\.coordinate).filter { point in
+            start.distance(from: CLLocation(latitude: point.latitude, longitude: point.longitude)) < 5_000
+        }
+        let latitudes = nearby.map(\.latitude), longitudes = nearby.map(\.longitude)
+        guard let minLat = latitudes.min(), let maxLat = latitudes.max(),
+              let minLon = longitudes.min(), let maxLon = longitudes.max() else { return }
+        let center = CLLocationCoordinate2D(latitude: (minLat + maxLat) / 2, longitude: (minLon + maxLon) / 2)
+        let span = CLLocation(latitude: minLat, longitude: minLon).distance(from: CLLocation(latitude: maxLat, longitude: maxLon))
+        // Wide enough, and a little south, so the whole cluster sits between the filter chips and the card.
+        let framed = CLLocationCoordinate2D(latitude: center.latitude - (maxLat - minLat) * 0.3, longitude: center.longitude)
+        moveCamera(to: framed, distance: max(4_500, span * 5.2), heading: 0, pitch: 30, duration: 0.42)
+    }
+
+    private func focus(onMarket event: EventListing) {
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
+            showsNearbyRail = true
+        }
+        selectedMarketID = event.id
+        if let coordinate = marketLocator.coordinates[event.id] {
+            moveCamera(to: coordinate, distance: 4_200)
+        }
+    }
+
+    @MapContentBuilder
+    private func marketAnnotation(_ market: FestiveLocatedMarket) -> some MapContent {
+        Annotation(market.event.title, coordinate: market.coordinate) {
+            Button {
+                focus(onMarket: market.event)
+            } label: {
+                JourneyMapPin(
+                    icon: "star.fill",
+                    swatch: JourneyCategoryPalette.lime,
+                    isSelected: selectedMarketID == market.id
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(market.event.title)
+            .accessibilityIdentifier("journey.map.market.pin.\(market.id)")
+        }
+    }
+
+    private var marketCarousel: some View {
+        GeometryReader { geometry in
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 10) {
+                        ForEach(sortedMarkets) { event in
+                            marketCard(event)
+                                .frame(width: geometry.size.width)
+                                .id(event.id)
+                        }
+                    }
+                    .scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.viewAligned)
+                .onChange(of: selectedMarketID) { _, id in
+                    guard let id else { return }
+                    withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) {
+                        proxy.scrollTo(id, anchor: .center)
+                    }
+                }
+            }
+        }
+        .frame(height: Self.mapCardHeight + 16)
+    }
+
+    private func marketCard(_ event: EventListing) -> some View {
+        let saved = appContainer.savedItems.isEventSaved(event.id)
+        let today = FestiveMarketText.todayHours(event)
+
+        return HStack(alignment: .top, spacing: 14) {
+            mapCardPhoto(badge: FestiveMarketText.until(event) ?? "festive.map.markets_filter".localized, badgeIcon: "star.fill") {
+                JourneyRemoteImage(url: event.imageURL, fallbackAsset: EventCoverImage.fallbackName(for: event))
+            }
+
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top, spacing: 8) {
+                    mapCardTitle(event.title)
+                    mapCardCircleButton(
+                        icon: saved ? "bookmark.fill" : "bookmark",
+                        active: saved,
+                        label: "journey.map.save_place".localized
+                    ) {
+                        appContainer.savedItems.toggleEvent(event.id)
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 4) {
+                    mapMetaRow(FestiveMarketText.placeLine(event)) {
+                        Image(systemName: "mappin.and.ellipse")
+                            .font(.system(size: 10, weight: .semibold))
+                    }
+                    if let today {
+                        mapMetaRow(today) {
+                            Circle()
+                                .fill(JourneyVisual.accentText)
+                                .frame(width: 7, height: 7)
+                        }
+                    }
+                }
+                .padding(.top, 6)
+
+                Spacer(minLength: 8)
+
+                HStack(spacing: 8) {
+                    mapCardPrimaryButton(title: "map.directions".localized, icon: "arrow.triangle.turn.up.right.diamond.fill") {
+                        openDirections(toMarket: event)
+                    }
+                    mapCardCircleButton(icon: "arrow.up.right", size: 40, label: "festive.map.open_market".localized) {
+                        presentedMarket = event
+                    }
+                }
+            }
+            .frame(height: Self.mapCardHeight)
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 16)
+        .contentShape(Rectangle())
+        .onTapGesture { focus(onMarket: event) }
+        .accessibilityAction(named: "festive.map.open_market".localized) { presentedMarket = event }
+        .accessibilityIdentifier("journey.map.market.card.\(event.id)")
+    }
+
+    private func openDirections(toMarket event: EventListing) {
+        let name = event.title.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        let destination: String
+        if let point = marketLocator.coordinates[event.id] {
+            destination = "\(point.latitude),\(point.longitude)"
+        } else {
+            let address = [event.address ?? event.venueName ?? "", event.city].filter { !$0.isEmpty }.joined(separator: ", ")
+            destination = address.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        }
+        guard let url = URL(string: "http://maps.apple.com/?daddr=\(destination)&q=\(name)") else { return }
+        openURL(url)
     }
 }

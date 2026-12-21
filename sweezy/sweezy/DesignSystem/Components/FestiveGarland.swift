@@ -56,3 +56,37 @@ struct FestiveGarland: View {
         }
     }
 }
+
+/// A lumpy drift of snow sitting on top of a capsule (the selected tab in the season).
+struct FestiveSnowCap: View {
+    var body: some View {
+        SnowCapShape()
+            .fill(Color.white)
+            .overlay(SnowCapShape().stroke(Color(red: 0.83, green: 0.85, blue: 0.87), lineWidth: 0.6))
+            .accessibilityHidden(true)
+            .allowsHitTesting(false)
+    }
+}
+
+/// The drift outline on a 100 × 14 grid, stretched to the frame.
+private struct SnowCapShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let sx = rect.width / 100, sy = rect.height / 14
+        func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: rect.minX + x * sx, y: rect.minY + y * sy) }
+        var path = Path()
+        path.move(to: p(6, 9))
+        path.addCurve(to: p(26, 5), control1: p(10, 3), control2: p(18, 2))
+        path.addCurve(to: p(55, 4), control1: p(33, 1), control2: p(45, 0))
+        path.addCurve(to: p(86, 4), control1: p(64, 0), control2: p(78, 1))
+        path.addCurve(to: p(96, 9), control1: p(92, 3), control2: p(97, 6))
+        path.addCurve(to: p(88, 11), control1: p(95, 12), control2: p(91, 12))
+        path.addCurve(to: p(77, 11), control1: p(85, 14), control2: p(80, 13))
+        path.addCurve(to: p(62, 11), control1: p(72, 14), control2: p(66, 13))
+        path.addCurve(to: p(46, 10), control1: p(56, 13), control2: p(50, 12))
+        path.addCurve(to: p(30, 11), control1: p(41, 13), control2: p(34, 13))
+        path.addCurve(to: p(15, 11), control1: p(25, 13), control2: p(19, 13))
+        path.addCurve(to: p(6, 9), control1: p(11, 13), control2: p(5, 12))
+        path.closeSubpath()
+        return path
+    }
+}

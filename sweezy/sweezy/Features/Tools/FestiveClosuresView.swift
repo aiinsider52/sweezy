@@ -5,6 +5,8 @@ import UniformTypeIdentifiers
 /// that the public-holiday list leaves out, and an .ics export for the phone's calendar.
 struct FestiveClosuresView: View {
     @State private var country: ResidenceCountry
+    /// The person's canton: Swiss days off "in some cantons" read for it.
+    private let canton: Canton?
     @StateObject private var calendarService = EventCalendarService()
     @State private var calendarState: CalendarState = .idle
 
@@ -14,8 +16,9 @@ struct FestiveClosuresView: View {
         case failed(String)
     }
 
-    init(country: ResidenceCountry) {
+    init(country: ResidenceCountry, canton: Canton? = nil) {
         _country = State(initialValue: country)
+        self.canton = canton
     }
 
     private var locale: Locale { AppLanguage.current.locale }
@@ -46,7 +49,7 @@ struct FestiveClosuresView: View {
                     .padding(.top, 18)
 
                 VStack(spacing: 0) {
-                    ForEach(FestiveClosures.rows(for: country)) { row in
+                    ForEach(FestiveClosures.rows(for: country, canton: canton)) { row in
                         closureRow(row)
                     }
                 }
@@ -119,7 +122,7 @@ struct FestiveClosuresView: View {
 
     private func addToCalendar() {
         calendarState = .adding
-        let rows = FestiveClosures.rows(for: country)
+        let rows = FestiveClosures.rows(for: country, canton: canton)
         let items = rows.map { row in
             (title: "\(row.name) · \(row.status.title)", notes: row.note, date: row.date(seasonStartYear: seasonStartYear))
         }
@@ -203,6 +206,7 @@ struct FestiveClosuresView: View {
             fileName: "Sweezy-\(country.rawValue)-\(seasonStartYear).ics",
             text: FestiveClosures.icsCalendar(
                 for: country,
+                canton: canton,
                 seasonStartYear: seasonStartYear,
                 calendarName: "festive.closures.calendar_name".localized(with: country.name)
             )

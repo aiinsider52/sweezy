@@ -11,6 +11,7 @@ struct LetterExplainerView: View {
     @EnvironmentObject private var sessionManager: SessionManager
     @StateObject private var store = LetterStore.shared
     @ObservedObject private var subscription = SubscriptionManager.shared
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
 
     private enum Phase: Equatable {
         case idle
@@ -39,6 +40,10 @@ struct LetterExplainerView: View {
                         howItWorks.journeyEntrance(delay: 0.08)
                         actions.journeyEntrance(delay: 0.12)
                         if let errorMessage { errorBanner(errorMessage) }
+                        if festiveDecor && FestiveSeason.isSeasonNow {
+                            FestiveLetterHint(country: letterCountry, canton: letterCanton)
+                                .journeyEntrance(delay: 0.14)
+                        }
                         privacyNote.journeyEntrance(delay: 0.16)
                         if !store.letters.isEmpty { archive.journeyEntrance(delay: 0.2) }
                     } else {
@@ -85,6 +90,16 @@ struct LetterExplainerView: View {
                 .environmentObject(lockManager)
                 .environmentObject(sessionManager)
         }
+    }
+
+    private var letterCountry: ResidenceCountry {
+        appContainer.userProfile?.country
+            ?? ResidenceCountry(rawValue: APIClient.countryCode)
+            ?? .switzerland
+    }
+
+    private var letterCanton: Canton? {
+        letterCountry == .switzerland ? appContainer.userProfile?.canton : nil
     }
 
     // MARK: Intro
@@ -462,6 +477,13 @@ struct LetterResultView: View {
                 Text(date.formatted(date: .long, time: .omitted))
                     .font(.system(size: 14, weight: .medium))
                     .foregroundColor(JourneyVisual.secondaryText)
+                if let moved = movedDeadline(date) {
+                    Text("festive.letters.deadline_shift".localized(with: moved.formatted(.dateTime.day().month(.wide).weekday(.abbreviated).locale(AppLanguage.current.locale))))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(JourneyVisual.accentText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("letters.deadline.shift")
+                }
                 Button { addDeadline(letter, date: date) } label: {
                     Label(
                         letter.deadlineAdded ? "letters.deadline.added".localized : "letters.deadline.add".localized,
@@ -481,6 +503,17 @@ struct LetterResultView: View {
         .padding(16)
         .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(JourneyVisual.lime.opacity(0.7), lineWidth: 1.5))
+    }
+
+    /// A deadline on a weekend or a day off usually moves to the next working day; nil when it does not
+    /// fall on one or has passed.
+    private func movedDeadline(_ date: Date) -> Date? {
+        let calendar = Calendar.current
+        guard calendar.startOfDay(for: date) >= calendar.startOfDay(for: Date()) else { return nil }
+        let country = appContainer.userProfile?.country ?? ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland
+        let canton = country == .switzerland ? appContainer.userProfile?.canton : nil
+        guard FestiveClosures.isDayOff(date, country: country, canton: canton) else { return nil }
+        return FestiveClosures.nextWorkingDay(onOrAfter: date, country: country, canton: canton)
     }
 
     private func paymentCard(_ letter: SavedLetter) -> some View {

@@ -13,8 +13,8 @@ enum FestiveSeason {
         }
     }
 
-    /// The live switch the UI reads. In DEBUG, `-festiveSeason on|off` overrides the date (screenshots, tests).
-    static var isActiveNow: Bool {
+    /// Whether today falls in the season. In DEBUG, `-festiveSeason on|off` overrides the date (screenshots, tests).
+    static var isSeasonNow: Bool {
         #if DEBUG
         switch UserDefaults.standard.string(forKey: "festiveSeason") {
         case "on": return true
@@ -24,6 +24,17 @@ enum FestiveSeason {
         #endif
         return isActive(on: Date())
     }
+
+    /// Settings → "Festive look". Off hides the garland, the snow on the tab bar and the seasonal blocks.
+    static let decorKey = "festiveDecorEnabled"
+
+    static var decorEnabled: Bool {
+        UserDefaults.standard.object(forKey: decorKey) as? Bool ?? true
+    }
+
+    /// The live switch the UI reads: the season is on and the person has not turned the festive look off.
+    /// Views that must react to the setting also hold `@AppStorage(FestiveSeason.decorKey)`.
+    static var isActiveNow: Bool { isSeasonNow && decorEnabled }
 
     /// The year being welcomed: next year in December, this year in January.
     static func newYear(for date: Date, calendar: Calendar = .current) -> Int {

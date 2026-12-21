@@ -11,6 +11,8 @@ struct JourneyMarketplaceView: View {
     @StateObject private var servicesVM = MarketplaceViewModel()
     @StateObject private var itemsVM = MarketplaceViewModel(listingType: .item)
     @StateObject private var eventsVM = EventsViewModel()
+    @StateObject private var festiveModel = FestiveMarketsModel()
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
     @StateObject private var businessVM = BusinessDirectoryModel()
     @StateObject private var calendarService = EventCalendarService()
 
@@ -148,6 +150,10 @@ struct JourneyMarketplaceView: View {
             .task {
                 await loadSelectedMode()
                 if sessionManager.isAuthenticated { await appContainer.chatStore.start() }
+            }
+            .task(id: selectedMode) {
+                guard selectedMode == .events, festiveDecor, FestiveSeason.isSeasonNow else { return }
+                await festiveModel.load(countryCode: APIClient.countryCode)
             }
             .onAppear {
                 // "All" under the Christmas markets on the home screen opens the events list.
@@ -512,8 +518,27 @@ struct JourneyMarketplaceView: View {
         }
     }
 
+    /// 1 December – 7 January, with no search or filter on: the "holidays nearby" collection leads the list.
+    private var showsFestiveCollection: Bool {
+        festiveDecor && FestiveSeason.isSeasonNow
+            && eventsVM.searchText.isEmpty && eventsVM.selectedCategory == nil && !eventsVM.freeOnly
+            && !FestiveEventsCollection.festiveEvents(festiveModel.events).isEmpty
+    }
+
+    private var festiveCanton: String? {
+        guard APIClient.countryCode == "CH" else { return nil }
+        return appContainer.userProfile?.canton.rawValue
+    }
+
     private var eventsContent: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if showsFestiveCollection {
+                FestiveEventsCollection(events: festiveModel.events, canton: festiveCanton) { event in
+                    selectedEvent = event
+                }
+                .padding(.bottom, 30)
+                .id("market.festive")
+            }
             if eventsVM.isLoading && eventsVM.events.isEmpty {
                 MarketLoadingView(title: "journey.marketplace.events.loading".localized)
             } else if let featuredEvent {

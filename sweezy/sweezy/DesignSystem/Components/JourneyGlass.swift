@@ -235,6 +235,10 @@ struct JourneyBottomBar: View {
     @Environment(\.colorScheme) private var colorScheme
     @Binding var selection: Int
     @Namespace private var selectionNamespace
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
+
+    /// A cap of snow on the selected tab from 1 December to 7 January (Settings can turn it off).
+    private var showsSnow: Bool { festiveDecor && FestiveSeason.isSeasonNow }
 
     private struct Item {
         let tab: Int
@@ -310,6 +314,13 @@ struct JourneyBottomBar: View {
                 if selected {
                     Capsule()
                         .fill(JourneyVisual.lime)
+                        .overlay(alignment: .top) {
+                            if showsSnow {
+                                FestiveSnowCap()
+                                    .frame(height: 13)
+                                    .offset(y: -6)
+                            }
+                        }
                         .matchedGeometryEffect(id: "journey-tab-selection", in: selectionNamespace)
                 }
             }

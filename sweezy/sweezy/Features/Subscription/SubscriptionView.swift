@@ -159,7 +159,8 @@ struct SubscriptionView: View {
     }
 
     /// 1 December – 7 January: string of lights, a New Year chip and, on the general paywall, a New Year title.
-    private var isFestive: Bool { FestiveSeason.isActiveNow }
+    private var isFestive: Bool { festiveDecor && FestiveSeason.isSeasonNow }
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
 
     private var festiveChip: some View {
         HStack(spacing: 6) {

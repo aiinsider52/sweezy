@@ -19,10 +19,15 @@ struct FestiveClosure: Identifiable, Hashable {
     let nameKey: String
     let noteKey: String
     let status: Status
+    /// Set when the row was resolved for one canton: "A day off in the canton of Zürich."
+    var cantonName: String? = nil
 
     var id: String { "\(month)-\(day)" }
     var name: String { "festive.closures.name.\(nameKey)".localized }
-    var note: String { "festive.closures.note.\(noteKey)".localized }
+    var note: String {
+        if let cantonName { return "festive.closures.note.canton_off".localized(with: cantonName) }
+        return "festive.closures.note.\(noteKey)".localized
+    }
 
     /// December rows fall in the season's first year, January rows in the next one.
     func date(seasonStartYear: Int, calendar: Calendar = .current) -> Date {
@@ -65,11 +70,54 @@ enum FestiveClosures {
         }
     }
 
+    /// Cantons where a "some cantons" day is a statutory day off. Only cantons we are sure of are listed;
+    /// anywhere else the row keeps its general note.
+    private static let cantonDaysOff: [String: Set<Canton>] = [
+        "stephens_day": [.zurich, .bern, .basel, .baselLand, .lucerne, .aargau, .stGallen],
+        "berchtoldstag": [.zurich, .bern, .vaud],
+        "epiphany": [.uri, .schwyz, .ticino]
+    ]
+
+    /// The rows for one canton: a partial day that is off there reads as a day off with the canton named.
+    static func rows(for country: ResidenceCountry, canton: Canton?) -> [FestiveClosure] {
+        let base = rows(for: country)
+        guard country == .switzerland, let canton else { return base }
+        return base.map { row in
+            guard row.status == .partial, cantonDaysOff[row.nameKey]?.contains(canton) == true else { return row }
+            var resolved = FestiveClosure(month: row.month, day: row.day, nameKey: row.nameKey, noteKey: row.noteKey, status: .dayOff)
+            resolved.cantonName = canton.localizedName
+            return resolved
+        }
+    }
+
     /// Rows from today on (all of them before the season starts).
-    static func upcoming(for country: ResidenceCountry, now: Date = Date(), calendar: Calendar = .current) -> [FestiveClosure] {
+    static func upcoming(for country: ResidenceCountry, canton: Canton? = nil, now: Date = Date(), calendar: Calendar = .current) -> [FestiveClosure] {
         let year = FestiveSeason.seasonStartYear(for: now, calendar: calendar)
         let today = calendar.startOfDay(for: now)
-        return rows(for: country).filter { $0.date(seasonStartYear: year, calendar: calendar) >= today }
+        return rows(for: country, canton: canton).filter { $0.date(seasonStartYear: year, calendar: calendar) >= today }
+    }
+
+    /// A deadline that lands on a weekend or a day off moves to the next working day. Short days
+    /// (24 and 31 December) count as working days.
+    static func nextWorkingDay(onOrAfter date: Date, country: ResidenceCountry, canton: Canton?, calendar: Calendar = .current) -> Date {
+        var day = calendar.startOfDay(for: date)
+        for _ in 0..<14 {
+            guard !isDayOff(day, country: country, canton: canton, calendar: calendar) else {
+                day = calendar.date(byAdding: .day, value: 1, to: day) ?? day
+                continue
+            }
+            return day
+        }
+        return day
+    }
+
+    /// Saturday, Sunday or a statutory day off for this canton.
+    static func isDayOff(_ date: Date, country: ResidenceCountry, canton: Canton?, calendar: Calendar = .current) -> Bool {
+        let weekday = calendar.component(.weekday, from: date)
+        if weekday == 1 || weekday == 7 { return true }
+        let month = calendar.component(.month, from: date)
+        let day = calendar.component(.day, from: date)
+        return rows(for: country, canton: canton).contains { $0.month == month && $0.day == day && $0.status == .dayOff }
     }
 
     // MARK: - Calendar export
@@ -77,6 +125,7 @@ enum FestiveClosures {
     /// An iCalendar file with one all-day event per row, for "Add to calendar".
     static func icsCalendar(
         for country: ResidenceCountry,
+        canton: Canton? = nil,
         seasonStartYear: Int,
         calendarName: String,
         now: Date = Date()
@@ -102,7 +151,7 @@ enum FestiveClosures {
             "METHOD:PUBLISH",
             "X-WR-CALNAME:\(escape(calendarName))"
         ]
-        for row in rows(for: country) {
+        for row in rows(for: country, canton: canton) {
             let start = row.date(seasonStartYear: seasonStartYear, calendar: utc)
             let end = utc.date(byAdding: .day, value: 1, to: start) ?? start
             lines += [

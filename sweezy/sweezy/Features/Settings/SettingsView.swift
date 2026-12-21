@@ -43,6 +43,7 @@ struct SettingsView: View {
     @State private var biometricsMessage: String? = nil
     @State private var exportDocument = SweezyBackupDocument(data: Data())
     @State private var analyticsEnabled = AnalyticsConsentStore.isGranted
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
     
     // Lightweight live gamification mirrors
     @State private var liveXP: Int = 0
@@ -250,9 +251,33 @@ private extension SettingsView {
             .foregroundColor(JourneyVisual.primaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20)
-            .padding(.top, 70)
+            .padding(.top, isFestive ? 86 : 70)
             .padding(.bottom, 4)
             .accessibilityAddTraits(.isHeader)
+            .overlay(alignment: .top) {
+                // Below the status bar, above the title.
+                if isFestive {
+                    FestiveGarland(scallops: 4, sag: 14)
+                        .padding(.top, 44)
+                }
+            }
+    }
+
+    /// 1 December – 7 January, unless the festive look is off below.
+    var isFestive: Bool { festiveDecor && FestiveSeason.isSeasonNow }
+
+    /// "Plus for all of 2027 — 19.95 CHF for the first year" on the free plan card in the season.
+    var festivePlanLine: String {
+        let year = "\(FestiveSeason.newYear(for: Date()))"
+        if let offer = subscriptionManager.yearlyIntroOffer, offer.paymentMode == .payUpFront {
+            return "settings.festive.plan_line.intro".localized(with: year, offer.displayPrice)
+        }
+        if let yearly = subscriptionManager.yearlyProduct {
+            return "settings.festive.plan_line.yearly".localized(with: year, yearly.displayPrice)
+        }
+        // Products not loaded yet: the first-year price set in App Store Connect for the season.
+        let fallback = APIClient.countryCode == "CH" ? "19.95 CHF" : "22,99 €"
+        return "settings.festive.plan_line.intro".localized(with: year, fallback)
     }
 
     /// Avatar, name and place in one row; while the profile is unfinished, a thin bar and one line say what's left.
@@ -329,12 +354,29 @@ private extension SettingsView {
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
+                    if isFestive && !subscriptionManager.isPremium {
+                        Text("festive.paywall.chip".localized.uppercased())
+                            .font(.system(size: 9, weight: .black))
+                            .tracking(0.6)
+                            .foregroundColor(JourneyVisual.lime)
+                            .padding(.horizontal, 8)
+                            .frame(height: 20)
+                            .background(JourneyVisual.black, in: Capsule())
+                            .padding(.bottom, 3)
+                    }
                     Text(subscriptionManager.planDisplayName)
                         .font(.system(size: 16, weight: .bold, design: .default))
                         .foregroundColor(Theme.Colors.textPrimary)
-                    Text(subscriptionManager.planDetails)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(Theme.Colors.textSecondary)
+                    if isFestive && !subscriptionManager.isPremium {
+                        Text(festivePlanLine)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(JourneyVisual.accentText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text(subscriptionManager.planDetails)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(Theme.Colors.textSecondary)
+                    }
                 }
 
                 Spacer(minLength: 8)
@@ -398,11 +440,22 @@ private extension SettingsView {
                     icon: "app.badge",
                     title: "appicon.title".localized,
                     value: appIconValue,
+                    valueImage: appIconPreview,
                     accessibilityIdentifier: "settings.appIcon"
                 ) {
                     showingAppIcon = true
                 }
                 editorialSettingsDivider
+                if FestiveSeason.isSeasonNow {
+                    editorialToggleRow(
+                        icon: "snowflake",
+                        title: "settings.festive.title".localized,
+                        subtitle: "settings.festive.subtitle".localized(with: festiveSeasonEnd),
+                        isOn: $festiveDecor.animation(.easeInOut(duration: 0.25))
+                    )
+                    .accessibilityIdentifier("settings.festive.toggle")
+                    editorialSettingsDivider
+                }
                 editorialSettingsRow(
                     icon: "bell",
                     title: "settings.notifications".localized,
@@ -499,6 +552,18 @@ private extension SettingsView {
         return AppIconOption.current.title
     }
 
+    var appIconPreview: String {
+        let _ = appIconRevision
+        return AppIconOption.current.previewAsset
+    }
+
+    /// "7 січня": the last day of the season, in the app's language.
+    var festiveSeasonEnd: String {
+        let year = FestiveSeason.newYear(for: Date())
+        let end = Calendar.current.date(from: DateComponents(year: year, month: 1, day: 7)) ?? Date()
+        return end.formatted(.dateTime.day().month(.wide).locale(AppLanguage.current.locale))
+    }
+
     func openProfile() {
         if sessionManager.isAuthenticated {
             showingProfileEdit = true
@@ -517,7 +582,7 @@ private extension SettingsView {
     func settingsSwatch(for icon: String) -> JourneyCategorySwatch {
         switch icon {
         case "star.circle.fill", "sparkles", "info.circle", "checklist", "app.badge": return JourneyCategoryPalette.lime
-        case "globe", "envelope", "faceid", "touchid", "book.closed": return JourneyCategoryPalette.sky
+        case "globe", "envelope", "faceid", "touchid", "book.closed", "snowflake": return JourneyCategoryPalette.sky
         case "moon.stars": return JourneyCategoryPalette.lilac
         case "bell", "target": return JourneyCategoryPalette.coral
         case "bubble.left.and.bubble.right.fill": return JourneyCategoryPalette.teal
@@ -538,12 +603,13 @@ private extension SettingsView {
         icon: String,
         title: String,
         value: String? = nil,
+        valueImage: String? = nil,
         showsChevron: Bool = true,
         accessibilityIdentifier: String? = nil,
         action: @escaping () -> Void
     ) -> some View {
         let row = Button(action: action) {
-            editorialSettingsRowLabel(icon: icon, title: title, value: value, showsChevron: showsChevron)
+            editorialSettingsRowLabel(icon: icon, title: title, value: value, valueImage: valueImage, showsChevron: showsChevron)
         }
         .buttonStyle(.plain)
 
@@ -558,6 +624,7 @@ private extension SettingsView {
         icon: String,
         title: String,
         value: String? = nil,
+        valueImage: String? = nil,
         showsChevron: Bool = true
     ) -> some View {
         HStack(spacing: 13) {
@@ -566,6 +633,15 @@ private extension SettingsView {
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundColor(JourneyVisual.primaryText)
             Spacer()
+            if let valueImage {
+                Image(valueImage)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 26, height: 26)
+                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 0.5))
+                    .accessibilityHidden(true)
+            }
             if let value {
                 Text(value)
                     .font(.system(size: 14, weight: .medium))
@@ -602,11 +678,14 @@ private extension SettingsView {
                     .foregroundColor(Theme.Colors.textTertiary)
                     .lineLimit(2)
             }
+            // The switch carries the title and the subtitle for VoiceOver.
+            .accessibilityHidden(true)
             Spacer(minLength: 8)
-            Toggle("", isOn: isOn)
+            Toggle(title, isOn: isOn)
                 .labelsHidden()
                 .tint(JourneyVisual.lime)
                 .disabled(!isEnabled)
+                .accessibilityHint(subtitle)
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 64)

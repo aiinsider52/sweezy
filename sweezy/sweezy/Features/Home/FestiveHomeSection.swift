@@ -6,6 +6,10 @@ final class FestiveMarketsModel: ObservableObject {
     @Published private(set) var markets: [EventListing] = []
     /// All markets found, before the carousel keeps the first dozen.
     @Published private(set) var total = 0
+    /// Every market found, for the map.
+    @Published private(set) var all: [EventListing] = []
+    /// Every event fetched, for the "holidays nearby" collection on the market tab.
+    @Published private(set) var events: [EventListing] = []
     private var loadedCountry: String?
 
     func load(countryCode: String) async {
@@ -20,8 +24,10 @@ final class FestiveMarketsModel: ObservableObject {
             page += 1
         }
         guard !events.isEmpty else { return }
+        self.events = events
         let found = FestiveSeason.christmasMarkets(in: events)
         markets = Array(found.prefix(12))
+        all = found
         total = found.count
         loadedCountry = countryCode
     }

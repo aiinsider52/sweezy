@@ -1215,7 +1215,13 @@ struct ProfessionalNetworkView: View {
                             .clipShape(Circle())
                             .overlay(Circle().stroke(JourneyVisual.softBorder))
                     }
+                    // Gives way first when large text needs the room.
+                    FestiveCityPicture(name: CityArtwork.name("people"))
+                        .frame(maxHeight: 280)
+                        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .accessibilityHidden(true)
                     Spacer(minLength: 12)
+                        .layoutPriority(-1)
                     Text("SWISS NETWORK")
                         .font(.caption.bold())
                         .tracking(2)

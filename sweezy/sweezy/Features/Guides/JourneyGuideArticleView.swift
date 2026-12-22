@@ -451,8 +451,7 @@ private struct JourneyGuideHeroImage: View {
     }
 
     private var fallback: some View {
-        Image(fallbackName)
-            .resizable()
+        SeasonalImage(name: fallbackName)
             .scaledToFill()
     }
 

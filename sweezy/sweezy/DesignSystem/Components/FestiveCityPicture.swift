@@ -2,9 +2,9 @@ import CoreImage
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 
-/// An illustration that fills its frame. From December to the first week of January it turns wintry: frost on the
-/// green, a drift of snow in front and flakes in the air. The pictures in the app stay as they are; the colours
-/// are changed on the phone, so winter adds nothing to the download.
+/// An illustration that fills its frame. From December to the first week of January it turns wintry. A picture with
+/// a painted winter version ("<name>-winter" in the asset catalog) shows that one; for the others frost is laid on
+/// the green on the phone and a drift of snow is drawn in front. Flakes fall in front of both.
 struct FestiveCityPicture: View {
     let name: String
 
@@ -13,7 +13,7 @@ struct FestiveCityPicture: View {
             .scaledToFill()
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
             .clipped()
-            .overlay { FestiveForeground() }
+            .overlay { FestiveForeground(name: name) }
     }
 }
 
@@ -27,22 +27,37 @@ struct FestiveImage: View {
 
     var body: some View {
         Group {
-            if isFestive, let winter = winter ?? WinterRecolor.ready(name) {
+            if isFestive, WinterRecolor.isPainted(name) {
+                Image(name + "-winter").resizable()
+            } else if isFestive, let winter = winter ?? WinterRecolor.ready(name) {
                 Image(uiImage: winter).resizable()
             } else {
                 Image(name).resizable()
             }
         }
         .task(id: isFestive ? name : "") {
-            guard isFestive else { return }
+            guard isFestive, !WinterRecolor.isPainted(name) else { return }
             winter = WinterRecolor.ready(name)
             if winter == nil { winter = await WinterRecolor.make(name) }
         }
     }
 }
 
+/// A small picture for covers and lists: the painted winter version during the season when there is one, else the
+/// original. Nothing is computed, so a long list stays smooth.
+struct SeasonalImage: View {
+    let name: String
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
+
+    var body: some View {
+        Image(festiveDecor && FestiveSeason.isSeasonNow && WinterRecolor.isPainted(name) ? name + "-winter" : name)
+            .resizable()
+    }
+}
+
 /// Snow in front of a picture. Empty outside the season.
 struct FestiveForeground: View {
+    let name: String
     @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -50,11 +65,13 @@ struct FestiveForeground: View {
         if festiveDecor && FestiveSeason.isSeasonNow {
             ZStack(alignment: .bottom) {
                 FestiveFlakes(moves: !reduceMotion)
-                SnowHill(phase: 0.6).fill(Color(red: 0.84, green: 0.885, blue: 0.925)).frame(height: 32)
-                // A little darker at the bottom, so the picture keeps its edge on a white page.
-                SnowHill(phase: 3.4)
-                    .fill(LinearGradient(colors: [.white, Color(red: 0.89, green: 0.925, blue: 0.955)], startPoint: .top, endPoint: .bottom))
-                    .frame(height: 23)
+                if !WinterRecolor.isPainted(name) {
+                    SnowHill(phase: 0.6).fill(Color(red: 0.84, green: 0.885, blue: 0.925)).frame(height: 32)
+                    // A little darker at the bottom, so the picture keeps its edge on a white page.
+                    SnowHill(phase: 3.4)
+                        .fill(LinearGradient(colors: [.white, Color(red: 0.89, green: 0.925, blue: 0.955)], startPoint: .top, endPoint: .bottom))
+                        .frame(height: 23)
+                }
             }
             .allowsHitTesting(false)
         }
@@ -87,6 +104,43 @@ enum WinterRecolor {
     }()
     private static let context = CIContext(options: [.cacheIntermediates: false])
     private static let side = 32
+
+    /// Pictures that have a painted winter version of their own.
+    static let painted: Set<String> = [
+        "city-scene-business-at",
+        "city-scene-business-ch",
+        "city-scene-business-de",
+        "city-scene-directory-at",
+        "city-scene-directory-ch",
+        "city-scene-directory-de",
+        "city-scene-home-at",
+        "city-scene-home-ch",
+        "city-scene-home-de",
+        "city-scene-map-at",
+        "city-scene-map-ch",
+        "city-scene-map-de",
+        "city-scene-market-at",
+        "city-scene-market-ch",
+        "city-scene-market-de",
+        "city-scene-people-at",
+        "city-scene-people-ch",
+        "city-scene-people-de",
+        "journey-tool-documents",
+        "story-chat",
+        "story-documents",
+        "story-events",
+        "story-find-people",
+        "story-housing",
+        "story-jobs",
+        "story-language",
+        "story-login",
+        "story-password",
+        "story-plan-complete",
+        "story-profile",
+        "story-registration"
+    ]
+
+    static func isPainted(_ name: String) -> Bool { painted.contains(name) }
 
     static func ready(_ name: String) -> UIImage? { cache.object(forKey: name as NSString) }
 

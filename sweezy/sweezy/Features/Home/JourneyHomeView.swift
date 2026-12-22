@@ -589,8 +589,7 @@ struct JourneyHomeView: View {
                 Color.clear
                     .frame(width: 68, height: 68)
                     .overlay {
-                        Image(guide.coverAsset)
-                            .resizable()
+                        SeasonalImage(name: guide.coverAsset)
                             .scaledToFill()
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))

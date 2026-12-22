@@ -140,28 +140,29 @@ struct PaperworkMascot: View {
     let size: CGFloat
 
     private static let ready = NSCache<NSString, UIImage>()
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
 
     var body: some View {
         Group {
-            if let image = Self.ready.object(forKey: pose.assetName as NSString) {
+            let name = festiveDecor && FestiveSeason.isSeasonNow ? pose.winterAssetName : pose.assetName
+            if let image = Self.ready.object(forKey: name as NSString) {
                 Image(uiImage: image).resizable()
             } else {
-                Image(pose.assetName).resizable()
+                Image(name).resizable()
             }
         }
         .scaledToFit()
-        .festiveHat(pose)
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 
     static func prepare(_ poses: [SweezyCompanionPose], size: CGFloat) async {
         let pixels = size * UITraitCollection.current.displayScale
-        for pose in poses where ready.object(forKey: pose.assetName as NSString) == nil {
-            guard let original = UIImage(named: pose.assetName) else { continue }
+        for name in poses.map({ FestiveSeason.isActiveNow ? $0.winterAssetName : $0.assetName }) where ready.object(forKey: name as NSString) == nil {
+            guard let original = UIImage(named: name) else { continue }
             let side = pixels / original.scale
             guard let image = await original.byPreparingThumbnail(ofSize: CGSize(width: side, height: side)) else { continue }
-            ready.setObject(image, forKey: pose.assetName as NSString)
+            ready.setObject(image, forKey: name as NSString)
         }
     }
 }

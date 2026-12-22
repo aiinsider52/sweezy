@@ -344,7 +344,7 @@ struct JourneyRemoteImage: View {
 
     var body: some View {
         CachedAsyncImage(url: url, showsPlaceholderWhileLoading: false) {
-            Image(fallbackAsset).resizable().scaledToFill()
+            SeasonalImage(name: fallbackAsset).scaledToFill()
         }
     }
 }

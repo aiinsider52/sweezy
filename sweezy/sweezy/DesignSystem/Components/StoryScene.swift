@@ -19,7 +19,7 @@ struct FocusedSceneImage: View {
                 .offset(x: -overflowX / 2, y: -overflowY * focusY)
         }
         .clipped()
-        .overlay { FestiveForeground() }
+        .overlay { FestiveForeground(name: name) }
     }
 }
 

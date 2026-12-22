@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import sweezy
 
 struct FestiveSeasonTests {
@@ -41,12 +42,13 @@ struct FestiveSeasonTests {
         }
     }
 
-    @Test func everyPoseHasAHatOnItsHead() {
-        for pose in SweezyCompanionPose.allCases {
-            let hat = pose.hat
-            #expect((0.35...0.65).contains(hat.x))
-            #expect((0.05...0.15).contains(hat.y))
-            #expect((0.3...0.6).contains(hat.width))
+    @Test func paintedWinterPicturesAreInTheAppWithTheShapeOfTheOriginal() throws {
+        for name in WinterRecolor.painted {
+            let original = try #require(UIImage(named: name), "\(name)")
+            let winter = try #require(UIImage(named: name + "-winter"), "\(name)-winter")
+            let shape: CGFloat = winter.size.width / winter.size.height
+            let originalShape: CGFloat = original.size.width / original.size.height
+            #expect(abs(shape - originalShape) < 0.02, "\(name)")
         }
     }
 

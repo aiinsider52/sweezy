@@ -97,12 +97,16 @@ extension AuthTopBar where Leading == EmptyView {
 struct AuthSceneCard: View {
     let scene: String
     var height: CGFloat = 150
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
+
+    /// The mascot wears a tall hat during the season, so the crop moves up to keep it in the picture.
+    private var focusY: CGFloat { festiveDecor && FestiveSeason.isSeasonNow ? 0.1 : 0.42 }
 
     var body: some View {
         Color.clear
             .frame(height: height)
             .frame(maxWidth: .infinity)
-            .overlay { FocusedSceneImage(name: "story-\(scene)", focusY: 0.42) }
+            .overlay { FocusedSceneImage(name: "story-\(scene)", focusY: focusY) }
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .accessibilityHidden(true)
     }

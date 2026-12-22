@@ -2,7 +2,17 @@ import SwiftUI
 
 /// Swiss tax return: up to four one-tap questions, one clear answer, then a plan drawn as a road.
 struct TaxHelperView: View {
-    enum Stage: Equatable { case question(Int), result, plan }
+    enum Stage: Equatable {
+        case question(Int), result, plan
+
+        var order: Int {
+            switch self {
+            case .question(let step): return step
+            case .result: return 10
+            case .plan: return 11
+            }
+        }
+    }
 
     @EnvironmentObject private var appContainer: AppContainer
     @ObservedObject private var store = PaperworkStore.shared
@@ -12,6 +22,8 @@ struct TaxHelperView: View {
     @State private var didLoad = false
     @State private var openStop: TaxPlanStop?
     @State private var showPapers = false
+    @State private var isGoingForward = true
+    @Namespace private var motion
 
     private let paperwork = SwissPaperwork.current
 
@@ -22,31 +34,31 @@ struct TaxHelperView: View {
     private var canton: Canton { store.canton(for: appContainer.userProfile) }
 
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            Group {
-                switch stage {
-                case .question(let step): question(step)
-                case .result: result
-                case .plan: plan
-                }
+        ZStack {
+            switch stage {
+            // The earlier page lies on top, so it fades out over the black shape that grows below it.
+            case .question(let step): page { question(step) }.id(step).transition(PaperworkMotion.page).zIndex(Double(-step))
+            case .result: page { result }.transition(PaperworkMotion.page).zIndex(-10)
+            case .plan: page { plan }.transition(PaperworkMotion.page).zIndex(-11)
             }
-            .paperworkPage()
         }
-        .id(stage == .plan ? "plan" : "\(stage)")
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(JourneyVisual.pageBackground.ignoresSafeArea())
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(canStepBack)
         .toolbar { toolbar }
+        .task { await PaperworkMascot.prepare([.guide, .celebrate], size: 286) }
         .sheet(item: $openStop) { stop in
             if let paperwork {
                 TaxStopSheet(stop: stop, answers: draft, canton: canton, paperwork: paperwork)
                     .environmentObject(appContainer)
+                    .paperworkZoom(from: stop.rawValue, in: motion)
             }
         }
         .navigationDestination(isPresented: $showPapers) {
             TaxPapersView(taxYear: paperwork?.taxYear ?? 2026)
+                .paperworkZoom(from: TaxPlanStop.papers.rawValue, in: motion)
         }
-        .accessibilityIdentifier("tax.screen")
         .onAppear {
             guard !didLoad else { return }
             didLoad = true
@@ -58,6 +70,11 @@ struct TaxHelperView: View {
         }
     }
 
+    private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        ScrollView(showsIndicators: false) { content().paperworkPage() }
+            .accessibilityIdentifier("tax.screen")
+    }
+
     // MARK: Moving between steps
 
     private var canStepBack: Bool {
@@ -66,7 +83,8 @@ struct TaxHelperView: View {
     }
 
     private func move(to next: Stage) {
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) { stage = next }
+        isGoingForward = next.order > stage.order
+        withAnimation(reduceMotion ? nil : PaperworkMotion.morph) { stage = next }
     }
 
     /// Work is asked even when the answer is already clear: some cantons give self-employed people a later date.
@@ -107,7 +125,10 @@ struct TaxHelperView: View {
                 HStack(spacing: 5) {
                     ForEach(0..<4, id: \.self) { index in
                         Capsule()
-                            .fill(index <= step ? JourneyVisual.primaryText : JourneyVisual.hairline)
+                            .fill(JourneyVisual.hairline)
+                            .overlay(alignment: .leading) {
+                                Capsule().fill(JourneyVisual.primaryText).frame(width: index <= step ? 44 : 0)
+                            }
                             .frame(width: 44, height: 6)
                     }
                 }
@@ -128,6 +149,7 @@ struct TaxHelperView: View {
                 .foregroundColor(JourneyVisual.primaryText)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
+                .paperworkSlidesIn(0, forward: isGoingForward)
             switch step {
             case 0: permitQuestion
             case 1: spouseQuestion
@@ -136,6 +158,7 @@ struct TaxHelperView: View {
             }
             Button { goForward(from: step) } label: {
                 PaperworkButtonLabel(title: "paperwork.next".localized)
+                    .matchedGeometryEffect(id: PaperworkMotion.ink, in: motion)
             }
             .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
             .accessibilityIdentifier("tax.next")
@@ -143,14 +166,20 @@ struct TaxHelperView: View {
         }
     }
 
+    private func pick(_ change: () -> Void) {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.7), change)
+    }
+
     private var permitQuestion: some View {
         VStack(alignment: .leading, spacing: 12) {
             PaperworkCantonMenu(store: store)
-            ForEach(TaxAnswers.Permit.allCases) { permit in
+                .paperworkSlidesIn(1, forward: isGoingForward)
+            ForEach(Array(TaxAnswers.Permit.allCases.enumerated()), id: \.element) { index, permit in
                 PermitCard(permit: permit, isSelected: draft.permit == permit) {
-                    withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85)) { draft.permit = permit }
+                    pick { draft.permit = permit }
                 }
                 .accessibilityIdentifier("tax.permit.\(permit.rawValue)")
+                .paperworkSlidesIn(index + 2, forward: isGoingForward)
             }
         }
     }
@@ -159,22 +188,25 @@ struct TaxHelperView: View {
         VStack(spacing: 12) {
             PaperworkChoiceCard(title: "paperwork.yes".localized, subtitle: "tax.q2.yes".localized, isSelected: draft.spouseSettled, height: 150) {
                 Image(systemName: "person.2.fill").font(.system(size: 34, weight: .bold))
-            } action: { draft.spouseSettled = true }
+            } action: { pick { draft.spouseSettled = true } }
             .accessibilityIdentifier("tax.spouse.yes")
+            .paperworkSlidesIn(1, forward: isGoingForward)
             PaperworkChoiceCard(title: "paperwork.no".localized, isSelected: !draft.spouseSettled, height: 120) {
                 Image(systemName: "person.fill").font(.system(size: 34, weight: .bold))
-            } action: { draft.spouseSettled = false }
+            } action: { pick { draft.spouseSettled = false } }
             .accessibilityIdentifier("tax.spouse.no")
+            .paperworkSlidesIn(2, forward: isGoingForward)
         }
     }
 
     private var workQuestion: some View {
         VStack(spacing: 12) {
-            ForEach(TaxAnswers.Work.allCases) { work in
+            ForEach(Array(TaxAnswers.Work.allCases.enumerated()), id: \.element) { index, work in
                 PaperworkChoiceCard(title: "tax.work.\(work.rawValue)".localized, isSelected: draft.work == work, height: 124) {
                     Image(systemName: work.icon).font(.system(size: 34, weight: .bold))
-                } action: { draft.work = work }
+                } action: { pick { draft.work = work } }
                 .accessibilityIdentifier("tax.work.\(work.rawValue)")
+                .paperworkSlidesIn(index + 1, forward: isGoingForward)
             }
         }
     }
@@ -186,8 +218,9 @@ struct TaxHelperView: View {
                 Text(verbatim: "120 000+")
                     .font(.system(size: 44, weight: .black))
                     .tracking(-1.5)
-            } action: { draft.salaryAtLeast120k.toggle() }
+            } action: { pick { draft.salaryAtLeast120k.toggle() } }
             .accessibilityIdentifier("tax.extra.salary")
+            .paperworkSlidesIn(1, forward: isGoingForward)
             PaperworkChoiceCard(
                 title: "tax.q4.other".localized,
                 subtitle: limits.map { "tax.q4.other.limits".localized(with: Self.money($0.income), Self.money($0.single), Self.money($0.couple)) }
@@ -196,8 +229,9 @@ struct TaxHelperView: View {
                 height: 150
             ) {
                 Image(systemName: "banknote.fill").font(.system(size: 34, weight: .bold))
-            } action: { draft.otherIncomeOrAssets.toggle() }
+            } action: { pick { draft.otherIncomeOrAssets.toggle() } }
             .accessibilityIdentifier("tax.extra.other")
+            .paperworkSlidesIn(2, forward: isGoingForward)
         }
     }
 
@@ -219,12 +253,10 @@ struct TaxHelperView: View {
                     Circle()
                         .fill(JourneyVisual.lime)
                         .frame(width: 236, height: 236)
-                    Image((route == .ask ? SweezyCompanionPose.guide : .celebrate).assetName)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 286, height: 286)
+                        .paperworkPops(after: 0.12)
+                    PaperworkMascot(pose: route == .ask ? .guide : .celebrate, size: 286)
                         .offset(y: 14)
-                        .accessibilityHidden(true)
+                        .paperworkPops(after: 0.2, from: CGSize(width: 0, height: 170))
                 }
                 .frame(height: 262, alignment: .bottom)
                 .clipped()
@@ -236,16 +268,19 @@ struct TaxHelperView: View {
                         .foregroundColor(.white)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
+                        .paperworkRises(0, after: 0.24)
                     Text("tax.result.\(route.rawValue).text".localized)
                         .font(.system(size: 16, weight: .medium))
                         .foregroundColor(PaperworkStyle.inkSecondary)
                         .fixedSize(horizontal: false, vertical: true)
+                        .paperworkRises(1, after: 0.24)
                 }
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 18)
                 .padding(.top, 20)
                 if route != .ask {
                     dateStrip(deadline)
+                        .paperworkRises(2, after: 0.24)
                         .padding(14)
                         .padding(.top, 6)
                 } else {
@@ -253,24 +288,27 @@ struct TaxHelperView: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .background(PaperworkStyle.ink, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+            .background { PaperworkInk().matchedGeometryEffect(id: PaperworkMotion.ink, in: motion) }
 
             if route == .ask {
                 Link(destination: paperwork?.links.taxDocuments ?? URL(string: "https://www.ch.ch/de/steuern-und-finanzen/")!) {
                     PaperworkButtonLabel(title: "tax.result.ask.button".localized, icon: "arrow.up.right")
                 }
-                changeAnswersButton
+                .paperworkRises(3, after: 0.24)
+                changeAnswersButton.paperworkRises(4, after: 0.24)
             } else {
                 Button { move(to: .plan) } label: {
                     PaperworkButtonLabel(title: "tax.plan.title".localized)
                 }
                 .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
                 .accessibilityIdentifier("tax.openPlan")
+                .paperworkRises(3, after: 0.24)
             }
             Text("tax.disclaimer".localized)
                 .font(.system(size: 13, weight: .medium))
                 .foregroundColor(JourneyVisual.secondaryText)
                 .multilineTextAlignment(.center)
+                .paperworkRises(4, after: 0.24)
         }
     }
 
@@ -279,11 +317,12 @@ struct TaxHelperView: View {
         if let deadline, PaperworkDate.daysLeft(to: deadline) >= 0 {
             VStack(spacing: 12) {
                 HStack {
-                    PaperworkCalendarTile(date: deadline)
+                    PaperworkCalendarTile(date: deadline, arrivesAfter: 0.5)
                     Spacer(minLength: 8)
                     PaperworkReminderButton(kind: .tax, title: deadlineTitle, date: deadline, look: .circle)
+                        .paperworkPops(after: 0.6)
                     Spacer(minLength: 8)
-                    PaperworkDaysRing(days: PaperworkDate.daysLeft(to: deadline))
+                    PaperworkDaysRing(days: PaperworkDate.daysLeft(to: deadline), arrivesAfter: 0.5)
                 }
                 if let note = certaintyNote {
                     Text(note)
@@ -352,10 +391,11 @@ struct TaxHelperView: View {
                 Spacer(minLength: 4)
                 PaperworkCantonMenu(store: store)
             }
+            .paperworkRises(0, after: 0.2)
             if paperwork?.isCurrent() == false {
                 PaperworkFact(icon: "clock.arrow.circlepath", text: "tax.outdated".localized(with: paperwork?.taxYear ?? 2026))
             }
-            TaxRoad(stops: TaxPlanStop.stops(for: draft.route), highlight: highlight, subtitle: subtitle) { stop in
+            TaxRoad(stops: TaxPlanStop.stops(for: draft.route), motion: motion, highlight: highlight, subtitle: subtitle) { stop in
                 if stop == .papers { showPapers = true } else { openStop = stop }
             }
             Button { showPapers = true } label: {
@@ -363,9 +403,11 @@ struct TaxHelperView: View {
             }
             .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
             .accessibilityIdentifier("tax.collect")
-            changeAnswersButton
+            .paperworkRises(0, after: 0.5)
+            changeAnswersButton.paperworkRises(1, after: 0.5)
             if let paperwork {
                 PaperworkSources(urls: planSources(paperwork), checkedOn: paperwork.checkedOn, note: "tax.disclaimer".localized)
+                    .paperworkRises(2, after: 0.5)
             }
         }
     }
@@ -448,10 +490,7 @@ private struct PermitCard: View {
                         Color.black
                             .frame(width: 88, height: 104)
                             .overlay(alignment: .top) {
-                                Image(SweezyCompanionPose.guide.assetName)
-                                    .resizable()
-                                    .scaledToFill()
-                                    .frame(width: 142, height: 142)
+                                PaperworkMascot(pose: .guide, size: 142)
                                     .offset(y: 6)
                             }
                             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -510,11 +549,15 @@ enum TaxPlanStop: String, Identifiable, CaseIterable {
 }
 
 /// Steps along a winding road, left and right in turn. Each one opens its details.
+/// The road unrolls from the first stop and every stop pops up when the road gets there.
 private struct TaxRoad: View {
     let stops: [TaxPlanStop]
+    let motion: Namespace.ID
     let highlight: (TaxPlanStop) -> String?
     let subtitle: (TaxPlanStop) -> String
     let open: (TaxPlanStop) -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isOpen = false
 
     private let rowHeight: CGFloat = 124
     private let knob: CGFloat = 64
@@ -523,44 +566,72 @@ private struct TaxRoad: View {
     var body: some View {
         VStack(spacing: 0) {
             ForEach(Array(stops.enumerated()), id: \.element) { index, stop in
-                row(stop, isLeft: index.isMultiple(of: 2), isFirst: index == 0)
-                    .frame(height: rowHeight)
+                row(stop, index: index).frame(height: rowHeight)
             }
             Color.clear.frame(height: tail)
         }
-        .background {
-            RoadShape(count: stops.count, rowHeight: rowHeight, inset: knob / 2)
-                .stroke(PaperworkStyle.ink, lineWidth: 38)
-            RoadShape(count: stops.count, rowHeight: rowHeight, inset: knob / 2)
-                .stroke(JourneyVisual.lime, style: StrokeStyle(lineWidth: 3, dash: [12, 12]))
+        .background(alignment: .topLeading) {
+            ZStack(alignment: .topLeading) {
+                UnrollingRoad(count: stops.count, rowHeight: rowHeight, inset: knob / 2, plays: !reduceMotion)
+                // The answer card curls up into this roll before the road starts.
+                PaperworkInk()
+                    .matchedGeometryEffect(id: PaperworkMotion.ink, in: motion)
+                    .frame(width: knob, height: knob)
+                    .padding(.top, (rowHeight - knob) / 2)
+            }
+            .accessibilityHidden(true)
         }
-        .overlay(alignment: stops.count.isMultiple(of: 2) ? .bottomLeading : .bottomTrailing) {
-            Image(SweezyCompanionPose.guide.assetName)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 196, height: 196)
-                .offset(y: 46)
+        .overlay(alignment: .bottom) {
+            Color.clear
+                .overlay(alignment: stops.count.isMultiple(of: 2) ? .bottomLeading : .bottomTrailing) {
+                    PaperworkMascot(pose: .guide, size: 196)
+                        .offset(y: 46)
+                        .paperworkPops(after: RoadTimeline.end(stops: stops.count) - 0.3, from: CGSize(width: 0, height: 190))
+                }
+                .frame(height: tail + 20)
+                .clipped()
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 0))
         .overlay(alignment: .bottom) {
             Rectangle().fill(JourneyVisual.hairline).frame(height: 1)
         }
+        .onAppear { isOpen = true }
+        .task { await tapAlong() }
     }
 
-    private func row(_ stop: TaxPlanStop, isLeft: Bool, isFirst: Bool) -> some View {
-        Button { open(stop) } label: {
+    /// One light tap for each stop, in time with the road.
+    private func tapAlong() async {
+        guard !reduceMotion else { return }
+        let feedback = UIImpactFeedbackGenerator(style: .rigid)
+        feedback.prepare()
+        for index in stops.indices {
+            let wait = index == 0 ? RoadTimeline.start : RoadTimeline.hop
+            guard (try? await Task.sleep(for: .seconds(wait))) != nil else { return }
+            feedback.impactOccurred(intensity: 0.55 + 0.12 * CGFloat(index))
+        }
+    }
+
+    private func timing(_ index: Int, after extra: Double = 0) -> Animation? {
+        reduceMotion ? nil : PaperworkMotion.pop.delay(RoadTimeline.arrival(at: index) + extra)
+    }
+
+    private func row(_ stop: TaxPlanStop, index: Int) -> some View {
+        let isLeft = index.isMultiple(of: 2)
+        return Button { open(stop) } label: {
             HStack(spacing: 14) {
                 if !isLeft { Spacer(minLength: 0) }
-                if !isLeft { label(stop, alignment: .trailing) }
+                if !isLeft { label(stop, index: index, alignment: .trailing) }
                 Image(systemName: stop.icon)
                     .font(.system(size: 23, weight: .bold))
                     .foregroundColor(.black)
                     .frame(width: knob, height: knob)
-                    .background(isFirst ? JourneyVisual.lime : Color.white, in: Circle())
+                    .background(index == 0 ? JourneyVisual.lime : Color.white, in: Circle())
                     .overlay { Circle().strokeBorder(PaperworkStyle.ink, lineWidth: 5) }
-                if isLeft { label(stop, alignment: .leading) }
+                    .paperworkZoomSource(stop.rawValue, in: motion)
+                    .scaleEffect(isOpen ? 1 : 0.01)
+                    .animation(timing(index), value: isOpen)
+                if isLeft { label(stop, index: index, alignment: .leading) }
                 if isLeft { Spacer(minLength: 0) }
             }
             .contentShape(Rectangle())
@@ -572,7 +643,7 @@ private struct TaxRoad: View {
         .accessibilityIdentifier("tax.stop.\(stop.rawValue)")
     }
 
-    private func label(_ stop: TaxPlanStop, alignment: HorizontalAlignment) -> some View {
+    private func label(_ stop: TaxPlanStop, index: Int, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 4) {
             Text("tax.stop.\(stop.rawValue).title".localized)
                 .font(.system(size: 21, weight: .heavy))
@@ -594,34 +665,9 @@ private struct TaxRoad: View {
         .lineLimit(2)
         .minimumScaleFactor(0.8)
         .multilineTextAlignment(alignment == .leading ? .leading : .trailing)
-    }
-}
-
-private struct RoadShape: Shape {
-    let count: Int
-    let rowHeight: CGFloat
-    let inset: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        func point(_ index: Int) -> CGPoint {
-            CGPoint(x: index.isMultiple(of: 2) ? inset : rect.maxX - inset, y: rowHeight * (CGFloat(index) + 0.5))
-        }
-        var path = Path()
-        guard count > 0 else { return path }
-        path.move(to: point(0))
-        for index in 1..<max(count, 1) {
-            let from = point(index - 1), to = point(index)
-            let bend = rowHeight * 0.66
-            path.addCurve(to: to, control1: CGPoint(x: from.x, y: from.y + bend), control2: CGPoint(x: to.x, y: to.y - bend))
-        }
-        let last = point(count - 1)
-        let endX = (count - 1).isMultiple(of: 2) ? last.x + 46 : last.x - 46
-        path.addCurve(
-            to: CGPoint(x: endX, y: rect.maxY + 30),
-            control1: CGPoint(x: last.x, y: last.y + 80),
-            control2: CGPoint(x: endX, y: last.y + 90)
-        )
-        return path
+        .offset(x: isOpen ? 0 : (alignment == .leading ? -34 : 34))
+        .opacity(isOpen ? 1 : 0)
+        .animation(timing(index, after: 0.07), value: isOpen)
     }
 }
 
@@ -798,7 +844,7 @@ struct TaxPapersView: View {
         let done = store.count(key)
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 12) {
-                hero(done: done)
+                hero(done: done).paperworkRises()
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
                     ForEach(Array(TaxPapers.ids.enumerated()), id: \.element) { index, id in
                         PaperworkPaperTile(title: "tax.paper.\(id)".localized, icon: Self.icon(id), isOn: store.isChecked(key, index)) {
@@ -806,6 +852,7 @@ struct TaxPapersView: View {
                             if store.count(key) == TaxPapers.ids.count { reaction += 1 }
                         }
                         .accessibilityIdentifier("tax.paper.\(id)")
+                        .paperworkDealt(index)
                     }
                     NavigationLink { LetterExplainerView() } label: {
                         VStack(alignment: .leading, spacing: 0) {
@@ -826,6 +873,7 @@ struct TaxPapersView: View {
                     }
                     .buttonStyle(ScaleButtonStyle(scaleAmount: 0.96, hapticStyle: .light))
                     .accessibilityIdentifier("tax.papers.explain")
+                    .paperworkDealt(TaxPapers.ids.count)
                 }
                 Text("tax.papers.private".localized)
                     .font(.system(size: 13, weight: .medium))
@@ -856,6 +904,7 @@ struct TaxPapersView: View {
                     + Text(verbatim: "/\(TaxPapers.ids.count)").foregroundColor(Color(red: 0.55, green: 0.58, blue: 0.52)))
                     .font(.system(size: 74, weight: .black))
                     .tracking(-3)
+                    .contentTransition(.numericText(value: Double(done)))
                 Text("tax.papers.ready".localized)
                     .font(.system(size: 18, weight: .bold))
                     .foregroundColor(.white)

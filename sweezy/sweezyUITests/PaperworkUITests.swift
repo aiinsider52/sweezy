@@ -28,7 +28,7 @@ final class PaperworkUITests: XCTestCase {
         for stop in ["worth", "request", "filing"] {
             let button = app.buttons["tax.stop.\(stop)"]
             reveal(button, in: app)
-            if stop == "worth" { keep(app, "tax-plan") }
+            if stop == "worth" { settle(1.6); keep(app, "tax-plan") }
             button.tap()
             let close = app.buttons["paperwork.sheet.close"]
             XCTAssertTrue(close.waitForExistence(timeout: 5), stop)
@@ -45,6 +45,28 @@ final class PaperworkUITests: XCTestCase {
         settle()
         keep(app, "tax-papers")
         salary.tap()
+    }
+
+    /// The real way in: from the home screen, with the system bar and the dock around the page.
+    @MainActor
+    func testBothScreensOpenFromHome() throws {
+        let app = launch(nil)
+        press(app, "home.tool.healthInsurance")
+        XCTAssertTrue(app.buttons["kk.subsidy"].waitForExistence(timeout: 8))
+        settle(1.6)
+        keep(app, "home-kk")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        settle()
+        press(app, "home.tool.taxes")
+        choose(app, "tax.permit.s", then: "tax.next")
+        choose(app, "tax.spouse.no", then: "tax.next")
+        choose(app, "tax.work.employed", then: "tax.next")
+        press(app, "tax.next")
+        settle(1.6)
+        press(app, "tax.openPlan")
+        settle(2.4)
+        keep(app, "home-tax-plan")
+        XCTAssertTrue(app.buttons["tax.stop.worth"].isHittable)
     }
 
     @MainActor
@@ -122,14 +144,14 @@ final class PaperworkUITests: XCTestCase {
     // MARK: - Helpers
 
     @MainActor
-    private func launch(_ route: String, language: String = "uk", large: Bool = false) -> XCUIApplication {
+    private func launch(_ route: String?, language: String = "uk", large: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
             "-onboarding_completed", "YES", "-initial_auth_choice_completed", "YES",
             "-pending_initial_auth_entry", "NO", "--skip-feature-onboarding",
             "-selected_locale", language, "-AppleLanguages", "(\(language))",
             "-selectedTheme", large ? "dark" : "light", "-AppleInterfaceStyle", large ? "Dark" : "Light",
-            "-debugRoute", route, "-festiveSeason", "off",
+            "-debugRoute", route ?? "none", "-festiveSeason", "off",
             // Saved answers would skip the questions.
             "-paperwork.tax.answers", "none"
         ]
@@ -138,7 +160,7 @@ final class PaperworkUITests: XCTestCase {
         }
         app.launchEnvironment["UITESTS"] = "1"
         app.launch()
-        let first = app.buttons[route == "taxes" ? "tax.next" : "kk.subsidy"]
+        let first = app.buttons[route == nil ? "home.myPlan" : route == "taxes" ? "tax.next" : "kk.subsidy"]
         XCTAssertTrue(first.waitForExistence(timeout: 25))
         settle()
         return app
@@ -161,17 +183,20 @@ final class PaperworkUITests: XCTestCase {
     @MainActor
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         _ = element.waitForExistence(timeout: 8)
+        // The dock covers the lower edge on pushed screens.
+        let dock = app.buttons["tab.home"]
         for _ in 0..<12 {
-            if element.exists && element.isHittable && element.frame.maxY < app.frame.maxY - 30 && element.frame.midY > 100 { return }
+            let bottom = dock.exists && dock.isHittable ? dock.frame.minY - 12 : app.frame.maxY - 30
+            if element.exists && element.isHittable && element.frame.maxY < bottom && element.frame.midY > 100 { return }
             if element.exists && element.frame.midY < 100 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
         }
         XCTAssertTrue(element.isHittable, "Expected a reachable control: \(element)")
     }
 
-    private func settle() {
+    private func settle(_ seconds: Double = 0.9) {
         let done = expectation(description: "Animation finished")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { done.fulfill() }
-        wait(for: [done], timeout: 3)
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { done.fulfill() }
+        wait(for: [done], timeout: seconds + 3)
     }
 
     @MainActor

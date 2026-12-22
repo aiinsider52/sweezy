@@ -10,6 +10,7 @@ struct HealthInsuranceView: View {
     @State private var showSubsidy = false
     @State private var showNewcomer = false
     @State private var openWindow: InsuranceSwitchWindow?
+    @Namespace private var motion
 
     private let paperwork = SwissPaperwork.current
     private var canton: Canton { store.canton(for: appContainer.userProfile) }
@@ -28,10 +29,11 @@ struct HealthInsuranceView: View {
                     Spacer(minLength: 4)
                     PaperworkCantonMenu(store: store)
                 }
-                subsidyCard
-                switchCard
-                costCard
-                newcomerRow
+                .paperworkRises()
+                subsidyCard.paperworkRises(1)
+                switchCard.paperworkRises(2)
+                costCard.paperworkRises(3)
+                newcomerRow.paperworkRises(4)
                 if let paperwork {
                     PaperworkSources(
                         urls: [paperwork.links.insuranceFAQ, paperwork.rules(for: canton)?.premium.source ?? paperwork.links.premiumReduction],
@@ -47,6 +49,7 @@ struct HealthInsuranceView: View {
         .accessibilityIdentifier("kk.screen")
         .navigationDestination(item: $openWindow) { window in
             InsuranceLetterView(window: window)
+                .paperworkZoom(from: window.kind.rawValue, in: motion)
         }
         .sheet(isPresented: $showSubsidy) {
             if let paperwork {
@@ -78,20 +81,21 @@ struct HealthInsuranceView: View {
                             .frame(maxHeight: .infinity, alignment: .top)
                             .padding(.top, 4)
                         Spacer(minLength: 0)
-                        Image(SweezyCompanionPose.welcome.assetName)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 142, height: 142)
+                        PaperworkMascot(pose: .welcome, size: 142)
                             .padding(.bottom, -8)
-                            .accessibilityHidden(true)
+                            .paperworkPops(after: 0.3, from: CGSize(width: 0, height: 60))
                     }
                     .frame(height: 122)
                     GeometryReader { proxy in
                         HStack(spacing: 0) {
-                            Text("kk.subsidy.canton".localized)
-                                .foregroundColor(JourneyVisual.lime)
-                                .frame(width: proxy.size.width * 0.42, height: 46)
-                                .background(Color.black)
+                            PaperworkGrowing(after: 0.4, animation: PaperworkMotion.pop) { progress in
+                                Text("kk.subsidy.canton".localized)
+                                    .fixedSize()
+                                    .foregroundColor(JourneyVisual.lime)
+                                    .frame(width: max(0, proxy.size.width * 0.42 * progress), height: 46)
+                                    .background(Color.black)
+                                    .clipped()
+                            }
                             Text("kk.subsidy.you".localized)
                                 .frame(maxWidth: .infinity, minHeight: 46)
                                 .background(Color.white)
@@ -168,6 +172,7 @@ struct HealthInsuranceView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(isNext ? JourneyVisual.lime : PaperworkStyle.inkRaised, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .contentShape(Rectangle())
+            .paperworkZoomSource(window.kind.rawValue, in: motion, cornerRadius: 20)
         }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
         .accessibilityIdentifier("kk.window.\(window.kind.rawValue)")
@@ -345,13 +350,16 @@ private struct YearLine: View {
         VStack(spacing: 7) {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.18)).frame(height: 8)
+                    PaperworkGrowing(after: 0.35, animation: .easeInOut(duration: 0.7)) { progress in
+                        Capsule().fill(Color.white.opacity(0.18)).frame(width: proxy.size.width * progress, height: 8)
+                    }
                     ForEach(marks, id: \.self) { month in
                         Circle()
                             .fill(JourneyVisual.lime)
                             .frame(width: 16, height: 16)
                             .padding(5)
                             .background(PaperworkStyle.ink, in: Circle())
+                            .paperworkPops(after: 0.4 + 0.05 * Double(month))
                             .offset(x: proxy.size.width * CGFloat(month) / 12 - 13)
                     }
                 }
@@ -454,7 +462,7 @@ struct InsuranceLetterView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 paper
-                route
+                route.paperworkRises(0, after: 0.3)
                 HStack(spacing: 10) {
                     if let template = PaperworkLetter.insuranceCancellation.template(in: appContainer.contentService.templates) {
                         NavigationLink {
@@ -530,10 +538,13 @@ struct InsuranceLetterView: View {
                 .foregroundColor(.black)
                 .padding(.vertical, 20)
                 bar(1); bar(0.92).padding(.top, 9); bar(0.97).padding(.top, 9); bar(0.55).padding(.top, 9)
-                SignatureShape()
-                    .stroke(Color.black, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                    .frame(width: 96, height: 32)
-                    .padding(.top, 18)
+                PaperworkGrowing(after: 0.75, animation: .easeInOut(duration: 0.7)) { progress in
+                    SignatureShape()
+                        .trim(from: 0, to: progress)
+                        .stroke(Color.black, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                }
+                .frame(width: 96, height: 32)
+                .padding(.top, 18)
             }
             .padding(24)
             .frame(maxWidth: 290, alignment: .leading)
@@ -542,6 +553,7 @@ struct InsuranceLetterView: View {
                 RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.black.opacity(0.08), lineWidth: 1)
             }
             .rotationEffect(.degrees(-2))
+            .paperworkRises(0, after: 0.2)
             .padding(.trailing, 44)
             .padding(.bottom, 44)
         }
@@ -560,10 +572,10 @@ struct InsuranceLetterView: View {
 
     private var route: some View {
         HStack(alignment: .top, spacing: 0) {
-            stop("person.fill", "kk.route.you", isOn: true)
-            stop("envelope.fill", "kk.route.registered", isOn: false)
+            stop("person.fill", "kk.route.you", order: 0)
+            stop("envelope.fill", "kk.route.registered", order: 1)
             VStack(spacing: 5) {
-                stop("cross.case.fill", "kk.route.insurer", isOn: false)
+                stop("cross.case.fill", "kk.route.insurer", order: 2)
                 Text("paperwork.until".localized(with: PaperworkDate.dayMonth(window.letterBy)))
                     .font(.system(size: 13, weight: .heavy))
                     .foregroundColor(.black)
@@ -572,26 +584,31 @@ struct InsuranceLetterView: View {
                     .padding(.horizontal, 8)
                     .padding(.vertical, 3)
                     .background(JourneyVisual.lime, in: Capsule())
+                    .paperworkPops(after: 1.05)
             }
         }
         .background(alignment: .top) {
-            Line()
-                .stroke(JourneyVisual.secondaryText, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [1, 8]))
-                .frame(height: 3)
-                .padding(.horizontal, 60)
-                .padding(.top, 25)
+            PaperworkGrowing(after: 0.5, animation: .easeInOut(duration: 0.55)) { progress in
+                Line()
+                    .trim(from: 0, to: progress)
+                    .stroke(JourneyVisual.secondaryText, style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [1, 8]))
+            }
+            .frame(height: 3)
+            .padding(.horizontal, 60)
+            .padding(.top, 25)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("kk.letter.must_arrive_by".localized(with: PaperworkDate.full(window.letterBy)))
     }
 
-    private func stop(_ icon: String, _ key: String, isOn: Bool) -> some View {
+    private func stop(_ icon: String, _ key: String, order: Int) -> some View {
         VStack(spacing: 7) {
             Image(systemName: icon)
                 .font(.system(size: 20, weight: .bold))
-                .foregroundColor(isOn ? .black : .white)
+                .foregroundColor(order == 0 ? .black : .white)
                 .frame(width: 54, height: 54)
-                .background(isOn ? JourneyVisual.lime : PaperworkStyle.ink, in: Circle())
+                .background(order == 0 ? JourneyVisual.lime : PaperworkStyle.ink, in: Circle())
+                .paperworkPops(after: 0.45 + 0.24 * Double(order))
             Text(key.localized)
                 .font(.system(size: 14, weight: .bold))
                 .foregroundColor(JourneyVisual.primaryText)

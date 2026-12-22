@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import sweezy
 
@@ -171,5 +172,33 @@ struct PaperworkLetterTests {
         #expect(values["DATE"] == "2027-01-05")
         #expect(values["YOUR_NAME"] == nil)
         #expect(PaperworkDate.iso(day(2027, 6, 30)) == "2027-06-30")
+    }
+}
+
+struct RoadTests {
+    private let road = RoadGeometry(count: 4, rowHeight: 124, inset: 32, size: CGSize(width: 361, height: 646))
+
+    @Test func theRoadReachesEveryStopWhenItsMarkPopsUp() throws {
+        let frames = RoadTimeline.frames(for: road)
+        let duration = RoadTimeline.end(stops: 4) - RoadTimeline.start
+        for index in 0..<4 {
+            let time = (RoadTimeline.arrival(at: index) - RoadTimeline.start) / duration
+            let frame = try #require(frames.min { abs($0.time - time) < abs($1.time - time) })
+            let stop = road.stop(index)
+            #expect(abs(frame.time - time) < 0.001)
+            #expect(hypot(frame.point.x - stop.x, frame.point.y - stop.y) < 1, "stop \(index) is out of step")
+        }
+    }
+
+    @Test func theRoadOnlyMovesForward() {
+        let frames = RoadTimeline.frames(for: road)
+        #expect(frames.first?.time == 0 && frames.first?.distance == 0)
+        #expect(abs((frames.last?.time ?? 0) - 1) < 0.0001 && abs((frames.last?.distance ?? 0) - 1) < 0.0001)
+        #expect(zip(frames, frames.dropFirst()).allSatisfy { $0.time < $1.time && $0.distance <= $1.distance })
+    }
+
+    @Test func theWholeRunIsShort() {
+        #expect(RoadTimeline.end(stops: 4) < 1.8, "People should not have to wait for the plan")
+        #expect(RoadTimeline.frames(for: RoadGeometry(count: 0, rowHeight: 124, inset: 32, size: .zero)).isEmpty)
     }
 }

@@ -54,6 +54,8 @@ struct PaperworkReminderButton: View {
             switch look {
             case .circle:
                 Image(systemName: saved ? "checkmark" : "bell.fill")
+                    .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.bounce, value: saved)
                     .font(.system(size: 19, weight: .bold))
                     .foregroundColor(.black)
                     .frame(width: 58, height: 58)
@@ -61,6 +63,8 @@ struct PaperworkReminderButton: View {
             case .wide:
                 HStack(spacing: 10) {
                     Image(systemName: saved ? "checkmark" : "bell.fill")
+                        .contentTransition(.symbolEffect(.replace))
+                        .symbolEffect(.bounce, value: saved)
                     Text((saved ? "paperwork.reminder.saved" : "paperwork.reminder.add").localized)
                 }
                 .font(.system(size: 17, weight: .heavy))
@@ -100,6 +104,7 @@ struct PaperworkReminderButton: View {
 /// A torn-off calendar page.
 struct PaperworkCalendarTile: View {
     let date: Date
+    var arrivesAfter = 0.25
 
     var body: some View {
         VStack(spacing: 0) {
@@ -122,6 +127,7 @@ struct PaperworkCalendarTile: View {
         .frame(width: 98)
         .background(Color.white)
         .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .paperworkFlips(after: arrivesAfter)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(PaperworkDate.full(date))
     }
@@ -131,16 +137,25 @@ struct PaperworkCalendarTile: View {
 struct PaperworkDaysRing: View {
     let days: Int
     var size: CGFloat = 112
+    var arrivesAfter = 0.3
 
     var body: some View {
+        PaperworkGrowing(after: arrivesAfter, animation: .timingCurve(0.2, 0.7, 0.2, 1, duration: 0.95)) { ring($0) }
+            .padding(5)
+            .frame(width: size, height: size)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(days) \(PaperworkDate.dayWord(days))")
+    }
+
+    private func ring(_ progress: Double) -> some View {
         ZStack {
             Circle().stroke(Color.white.opacity(0.16), lineWidth: 10)
             Circle()
-                .trim(from: 0, to: min(1, max(0.03, 1 - Double(days) / 365)))
+                .trim(from: 0, to: min(1, max(0.03, 1 - Double(days) / 365)) * progress)
                 .stroke(JourneyVisual.lime, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             VStack(spacing: 0) {
-                Text(verbatim: "\(days)")
+                PaperworkCounter(value: Double(days) * progress)
                     .font(.system(size: 35, weight: .black))
                     .tracking(-1)
                     .foregroundColor(.white)
@@ -149,10 +164,6 @@ struct PaperworkDaysRing: View {
                     .foregroundColor(PaperworkStyle.inkSecondary)
             }
         }
-        .padding(5)
-        .frame(width: size, height: size)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(days) \(PaperworkDate.dayWord(days))")
     }
 }
 
@@ -184,10 +195,12 @@ struct PaperworkPaperTile: View {
                     Spacer(minLength: 0)
                     ZStack {
                         if isOn {
-                            Circle().fill(Color.black)
                             Image(systemName: "checkmark")
                                 .font(.system(size: 12, weight: .black))
                                 .foregroundColor(JourneyVisual.lime)
+                                .frame(width: 26, height: 26)
+                                .background(Color.black, in: Circle())
+                                .transition(.scale(scale: 0.2).combined(with: .opacity))
                         } else {
                             Circle().strokeBorder(JourneyVisual.secondaryText, lineWidth: 2)
                         }
@@ -276,6 +289,7 @@ struct PaperworkChoiceCard<Mark: View>: View {
                         .foregroundColor(JourneyVisual.lime)
                         .frame(width: 40, height: 40)
                         .background(Color.black, in: Circle())
+                        .transition(.scale(scale: 0.2).combined(with: .opacity))
                 } else {
                     Circle()
                         .strokeBorder(JourneyVisual.softBorder, lineWidth: 2)

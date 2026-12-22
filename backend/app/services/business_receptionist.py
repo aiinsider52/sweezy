@@ -67,7 +67,12 @@ def sync_marketplace_leads(db: Session, owner_id: str) -> list[BusinessLead]:
             existing[conversation.id] = lead
             changed = True
         else:
-            desired_status = "new" if conversation.last_message_sender_id == conversation.buyer_id and lead.status == "replied" else lead.status
+            # The chat itself says who is waiting: the customer after their message, nobody after the owner's answer.
+            desired_status = lead.status
+            if conversation.last_message_sender_id == conversation.buyer_id and lead.status == "replied":
+                desired_status = "new"
+            elif conversation.last_message_sender_id == owner_id and lead.status == "new":
+                desired_status = "replied"
             if desired_status != lead.status or lead.customer_name != name:
                 lead.status = desired_status
                 lead.customer_name = name

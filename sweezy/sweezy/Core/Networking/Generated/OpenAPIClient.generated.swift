@@ -2,7 +2,7 @@
 import Foundation
 
 enum GeneratedOpenAPIContract {
-    static let sha256 = "b495bc3e34d1cce6aa790b9a7693b82beef86f301638a3092070ff1b19f3dcc8"
+    static let sha256 = "a497cf68a99296df39ce599acdf621199029d0f5c6f33273e5a66fd4b6ccbbba"
 
     struct Operation: Sendable {
         let method: String
@@ -141,6 +141,8 @@ enum GeneratedOpenAPIContract {
         "list_clients_api_v1_business_clients_get": Operation(method: "GET", path: "/api/v1/business/clients", requiresAuthentication: true),
         "create_client_api_v1_business_clients_post": Operation(method: "POST", path: "/api/v1/business/clients", requiresAuthentication: true),
         "update_client_api_v1_business_clients__client_id__patch": Operation(method: "PATCH", path: "/api/v1/business/clients/{client_id}", requiresAuthentication: true),
+        "list_closed_days_api_v1_business_closed_days_get": Operation(method: "GET", path: "/api/v1/business/closed-days", requiresAuthentication: true),
+        "update_closed_days_api_v1_business_closed_days_put": Operation(method: "PUT", path: "/api/v1/business/closed-days", requiresAuthentication: true),
         "club_members_api_v1_business_club_members_get": Operation(method: "GET", path: "/api/v1/business/club/members", requiresAuthentication: true),
         "remove_club_member_api_v1_business_club_members__membership_id__delete": Operation(method: "DELETE", path: "/api/v1/business/club/members/{membership_id}", requiresAuthentication: true),
         "review_club_member_api_v1_business_club_members__membership_id__patch": Operation(method: "PATCH", path: "/api/v1/business/club/members/{membership_id}", requiresAuthentication: true),
@@ -149,6 +151,7 @@ enum GeneratedOpenAPIContract {
         "dashboard_api_v1_business_dashboard_get": Operation(method: "GET", path: "/api/v1/business/dashboard", requiresAuthentication: true),
         "list_documents_api_v1_business_documents_get": Operation(method: "GET", path: "/api/v1/business/documents", requiresAuthentication: true),
         "create_document_api_v1_business_documents_post": Operation(method: "POST", path: "/api/v1/business/documents", requiresAuthentication: true),
+        "next_free_slots_api_v1_business_free_slots_get": Operation(method: "GET", path: "/api/v1/business/free-slots", requiresAuthentication: true),
         "list_leads_api_v1_business_leads_get": Operation(method: "GET", path: "/api/v1/business/leads", requiresAuthentication: true),
         "create_lead_api_v1_business_leads_post": Operation(method: "POST", path: "/api/v1/business/leads", requiresAuthentication: true),
         "update_lead_api_v1_business_leads__lead_id__patch": Operation(method: "PATCH", path: "/api/v1/business/leads/{lead_id}", requiresAuthentication: true),

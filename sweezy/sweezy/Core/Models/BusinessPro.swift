@@ -241,8 +241,16 @@ struct BusinessLead: Codable, Identifiable {
     var assigneeName: String?
     let createdAt: Date
     let updatedAt: Date
+    /// The listing or service this is about, and the last words of the chat.
+    var subject: String?
+    var subjectPrice: String?
+    var lastMessage: String?
+    var lastMessageAt: Date?
+    var lastMessageMine: Bool?
     enum CodingKeys: String, CodingKey {
-        case id, status, source, notes
+        case id, status, source, notes, subject
+        case subjectPrice = "subject_price", lastMessage = "last_message"
+        case lastMessageAt = "last_message_at", lastMessageMine = "last_message_mine"
         case businessUserID = "business_user_id", conversationID = "conversation_id", customerUserID = "customer_user_id"
         case serviceID = "service_id", customerName = "customer_name", customerLanguage = "customer_language"
         case contactValue = "contact_value", budgetCents = "budget_cents", desiredAt = "desired_at"

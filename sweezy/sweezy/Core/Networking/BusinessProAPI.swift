@@ -7,7 +7,7 @@ enum BusinessProAPI {
         APIErrorText.error(domain: "BusinessProAPI", status: (response as? HTTPURLResponse)?.statusCode ?? 0, data: data)
     }
 
-    private static func request<T: Decodable>(
+    static func request<T: Decodable>(
         _ path: String,
         method: String = "GET",
         body: Data? = nil,
@@ -23,7 +23,7 @@ enum BusinessProAPI {
         return try ChatAPI.decoder.decode(T.self, from: data)
     }
 
-    private static func encoded<T: Encodable>(_ value: T) throws -> Data {
+    static func encoded<T: Encodable>(_ value: T) throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         return try encoder.encode(value)

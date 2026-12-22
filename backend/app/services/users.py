@@ -135,6 +135,7 @@ class UserService:
             BusinessAvailabilityRule,
             BusinessBooking,
             BusinessClient,
+            BusinessClosedDay,
             BusinessClubMember,
             BusinessDocument,
             BusinessLead,
@@ -302,6 +303,7 @@ class UserService:
         db.query(BusinessLead).filter(BusinessLead.business_user_id == user_id).delete(synchronize_session=False)
         db.query(BusinessClient).filter(BusinessClient.business_user_id == user_id).delete(synchronize_session=False)
         db.query(BusinessAvailabilityRule).filter(BusinessAvailabilityRule.business_user_id == user_id).delete(synchronize_session=False)
+        db.query(BusinessClosedDay).filter(BusinessClosedDay.business_user_id == user_id).delete(synchronize_session=False)
         db.query(BusinessQuickReply).filter(BusinessQuickReply.business_user_id == user_id).delete(synchronize_session=False)
         db.query(BusinessTeamMember).filter(
             or_(BusinessTeamMember.business_user_id == user_id, BusinessTeamMember.member_user_id == user_id)

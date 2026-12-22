@@ -27,6 +27,8 @@ enum DeepLink: Equatable {
     case listing(id: String)
     case people
     case deadlines
+    /// The owner's side of the app: a new booking, a cancelled one, the page has been checked.
+    case business(section: String?)
     
     // Settings
     case settings
@@ -57,7 +59,7 @@ enum DeepLink: Equatable {
             return MainTabRouter.settingsTab
         case .profile, .privacy, .language:
             return 0
-        case .onboarding, .passwordReset, .chat, .deadlines:
+        case .onboarding, .passwordReset, .chat, .deadlines, .business:
             return nil
         }
     }
@@ -277,6 +279,8 @@ class DeepLinkService: ObservableObject {
             return URL(string: "\(baseURL)/people")
         case .deadlines:
             return URL(string: "\(baseURL)/deadlines")
+        case .business:
+            return URL(string: "\(baseURL)/business")
         
         case .settings:
             return URL(string: "\(baseURL)/settings")

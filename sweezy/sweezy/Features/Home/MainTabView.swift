@@ -225,7 +225,7 @@ struct MainTabView: View {
         case .deadlines, .listing, .people: break
         case .onboarding:
             appContainer.restartOnboarding()
-        case .passwordReset, .chat:
+        case .passwordReset, .chat, .business:
             break
         }
         router.consumeDeepLink()

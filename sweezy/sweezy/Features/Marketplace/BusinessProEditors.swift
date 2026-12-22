@@ -1,5 +1,16 @@
 import SwiftUI
 
+extension BusinessProViewModel {
+    /// Prices are in the money of the country the business works in.
+    var currency: String { (profile?.countryCode ?? APIClient.countryCode) == "CH" ? "CHF" : "EUR" }
+    var priceLabel: String { "Ціна CHF".localized.replacingOccurrences(of: "CHF", with: currency) }
+}
+
+/// "75,50" and "75.50" are the same price.
+func businessCents(_ text: String) -> Int? {
+    Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")).map { Int(($0 * 100).rounded()) }
+}
+
 struct BusinessServiceEditor: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject var model: BusinessProViewModel
@@ -22,11 +33,10 @@ struct BusinessServiceEditor: View {
                 .foregroundStyle(JourneyVisual.secondaryText)
         }
         ProTextArea("Опис".localized, text: $payload.description, hint: "Результат, умови й важливі деталі".localized)
-        ProField("Категорія".localized, text: $payload.category)
         Stepper("Тривалість: %@ хв".localized(with: "\(payload.durationMinutes)"), value: $payload.durationMinutes, in: 15...480, step: 15).foregroundStyle(JourneyVisual.primaryText)
-        ProField("Ціна CHF".localized, text: $price, keyboard: .decimalPad)
+        ProField(model.priceLabel, text: $price, keyboard: .decimalPad)
         Picker("Формат".localized, selection: $payload.deliveryMode) { Text("У себе".localized).tag("onsite"); Text("Онлайн".localized).tag("remote"); Text("З виїздом".localized).tag("mobile") }.pickerStyle(.segmented)
-        Button { working = true; payload.priceCents = Double(price).map { Int($0 * 100) }; Task { if await model.addService(payload) { dismiss() }; working = false } } label: { ProSubmitLabel(title: "Додати послугу".localized, working: working) }.disabled(payload.title.count < 2 || working)
+        Button { working = true; payload.priceCents = businessCents(price); payload.currency = model.currency; payload.category = model.profile?.category ?? payload.category; Task { if await model.addService(payload) { dismiss() }; working = false } } label: { ProSubmitLabel(title: "Додати послугу".localized, working: working) }.disabled(payload.title.count < 2 || working)
     } }
 }
 
@@ -41,9 +51,9 @@ struct BusinessBookingEditor: View {
         DatePicker("Початок".localized, selection: $payload.startsAt).datePickerStyle(.compact).foregroundStyle(JourneyVisual.primaryText)
         DatePicker("Кінець".localized, selection: $payload.endsAt).datePickerStyle(.compact).foregroundStyle(JourneyVisual.primaryText)
         ProField("Місце".localized, text: optional($payload.location))
-        ProField("Ціна CHF".localized, text: $price, keyboard: .decimalPad)
+        ProField(model.priceLabel, text: $price, keyboard: .decimalPad)
         ProTextArea("Нотатки".localized, text: $payload.notes, hint: "Що потрібно підготувати".localized)
-        Button { working = true; payload.priceCents = Double(price).map { Int($0 * 100) }; Task { if await model.addBooking(payload) { dismiss() }; working = false } } label: { ProSubmitLabel(title: "Створити запис".localized, working: working) }.disabled(payload.customerName.isEmpty || payload.endsAt <= payload.startsAt || working)
+        Button { working = true; payload.priceCents = businessCents(price); payload.currency = model.currency; Task { if await model.addBooking(payload) { dismiss() }; working = false } } label: { ProSubmitLabel(title: "Створити запис".localized, working: working) }.disabled(payload.customerName.isEmpty || payload.endsAt <= payload.startsAt || working)
     } }
     private func optional(_ binding: Binding<String?>) -> Binding<String> { Binding(get: { binding.wrappedValue ?? "" }, set: { binding.wrappedValue = $0.isEmpty ? nil : $0 }) }
 }
@@ -105,7 +115,17 @@ struct BusinessAvailabilityEditor: View {
         DatePicker("Початок".localized, selection: $start, displayedComponents: .hourAndMinute).foregroundStyle(JourneyVisual.primaryText)
         DatePicker("Кінець".localized, selection: $end, displayedComponents: .hourAndMinute).foregroundStyle(JourneyVisual.primaryText)
         Button { working = true; let formatter = DateFormatter(); formatter.dateFormat = "HH:mm"; let rows = selected.sorted().map { BusinessAvailabilityPayload(weekday: $0, startTime: formatter.string(from: start), endTime: formatter.string(from: end), isActive: true) }; Task { if await model.saveAvailability(rows) { dismiss() }; working = false } } label: { ProSubmitLabel(title: "Зберегти графік".localized, working: working) }.disabled(selected.isEmpty || end <= start || working)
-    }.onAppear { if !model.availability.isEmpty { selected = Set(model.availability.map(\.weekday)) } } }
+    }.onAppear {
+        let rules = model.availability.filter(\.isActive).sorted { $0.weekday < $1.weekday }
+        guard let first = rules.first else { return }
+        selected = Set(rules.map(\.weekday))
+        // Opening the form must not turn "10–19" back into "9–18".
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "HH:mm"
+        start = formatter.date(from: String(first.startTime.prefix(5))) ?? start
+        end = formatter.date(from: String(first.endTime.prefix(5))) ?? end
+    } }
 }
 
 struct BusinessDocumentEditor: View {
@@ -139,7 +159,7 @@ struct BusinessDocumentEditor: View {
                     HStack {
                         VStack(alignment: .leading) {
                             Text(item.title).foregroundStyle(JourneyVisual.primaryText)
-                            Text("\(item.quantity) × CHF \(String(format: "%.2f", Double(item.unitPriceCents) / 100))").font(.caption).foregroundStyle(JourneyVisual.secondaryText)
+                            Text("\(item.quantity) × \(model.currency) \(String(format: "%.2f", Double(item.unitPriceCents) / 100))").font(.caption).foregroundStyle(JourneyVisual.secondaryText)
                         }
                         Spacer()
                         Button(role: .destructive) { payload.lineItems.removeAll { $0.id == item.id } } label: { Image(systemName: "trash") }
@@ -149,14 +169,14 @@ struct BusinessDocumentEditor: View {
                 }
                 ProField("Послуга або товар".localized, text: $itemTitle)
                 HStack {
-                    ProField("Ціна CHF".localized, text: $itemPrice, keyboard: .decimalPad)
+                    ProField(model.priceLabel, text: $itemPrice, keyboard: .decimalPad)
                     Stepper("×\(itemQuantity)", value: $itemQuantity, in: 1...100)
                         .foregroundStyle(JourneyVisual.primaryText)
                 }
                 Button("Додати позицію".localized) { addLine() }
                     .buttonStyle(.bordered)
                     .tint(JourneyVisual.accentText)
-                    .disabled(itemTitle.trimmingCharacters(in: .whitespaces).isEmpty || Double(itemPrice) == nil)
+                    .disabled(itemTitle.trimmingCharacters(in: .whitespaces).isEmpty || businessCents(itemPrice) == nil)
             }
             ProTextArea("Нотатки".localized, text: $payload.notes, hint: "Умови, термін дії або платіжні реквізити".localized)
             Button {
@@ -170,11 +190,11 @@ struct BusinessDocumentEditor: View {
     }
 
     private func addLine() {
-        guard let value = Double(itemPrice), value >= 0 else { return }
+        guard let value = businessCents(itemPrice), value >= 0 else { return }
         payload.lineItems.append(.init(
             title: itemTitle.trimmingCharacters(in: .whitespacesAndNewlines),
             quantity: itemQuantity,
-            unitPriceCents: Int((value * 100).rounded())
+            unitPriceCents: value
         ))
         itemTitle = ""
         itemPrice = ""

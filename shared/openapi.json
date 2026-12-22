@@ -2873,6 +2873,30 @@
         "title": "BusinessClientUpdate",
         "type": "object"
       },
+      "BusinessClosedDaysUpdate": {
+        "properties": {
+          "closed": {
+            "default": true,
+            "title": "Closed",
+            "type": "boolean"
+          },
+          "days": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "maxItems": 93,
+            "minItems": 1,
+            "title": "Days",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "title": "BusinessClosedDaysUpdate",
+        "type": "object"
+      },
       "BusinessDashboardResponse": {
         "properties": {
           "active_listings": {
@@ -3578,6 +3602,40 @@
             "title": "Id",
             "type": "string"
           },
+          "last_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message"
+          },
+          "last_message_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message At"
+          },
+          "last_message_mine": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message Mine"
+          },
           "next_action": {
             "anyOf": [
               {
@@ -3641,6 +3699,28 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "subject_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Price"
           },
           "updated_at": {
             "format": "date-time",
@@ -24037,6 +24117,87 @@
         ]
       }
     },
+    "/api/v1/business/closed-days": {
+      "get": {
+        "operationId": "list_closed_days_api_v1_business_closed_days_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "title": "Response List Closed Days Api V1 Business Closed Days Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Closed Days",
+        "tags": [
+          "business"
+        ]
+      },
+      "put": {
+        "description": "Closes or reopens the given days. Bookings already made on them stay: the owner decides about each.",
+        "operationId": "update_closed_days_api_v1_business_closed_days_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessClosedDaysUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "title": "Response Update Closed Days Api V1 Business Closed Days Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Closed Days",
+        "tags": [
+          "business"
+        ]
+      }
+    },
     "/api/v1/business/club/members": {
       "get": {
         "operationId": "club_members_api_v1_business_club_members_get",
@@ -24334,6 +24495,91 @@
           }
         ],
         "summary": "Create Document",
+        "tags": [
+          "business"
+        ]
+      }
+    },
+    "/api/v1/business/free-slots": {
+      "get": {
+        "description": "The nearest free times to offer a customer, a few per day, whether or not the page is published yet.",
+        "operationId": "next_free_slots_api_v1_business_free_slots_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "service_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 36,
+                  "minLength": 36,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Service Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 3,
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "per_day",
+            "required": false,
+            "schema": {
+              "default": 2,
+              "maximum": 6,
+              "minimum": 1,
+              "title": "Per Day",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublicBookingSlot"
+                  },
+                  "title": "Response Next Free Slots Api V1 Business Free Slots Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Next Free Slots",
         "tags": [
           "business"
         ]

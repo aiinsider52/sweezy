@@ -124,7 +124,7 @@ struct MainAppContent: View {
                         // Guest users can access all public (non-account-based) content from the main app.
                         VStack(spacing: 0) {
                             OfflineBanner()
-                            MainTabView()
+                            AppModeShell()
                         }
                     } else {
                         OnboardingViewRedesigned()

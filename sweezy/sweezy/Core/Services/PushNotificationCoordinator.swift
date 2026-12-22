@@ -82,6 +82,10 @@ final class SweezyAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
             return (info["listing_id"] as? String).map { .listing(id: $0) }
         case "deadline_reminder":
             return .deadlines
+        case "business_booking_request", "business_booking_cancelled":
+            return .business(section: "calendar")
+        case "business_profile_review":
+            return .business(section: nil)
         default:
             return nil
         }

@@ -131,6 +131,17 @@ class BusinessAvailabilityRule(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
 
+class BusinessClosedDay(Base):
+    """One day off on top of the weekly hours: nobody can book it."""
+
+    __tablename__ = "business_closed_days"
+
+    business_user_id: Mapped[str] = mapped_column(
+        ForeignKey("business_profiles.user_id", ondelete="CASCADE"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+
+
 class BusinessLead(Base):
     __tablename__ = "business_leads"
     __table_args__ = (

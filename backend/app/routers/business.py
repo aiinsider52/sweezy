@@ -15,6 +15,7 @@ from ..models.business import (
     BusinessAvailabilityRule,
     BusinessBooking,
     BusinessClient,
+    BusinessClosedDay,
     BusinessDocument,
     BusinessLead,
     BusinessProfile,
@@ -41,6 +42,7 @@ from ..schemas.business import (
     BusinessClientCreate,
     BusinessClientResponse,
     BusinessClientUpdate,
+    BusinessClosedDaysUpdate,
     BusinessDashboardResponse,
     BusinessDocumentCreate,
     BusinessDocumentResponse,
@@ -94,6 +96,13 @@ def _owned(db: DBSession, model, row_id: str, user_id: str):
     if not row or row.business_user_id != user_id:
         raise HTTPException(status_code=404, detail="Not found")
     return row
+
+
+def _is_own_customer(db: DBSession, owner_id: str, customer_id: str) -> bool:
+    """Someone who wrote to this business or is already its client. An account id alone proves nothing."""
+    wrote = select(ChatConversation.id).where(ChatConversation.seller_id == owner_id, ChatConversation.buyer_id == customer_id)
+    client = select(BusinessClient.id).where(BusinessClient.business_user_id == owner_id, BusinessClient.customer_user_id == customer_id)
+    return any(db.execute(query.limit(1)).first() for query in (wrote, client))
 
 
 def _apply(row, payload) -> None:
@@ -150,6 +159,8 @@ def _available_slots(
     day_end = day_start + timedelta(days=1)
     if day_start > _now().astimezone(zone) + timedelta(days=93):
         raise HTTPException(status_code=422, detail={"code": "booking_too_far_ahead", "max_days": 93})
+    if db.get(BusinessClosedDay, (profile.user_id, day)):
+        return []
     rules = db.execute(
         select(BusinessAvailabilityRule).where(
             BusinessAvailabilityRule.business_user_id == profile.user_id,
@@ -354,23 +365,134 @@ def replace_availability(payload: list[AvailabilityRuleCreate], db: DBSession, u
     return rows
 
 
+def _closed_days(db: DBSession, profile: BusinessProfile) -> list[date]:
+    today = _now().astimezone(_business_timezone(profile)).date()
+    return list(db.execute(
+        select(BusinessClosedDay.day)
+        .where(BusinessClosedDay.business_user_id == profile.user_id, BusinessClosedDay.day >= today)
+        .order_by(BusinessClosedDay.day)
+    ).scalars())
+
+
+@router.get("/closed-days", response_model=list[date])
+def list_closed_days(db: DBSession, user: CurrentUser) -> list[date]:
+    return _closed_days(db, _profile(db, user.id))
+
+
+@router.put("/closed-days", response_model=list[date])
+def update_closed_days(payload: BusinessClosedDaysUpdate, db: DBSession, user: CurrentUser) -> list[date]:
+    """Closes or reopens the given days. Bookings already made on them stay: the owner decides about each."""
+    profile = _profile(db, user.id)
+    today = _now().astimezone(_business_timezone(profile)).date()
+    for day in sorted(set(payload.days)):
+        if not today <= day <= today + timedelta(days=400):
+            raise HTTPException(status_code=422, detail={"code": "closed_day_out_of_range"})
+        row = db.get(BusinessClosedDay, (user.id, day))
+        if payload.closed and row is None:
+            db.add(BusinessClosedDay(business_user_id=user.id, day=day))
+        elif not payload.closed and row is not None:
+            db.delete(row)
+    try:
+        db.commit()
+    except IntegrityError:
+        # The same day was closed from another device at the same moment.
+        db.rollback()
+    return _closed_days(db, profile)
+
+
+@router.get("/free-slots", response_model=list[PublicBookingSlot])
+def next_free_slots(
+    db: DBSession,
+    user: CurrentUser,
+    service_id: str | None = Query(default=None, min_length=36, max_length=36),
+    limit: int = Query(default=3, ge=1, le=12),
+    per_day: int = Query(default=2, ge=1, le=6),
+) -> list[PublicBookingSlot]:
+    """The nearest free times to offer a customer, a few per day, whether or not the page is published yet."""
+    profile = _profile(db, user.id)
+    service = _owned(db, BusinessService, service_id, user.id) if service_id else BusinessService(duration_minutes=60, buffer_minutes=0)
+    weekdays = set(db.execute(
+        select(BusinessAvailabilityRule.weekday).where(
+            BusinessAvailabilityRule.business_user_id == user.id, BusinessAvailabilityRule.is_active.is_(True)
+        )
+    ).scalars())
+    if not weekdays:
+        return []
+    today = _now().astimezone(_business_timezone(profile)).date()
+    result: list[PublicBookingSlot] = []
+    for offset in range(28):
+        day = today + timedelta(days=offset)
+        if day.weekday() not in weekdays:
+            continue
+        slots = _available_slots(db, profile, service, day)
+        # Spread over the day (morning and afternoon) instead of two neighbouring times.
+        picked = slots if len(slots) <= per_day else [slots[index * len(slots) // per_day] for index in range(per_day)]
+        result.extend(picked)
+        if len(result) >= limit:
+            break
+    return result[:limit]
+
+
+def _lead_responses(db: DBSession, leads: list[BusinessLead], *, messages: bool = True) -> list[BusinessLeadResponse]:
+    """Leads with the listing or service they are about and, for the owner, the last chat message."""
+    conversations = {
+        row.id: row
+        for row in db.execute(
+            select(ChatConversation).where(ChatConversation.id.in_([lead.conversation_id for lead in leads if lead.conversation_id]))
+        ).scalars()
+    }
+    services = {
+        row.id: row
+        for row in db.execute(
+            select(BusinessService).where(BusinessService.id.in_([lead.service_id for lead in leads if lead.service_id]))
+        ).scalars()
+    }
+    result = []
+    for lead in leads:
+        item = BusinessLeadResponse.model_validate(lead)
+        conversation, service = conversations.get(lead.conversation_id), services.get(lead.service_id)
+        # Never show a chat or a service that is not this business's own, whatever id the row carries.
+        if conversation is not None and conversation.seller_id != lead.business_user_id:
+            conversation = None
+        if service is not None and service.business_user_id != lead.business_user_id:
+            service = None
+        if service is not None:
+            item.subject = service.title
+        elif conversation is not None:
+            item.subject = conversation.listing_title
+            item.subject_price = conversation.listing_price
+        if messages and conversation is not None:
+            item.last_message = conversation.last_message_preview
+            item.last_message_at = conversation.last_message_at
+            item.last_message_mine = conversation.last_message_sender_id == lead.business_user_id
+        result.append(item)
+    return result
+
+
 @router.get("/leads", response_model=list[BusinessLeadResponse])
 def list_leads(
     db: DBSession,
     user: CurrentUser,
     lead_status: str | None = Query(default=None, alias="status", max_length=30),
-) -> list[BusinessLead]:
+) -> list[BusinessLeadResponse]:
     _profile(db, user.id)
     sync_marketplace_leads(db, user.id)
     stmt = select(BusinessLead).where(BusinessLead.business_user_id == user.id)
     if lead_status:
         stmt = stmt.where(BusinessLead.status == lead_status)
-    return db.execute(stmt.order_by(BusinessLead.updated_at.desc())).scalars().all()
+    return _lead_responses(db, db.execute(stmt.order_by(BusinessLead.updated_at.desc())).scalars().all())
 
 
 @router.post("/leads", response_model=BusinessLeadResponse, status_code=201)
 def create_lead(payload: BusinessLeadCreate, db: DBSession, user: CurrentUser) -> BusinessLead:
     _profile(db, user.id)
+    conversation = db.get(ChatConversation, payload.conversation_id) if payload.conversation_id else None
+    if payload.conversation_id and (conversation is None or conversation.seller_id != user.id):
+        raise HTTPException(status_code=404, detail="Conversation not found")
+    if payload.customer_user_id and not _is_own_customer(db, user.id, payload.customer_user_id):
+        raise HTTPException(status_code=404, detail="Customer not found")
+    if payload.service_id:
+        _owned(db, BusinessService, payload.service_id, user.id)
     row = BusinessLead(business_user_id=user.id, **payload.model_dump())
     db.add(row)
     db.commit()
@@ -379,13 +501,15 @@ def create_lead(payload: BusinessLeadCreate, db: DBSession, user: CurrentUser) -
 
 
 @router.patch("/leads/{lead_id}", response_model=BusinessLeadResponse)
-def update_lead(lead_id: str, payload: BusinessLeadUpdate, db: DBSession, user: CurrentUser) -> BusinessLead:
+def update_lead(lead_id: str, payload: BusinessLeadUpdate, db: DBSession, user: CurrentUser) -> BusinessLeadResponse:
     row = _owned(db, BusinessLead, lead_id, user.id)
+    if payload.service_id:
+        _owned(db, BusinessService, payload.service_id, user.id)
     _apply(row, payload)
     db.add(row)
     db.commit()
     db.refresh(row)
-    return row
+    return _lead_responses(db, [row])[0]
 
 
 @router.get("/clients", response_model=list[BusinessClientResponse])
@@ -399,6 +523,8 @@ def list_clients(db: DBSession, user: CurrentUser) -> list[BusinessClient]:
 @router.post("/clients", response_model=BusinessClientResponse, status_code=201)
 def create_client(payload: BusinessClientCreate, db: DBSession, user: CurrentUser) -> BusinessClient:
     _profile(db, user.id)
+    if payload.customer_user_id and not _is_own_customer(db, user.id, payload.customer_user_id):
+        raise HTTPException(status_code=404, detail="Customer not found")
     row = BusinessClient(business_user_id=user.id, **payload.model_dump())
     db.add(row)
     try:
@@ -418,6 +544,26 @@ def update_client(client_id: str, payload: BusinessClientUpdate, db: DBSession, 
     db.commit()
     db.refresh(row)
     return row
+
+
+def _client_for_customer(db: DBSession, owner_id: str, customer_id: str, name: str, email: str | None) -> BusinessClient:
+    client = db.execute(
+        select(BusinessClient).where(
+            BusinessClient.business_user_id == owner_id,
+            BusinessClient.customer_user_id == customer_id,
+        )
+    ).scalar_one_or_none()
+    if client is None:
+        client = BusinessClient(
+            business_user_id=owner_id,
+            customer_user_id=customer_id,
+            display_name=name,
+            email=email,
+            last_activity_at=_now(),
+        )
+        db.add(client)
+        db.flush()
+    return client
 
 
 def _validate_booking_refs(db: DBSession, user_id: str, payload: BusinessBookingCreate) -> None:
@@ -462,10 +608,37 @@ def create_booking(payload: BusinessBookingCreate, db: DBSession, user: CurrentU
         raise HTTPException(status_code=409, detail={"code": "booking_conflict"})
     row = BusinessBooking(business_user_id=user.id, **payload.model_dump())
     db.add(row)
+    lead = db.get(BusinessLead, payload.lead_id) if payload.lead_id else None
+    customer_id = lead.customer_user_id if lead else None
+    if customer_id and not _is_own_customer(db, user.id, customer_id):
+        customer_id = None
     if payload.client_id:
         client = _owned(db, BusinessClient, payload.client_id, user.id)
+    elif lead and customer_id:
+        # Booked straight from a chat: link the customer, so the booking shows up on their side too.
+        # Their e-mail stays with them: they have not shared it with this business.
+        client = _client_for_customer(db, user.id, customer_id, lead.customer_name, None)
+        row.client_id = client.id
+    else:
+        client = None
+    if client:
         client.booking_count += 1
         client.last_activity_at = _now()
+    if lead and row.status in {"requested", "confirmed"}:
+        lead.status = "booked"
+        lead.desired_at = row.starts_at
+        lead.next_action = None
+        if customer_id:
+            db.flush()
+            enqueue_account_notification(
+                db,
+                event_key=f"business-booking-created:{row.id}",
+                recipient_id=customer_id,
+                event_type="business_booking_status",
+                title="Тебе записано",
+                body=_profile(db, user.id).display_name,
+                data={"booking_id": row.id, "business_user_id": user.id, "status": row.status},
+            )
     db.commit()
     db.refresh(row)
     return row
@@ -646,7 +819,7 @@ def create_document(payload: BusinessDocumentCreate, db: DBSession, user: Curren
     return row
 
 
-def _dashboard_response(db: DBSession, owner_id: str) -> BusinessDashboardResponse:
+def _dashboard_response(db: DBSession, owner_id: str, *, messages: bool = True) -> BusinessDashboardResponse:
     profile = _profile(db, owner_id)
     leads = sync_marketplace_leads(db, owner_id)
     listings = db.execute(select(ServiceListing).where(ServiceListing.author_id == owner_id)).scalars().all()
@@ -681,7 +854,7 @@ def _dashboard_response(db: DBSession, owner_id: str) -> BusinessDashboardRespon
         review_count=profile.review_count or 0,
         response_rate_percent=round((replied / len(conversations)) * 100) if conversations else 0,
         conversion_percent=round((len(booked) / len(leads)) * 100) if leads else 0,
-        leads=leads[:20],
+        leads=_lead_responses(db, leads[:20], messages=messages),
         bookings=bookings[:20],
         clients=clients[:20],
         quick_replies=replies,
@@ -762,8 +935,9 @@ def my_business_workspaces(db: DBSession, user: CurrentUser) -> list[BusinessWor
 
 @public_router.get("/workspaces/{owner_id}/dashboard", response_model=BusinessDashboardResponse)
 def team_workspace_dashboard(owner_id: str, db: DBSession, user: CurrentUser) -> BusinessDashboardResponse:
-    _workspace_role(db, user, owner_id)
-    return _dashboard_response(db, owner_id)
+    # Team members work with leads and bookings; the owner's private chats stay private.
+    is_owner = _workspace_role(db, user, owner_id) == "owner"
+    return _dashboard_response(db, owner_id, messages=is_owner)
 
 
 @public_router.patch("/workspaces/{owner_id}/leads/{lead_id}", response_model=BusinessLeadResponse)
@@ -879,22 +1053,7 @@ def request_public_booking(
         return duplicate
     display_profile = db.get(PublicUserProfile, user.id)
     customer_name = display_profile.display_name if display_profile else user.email.split("@", 1)[0]
-    client = db.execute(
-        select(BusinessClient).where(
-            BusinessClient.business_user_id == user_id,
-            BusinessClient.customer_user_id == user.id,
-        )
-    ).scalar_one_or_none()
-    if client is None:
-        client = BusinessClient(
-            business_user_id=user_id,
-            customer_user_id=user.id,
-            display_name=customer_name,
-            email=user.email,
-            last_activity_at=_now(),
-        )
-        db.add(client)
-        db.flush()
+    client = _client_for_customer(db, user_id, user.id, customer_name, user.email)
     lead = BusinessLead(
         business_user_id=user_id,
         customer_user_id=user.id,

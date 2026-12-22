@@ -271,7 +271,7 @@ struct ProfessionalNetworkView: View {
 
     private var networkContent: some View {
         ZStack {
-            JourneyAmbientBackground()
+            JourneyPageBackground(garland: false)
             ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: 0) {
                     if section == .discover {

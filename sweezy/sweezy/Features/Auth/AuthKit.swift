@@ -17,7 +17,7 @@ struct AuthScaffold<Content: View>: View {
 
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -338,6 +338,7 @@ struct AuthPrimaryButton: View {
             .padding(.trailing, 8)
             .frame(height: 56)
             .background(isEnabled ? JourneyVisual.primaryText : JourneyVisual.softSurface, in: Capsule())
+            .festiveSnow(cornerRadius: 28, when: isEnabled)
             .overlay(Capsule().strokeBorder(isEnabled ? Color.clear : JourneyVisual.softBorder, lineWidth: 1))
         }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))

@@ -44,7 +44,7 @@ struct TemplatesView: View {
     
     var body: some View {
         ZStack {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground()
                 
                 VStack(spacing: 0) {
                     headerSection
@@ -422,7 +422,7 @@ struct TemplateDetailView: View {
             .padding(.bottom, 128)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(JourneyVisual.pageBackground.ignoresSafeArea())
+        .background(JourneyPageBackground(isCalm: true))
         .navigationBarTitleDisplayMode(.inline)
         .interactiveSwipeBackEnabled()
         .accessibilityIdentifier("templates.detail")

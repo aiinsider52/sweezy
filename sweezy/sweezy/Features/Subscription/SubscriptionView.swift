@@ -69,13 +69,12 @@ struct SubscriptionView: View {
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
             .accessibilityIdentifier("subscription.paywall")
-            .background(pageBackground)
         }
         .safeAreaInset(edge: .top, spacing: 0) { topBar.background(pageBackground) }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if !showsMemberView { stickyPurchaseButton }
         }
-        .background(pageBackground.ignoresSafeArea())
+        .background(JourneyPageBackground(garland: false))
         .sensoryFeedback(.selection, trigger: selectedProductID)
         .task {
             APIClient.logPaywall(eventType: "view", context: source.rawValue)

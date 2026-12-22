@@ -33,7 +33,7 @@ struct ApplicationKitView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground()
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 16) {
                         header
@@ -112,6 +112,7 @@ struct ApplicationKitView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 56)
                     .background(JourneyVisual.lime, in: Capsule())
+                    .festiveSnow(cornerRadius: 28)
                     .shadow(color: JourneyVisual.lime.opacity(0.4), radius: 14, y: 6)
             }
             .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
@@ -251,6 +252,7 @@ struct ApplicationKitView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 52)
                     .background(JourneyVisual.black, in: Capsule())
+                    .festiveSnow(cornerRadius: 26)
             }
             .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
             .padding(.top, 4)
@@ -340,7 +342,7 @@ struct InterviewCoachView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground()
                 if language == nil {
                     start
                 } else {
@@ -639,6 +641,7 @@ struct InterviewCoachView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 52)
                         .background(JourneyVisual.lime, in: Capsule())
+                        .festiveSnow(cornerRadius: 26)
                 }
             }
             .padding(20)

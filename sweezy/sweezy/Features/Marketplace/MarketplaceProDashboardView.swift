@@ -34,7 +34,7 @@ struct MarketplaceProDashboardView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground()
                 if model.isLoading && model.profile == nil {
                     ProgressView().tint(JourneyVisual.lime)
                 } else if model.profile == nil {

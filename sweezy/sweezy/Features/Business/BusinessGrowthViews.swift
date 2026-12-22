@@ -328,7 +328,7 @@ struct BusinessPlansView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground()
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 20) {
                         VStack(alignment: .leading, spacing: 8) {

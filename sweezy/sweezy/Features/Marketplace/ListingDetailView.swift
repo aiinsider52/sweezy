@@ -35,8 +35,7 @@ struct ListingDetailView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            JourneyVisual.pageBackground
-                .ignoresSafeArea()
+            JourneyPageBackground()
 
             if let listing {
                 detailContent(listing)

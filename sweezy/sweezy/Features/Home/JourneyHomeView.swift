@@ -87,7 +87,7 @@ struct JourneyHomeView: View {
                 .padding(.horizontal, Editorial.pagePadding)
                 .padding(.bottom, 126)
             }
-            .background(JourneyVisual.pageBackground.ignoresSafeArea())
+            .background(JourneyPageBackground(garland: false))
             .statusBarScrim()
             .navigationBarHidden(true)
             .navigationDestination(isPresented: $showRoadmap) {
@@ -252,9 +252,7 @@ struct JourneyHomeView: View {
         Color.clear
             .frame(height: 168)
             .overlay {
-                Image(CityArtwork.name("home"))
-                    .resizable()
-                    .scaledToFill()
+                FestiveCityPicture(name: CityArtwork.name("home"))
             }
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .accessibilityHidden(true)

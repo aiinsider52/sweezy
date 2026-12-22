@@ -94,7 +94,7 @@ struct LifePlanPickerView: View {
             }
             .padding(Editorial.pagePadding)
         }
-        .background(JourneyVisual.pageBackground.ignoresSafeArea())
+        .background(JourneyPageBackground())
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("common.close".localized) { dismiss() }
@@ -163,7 +163,7 @@ struct LifePlanDetailView: View {
             .padding(Editorial.pagePadding)
             .padding(.bottom, 120)
         }
-        .background(JourneyVisual.pageBackground.ignoresSafeArea())
+        .background(JourneyPageBackground())
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {

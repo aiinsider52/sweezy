@@ -43,7 +43,7 @@ struct TaxHelperView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(JourneyVisual.pageBackground.ignoresSafeArea())
+        .background(JourneyPageBackground())
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(canStepBack)
         .toolbar { toolbar }
@@ -289,6 +289,7 @@ struct TaxHelperView: View {
             }
             .frame(maxWidth: .infinity)
             .background { PaperworkInk().matchedGeometryEffect(id: PaperworkMotion.ink, in: motion) }
+            .overlay { Color.clear.festiveSnow(cornerRadius: 32).paperworkRises(1, after: 0.3) }
 
             if route == .ask {
                 Link(destination: paperwork?.links.taxDocuments ?? URL(string: "https://www.ch.ch/de/steuern-und-finanzen/")!) {
@@ -558,6 +559,7 @@ private struct TaxRoad: View {
     let open: (TaxPlanStop) -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isOpen = false
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
 
     private let rowHeight: CGFloat = 124
     private let knob: CGFloat = 64
@@ -572,7 +574,7 @@ private struct TaxRoad: View {
         }
         .background(alignment: .topLeading) {
             ZStack(alignment: .topLeading) {
-                UnrollingRoad(count: stops.count, rowHeight: rowHeight, inset: knob / 2, plays: !reduceMotion)
+                UnrollingRoad(count: stops.count, rowHeight: rowHeight, inset: knob / 2, plays: !reduceMotion, isSnowy: festiveDecor && FestiveSeason.isSeasonNow)
                 // The answer card curls up into this roll before the road starts.
                 PaperworkInk()
                     .matchedGeometryEffect(id: PaperworkMotion.ink, in: motion)
@@ -883,7 +885,7 @@ struct TaxPapersView: View {
             }
             .paperworkPage()
         }
-        .background(JourneyVisual.pageBackground.ignoresSafeArea())
+        .background(JourneyPageBackground())
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("tax.papers")
     }

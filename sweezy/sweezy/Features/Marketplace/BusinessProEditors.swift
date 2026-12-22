@@ -190,7 +190,7 @@ struct AIReceptionistSettingsView: View {
     @State private var faqAnswer = ""
     @State private var saved = false
     var body: some View {
-        ZStack { JourneyVisual.pageBackground.ignoresSafeArea(); ScrollView { VStack(alignment: .leading, spacing: 18) {
+        ZStack { JourneyPageBackground(); ScrollView { VStack(alignment: .leading, spacing: 18) {
             Text("Налаштуй AI під себе".localized).font(.system(size: 32, weight: .black, design: .default)).foregroundStyle(JourneyVisual.primaryText)
             Toggle("AI-рецепціоніст".localized, isOn: $model.aiSettings.aiEnabled).tint(JourneyVisual.lime).foregroundStyle(JourneyVisual.primaryText)
             Toggle("Автоматично відповідати".localized, isOn: $model.aiSettings.aiAutoReply).tint(JourneyVisual.lime).foregroundStyle(JourneyVisual.primaryText)
@@ -264,7 +264,7 @@ struct AIReceptionistTestView: View {
     @State private var question = ""
     @State private var draft: AIReceptionistDraft?
     @State private var working = false
-    var body: some View { ZStack { JourneyVisual.pageBackground.ignoresSafeArea(); ScrollView { VStack(alignment: .leading, spacing: 18) {
+    var body: some View { ZStack { JourneyPageBackground(); ScrollView { VStack(alignment: .leading, spacing: 18) {
         Text("Тестова розмова".localized).font(.system(size: 32, weight: .black, design: .default)).foregroundStyle(JourneyVisual.primaryText)
         ProTextArea("Повідомлення клієнта".localized, text: $question, hint: "Наприклад: Guten Tag, haben Sie am Freitag Zeit?".localized)
         Button { working = true; Task { do { draft = try await BusinessProAPI.draftReply(.init(conversationID: nil, customerName: "Тестовий клієнт".localized, customerLanguage: nil, messages: [.init(role: "customer", content: question)])) } catch { model.error = error.localizedDescription }; working = false } } label: { ProSubmitLabel(title: "Створити відповідь".localized, working: working) }.disabled(question.count < 2 || working)
@@ -277,7 +277,7 @@ struct ProFormShell<Content: View>: View {
     let title: String
     let content: Content
     init(title: String, @ViewBuilder content: () -> Content) { self.title = title; self.content = content() }
-    var body: some View { NavigationStack { ZStack { JourneyVisual.pageBackground.ignoresSafeArea(); ScrollView { VStack(alignment: .leading, spacing: 17) { content }.padding(20).padding(.bottom, 35) } }.navigationTitle(title).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Закрити".localized) { dismiss() } } } } }
+    var body: some View { NavigationStack { ZStack { JourneyPageBackground(); ScrollView { VStack(alignment: .leading, spacing: 17) { content }.padding(20).padding(.bottom, 35) } }.navigationTitle(title).navigationBarTitleDisplayMode(.inline).toolbar { ToolbarItem(placement: .cancellationAction) { Button("Закрити".localized) { dismiss() } } } } }
 }
 
 struct ProField: View {

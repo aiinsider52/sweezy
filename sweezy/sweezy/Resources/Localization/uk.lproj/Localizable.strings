@@ -3829,7 +3829,7 @@
 "festive.todo.meds" = "Ліки й рецепти — заздалегідь";
 "festive.todo.meds.note" = "У свята відкриті лише чергові аптеки";
 "settings.festive.title" = "Святкове оформлення";
-"settings.festive.subtitle" = "Гірлянда, сніг на вкладці й святкові блоки · до %@";
+"settings.festive.subtitle" = "Гірлянди, сніг і зимові картинки на всіх екранах · до %@";
 "settings.festive.plan_line.intro" = "Plus на весь %1$@ — %2$@ за перший рік";
 "settings.festive.plan_line.yearly" = "Plus на весь %1$@ — %2$@ на рік";
 

@@ -53,8 +53,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground
-                    .ignoresSafeArea()
+                JourneyPageBackground()
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 12) {
@@ -251,16 +250,9 @@ private extension SettingsView {
             .foregroundColor(JourneyVisual.primaryText)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 20)
-            .padding(.top, isFestive ? 86 : 70)
+            .padding(.top, 70)
             .padding(.bottom, 4)
             .accessibilityAddTraits(.isHeader)
-            .overlay(alignment: .top) {
-                // Below the status bar, above the title.
-                if isFestive {
-                    FestiveGarland(scallops: 4, sag: 14)
-                        .padding(.top, 44)
-                }
-            }
     }
 
     /// 1 December – 7 January, unless the festive look is off below.
@@ -1484,7 +1476,7 @@ struct ProfileEditView: View {
                     .padding(.top, 14)
                 }
                 .scrollDismissesKeyboard(.interactively)
-                .background(JourneyVisual.pageBackground.ignoresSafeArea())
+                .background(JourneyPageBackground())
                 .safeAreaInset(edge: .bottom) { saveButton }
                 .onAppear { loadCurrentProfile() }
                 .onChange(of: profileChangeToken) { _, newValue in hasChanges = !baselineToken.isEmpty && newValue != baselineToken }

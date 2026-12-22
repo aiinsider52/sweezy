@@ -55,7 +55,7 @@ struct AppIconPickerView: View {
                 .padding(.top, 10)
                 .padding(.bottom, 40)
             }
-            .background(JourneyVisual.pageBackground.ignoresSafeArea())
+            .background(JourneyPageBackground())
             .navigationTitle("appicon.title".localized)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

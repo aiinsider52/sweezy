@@ -25,7 +25,7 @@ struct MyPlanView: View {
 
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground(garland: false)
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
@@ -291,7 +291,7 @@ struct DeadlineEngineView: View {
 
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Deadline Engine")

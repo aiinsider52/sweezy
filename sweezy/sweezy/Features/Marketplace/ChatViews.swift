@@ -325,7 +325,7 @@ struct ChatConversationView: View {
 
     var body: some View {
         ZStack {
-            JourneyAmbientBackground()
+            JourneyPageBackground(isCalm: true)
             VStack(spacing: 0) {
                 conversationHeader
                 listingContext
@@ -780,7 +780,7 @@ private struct ChatReviewSheet: View {
 
     var body: some View {
         ZStack {
-            JourneyAmbientBackground()
+            JourneyPageBackground(isCalm: true)
             VStack(spacing: 20) {
                 Text("chat.review.title".localized)
                     .font(.system(size: 24, weight: .bold, design: .default))

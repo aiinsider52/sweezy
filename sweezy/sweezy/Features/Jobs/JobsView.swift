@@ -263,7 +263,7 @@ struct JobsView: View {
 
     private var jobsContent: some View {
         ZStack(alignment: .top) {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
 
             ScrollView(.vertical, showsIndicators: false) {
                 LazyVStack(spacing: 0) {
@@ -432,7 +432,7 @@ struct JobsView: View {
 
     private var jobsAccessGate: some View {
         ZStack(alignment: .top) {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -2778,7 +2778,7 @@ private struct JobDetailSheet: View {
                 .padding(.top, 6)
                 .padding(.bottom, 24)
             }
-            .background(JourneyVisual.pageBackground.ignoresSafeArea())
+            .background(JourneyPageBackground())
             .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
             .navigationTitle("Деталі".localized)
             .navigationBarTitleDisplayMode(.inline)
@@ -3122,6 +3122,7 @@ private struct JobDetailSheet: View {
                 .foregroundColor(.black)
                 .frame(maxWidth: .infinity, minHeight: 54)
                 .background(JourneyVisual.lime, in: Capsule())
+                .festiveSnow(cornerRadius: 27)
                 .shadow(color: JourneyVisual.lime.opacity(0.35), radius: 10, y: 4)
             }
             .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
@@ -3342,7 +3343,7 @@ private struct JobApplicationTrackerSheet: View {
                 .padding(20)
                 .padding(.bottom, 30)
             }
-            .background(JourneyVisual.pageBackground.ignoresSafeArea())
+            .background(JourneyPageBackground())
             .navigationTitle("Відгуки".localized)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Готово".localized) { dismiss() } } }
@@ -3437,7 +3438,7 @@ private struct JobAlertsSheet: View {
                 }
                 .padding(20)
             }
-            .background(JourneyVisual.pageBackground.ignoresSafeArea())
+            .background(JourneyPageBackground())
             .navigationTitle("Job Alerts")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Готово".localized) { dismiss() } } }
@@ -3650,7 +3651,7 @@ private struct JobEmployerHubSheet: View {
                 .padding(20)
                 .padding(.bottom, 30)
             }
-            .background(JourneyVisual.pageBackground.ignoresSafeArea())
+            .background(JourneyPageBackground())
             .navigationTitle("Для роботодавців".localized)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Готово".localized) { dismiss() } } }

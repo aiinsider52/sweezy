@@ -30,7 +30,7 @@ struct EventDetailView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
 
             if isLoading {
                 ProgressView()

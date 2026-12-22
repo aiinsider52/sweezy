@@ -130,7 +130,7 @@ struct UsefulServicesView: View {
 
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 6) {
                     EditorialKicker(text: "services.kicker".localized)

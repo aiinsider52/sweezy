@@ -104,7 +104,7 @@ struct CreateListingView: View {
     var body: some View {
         NavigationStack {
             ZStack(alignment: .bottom) {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground(isCalm: true)
 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 20) {
@@ -747,6 +747,7 @@ struct CreateListingView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 54)
                     .background(JourneyVisual.lime, in: Capsule())
+                    .festiveSnow(cornerRadius: 27)
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 28)

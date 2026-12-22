@@ -343,6 +343,7 @@ struct JourneyInlinePlan: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 50)
                 .background(JourneyVisual.lime, in: Capsule())
+                .festiveSnow(cornerRadius: 25)
             }
             .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .light))
             .padding(.top, 10)

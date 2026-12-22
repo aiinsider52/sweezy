@@ -2678,6 +2678,7 @@ struct LanguageSettingsView: View {
             Text("English")
             Text("Deutsch")
         }
+        .contentMargins(.top, 20, for: .scrollContent)
         .journeyForm()
         .navigationTitle("settings.language".localized)
         .journeyScreen(.city, darkness: 0.72)
@@ -3092,6 +3093,9 @@ extension Notification.Name {
 /// Screens that screenshot automation can open directly (see the `-debugRoute` launch argument).
 enum DebugRoute: String, Identifiable {
     case ask, documents, digest, paywall, plan, letters, deadlines, whatsnew, taxes, taxpapers, health
+    case jobs, templates, holidays, closures, services, office, calculator, appointments, cv, roadmap, discovery, trip
+    case glossary, experts, listings, events, createevent, createlisting, chats, profile, icons, about, privacy
+    case notifications, suggest, bookings, network, friends, language, theme, login, register, entry
     var id: String { rawValue }
 
     @MainActor @ViewBuilder
@@ -3108,6 +3112,39 @@ enum DebugRoute: String, Identifiable {
         case .taxes: TaxHelperView()
         case .taxpapers: TaxPapersView(taxYear: SwissPaperwork.current?.taxYear ?? 2026)
         case .health: HealthInsuranceView()
+        case .jobs: JobsView()
+        case .templates: TemplatesView()
+        case .holidays: HolidaysView()
+        case .closures: FestiveClosuresView(country: .switzerland)
+        case .services: UsefulServicesView(country: .switzerland)
+        case .office: OfficeVisitView(country: .switzerland)
+        case .calculator: BenefitsCalculatorView()
+        case .appointments: AppointmentsView()
+        case .cv: CVBuilderView()
+        case .roadmap: MountainRoadmapView()
+        case .discovery: SwissDiscoveryView()
+        case .trip: SwissTripPlannerView()
+        case .glossary: GlossaryView()
+        case .experts: ExpertsDirectoryView()
+        case .listings: MyListingsView()
+        case .events: MyEventsView()
+        case .createevent: CreateEventView(onCreated: {})
+        case .createlisting: CreateListingView(onCreated: {})
+        case .chats: ChatInboxView()
+        case .profile: ProfileEditView()
+        case .icons: AppIconPickerView()
+        case .about: AboutView()
+        case .privacy: PrivacyPolicyView()
+        case .notifications: NotificationSettingsView()
+        case .suggest: SuggestPlaceView()
+        case .bookings: MyBusinessBookingsView()
+        case .network: ProfessionalNetworkView()
+        case .friends: FriendNetworkView()
+        case .language: LanguageSettingsView()
+        case .theme: ThemeSettingsView()
+        case .login: LoginView()
+        case .register: RegistrationView()
+        case .entry: AuthEntryView()
         }
     }
 }

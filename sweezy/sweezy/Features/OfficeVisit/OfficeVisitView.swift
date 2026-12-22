@@ -48,7 +48,7 @@ struct OfficeVisitView: View {
 
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -130,7 +130,7 @@ struct OfficeDetailView: View {
 
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 22) {
                     header
@@ -321,6 +321,7 @@ struct OfficeDetailView: View {
                         .foregroundColor(.black)
                         .frame(maxWidth: .infinity, minHeight: 50)
                         .background(JourneyVisual.lime, in: Capsule())
+                        .festiveSnow(cornerRadius: 25)
                 }
                 .accessibilityIdentifier("office.saveVisit")
                 Spacer()

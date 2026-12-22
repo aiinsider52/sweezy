@@ -44,7 +44,7 @@ struct HealthInsuranceView: View {
             }
             .paperworkPage()
         }
-        .background(JourneyVisual.pageBackground.ignoresSafeArea())
+        .background(JourneyPageBackground())
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("kk.screen")
         .navigationDestination(item: $openWindow) { window in
@@ -117,6 +117,7 @@ struct HealthInsuranceView: View {
             .foregroundColor(.black)
             .padding(18)
             .background(JourneyVisual.lime, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+            .festiveSnow(cornerRadius: 28)
             .contentShape(Rectangle())
         }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
@@ -499,7 +500,7 @@ struct InsuranceLetterView: View {
             }
             .paperworkPage()
         }
-        .background(JourneyVisual.pageBackground.ignoresSafeArea())
+        .background(JourneyPageBackground())
         .navigationBarTitleDisplayMode(.inline)
         .accessibilityIdentifier("kk.letter")
     }

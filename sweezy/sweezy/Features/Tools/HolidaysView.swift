@@ -78,7 +78,7 @@ struct HolidaysView: View {
             .padding(.top, 8)
             .padding(.bottom, 120)
         }
-        .background(JourneyVisual.pageBackground.ignoresSafeArea())
+        .background(JourneyPageBackground())
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             if regionCode == nil {

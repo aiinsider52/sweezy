@@ -93,7 +93,7 @@ struct JourneyMarketplaceView: View {
                 }
                 #endif
             }
-            .background(JourneyVisual.pageBackground.ignoresSafeArea())
+            .background(JourneyPageBackground(garland: false))
             .statusBarScrim()
             .refreshable {
                 await refreshSelectedMode()
@@ -289,9 +289,7 @@ struct JourneyMarketplaceView: View {
         return Color.clear
             .frame(height: 150)
             .overlay {
-                Image(scene)
-                    .resizable()
-                    .scaledToFill()
+                FestiveCityPicture(name: scene)
                     .id(scene)
                     .transition(.opacity)
             }
@@ -1477,6 +1475,7 @@ private struct MarketEventsEmptyState: View {
                 .foregroundColor(JourneyVisual.pageBackground)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(JourneyVisual.primaryText, in: Capsule())
+                .festiveSnow(cornerRadius: 26)
             }
             .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .medium))
             .accessibilityIdentifier("events.empty.create")

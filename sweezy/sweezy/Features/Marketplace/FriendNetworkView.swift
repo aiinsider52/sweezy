@@ -652,7 +652,7 @@ private struct FriendMatchCelebration: View {
 
   var body: some View {
     ZStack {
-      JourneyVisual.pageBackground.ignoresSafeArea()
+      JourneyPageBackground()
       ScrollView {
       VStack(spacing: 18) {
         // The two avatars slide together, then the spark pops between them.
@@ -809,7 +809,7 @@ struct FriendNetworkView: View {
   private var friendsContent: some View {
     GeometryReader { geometry in
       ZStack(alignment: .top) {
-        JourneyVisual.pageBackground.ignoresSafeArea()
+        JourneyPageBackground()
         // Header stays pinned: tabs keep one position on every tab and content never scrolls under the status bar.
         VStack(spacing: 0) {
         peopleTopBar
@@ -888,7 +888,7 @@ struct FriendNetworkView: View {
   private var accessGate: some View {
     GeometryReader { geometry in
       ZStack {
-        JourneyVisual.pageBackground.ignoresSafeArea()
+        JourneyPageBackground()
         ScrollView(showsIndicators: false) {
           VStack(alignment: .leading, spacing: 18) {
             if showsDismissButton {
@@ -1918,7 +1918,7 @@ private struct FriendProfileDetail: View {
 
   var body: some View {
     ZStack(alignment: .top) {
-      JourneyVisual.pageBackground.ignoresSafeArea()
+      JourneyPageBackground()
       ScrollView(showsIndicators: false) {
         VStack(spacing: 0) {
           hero
@@ -2239,6 +2239,7 @@ private struct FriendProfileDetail: View {
         .foregroundColor(.black)
         .frame(maxWidth: .infinity).frame(height: 52)
         .background(JourneyVisual.lime, in: Capsule())
+        .festiveSnow(cornerRadius: 26)
         .shadow(color: JourneyVisual.lime.opacity(0.4), radius: 14, y: 6)
     }
     .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
@@ -2492,7 +2493,7 @@ private struct FriendProfileEditor: View {
 
   var body: some View {
     ZStack {
-      JourneyVisual.pageBackground.ignoresSafeArea()
+      JourneyPageBackground()
       VStack(spacing: 0) {
         topBar
         ScrollView(showsIndicators: false) {

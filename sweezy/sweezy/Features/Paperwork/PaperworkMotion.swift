@@ -150,6 +150,7 @@ struct PaperworkMascot: View {
             }
         }
         .scaledToFit()
+        .festiveHat(pose)
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
@@ -282,22 +283,29 @@ struct UnrollingRoad: UIViewRepresentable {
     let rowHeight: CGFloat
     let inset: CGFloat
     let plays: Bool
+    var isSnowy = false
 
     func makeUIView(context: Context) -> RoadView { RoadView(plays: plays) }
 
     func updateUIView(_ view: RoadView, context: Context) {
         view.configure(count: count, rowHeight: rowHeight, inset: inset)
+        view.isSnowy = isSnowy
     }
 
     final class RoadView: UIView {
         /// Cuts the road at the bottom edge. The rings stay outside of it, so they can spread over the margins.
         private let surface = CALayer()
+        /// Snow swept to both sides of the road from December to the first week of January.
+        private let bank = CAShapeLayer(), snow = CAShapeLayer()
         private let road = CAShapeLayer(), line = CAShapeLayer()
         private let roll = CAShapeLayer(), spiral = CAShapeLayer()
         private var rings: [CAShapeLayer] = []
         private var geometry: RoadGeometry?
         private var count = 0, rowHeight: CGFloat = 0, inset: CGFloat = 0
         private var shouldPlay: Bool
+        var isSnowy = false {
+            didSet { [bank, snow].forEach { $0.isHidden = !isSnowy } }
+        }
 
         init(plays: Bool) {
             shouldPlay = plays
@@ -305,10 +313,15 @@ struct UnrollingRoad: UIViewRepresentable {
             isUserInteractionEnabled = false
             surface.masksToBounds = true
             layer.addSublayer(surface)
+            // Round dashes that overlap make the lumpy edge of swept snow.
+            bank.lineWidth = 58
+            snow.lineWidth = 51
+            [bank, snow].forEach { $0.lineCap = .round; $0.lineDashPattern = [0.1, 24] }
             road.lineWidth = 38
             line.lineWidth = 3
             line.lineDashPattern = [12, 12]
-            [road, line].forEach { $0.fillColor = nil; $0.lineJoin = .round; surface.addSublayer($0) }
+            [bank, snow, road, line].forEach { $0.fillColor = nil; $0.lineJoin = .round; surface.addSublayer($0) }
+            [bank, snow].forEach { $0.isHidden = true }
 
             roll.path = CGPath(ellipseIn: CGRect(x: -32, y: -32, width: 64, height: 64), transform: nil)
             spiral.path = Self.spiralPath
@@ -335,6 +348,10 @@ struct UnrollingRoad: UIViewRepresentable {
             let lime = UIColor(JourneyVisual.lime).resolvedColor(with: traitCollection).cgColor
             CATransaction.begin()
             CATransaction.setDisableActions(true)
+            // The step names overlap the banks, so at night the snow stays dark enough to read white text on it.
+            let isNight = traitCollection.userInterfaceStyle == .dark
+            bank.strokeColor = (isNight ? UIColor(red: 0.31, green: 0.36, blue: 0.38, alpha: 1) : UIColor(red: 0.865, green: 0.905, blue: 0.94, alpha: 1)).cgColor
+            snow.strokeColor = (isNight ? UIColor(red: 0.19, green: 0.23, blue: 0.245, alpha: 1) : .white).cgColor
             road.strokeColor = ink
             roll.fillColor = ink
             line.strokeColor = lime
@@ -352,7 +369,7 @@ struct UnrollingRoad: UIViewRepresentable {
             CATransaction.setDisableActions(true)
             let path = next.path
             surface.frame = bounds
-            [road, line].forEach { $0.frame = bounds; $0.path = path }
+            [bank, snow, road, line].forEach { $0.frame = bounds; $0.path = path }
             CATransaction.commit()
             if shouldPlay {
                 shouldPlay = false
@@ -377,7 +394,7 @@ struct UnrollingRoad: UIViewRepresentable {
                 layer.add(animation, forKey: keyPath)
             }
 
-            run("strokeEnd", frames.map(\.distance), on: road)
+            [bank, snow, road].forEach { run("strokeEnd", frames.map(\.distance), on: $0) }
             // The markings are painted a moment after the asphalt.
             run("strokeEnd", frames.map(\.distance), on: line, after: 0.1)
             run("position", frames.map { NSValue(cgPoint: $0.point) }, on: roll)

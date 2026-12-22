@@ -66,6 +66,7 @@ struct BenefitsCalculatorView: View {
                 .foregroundColor(Theme.Colors.textSecondary)
                 .multilineTextAlignment(.center)
         }
+        .padding(.top, 12)
     }
     
     private var inputFormSection: some View {

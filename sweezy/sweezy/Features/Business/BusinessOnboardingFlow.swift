@@ -56,7 +56,7 @@ struct BusinessOnboardingFlow: View {
             .scrollDismissesKeyboard(.interactively)
             if step != .intro { footer }
         }
-        .background(JourneyVisual.pageBackground.ignoresSafeArea())
+        .background(JourneyPageBackground())
         .onAppear(perform: prefill)
         .onChange(of: logoItem) { _, item in upload(item, slot: .logo) }
         .onChange(of: coverItem) { _, item in upload(item, slot: .cover) }

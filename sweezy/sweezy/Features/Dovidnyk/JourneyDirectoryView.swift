@@ -30,16 +30,11 @@ struct JourneyDirectoryView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground(garland: false)
 
                 ScrollViewReader { proxy in
                     ScrollView(showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 18) {
-                        if isFestive {
-                            FestiveGarland(scallops: 4, sag: 14)
-                                .padding(.horizontal, -20)
-                                .padding(.bottom, -22)
-                        }
                         VStack(alignment: .leading, spacing: 4) {
                             Text(selectedWorkspace == .guides ? "journey.tab.directory".localized : workspaceTitle)
                                 .font(.system(size: 28, weight: .heavy, design: .default))

@@ -887,8 +887,7 @@ struct JourneyMapView: View {
     private var placeListSheet: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground
-                    .ignoresSafeArea()
+                JourneyPageBackground()
 
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 11) {

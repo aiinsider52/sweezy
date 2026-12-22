@@ -155,7 +155,7 @@ struct GlossaryView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background(JourneyVisual.pageBackground.ignoresSafeArea())
+        .background(JourneyPageBackground())
         .searchable(text: $query, prompt: "glossary.search".localized)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $selected) { term in

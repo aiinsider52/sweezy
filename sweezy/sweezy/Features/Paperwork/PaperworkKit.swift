@@ -34,6 +34,7 @@ struct PaperworkButtonLabel: View {
         .padding(.horizontal, 18)
         .frame(maxWidth: .infinity, minHeight: 58)
         .background(colorScheme == .dark ? Color.white : JourneyVisual.black, in: Capsule())
+        .festiveSnow(cornerRadius: 29)
         .contentShape(Capsule())
     }
 }
@@ -71,6 +72,7 @@ struct PaperworkReminderButton: View {
                 .foregroundColor(.black)
                 .frame(maxWidth: .infinity, minHeight: 58)
                 .background(JourneyVisual.lime, in: Capsule())
+                .festiveSnow(cornerRadius: 29)
             }
         }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .medium))
@@ -442,7 +444,7 @@ struct PaperworkSheet<Content: View>: View {
                 .padding(.bottom, 32)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .background(JourneyVisual.pageBackground.ignoresSafeArea())
+            .background(JourneyPageBackground())
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { dismiss() } label: {

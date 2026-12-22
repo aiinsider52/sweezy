@@ -32,7 +32,7 @@ struct LetterExplainerView: View {
 
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 22) {
                     if phase == .idle {
@@ -109,9 +109,7 @@ struct LetterExplainerView: View {
             Color.clear
                 .frame(height: 168)
                 .overlay {
-                    Image("journey-tool-documents")
-                        .resizable()
-                        .scaledToFill()
+                    FestiveCityPicture(name: "journey-tool-documents")
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .accessibilityHidden(true)
@@ -150,7 +148,7 @@ struct LetterExplainerView: View {
             HStack(spacing: 14) {
                 Text("\(number)")
                     .font(.system(size: 15, weight: .black))
-                    .foregroundColor(JourneyVisual.primaryText)
+                    .foregroundColor(.black)
                     .frame(width: 32, height: 32)
                     .background(JourneyVisual.lime, in: Circle())
                 Text(text)
@@ -177,6 +175,7 @@ struct LetterExplainerView: View {
                         .frame(maxWidth: .infinity)
                         .frame(height: 56)
                         .background(JourneyVisual.primaryText, in: Capsule())
+                        .festiveSnow(cornerRadius: 28)
                 }
                 .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
                 .accessibilityIdentifier("letters.scan")
@@ -202,6 +201,7 @@ struct LetterExplainerView: View {
             .frame(maxWidth: .infinity)
             .frame(height: 54)
             .background(prominent ? JourneyVisual.primaryText : Color.clear, in: Capsule())
+            .festiveSnow(cornerRadius: 27, when: prominent)
             .overlay(Capsule().stroke(prominent ? Color.clear : JourneyVisual.softBorder))
     }
 
@@ -321,7 +321,7 @@ struct LetterResultView: View {
 
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
             if let letter {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 14) {

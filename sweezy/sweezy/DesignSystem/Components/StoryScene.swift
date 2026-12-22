@@ -14,12 +14,12 @@ struct FocusedSceneImage: View {
             let overflowX = width - proxy.size.width
             let overflowY = max(0, height - proxy.size.height)
 
-            Image(name)
-                .resizable()
+            FestiveImage(name: name)
                 .frame(width: width, height: height)
                 .offset(x: -overflowX / 2, y: -overflowY * focusY)
         }
         .clipped()
+        .overlay { FestiveForeground() }
     }
 }
 

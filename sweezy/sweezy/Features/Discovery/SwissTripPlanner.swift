@@ -84,7 +84,7 @@ struct SwissTripPlannerView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground(garland: false)
                 if showsResult, let result {
                     resultScreen(result)
                         .transition(stageTransition(edge: .trailing))
@@ -482,6 +482,7 @@ struct SwissTripPlannerView: View {
             .minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity, minHeight: 56)
             .background(JourneyVisual.lime, in: Capsule())
+            .festiveSnow(cornerRadius: 28)
             .shadow(color: JourneyVisual.black.opacity(0.12), radius: 12, y: 6)
         }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .medium))
@@ -619,6 +620,7 @@ struct SwissTripPlannerView: View {
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, minHeight: 56)
                         .background(JourneyVisual.primaryText, in: Capsule())
+                        .festiveSnow(cornerRadius: 28)
                     }
                     .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .medium))
                     .accessibilityIdentifier("trip.planner.open")

@@ -186,7 +186,7 @@ struct JourneyGuideArticleView: View {
     }
 
     private var overscrollBackdrop: some View {
-        JourneyVisual.pageBackground.ignoresSafeArea()
+        JourneyPageBackground(garland: false, isCalm: true)
     }
 
     private var stickyHeader: some View {

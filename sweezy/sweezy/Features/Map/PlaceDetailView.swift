@@ -36,7 +36,7 @@ struct PlaceDetailView: View {
             }
             .padding(.bottom, 20)
         }
-        .background(JourneyVisual.pageBackground.ignoresSafeArea())
+        .background(JourneyPageBackground())
         .ignoresSafeArea(edges: .top)
         .overlay(alignment: .topTrailing) { topControls }
         .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
@@ -253,6 +253,7 @@ struct PlaceDetailView: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 52)
                 .background(JourneyVisual.lime, in: Capsule())
+                .festiveSnow(cornerRadius: 26)
                 .shadow(color: JourneyVisual.lime.opacity(0.4), radius: 14, y: 6)
         }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))

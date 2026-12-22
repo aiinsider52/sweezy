@@ -127,8 +127,7 @@ struct CVBuilderView: View {
     
     var body: some View {
         ZStack {
-                JourneyVisual.pageBackground
-                    .ignoresSafeArea()
+                JourneyPageBackground(isCalm: true)
 
                 VStack(spacing: 0) {
                     cvTopBar

@@ -1,58 +1,145 @@
 import SwiftUI
+import UIKit
 
 /// A string of lights hanging in shallow scallops: lime and ink bulbs on a thin wire, slowly twinkling.
 /// Decorative only; stands still when Reduce Motion is on.
-struct FestiveGarland: View {
+///
+/// Core Animation does the twinkling, so the garland costs the app's main thread nothing while it hangs there.
+struct FestiveGarland: UIViewRepresentable {
     var scallops = 4
     var sag: CGFloat = 20
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20.0, paused: reduceMotion)) { context in
-            Canvas { canvas, size in
-                draw(in: &canvas, size: size, time: reduceMotion ? nil : context.date.timeIntervalSinceReferenceDate)
-            }
-        }
-        .frame(height: sag + 16)
-        .accessibilityHidden(true)
-        .allowsHitTesting(false)
+    func makeUIView(context: Context) -> GarlandView { GarlandView(scallops: scallops, sag: sag) }
+
+    func updateUIView(_ view: GarlandView, context: Context) {
+        view.garland.twinkles = !context.environment.accessibilityReduceMotion
     }
 
-    private func draw(in canvas: inout GraphicsContext, size: CGSize, time: TimeInterval?) {
-        let segment = size.width / CGFloat(scallops)
-        var wire = Path()
-        wire.move(to: CGPoint(x: 0, y: 1))
-        for index in 0..<scallops {
-            let x0 = CGFloat(index) * segment
-            // A quadratic whose control sits at twice the sag peaks exactly at the sag.
-            wire.addQuadCurve(to: CGPoint(x: x0 + segment, y: 1), control: CGPoint(x: x0 + segment / 2, y: 1 + 2 * sag))
-        }
-        canvas.stroke(wire, with: .color(JourneyVisual.primaryText.opacity(0.3)), lineWidth: 1.2)
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: GarlandView, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? 320, height: sag + 16)
+    }
 
-        for index in 0..<scallops {
-            for (offset, t) in [0.25, 0.5, 0.75].enumerated() {
-                let number = index * 3 + offset
-                let x = CGFloat(index) * segment + segment * CGFloat(t)
-                let y = 1 + 2 * sag * CGFloat(t * (1 - t))
-                let brightness: Double
-                if let time {
-                    let phase = (time / 2.4 + Double(number) * 0.154).truncatingRemainder(dividingBy: 1)
-                    brightness = 0.35 + 0.65 * (0.5 + 0.5 * cos(phase * 2 * .pi))
-                } else {
-                    brightness = 1
-                }
-                let isLime = number.isMultiple(of: 2)
-                let color = isLime ? JourneyVisual.lime : JourneyVisual.primaryText
-                canvas.fill(Path(CGRect(x: x - 2, y: y, width: 4, height: 3)), with: .color(JourneyVisual.primaryText.opacity(0.8)))
-                let bulb = Path(ellipseIn: CGRect(x: x - 3.5, y: y + 2.5, width: 7, height: 10))
-                if isLime {
-                    canvas.drawLayer { glow in
-                        glow.addFilter(.blur(radius: 4))
-                        glow.fill(bulb, with: .color(JourneyVisual.lime.opacity(0.8 * brightness)))
-                    }
-                }
-                canvas.fill(bulb, with: .color(color.opacity(isLime ? brightness : 0.55 + 0.45 * brightness)))
+    final class GarlandView: UIView {
+        let garland: FestiveGarlandLayer
+
+        init(scallops: Int, sag: CGFloat) {
+            garland = FestiveGarlandLayer(scallops: scallops, sag: sag)
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+            isAccessibilityElement = false
+            layer.addSublayer(garland)
+            registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (view: GarlandView, _) in view.garland.paint(for: view.traitCollection) }
+            garland.paint(for: traitCollection)
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            garland.hang(in: bounds)
+        }
+    }
+}
+
+/// The garland itself, shared by `FestiveGarland` and the winter page background.
+final class FestiveGarlandLayer: CALayer {
+    private let scallops: Int
+    private let sag: CGFloat
+    private let wire = CAShapeLayer()
+    private var bulbs: [(socket: CALayer, bulb: CALayer, isLime: Bool)] = []
+
+    var twinkles = true {
+        didSet { if twinkles != oldValue { light() } }
+    }
+
+    init(scallops: Int, sag: CGFloat) {
+        self.scallops = scallops
+        self.sag = sag
+        super.init()
+        wire.fillColor = nil
+        wire.lineWidth = 1.2
+        addSublayer(wire)
+        for number in 0..<(scallops * 3) {
+            let socket = CALayer(), bulb = CALayer()
+            socket.bounds = CGRect(x: 0, y: 0, width: 4, height: 3)
+            bulb.bounds = CGRect(x: 0, y: 0, width: 7, height: 10)
+            bulb.cornerRadius = 3.5
+            let isLime = number.isMultiple(of: 2)
+            if isLime {
+                bulb.shadowPath = CGPath(ellipseIn: bulb.bounds.insetBy(dx: -1, dy: -1), transform: nil)
+                bulb.shadowOffset = .zero
+                bulb.shadowRadius = 4
+                bulb.shadowOpacity = 0.9
             }
+            addSublayer(socket)
+            addSublayer(bulb)
+            bulbs.append((socket, bulb, isLime))
+        }
+        light()
+    }
+
+    override init(layer: Any) {
+        scallops = 0
+        sag = 0
+        super.init(layer: layer)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    /// Places the wire along the top edge of `rect`.
+    func hang(in rect: CGRect) {
+        guard frame != rect, rect.width > 0 else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        frame = rect
+        let segment = rect.width / CGFloat(scallops)
+        let path = CGMutablePath()
+        path.move(to: CGPoint(x: 0, y: 1))
+        for index in 0..<scallops {
+            let x = CGFloat(index) * segment
+            // A quadratic whose control sits at twice the sag peaks exactly at the sag.
+            path.addQuadCurve(to: CGPoint(x: x + segment, y: 1), control: CGPoint(x: x + segment / 2, y: 1 + 2 * sag))
+        }
+        wire.path = path
+        for (number, item) in bulbs.enumerated() {
+            let t = CGFloat(number % 3 + 1) * 0.25
+            let x = (CGFloat(number / 3) + t) * segment
+            let y = 1 + 4 * sag * t * (1 - t)
+            item.socket.position = CGPoint(x: x, y: y + 1.5)
+            item.bulb.position = CGPoint(x: x, y: y + 7.5)
+        }
+        CATransaction.commit()
+    }
+
+    func paint(for traits: UITraitCollection) {
+        let ink = UIColor(JourneyVisual.primaryText).resolvedColor(with: traits)
+        let lime = UIColor(JourneyVisual.lime).cgColor
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        wire.strokeColor = ink.withAlphaComponent(0.3).cgColor
+        for item in bulbs {
+            item.socket.backgroundColor = ink.withAlphaComponent(0.8).cgColor
+            item.bulb.backgroundColor = item.isLime ? lime : ink.cgColor
+            item.bulb.shadowColor = lime
+        }
+        CATransaction.commit()
+    }
+
+    private func light() {
+        for (number, item) in bulbs.enumerated() {
+            item.bulb.removeAnimation(forKey: "twinkle")
+            guard twinkles else { continue }
+            let twinkle = CABasicAnimation(keyPath: "opacity")
+            twinkle.fromValue = 1
+            twinkle.toValue = item.isLime ? 0.35 : 0.55
+            twinkle.duration = 1.2
+            twinkle.autoreverses = true
+            twinkle.repeatCount = .infinity
+            twinkle.timeOffset = Double(number) * 0.37
+            twinkle.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+            // Otherwise the lights would stop after a visit to another app.
+            twinkle.isRemovedOnCompletion = false
+            item.bulb.add(twinkle, forKey: "twinkle")
         }
     }
 }

@@ -41,7 +41,7 @@ struct SwissDiscoveryView: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .top) {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground()
 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -1119,7 +1119,7 @@ struct SwissDiscoveryDetailView: View {
     private var screen: some View {
         GeometryReader { proxy in
             ZStack(alignment: .top) {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground()
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
@@ -1625,6 +1625,7 @@ struct SwissDiscoveryDetailView: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
                 .background(JourneyVisual.lime, in: Capsule())
+                .festiveSnow(cornerRadius: 27)
             }
             .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
             .accessibilityIdentifier("swiss.discovery.detail.route")
@@ -1960,7 +1961,7 @@ private struct SwissDiscoveryReviewEditor: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground()
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 22) {
                         HStack(spacing: 13) {

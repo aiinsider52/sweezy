@@ -792,7 +792,7 @@ struct ChecklistDetailView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {

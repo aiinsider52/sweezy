@@ -31,6 +31,25 @@ struct FestiveSeasonTests {
         #expect(FestiveSeason.seasonStartYear(for: date(2027, 1, 5), calendar: calendar) == 2026)
     }
 
+    @Test func leavesTurnToSnowAndPeopleKeepTheirColours() {
+        let leaf = WinterRecolor.winter(SIMD3(0.45, 0.62, 0.22))
+        #expect(leaf.min() > 0.7)
+        #expect(leaf.max() - leaf.min() < 0.15)
+        for kept in [SIMD3<Float>(0.85, 0.62, 0.48), SIMD3(0.75, 0.15, 0.15), SIMD3(0.25, 0.45, 0.85), SIMD3(0.08, 0.08, 0.09)] {
+            let change = WinterRecolor.winter(kept) - kept
+            #expect(max(change.max(), -change.min()) < 0.08)
+        }
+    }
+
+    @Test func everyPoseHasAHatOnItsHead() {
+        for pose in SweezyCompanionPose.allCases {
+            let hat = pose.hat
+            #expect((0.35...0.65).contains(hat.x))
+            #expect((0.05...0.15).contains(hat.y))
+            #expect((0.3...0.6).contains(hat.width))
+        }
+    }
+
     @Test func ukrainianPluralsHaveThreeForms() {
         #expect(FestiveSeason.pluralCategory(1, languageCode: "uk") == .one)
         #expect(FestiveSeason.pluralCategory(21, languageCode: "uk") == .one)

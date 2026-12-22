@@ -88,7 +88,7 @@ struct JourneyAmbientBackground: View {
     var accent: Color = JourneyVisual.lime
 
     var body: some View {
-        JourneyVisual.pageBackground.ignoresSafeArea()
+        JourneyPageBackground()
     }
 }
 
@@ -223,6 +223,7 @@ struct JourneyPrimaryButton: View {
             .frame(height: compact ? Theme.Layout.minimumTouchTarget : 50)
             .background(Color.black.opacity(0.92))
             .clipShape(Capsule())
+            .festiveSnow(cornerRadius: compact ? 22 : 25)
         }
         .buttonStyle(.plain)
     }
@@ -363,6 +364,7 @@ extension View {
             Color.clear
                 .frame(height: 0)
                 .background(JourneyVisual.pageBackground.ignoresSafeArea(edges: .top))
+                .overlay(alignment: .top) { FestiveStatusGarland() }
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }

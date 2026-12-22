@@ -34,6 +34,7 @@ final class TelemetryService {
         case officeVisitScheduled = "office_visit_scheduled"
         case officeVisitMapOpened = "office_visit_map_opened"
         case partnerOfferOpened = "partner_offer_opened"
+        case paperworkOpened = "paperwork_opened"
     }
 
     /// The app's one telemetry pipe, for code that lives outside the view tree (purchases, sign-in).

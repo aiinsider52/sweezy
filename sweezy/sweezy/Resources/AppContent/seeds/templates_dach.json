@@ -3422,5 +3422,844 @@
     "lastUpdated": "2026-12-17T10:00:00Z",
     "createdAt": "2026-12-17T10:00:00Z",
     "source": "§§ 164 ff. BGB (Stellvertretung)"
+  },
+  {
+    "id": "0c1d6a54-0d3f-4d0b-8d6b-6a2b7a9f1e21",
+    "title": "Більше часу на податкову декларацію (Швейцарія)",
+    "description": "Прохання продовжити строк. Надішли, поки строк на бланку не минув. У багатьох кантонах це швидше онлайн. Лист німецькою.",
+    "category": "government",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nGesuch um Fristerstreckung für die Steuererklärung {{TAX_YEAR}}\nPersonen- oder Registernummer: {{TAX_NUMBER}}\n\nSehr geehrte Damen und Herren\n\nIch kann die Steuererklärung {{TAX_YEAR}} nicht rechtzeitig einreichen, weil {{REASON}}.\n\nIch bitte Sie deshalb, die Frist bis zum {{NEW_DATE}} zu erstrecken und mir dies zu bestätigen.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Твоє ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Твоя адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Податкова",
+        "description": "Назва з листа, наприклад Steueramt der Gemeinde Uster",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса податкової",
+        "description": "Поштова адреса з листа або сайту",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "TAX_YEAR",
+        "label": "Податковий рік",
+        "description": "Рік, за який подається декларація",
+        "type": "text",
+        "isRequired": true,
+        "order": 5,
+        "defaultValue": "2026"
+      },
+      {
+        "id": "TAX_NUMBER",
+        "label": "Номер із податкового бланка",
+        "description": "Personen-, Register- або PID-номер угорі бланка",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "REASON",
+        "label": "Причина",
+        "description": "Варіанти німецькою, бо їх вставляють у лист: бракує паперів, розбираюся з бланками, хвороба, потрібна консультація",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 7,
+        "defaultValue": "mir noch Unterlagen fehlen",
+        "options": [
+          "mir noch Unterlagen fehlen",
+          "ich mich noch in die Formulare einarbeiten muss",
+          "ich wegen Krankheit verhindert bin",
+          "ich eine Beratungsstelle beiziehen möchte"
+        ]
+      },
+      {
+        "id": "NEW_DATE",
+        "label": "Новий строк",
+        "description": "Дата, до якої ти точно встигнеш",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ти пишеш лист, наприклад Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 10
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "TAX_YEAR",
+      "TAX_NUMBER",
+      "REASON",
+      "NEW_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "tax",
+      "steuern",
+      "steuererklaerung",
+      "fristerstreckung",
+      "group:tax_extension_ch",
+      "lang:uk",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-22T10:00:00Z",
+    "createdAt": "2026-12-22T10:00:00Z",
+    "source": "https://www.ch.ch/de/steuern-und-finanzen/steuererklarung/"
+  },
+  {
+    "id": "0c1d6a54-0d3f-4d0b-8d6b-6a2b7a9f1e22",
+    "title": "More time for the tax return (Switzerland)",
+    "description": "A request for a longer deadline. Send it before the date on your form passes. In many cantons it is quicker online. The letter is in German.",
+    "category": "government",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nGesuch um Fristerstreckung für die Steuererklärung {{TAX_YEAR}}\nPersonen- oder Registernummer: {{TAX_NUMBER}}\n\nSehr geehrte Damen und Herren\n\nIch kann die Steuererklärung {{TAX_YEAR}} nicht rechtzeitig einreichen, weil {{REASON}}.\n\nIch bitte Sie deshalb, die Frist bis zum {{NEW_DATE}} zu erstrecken und mir dies zu bestätigen.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Your name",
+        "description": "First and last name as in your documents",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Your address",
+        "description": "Street and number, postcode and town",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Tax office",
+        "description": "Name from their letter, for example Steueramt der Gemeinde Uster",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Address of the tax office",
+        "description": "Postal address from their letter or website",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "TAX_YEAR",
+        "label": "Tax year",
+        "description": "The year the tax return is for",
+        "type": "text",
+        "isRequired": true,
+        "order": 5,
+        "defaultValue": "2026"
+      },
+      {
+        "id": "TAX_NUMBER",
+        "label": "Number on your tax form",
+        "description": "Personen-, Register- or PID number at the top of the form",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "REASON",
+        "label": "Reason",
+        "description": "The options are in German because they go into the letter: papers missing, learning the forms, illness, need advice",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 7,
+        "defaultValue": "mir noch Unterlagen fehlen",
+        "options": [
+          "mir noch Unterlagen fehlen",
+          "ich mich noch in die Formulare einarbeiten muss",
+          "ich wegen Krankheit verhindert bin",
+          "ich eine Beratungsstelle beiziehen möchte"
+        ]
+      },
+      {
+        "id": "NEW_DATE",
+        "label": "New deadline",
+        "description": "A date you can keep",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "PLACE",
+        "label": "Town",
+        "description": "Town where you write the letter, for example Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "DATE",
+        "label": "Date",
+        "description": "Date of the letter",
+        "type": "date",
+        "isRequired": true,
+        "order": 10
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "TAX_YEAR",
+      "TAX_NUMBER",
+      "REASON",
+      "NEW_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "tax",
+      "steuern",
+      "steuererklaerung",
+      "fristerstreckung",
+      "group:tax_extension_ch",
+      "lang:en",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "en",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-22T10:00:00Z",
+    "createdAt": "2026-12-22T10:00:00Z",
+    "source": "https://www.ch.ch/de/steuern-und-finanzen/steuererklarung/"
+  },
+  {
+    "id": "0c1d6a54-0d3f-4d0b-8d6b-6a2b7a9f1e23",
+    "title": "Fristerstreckung für die Steuererklärung (Schweiz)",
+    "description": "Bitte um eine längere Frist. Sende den Brief, bevor die Frist auf dem Formular abläuft. In vielen Kantonen geht es online schneller.",
+    "category": "government",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nGesuch um Fristerstreckung für die Steuererklärung {{TAX_YEAR}}\nPersonen- oder Registernummer: {{TAX_NUMBER}}\n\nSehr geehrte Damen und Herren\n\nIch kann die Steuererklärung {{TAX_YEAR}} nicht rechtzeitig einreichen, weil {{REASON}}.\n\nIch bitte Sie deshalb, die Frist bis zum {{NEW_DATE}} zu erstrecken und mir dies zu bestätigen.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Dein Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Deine Adresse",
+        "description": "Strasse und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Steueramt",
+        "description": "Name aus dem Schreiben, z. B. Steueramt der Gemeinde Uster",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse des Steueramts",
+        "description": "Postadresse aus dem Schreiben oder von der Website",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "TAX_YEAR",
+        "label": "Steuerjahr",
+        "description": "Jahr, für das die Steuererklärung gilt",
+        "type": "text",
+        "isRequired": true,
+        "order": 5,
+        "defaultValue": "2026"
+      },
+      {
+        "id": "TAX_NUMBER",
+        "label": "Nummer auf dem Steuerformular",
+        "description": "Personen-, Register- oder PID-Nummer oben auf dem Formular",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "REASON",
+        "label": "Grund",
+        "description": "Wird in den Brief übernommen",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 7,
+        "defaultValue": "mir noch Unterlagen fehlen",
+        "options": [
+          "mir noch Unterlagen fehlen",
+          "ich mich noch in die Formulare einarbeiten muss",
+          "ich wegen Krankheit verhindert bin",
+          "ich eine Beratungsstelle beiziehen möchte"
+        ]
+      },
+      {
+        "id": "NEW_DATE",
+        "label": "Neue Frist",
+        "description": "Datum, das du sicher einhalten kannst",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem du den Brief schreibst, z. B. Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 10
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "TAX_YEAR",
+      "TAX_NUMBER",
+      "REASON",
+      "NEW_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "tax",
+      "steuern",
+      "steuererklaerung",
+      "fristerstreckung",
+      "group:tax_extension_ch",
+      "lang:de",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-22T10:00:00Z",
+    "createdAt": "2026-12-22T10:00:00Z",
+    "source": "https://www.ch.ch/de/steuern-und-finanzen/steuererklarung/"
+  },
+  {
+    "id": "7e3b9f42-51c8-4a1e-9d57-2f6c8b0a4d31",
+    "title": "Заявка на добровільну податкову декларацію (Швейцарія)",
+    "description": "Для тих, у кого податок щомісяця утримує роботодавець. Заявка має бути в податковій до 31 березня наступного року, відкликати її не можна. Спершу глянь на сайті кантону: деякі кантони приймають заявку лише онлайн. Лист німецькою.",
+    "category": "government",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nAntrag auf nachträgliche ordentliche Veranlagung für das Steuerjahr {{TAX_YEAR}} (Art. 89a DBG)\nGeburtsdatum: {{BIRTH_DATE}}\nAHV-Nummer: {{AHV_NUMBER}}\n\nSehr geehrte Damen und Herren\n\nIch werde an der Quelle besteuert und beantrage für das Steuerjahr {{TAX_YEAR}} die nachträgliche ordentliche Veranlagung.\n\nBitte senden Sie mir die Unterlagen für die Steuererklärung zu und bestätigen Sie mir den Eingang dieses Antrags.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Твоє ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Твоя адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Податкова",
+        "description": "Назва з листа, наприклад Steueramt der Gemeinde Uster",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса податкової",
+        "description": "Поштова адреса з листа або сайту",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "TAX_YEAR",
+        "label": "Податковий рік",
+        "description": "Рік, за який подається декларація",
+        "type": "text",
+        "isRequired": true,
+        "order": 5,
+        "defaultValue": "2026"
+      },
+      {
+        "id": "BIRTH_DATE",
+        "label": "Дата народження",
+        "description": "Як у документах",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "AHV_NUMBER",
+        "label": "Номер AHV",
+        "description": "Починається з 756, є на картці страхування",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ти пишеш лист, наприклад Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 9
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "TAX_YEAR",
+      "BIRTH_DATE",
+      "AHV_NUMBER",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "tax",
+      "steuern",
+      "quellensteuer",
+      "group:voluntary_tax_return_ch",
+      "lang:uk",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-22T10:00:00Z",
+    "createdAt": "2026-12-22T10:00:00Z",
+    "source": "https://www.fedlex.admin.ch/eli/cc/1991/1184_1184_1184/de"
+  },
+  {
+    "id": "7e3b9f42-51c8-4a1e-9d57-2f6c8b0a4d32",
+    "title": "Request for a voluntary tax return (Switzerland)",
+    "description": "For people whose employer deducts the tax every month. The request must reach the tax office by 31 March of the following year and cannot be withdrawn. Check the canton website first: some cantons only accept it online. The letter is in German.",
+    "category": "government",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nAntrag auf nachträgliche ordentliche Veranlagung für das Steuerjahr {{TAX_YEAR}} (Art. 89a DBG)\nGeburtsdatum: {{BIRTH_DATE}}\nAHV-Nummer: {{AHV_NUMBER}}\n\nSehr geehrte Damen und Herren\n\nIch werde an der Quelle besteuert und beantrage für das Steuerjahr {{TAX_YEAR}} die nachträgliche ordentliche Veranlagung.\n\nBitte senden Sie mir die Unterlagen für die Steuererklärung zu und bestätigen Sie mir den Eingang dieses Antrags.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Your name",
+        "description": "First and last name as in your documents",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Your address",
+        "description": "Street and number, postcode and town",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Tax office",
+        "description": "Name from their letter, for example Steueramt der Gemeinde Uster",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Address of the tax office",
+        "description": "Postal address from their letter or website",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "TAX_YEAR",
+        "label": "Tax year",
+        "description": "The year the tax return is for",
+        "type": "text",
+        "isRequired": true,
+        "order": 5,
+        "defaultValue": "2026"
+      },
+      {
+        "id": "BIRTH_DATE",
+        "label": "Date of birth",
+        "description": "As in your documents",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "AHV_NUMBER",
+        "label": "AHV number",
+        "description": "Starts with 756, printed on your insurance card",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "PLACE",
+        "label": "Town",
+        "description": "Town where you write the letter, for example Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "DATE",
+        "label": "Date",
+        "description": "Date of the letter",
+        "type": "date",
+        "isRequired": true,
+        "order": 9
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "TAX_YEAR",
+      "BIRTH_DATE",
+      "AHV_NUMBER",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "tax",
+      "steuern",
+      "quellensteuer",
+      "group:voluntary_tax_return_ch",
+      "lang:en",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "en",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-22T10:00:00Z",
+    "createdAt": "2026-12-22T10:00:00Z",
+    "source": "https://www.fedlex.admin.ch/eli/cc/1991/1184_1184_1184/de"
+  },
+  {
+    "id": "7e3b9f42-51c8-4a1e-9d57-2f6c8b0a4d33",
+    "title": "Antrag auf nachträgliche ordentliche Veranlagung (Schweiz)",
+    "description": "Für Personen, die an der Quelle besteuert werden. Der Antrag muss bis 31. März des Folgejahres beim Steueramt sein und kann nicht zurückgezogen werden. Prüfe zuerst die Website des Kantons: Manche nehmen ihn nur online an.",
+    "category": "government",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nAntrag auf nachträgliche ordentliche Veranlagung für das Steuerjahr {{TAX_YEAR}} (Art. 89a DBG)\nGeburtsdatum: {{BIRTH_DATE}}\nAHV-Nummer: {{AHV_NUMBER}}\n\nSehr geehrte Damen und Herren\n\nIch werde an der Quelle besteuert und beantrage für das Steuerjahr {{TAX_YEAR}} die nachträgliche ordentliche Veranlagung.\n\nBitte senden Sie mir die Unterlagen für die Steuererklärung zu und bestätigen Sie mir den Eingang dieses Antrags.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Dein Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Deine Adresse",
+        "description": "Strasse und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Steueramt",
+        "description": "Name aus dem Schreiben, z. B. Steueramt der Gemeinde Uster",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse des Steueramts",
+        "description": "Postadresse aus dem Schreiben oder von der Website",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "TAX_YEAR",
+        "label": "Steuerjahr",
+        "description": "Jahr, für das die Steuererklärung gilt",
+        "type": "text",
+        "isRequired": true,
+        "order": 5,
+        "defaultValue": "2026"
+      },
+      {
+        "id": "BIRTH_DATE",
+        "label": "Geburtsdatum",
+        "description": "Wie im Ausweis",
+        "type": "date",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "AHV_NUMBER",
+        "label": "AHV-Nummer",
+        "description": "Beginnt mit 756, steht auf der Versichertenkarte",
+        "type": "text",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem du den Brief schreibst, z. B. Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 9
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "TAX_YEAR",
+      "BIRTH_DATE",
+      "AHV_NUMBER",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "tax",
+      "steuern",
+      "quellensteuer",
+      "group:voluntary_tax_return_ch",
+      "lang:de",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-22T10:00:00Z",
+    "createdAt": "2026-12-22T10:00:00Z",
+    "source": "https://www.fedlex.admin.ch/eli/cc/1991/1184_1184_1184/de"
+  },
+  {
+    "id": "5b0a1f0e-6f57-4c58-9a43-3a4f0f3f7d11",
+    "title": "Cancelling basic health insurance (Switzerland)",
+    "description": "For changing the insurer of your compulsory basic insurance (KVG). The letter must reach the insurer in time; the deadline depends on your franchise and insurance model. The old insurance only ends once the new insurer confirms that you are covered without a gap. The letter is in German: send it by registered mail (Einschreiben).",
+    "category": "insurance",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nKündigung der obligatorischen Krankenpflegeversicherung (Grundversicherung)\nVersichertennummer: {{INSURED_NUMBER}}\n\nSehr geehrte Damen und Herren\n\nHiermit kündige ich die obligatorische Krankenpflegeversicherung (Grundversicherung) nach KVG fristgerecht per {{END_DATE}} für folgende Person(en):\n\n{{INSURED_PERSONS}}\n\nAnschliessend sind die genannten Personen bei {{NEW_INSURER}} grundversichert. Der neue Versicherer wird Ihnen die lückenlose Weiterversicherung bestätigen.\n\n{{SUPPLEMENTARY}}\n\nBitte bestätigen Sie mir den Erhalt dieser Kündigung sowie das Ende des Versicherungsverhältnisses schriftlich.\n\nFreundliche Grüsse\n\n\n________________________\n{{YOUR_NAME}}\n\n\n________________________\n{{CO_SIGNER_NAME}}\nWeitere erwachsene versicherte Person (falls zutreffend)",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Your name",
+        "description": "First and last name as in your documents",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Your address",
+        "description": "Street and number, postcode and town",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Your insurer",
+        "description": "Name of your current insurer (Krankenkasse)",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Address of the insurer",
+        "description": "Postal address from their last letter or website",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "INSURED_NUMBER",
+        "label": "Insurance or policy number",
+        "description": "Printed on your insurance card (Versichertenkarte) or policy",
+        "type": "text",
+        "isRequired": true,
+        "order": 5
+      },
+      {
+        "id": "INSURED_PERSONS",
+        "label": "People this is about",
+        "description": "Last name, first name, date of birth and insurance number of each person, children too",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "END_DATE",
+        "label": "Insurance ends on",
+        "description": "The last day of the insurance. The letter must reach the insurer well before.",
+        "type": "date",
+        "isRequired": true,
+        "order": 7
+      },
+      {
+        "id": "NEW_INSURER",
+        "label": "New insurer",
+        "description": "Name of the insurer that covers you from the next day",
+        "type": "text",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "SUPPLEMENTARY",
+        "label": "Supplementary insurance",
+        "description": "A separate contract. If you cancel it, a new insurer may refuse you because of your health. The options are in German because they go into the letter.",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 9,
+        "defaultValue": "Allfällige Zusatzversicherungen sind von dieser Kündigung nicht betroffen und laufen unverändert weiter.",
+        "options": [
+          "Allfällige Zusatzversicherungen sind von dieser Kündigung nicht betroffen und laufen unverändert weiter.",
+          "Gleichzeitig kündige ich allfällige Zusatzversicherungen auf den nächstmöglichen Termin gemäss den Versicherungsbedingungen."
+        ]
+      },
+      {
+        "id": "CO_SIGNER_NAME",
+        "label": "Second person who signs",
+        "description": "Another insured adult who is cancelling too. Otherwise leave it empty.",
+        "type": "text",
+        "isRequired": false,
+        "order": 10
+      },
+      {
+        "id": "PLACE",
+        "label": "Town",
+        "description": "Town where you write the letter, for example Zürich",
+        "type": "text",
+        "isRequired": true,
+        "order": 11
+      },
+      {
+        "id": "DATE",
+        "label": "Date",
+        "description": "Date of the letter",
+        "type": "date",
+        "isRequired": true,
+        "order": 12
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "INSURED_NUMBER",
+      "INSURED_PERSONS",
+      "END_DATE",
+      "NEW_INSURER",
+      "SUPPLEMENTARY",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "insurance",
+      "krankenkasse",
+      "grundversicherung",
+      "kuendigung",
+      "kvg",
+      "group:health_insurance_termination_ch",
+      "lang:en",
+      "country:CH"
+    ],
+    "cantonCodes": [],
+    "language": "en",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-22T10:00:00Z",
+    "createdAt": "2026-12-22T10:00:00Z",
+    "source": "Art. 7 KVG (Wechsel des Versicherers)"
   }
 ]

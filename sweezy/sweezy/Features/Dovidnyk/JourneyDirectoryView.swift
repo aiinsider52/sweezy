@@ -557,6 +557,8 @@ struct JourneyDirectoryView: View {
         case .discoverSwitzerland: SwissDiscoveryView()
         case .holidays: HolidaysView()
         case .glossary: GlossaryView()
+        case .taxes: TaxHelperView()
+        case .healthInsurance: HealthInsuranceView()
         }
     }
 
@@ -697,7 +699,7 @@ private enum JourneyToolkitCategory: String, CaseIterable, Identifiable {
         switch self {
         case .all: return JourneyToolRoute.everyday
         case .career: return [.careerHub]
-        case .everyday: return [.myPlan, .officeVisit, .documents, .usefulServices, .deadlines, .appointments, .digest, .templates, .glossary, .holidays]
+        case .everyday: return [.myPlan, .officeVisit, .taxes, .healthInsurance, .documents, .usefulServices, .deadlines, .appointments, .digest, .templates, .glossary, .holidays]
         case .switzerland: return [.discoverSwitzerland, .cityHub, .roadmap]
         case .community: return [.experts, .moments]
         }
@@ -729,6 +731,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
     case discoverSwitzerland
     case holidays
     case glossary
+    case taxes
+    case healthInsurance
 
     var id: String { rawValue }
 
@@ -738,12 +742,14 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
     }
 
     /// Everything else, once each. Ask Sweezy and the German word game live elsewhere now.
-    static let everyday: [JourneyToolRoute] = [.myPlan, .documents, .deadlines, .appointments, .templates, .glossary, .holidays, .digest, .experts, .cityHub, .moments, .roadmap]
+    static let everyday: [JourneyToolRoute] = [.myPlan, .taxes, .healthInsurance, .documents, .deadlines, .appointments, .templates, .glossary, .holidays, .digest, .experts, .cityHub, .moments, .roadmap]
 
     var swatch: JourneyCategorySwatch {
         switch self {
         case .myPlan, .roadmap, .letters: return JourneyCategoryPalette.lime
         case .officeVisit: return JourneyCategoryPalette.sky
+        case .taxes: return JourneyCategoryPalette.sand
+        case .healthInsurance: return JourneyCategoryPalette.coral
         case .usefulServices: return JourneyCategoryPalette.teal
         case .documents, .cityHub: return JourneyCategoryPalette.sky
         case .deadlines, .moments: return JourneyCategoryPalette.coral
@@ -767,7 +773,7 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
 
     func isAvailable(countryCode: String) -> Bool {
         if countryCode == "CH" { return true }
-        return ![.discoverSwitzerland, .cityHub, .moments, .roadmap].contains(self)
+        return ![.discoverSwitzerland, .cityHub, .moments, .roadmap, .taxes, .healthInsurance].contains(self)
     }
 
     var title: String {
@@ -792,6 +798,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .discoverSwitzerland: return "journey.tool.discover_switzerland.title".localized
         case .holidays: return "holidays.title".localized
         case .glossary: return "glossary.title".localized
+        case .taxes: return "tax.home.title".localized
+        case .healthInsurance: return "Krankenkasse"
         }
     }
 
@@ -817,6 +825,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .discoverSwitzerland: return "journey.tool.discover_switzerland.subtitle".localized
         case .holidays: return "home.tool.holidays.subtitle".localized
         case .glossary: return "glossary.tool_subtitle".localized
+        case .taxes: return "tax.home.subtitle".localized
+        case .healthInsurance: return "kk.home.subtitle".localized
         }
     }
 
@@ -842,6 +852,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .discoverSwitzerland: return "binoculars.fill"
         case .holidays: return "calendar"
         case .glossary: return "character.book.closed.fill"
+        case .taxes: return "percent"
+        case .healthInsurance: return "cross.case.fill"
         }
     }
 
@@ -864,7 +876,7 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .roadmap: return "swiss-moment-grindelwald"
         case .discoverSwitzerland: return "swiss-discovery-aletsch"
         case .holidays: return "cityhub-zurich-fraumuenster"
-        case .glossary: return "journey-tool-documents"
+        case .glossary, .taxes, .healthInsurance: return "journey-tool-documents"
         }
     }
 }

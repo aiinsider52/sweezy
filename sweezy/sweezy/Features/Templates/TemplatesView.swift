@@ -401,6 +401,8 @@ struct TagPill: View {
 // MARK: - Template Detail View (Redesigned)
 struct TemplateDetailView: View {
     let template: DocumentTemplate
+    /// Values another screen already knows (dates, the person's name), by placeholder id.
+    var initialValues: [String: String] = [:]
     @EnvironmentObject private var appContainer: AppContainer
     @State private var fieldValues: [String: String] = [:]
     @State private var showingPreview = false
@@ -518,7 +520,7 @@ struct TemplateDetailView: View {
     private func initializeFieldValues() {
         for placeholder in template.placeholders {
             if fieldValues[placeholder.id] == nil {
-                fieldValues[placeholder.id] = placeholder.defaultValue ?? ""
+                fieldValues[placeholder.id] = initialValues[placeholder.id] ?? placeholder.defaultValue ?? ""
             }
         }
     }

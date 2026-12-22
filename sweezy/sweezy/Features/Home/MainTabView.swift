@@ -3091,7 +3091,7 @@ extension Notification.Name {
 #if DEBUG
 /// Screens that screenshot automation can open directly (see the `-debugRoute` launch argument).
 enum DebugRoute: String, Identifiable {
-    case ask, documents, digest, paywall, plan, letters, deadlines, whatsnew
+    case ask, documents, digest, paywall, plan, letters, deadlines, whatsnew, taxes, taxpapers, health
     var id: String { rawValue }
 
     @MainActor @ViewBuilder
@@ -3105,6 +3105,9 @@ enum DebugRoute: String, Identifiable {
         case .letters: LetterExplainerView()
         case .deadlines: DeadlinesView()
         case .whatsnew: WhatsNewView()
+        case .taxes: TaxHelperView()
+        case .taxpapers: TaxPapersView(taxYear: SwissPaperwork.current?.taxYear ?? 2026)
+        case .health: HealthInsuranceView()
         }
     }
 }

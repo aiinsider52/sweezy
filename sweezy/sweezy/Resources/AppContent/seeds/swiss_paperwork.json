@@ -1,0 +1,249 @@
+{
+ "taxYear": 2026,
+ "filingYear": 2027,
+ "checkedOn": "2026-12-22",
+ "validUntil": "2027-12-31",
+ "voluntaryDeadline": "2027-03-31",
+ "links": {
+  "directTax": "https://www.fedlex.admin.ch/eli/cc/1991/1184_1184_1184/de",
+  "sourceTax": "https://www.fedlex.admin.ch/eli/cc/2018/274/de",
+  "taxDocuments": "https://www.ch.ch/de/steuern-und-finanzen/steuererklarung/",
+  "insuranceFAQ": "https://www.bag.admin.ch/de/praemien-und-kosten-antworten-auf-haeufige-fragen",
+  "insuranceLaw": "https://www.fedlex.admin.ch/eli/cc/1995/1328_1328_1328/de",
+  "insuranceOrdinance": "https://www.fedlex.admin.ch/eli/cc/1995/3867_3867_3867/de",
+  "premiumReduction": "https://www.bag.admin.ch/de/krankenversicherung-praemienverbilligung",
+  "protectionStatus": "https://www.sem.admin.ch/de/faq-ukraine",
+  "priminfo": "https://www.priminfo.admin.ch/de/praemien"
+ },
+ "cantons": [
+  {
+   "code": "ZH",
+   "tax": {
+    "filing": "2027-03-31",
+    "certainty": "published",
+    "source": "https://www.zh.ch/de/steuern-finanzen/steuern/treuhaender/steuerbuch/steuerbuch-definition/zstb-133-1.html",
+    "extension": {
+     "uk": "Проси у податковій своєї громади, поки строк не минув. Найдовше дають до 30 листопада. У місті Zürich можна онлайн.",
+     "en": "Ask your municipal tax office before the deadline passes. The longest extension runs until 30 November. In the city of Zurich you can do it online.",
+     "de": "Beim Steueramt der Gemeinde beantragen, bevor die Frist abläuft. Längstens bis 30. November. In der Stadt Zürich geht es online."
+    },
+    "extensionSource": "https://www.zh.ch/de/steuern-finanzen/steuern/treuhaender/steuerbuch/steuerbuch-definition/zstb-132-1.html",
+    "late": {
+     "uk": "Після нагадування маєш 10 днів. Продовжити їх не можна.",
+     "en": "After a reminder you have 10 days. They cannot be extended.",
+     "de": "Nach einer Mahnung hast du 10 Tage Zeit. Sie sind nicht verlängerbar."
+    },
+    "voluntaryURL": "https://www.zh.ch/de/steuern-finanzen/steuern/quellensteuer/nachtraegliche-ordentliche-veranlagung-oder-quellensteuerkorrekt.html",
+    "voluntaryOnlineOnly": true,
+    "assetThresholds": {
+     "income": 3000,
+     "single": 80000,
+     "couple": 160000
+    }
+   },
+   "premium": {
+    "deadline": "2028-03-31",
+    "office": "SVA Zürich",
+    "url": "https://svazurich.ch/ipv",
+    "source": "https://svazurich.ch/content/dam/sva-dokumente/4000_ipv/4000_vl3_ipv_nachmeldung_erwachsene_2027.pdf",
+    "text": {
+     "uk": "SVA Zürich надсилає форму не всім. Якщо вона не прийшла, заявку можна подати й без неї.",
+     "en": "SVA Zürich does not send the form to everyone. If you did not get one, you can still apply.",
+     "de": "Die SVA Zürich schickt das Formular nicht allen. Ohne Formular kannst du den Antrag selbst stellen."
+    }
+   }
+  },
+  {
+   "code": "BE",
+   "tax": {
+    "filing": "2027-03-15",
+    "filingSelfEmployed": "2027-05-15",
+    "certainty": "rule",
+    "source": "https://www.taxinfo.sv.fin.be.ch/taxinfo/1cce120a-05da-45e8-8968-b66ae236fee5",
+    "extension": {
+     "uk": "Онлайн: до 15 липня безкоштовно, до 15 вересня 20 CHF, до 15 листопада 40 CHF. Листом чи телефоном на 20 CHF дорожче.",
+     "en": "Online: free until 15 July, CHF 20 until 15 September, CHF 40 until 15 November. By letter or phone it costs CHF 20 more.",
+     "de": "Online: bis 15. Juli gebührenfrei, bis 15. September CHF 20, bis 15. November CHF 40. Schriftlich oder telefonisch CHF 20 mehr."
+    },
+    "extensionSource": "https://www.sv.fin.be.ch/de/start/themen/frist-verlaengern/fristverlaengerung-privatpersonen.html",
+    "protectionNote": {
+     "uk": "Кантон Bern пише, що зі статусом S зазвичай немає податкового резидентства, а податок утримує роботодавець. Перед добровільною декларацією спитай у податковій, чи тобі її можна подати.",
+     "en": "The canton of Bern says people with status S usually have no tax domicile and are taxed at source. Before a voluntary return, ask the tax office whether you may file one.",
+     "de": "Der Kanton Bern schreibt, dass Personen mit Status S in der Regel keinen steuerrechtlichen Wohnsitz haben und an der Quelle besteuert werden. Frag vor einem freiwilligen Antrag beim Steueramt nach, ob er möglich ist."
+    },
+    "protectionSource": "https://www.taxinfo.sv.fin.be.ch/taxinfo/f557caf0-1aae-4648-aa94-24fcab910dc7"
+   },
+   "premium": {
+    "office": "Amt für Sozialversicherungen",
+    "url": "https://www.asv.dij.be.ch/de/start/themen/pv.html",
+    "source": "https://www.asv.dij.be.ch/de/start/themen/pv/pv_besondere-personengruppen.html",
+    "text": {
+     "uk": "Багатьом рахують автоматично. Якщо податок утримує роботодавець, заявку зазвичай треба подати самостійно, протягом поточного року.",
+     "en": "For many people it is automatic. If tax is taken from your salary, you usually have to apply yourself, within the current year.",
+     "de": "Für viele läuft es automatisch. Wer an der Quelle besteuert wird, muss den Antrag meist selbst stellen, im laufenden Kalenderjahr."
+    }
+   }
+  },
+  {
+   "code": "AG",
+   "tax": {
+    "filing": "2027-03-31",
+    "filingSelfEmployed": "2027-06-30",
+    "certainty": "rule",
+    "source": "https://ag.ch/de/themen/steuern-finanzen/steuern/natuerliche-personen/steuererklaerung-easytax/ihr-beitrag-zaehlt",
+    "extension": {
+     "uk": "У 2026 році до 30 червня просити не треба було. Чи буде так у 2027, кантон ще не написав.",
+     "en": "In 2026 no request was needed until 30 June. The canton has not yet said whether this applies in 2027.",
+     "de": "2026 war bis 30. Juni kein Gesuch nötig. Ob das auch 2027 gilt, hat der Kanton noch nicht mitgeteilt."
+    },
+    "extensionSource": "https://www.ag.ch/media/kanton-aargau/dfr/dokumente/steuern/natuerliche-personen/steuererklaerung/wegleitung-zur-steuererkl-rung-2025-kanton-aargau.pdf"
+   },
+   "premium": {
+    "deadline": "2026-12-31",
+    "office": "SVA Aargau",
+    "url": "https://www.sva-aargau.ch/informationsblattpv",
+    "source": "https://www.sva-aargau.ch/informationsblattpv",
+    "text": {
+     "uk": "Заявку треба подавати щороку, онлайн і з кодом. Код замовляють на сайті SVA Aargau.",
+     "en": "You have to apply again every year, online and with a code. Order the code on the SVA Aargau website.",
+     "de": "Der Antrag ist jedes Jahr neu nötig, online und mit einem Code. Den Code bestellst du bei der SVA Aargau."
+    }
+   }
+  },
+  {
+   "code": "SG",
+   "tax": {
+    "filing": "2027-03-31",
+    "certainty": "rule",
+    "source": "https://www.hallo.sg.ch/de/arbeit-finanzen/steuern.html",
+    "extension": {
+     "uk": "Онлайн, поки строк не минув. Дають лише тим, хто сплатив податкові рахунки, строк яких уже настав.",
+     "en": "Online, before the deadline passes. Only granted if the tax bills already due are paid.",
+     "de": "Online, bevor die Frist abläuft. Nur möglich, wenn fällige Steuerrechnungen bezahlt sind."
+    },
+    "extensionSource": "https://www.schalter-e.sg.ch/eservices/kanton/fristverlaengerung-steuererklaerung.html"
+   },
+   "premium": {
+    "deadline": "2027-03-31",
+    "office": "SVA St.Gallen",
+    "url": "https://www.svasg.ch/produkte/ipv/",
+    "source": "https://www.svasg.ch/news/meldungen/20260901_ipv_fruehere-gutschrift.php",
+    "text": {
+     "uk": "Це строк для виплат за весь рік. Якщо подати пізніше, гроші рахують лише з місяця заявки.",
+     "en": "This is the deadline for the full year. If you apply later, it only counts from the month you apply.",
+     "de": "Diese Frist gilt für das ganze Jahr. Bei einem späteren Antrag zählt es erst ab dem Monat der Anmeldung."
+    }
+   }
+  },
+  {
+   "code": "LU",
+   "tax": {
+    "filing": "2027-03-31",
+    "certainty": "rule",
+    "source": "https://steuern.lu.ch/-/media/Steuern/Dokumente/SteuerBulletin/2025/SteuerPraxis202504MahngebhrenApril.pdf",
+    "extension": {
+     "uk": "Онлайн на сайті податкової кантону, найдовше до 31 серпня 2027.",
+     "en": "Online on the cantonal tax website, until 31 August 2027 at the latest.",
+     "de": "Online auf der Website der Dienststelle Steuern, längstens bis 31. August 2027."
+    },
+    "extensionSource": "https://steuern.lu.ch/-/media/Steuern/Dokumente/Steuerformulare/2026/Wegleitung930109LU2026VADEFneu.pdf",
+    "late": {
+     "uk": "Перше нагадування безкоштовне, друге коштує 40 CHF.",
+     "en": "The first reminder is free, the second costs CHF 40.",
+     "de": "Die erste Mahnung ist kostenlos, die zweite kostet CHF 40."
+    }
+   },
+   "premium": {
+    "deadline": "2026-10-31",
+    "office": "WAS Luzern",
+    "url": "https://ipv.was-luzern.ch/",
+    "source": "https://www.was-luzern.ch/sites/default/files/documents/AK_Merkblatt_PV%202027.pdf",
+    "lateAllowed": true,
+    "text": {
+     "uk": "Заявку ще можна подати, але гроші рахують лише з місяця після неї.",
+     "en": "You can still apply, but it only counts from the month after you apply.",
+     "de": "Du kannst dich noch anmelden. Der Anspruch beginnt dann erst im Monat nach der Anmeldung."
+    }
+   }
+  },
+  {
+   "code": "BS",
+   "tax": {
+    "filing": "2027-03-31",
+    "certainty": "previous_year",
+    "source": "https://www.bs.ch/themen/arbeit-und-steuern/steuererklaerung/steuererklaerung-als-natuerliche-person-einreichen",
+    "extension": {
+     "uk": "У 2026 році: безкоштовно до 30 вересня, довше за 40 CHF. Умови на 2027 ще не опублікували.",
+     "en": "In 2026: free until 30 September, longer for CHF 40. The 2027 rules are not published yet.",
+     "de": "2026: gebührenfrei bis 30. September, darüber hinaus CHF 40. Die Angaben für 2027 sind noch nicht veröffentlicht."
+    },
+    "extensionSource": "https://www.bs.ch/themen/arbeit-und-steuern/steuererklaerung/steuererklaerung-als-natuerliche-person-einreichen",
+    "late": {
+     "uk": "Нагадування коштує 40 CHF.",
+     "en": "A reminder costs CHF 40.",
+     "de": "Eine Mahnung kostet CHF 40."
+    }
+   },
+   "premium": {
+    "office": "Amt für Sozialbeiträge",
+    "url": "https://www.bs.ch/themen/finanzielle-hilfe/leistungen/praemienverbilligung/praemienverbilligung-beantragen",
+    "source": "https://media.bs.ch/original_file/7fcd72fdd2d66327ced88ad069da42d22003beb3/pv-merkblatt-2027.pdf",
+    "text": {
+     "uk": "Гроші рахують з місяця після заявки. Якщо ти з-за кордону й подаєш протягом 3 місяців після переїзду, рахують від початку страховки.",
+     "en": "It counts from the month after you apply. If you moved from abroad and apply within 3 months, it counts from the start of your insurance.",
+     "de": "Der Anspruch beginnt im Monat nach dem Antrag. Wer aus dem Ausland zuzieht und innert 3 Monaten beantragt, erhält ihn ab Versicherungsbeginn."
+    }
+   }
+  },
+  {
+   "code": "VD",
+   "tax": {
+    "filing": "2027-03-15",
+    "tolerance": "2027-06-30",
+    "certainty": "rule",
+    "source": "https://www.vd.ch/etat-droit-finances/impots/impots-pour-les-individus/demander-un-delai-pour-deposer-ma-declaration-dimpot",
+    "extension": {
+     "uk": "До 30 червня можна подати без заявки. Якщо треба більше часу, попроси онлайн, це безкоштовно, до 30 вересня.",
+     "en": "You can file until 30 June without asking. If you need longer, ask online for free, until 30 September.",
+     "de": "Bis 30. Juni geht es ohne Gesuch. Wer mehr Zeit braucht, beantragt sie kostenlos online, bis 30. September."
+    },
+    "extensionSource": "https://www.vd.ch/etat-droit-finances/impots/impots-pour-les-individus/demander-un-delai-pour-deposer-ma-declaration-dimpot"
+   },
+   "premium": {
+    "office": "Agence d'assurances sociales",
+    "url": "https://www.vd.ch/sante-soins-et-handicap/assurance-maladie/subside-a-lassurance-maladie",
+    "source": "https://www.vd.ch/sante-soins-et-handicap/assurance-maladie/subside-a-lassurance-maladie",
+    "text": {
+     "uk": "Гроші рахують з першого числа другого місяця після заявки. Наприклад, заявка у травні, гроші з липня.",
+     "en": "It counts from the first day of the second month after you apply. For example, apply in May and it starts in July.",
+     "de": "Der Anspruch beginnt am ersten Tag des zweiten Monats nach dem Antrag. Beispiel: Antrag im Mai, Beginn im Juli."
+    }
+   }
+  },
+  {
+   "code": "GE",
+   "tax": {
+    "filing": "2027-03-31",
+    "certainty": "rule",
+    "source": "https://www.ge.ch/remplir-ma-declaration-impot-tant-que-particulier/demander-delai-ma-declaration-impot",
+    "extension": {
+     "uk": "Онлайн з 1 січня до 31 жовтня: до 3 місяців 20 CHF, до 5 місяців 40 CHF, довше 60 CHF.",
+     "en": "Online from 1 January to 31 October: up to 3 months CHF 20, up to 5 months CHF 40, longer CHF 60.",
+     "de": "Online vom 1. Januar bis 31. Oktober: bis 3 Monate CHF 20, bis 5 Monate CHF 40, länger CHF 60."
+    },
+    "extensionSource": "https://www.ge.ch/remplir-ma-declaration-impot-tant-que-particulier/demander-delai-ma-declaration-impot"
+   },
+   "premium": {
+    "deadline": "2027-11-29",
+    "office": "Service de l'assurance-maladie (SAM)",
+    "url": "https://www.ge.ch/demander-subside-assurance-maladie-2027",
+    "source": "https://www.ge.ch/demander-subside-assurance-maladie-2027/imposition-source-2025",
+    "text": {
+     "uk": "Зазвичай рахують автоматично. Якщо у 2025 році податок утримував роботодавець, подай заявку до SAM раніше 30 листопада 2027.",
+     "en": "Usually automatic. If tax was taken from your salary in 2025, apply to SAM before 30 November 2027.",
+     "de": "Meist automatisch. Wer 2025 an der Quelle besteuert wurde, stellt den Antrag beim SAM vor dem 30. November 2027."
+    }
+   }
+  }
+ ]
+}

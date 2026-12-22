@@ -18,6 +18,8 @@ struct JourneyHomeView: View {
     @State private var showCalculator = false
     @State private var showLetterExplainer = false
     @State private var showOfficeVisit = false
+    @State private var showTaxes = false
+    @State private var showHealthInsurance = false
     @State private var showServices = false
     @State private var selectedGuide: Guide?
     @StateObject private var festiveMarkets = FestiveMarketsModel()
@@ -125,6 +127,16 @@ struct JourneyHomeView: View {
                 UsefulServicesView(country: selectedCountry)
                     .environmentObject(appContainer)
             }
+            .navigationDestination(isPresented: $showTaxes) {
+                TaxHelperView()
+                    .environmentObject(appContainer)
+                    .environmentObject(lockManager)
+                    .environmentObject(sessionManager)
+            }
+            .navigationDestination(isPresented: $showHealthInsurance) {
+                HealthInsuranceView()
+                    .environmentObject(appContainer)
+            }
             .navigationDestination(isPresented: $showOfficeVisit) {
                 OfficeVisitView(country: selectedCountry)
                     .environmentObject(appContainer)
@@ -172,6 +184,8 @@ struct JourneyHomeView: View {
                 showFestiveClosures = false
                 showLetterExplainer = false
                 showOfficeVisit = false
+                showTaxes = false
+                showHealthInsurance = false
                 showServices = false
                 selectedGuide = nil
             }
@@ -500,6 +514,26 @@ struct JourneyHomeView: View {
             .accessibilityIdentifier("home.tool.holidays")
 
             if selectedCountry == .switzerland {
+                Button { showTaxes = true } label: {
+                    EditorialRow(
+                        icon: "percent",
+                        title: "tax.home.title".localized,
+                        subtitle: "tax.home.subtitle".localized
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("home.tool.taxes")
+
+                Button { showHealthInsurance = true } label: {
+                    EditorialRow(
+                        icon: "cross.case.fill",
+                        title: "Krankenkasse",
+                        subtitle: "kk.home.subtitle".localized
+                    )
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("home.tool.healthInsurance")
+
                 Button { showCalculator = true } label: {
                     EditorialRow(
                         icon: "function",

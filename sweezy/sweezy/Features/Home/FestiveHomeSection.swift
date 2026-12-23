@@ -36,6 +36,16 @@ final class FestiveMarketsModel: ObservableObject {
 /// Lets the home screen open the market tab straight on its events list.
 enum MarketModeRouter {
     static var opensEvents = false
+
+    /// Opens the events list, whether or not the market is already on screen.
+    static func requestEvents() {
+        opensEvents = true
+        NotificationCenter.default.post(name: .marketEventsRequested, object: nil)
+    }
+}
+
+extension Notification.Name {
+    static let marketEventsRequested = Notification.Name("MarketEventsRequested")
 }
 
 /// "11 днів до 2027" as a lime sticker on the home picture; on 1–7 January it wishes a happy new year.

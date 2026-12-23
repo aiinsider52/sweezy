@@ -76,8 +76,8 @@ final class SweezyAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
             return .chat(id: id)
         }
         switch type {
-        case "friend_match", "likes_digest", "event_nearby":
-            return .people
+        case "event_nearby":
+            return .events
         case "listing_follow", "listing_views", "price_drop":
             return (info["listing_id"] as? String).map { .listing(id: $0) }
         case "deadline_reminder":

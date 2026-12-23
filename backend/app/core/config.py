@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     APNS_PRIVATE_KEY: str | None = Field(default=None)
     APNS_BUNDLE_ID: str | None = Field(default=None)
     PUSH_SHOW_MESSAGE_PREVIEW: bool = Field(default=False)
+    # The people search is switched off in the app, so nothing may invite users back to it.
+    PEOPLE_SEARCH_ENABLED: bool = Field(default=False)
     CHAT_OUTBOX_RETENTION_DAYS: int = Field(default=30, ge=7, le=365)
     PUSH_REVOKED_RETENTION_DAYS: int = Field(default=30, ge=7, le=365)
 

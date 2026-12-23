@@ -156,7 +156,21 @@ def test_follow_announces_new_listings_and_respects_daily_cap() -> None:
     assert client.get("/api/v1/notifications/marketplace-follows", headers=headers).json() == []
 
 
-def test_weekly_likes_digest_counts_unanswered_likes_on_sunday_evening() -> None:
+def test_likes_digest_stays_silent_while_people_search_is_off() -> None:
+    _, target_id = identity()
+    _, liker_id = identity()
+    social_profile(target_id)
+    social_profile(liker_id)
+    with SessionLocal() as db:
+        db.add(SocialSwipe(swiper_id=liker_id, target_id=target_id, decision="like", created_at=SUNDAY_EVENING - timedelta(days=1)))
+        db.commit()
+
+    run_engagement_jobs(SUNDAY_EVENING)
+    assert pushes(target_id, "likes_digest") == []
+
+
+def test_weekly_likes_digest_counts_unanswered_likes_on_sunday_evening(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(get_settings(), "PEOPLE_SEARCH_ENABLED", True)
     _, target_id = identity()
     social_profile(target_id)
     likers = []

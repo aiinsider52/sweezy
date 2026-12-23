@@ -39,7 +39,7 @@ struct AuthEntryView: View {
                             stickers: [
                                 JourneyStageSticker(icon: "person.fill", title: "auth.entry.sticker.profile".localized, swatch: JourneyCategoryPalette.sky),
                                 JourneyStageSticker(icon: "chart.bar.fill", title: "auth.entry.sticker.progress".localized, swatch: JourneyCategoryPalette.lime),
-                                JourneyStageSticker(icon: "person.2.fill", title: "auth.entry.sticker.people".localized, swatch: JourneyCategoryPalette.coral)
+                                JourneyStageSticker(icon: "bubble.left.fill", title: "auth.entry.sticker.chats".localized, swatch: JourneyCategoryPalette.coral)
                             ],
                             height: 212,
                             mascotSize: 168

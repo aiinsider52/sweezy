@@ -43,7 +43,17 @@ struct SecurityHardeningTests {
         #expect(service.parse(url: URL(string: "ftp://sweezy.app/chat/conversation_1")!) == nil)
     }
 
+    @Test func peopleSearchHasNoWayIn() {
+        let service = DeepLinkService.shared
+        #expect(service.parse(url: URL(string: "sweezy://people")!) == nil)
+        #expect(service.parse(url: URL(string: "https://www.sweezy.world/people")!) == nil)
+        #expect(MainTabRouter.resolvedTab(4) == 0)
+        #expect(MainTabRouter.resolvedTab(3) == 3)
+        #expect(MainTabRouter.resolvedTab(MainTabRouter.settingsTab) == MainTabRouter.settingsTab)
+    }
+
     @Test func supportedDeepLinksSelectTheirOwningTab() {
+        #expect(DeepLink.events.rootTabIndex == 3)
         #expect(DeepLink.guide(id: "guide-1").rootTabIndex == 1)
         #expect(DeepLink.cvBuilder.rootTabIndex == 1)
         #expect(DeepLink.map(filter: "nature").rootTabIndex == 2)

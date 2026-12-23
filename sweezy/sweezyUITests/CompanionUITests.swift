@@ -40,12 +40,6 @@ final class CompanionUITests: XCTestCase {
         ask.tap()
         XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 10))
         keep(app, "companion-ask")
-
-        app.openPeople()
-        let signIn = app.buttons["friends.accessGate.signIn"]
-        reveal(signIn, in: app)
-        keep(app, "companion-people")
-        XCTAssertTrue(signIn.isHittable)
     }
 
     @MainActor
@@ -71,26 +65,6 @@ final class CompanionUITests: XCTestCase {
     }
 
     @MainActor
-    func testPeopleSearchEmptyStateAndFilters() throws {
-        let app = launch()
-        app.openPeople()
-        let demo = app.buttons["friends.accessGate.demo"]
-        reveal(demo, in: app)
-        keep(app, "social-welcome-v2")
-        demo.tap()
-        let search = app.textFields["friends.search.query"]
-        reveal(search, in: app)
-        keep(app, "social-search-v2")
-        search.tap()
-        search.typeText("zzzznomatch\n")
-        let filters = app.buttons["friends.search.changeFilters"]
-        reveal(filters, in: app)
-        keep(app, "social-empty-v2")
-        filters.tap()
-        XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 5) || app.buttons["Застосувати"].exists)
-    }
-
-    @MainActor
     func testIllustratedCityMainTabs() throws {
         let app = launch()
         keep(app, "city-home")
@@ -98,7 +72,7 @@ final class CompanionUITests: XCTestCase {
             let button = app.buttons[tab]
             XCTAssertTrue(button.waitForExistence(timeout: 5))
             button.tap()
-            let screen = tab == "tab.people" ? app.staticTexts["friends.accessGate.title"] : app.descendants(matching: .any)[tab.replacingOccurrences(of: "tab.", with: "") + ".screen"]
+            let screen = app.descendants(matching: .any)[tab.replacingOccurrences(of: "tab.", with: "") + ".screen"]
             XCTAssertTrue(screen.waitForExistence(timeout: 10))
             // Tab transitions render asynchronously after the accessibility selection changes.
             let settled = expectation(description: "Tab transition finished")
@@ -121,10 +95,10 @@ final class CompanionUITests: XCTestCase {
         app.terminate()
 
         let guest = launch()
-        guest.openPeople()
-        let signIn = guest.buttons["friends.accessGate.signIn"]
-        reveal(signIn, in: guest)
-        signIn.tap()
+        guest.buttons["tab.settings"].tap()
+        let profile = guest.buttons["settings.profile"]
+        reveal(profile, in: guest)
+        profile.tap()
         let register = guest.buttons["auth.entry.createAccount"]
         reveal(register, in: guest)
         keep(guest, "city-auth")

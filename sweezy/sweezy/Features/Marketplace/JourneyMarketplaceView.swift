@@ -157,11 +157,7 @@ struct JourneyMarketplaceView: View {
             }
             .onAppear {
                 // "All" under the Christmas markets on the home screen opens the events list.
-                if MarketModeRouter.opensEvents {
-                    MarketModeRouter.opensEvents = false
-                    selectedMode = .events
-                    loadSelectedModeIfNeeded()
-                }
+                openRequestedEvents()
                 #if DEBUG
                 if let raw = UserDefaults.standard.string(forKey: "screenshotMarketMode"),
                    let mode = JourneyMarketMode(rawValue: raw) {
@@ -169,6 +165,9 @@ struct JourneyMarketplaceView: View {
                     loadSelectedModeIfNeeded()
                 }
                 #endif
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .marketEventsRequested)) { _ in
+                openRequestedEvents()
             }
             .onChange(of: sessionManager.isAuthenticated) { _, authenticated in
                 guard authenticated else {
@@ -754,6 +753,13 @@ struct JourneyMarketplaceView: View {
         case .items: showCreateItem = true
         case .events: showCreateEvent = true
         }
+    }
+
+    private func openRequestedEvents() {
+        guard MarketModeRouter.opensEvents else { return }
+        MarketModeRouter.opensEvents = false
+        selectedMode = .events
+        loadSelectedModeIfNeeded()
     }
 
     private func loadSelectedModeIfNeeded() {

@@ -45,8 +45,8 @@ struct MainTabView: View {
             )
             .featureOnboarding(.dovidnyk)
         case 2:
+            // The map explains itself on its own first screen, together with the question about the position.
             JourneyMapView()
-                .featureOnboarding(.map)
         case 3:
             JourneyMarketplaceView()
         case 4:
@@ -102,6 +102,8 @@ struct MainTabView: View {
                         .padding(.top, -28)
                         .ignoresSafeArea(edges: .bottom)
                         .allowsHitTesting(false)
+                        // The map runs under the dock and has its own buttons right above it.
+                        .opacity(router.selectedTab == 2 ? 0 : 1)
                     }
             }
         }

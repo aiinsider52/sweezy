@@ -14,6 +14,7 @@ protocol ContentServiceProtocol: ObservableObject {
     var guides: [Guide] { get }
     var checklists: [Checklist] { get }
     var places: [Place] { get }
+    var placesPublisher: AnyPublisher<[Place], Never> { get }
     var templates: [DocumentTemplate] { get }
     var benefitRules: [BenefitRule] { get }
     var news: [NewsItem] { get }
@@ -41,6 +42,9 @@ protocol ContentServiceProtocol: ObservableObject {
     func getBenefitRulesForLocale(_ locale: String) -> [BenefitRule]
     func loadLocalizedContent(for language: String) async
     func configureCountry(_ countryCode: String)
+    /// Places of another country than the profile's, for looking around on the map: the ones shipped
+    /// with the app at once, then the pages and tips from the server.
+    func places(inCountry code: String) -> AsyncStream<[Place]>
 }
 
 /// Content service implementation with local JSON and remote updates
@@ -51,6 +55,7 @@ class ContentService: ContentServiceProtocol {
     }
     @Published var checklists: [Checklist] = []
     @Published var places: [Place] = []
+    var placesPublisher: AnyPublisher<[Place], Never> { $places.eraseToAnyPublisher() }
     @Published var templates: [DocumentTemplate] = []
     @Published var benefitRules: [BenefitRule] = []
     @Published var news: [NewsItem] = []
@@ -128,6 +133,8 @@ class ContentService: ContentServiceProtocol {
     
     func loadContent() async {
         isLoading = true
+        // The places in the app do not have to wait for the server, which can take a minute to wake up.
+        await loadBundledPlaces()
         if let config = await remoteConfigService.getRemoteConfig() {
             safetyPolicy = ContentSafetyPolicy(
                 hiddenSlugs: config.hiddenContentSlugs ?? [],
@@ -138,7 +145,8 @@ class ContentService: ContentServiceProtocol {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.loadGuides() }
             group.addTask { await self.loadChecklists() }
-            group.addTask { await self.loadPlaces() }
+            group.addTask { await self.mergeCommunityPlaces() }
+            group.addTask { await self.mergeBusinessPlaces() }
             group.addTask { await self.loadTemplates() }
             group.addTask { await self.loadBenefitRules() }
             group.addTask { await self.loadNews() }
@@ -310,7 +318,9 @@ class ContentService: ContentServiceProtocol {
 
     private func enforceSafetyPolicy() {
         guides = guides.filter(safetyPolicy.allows)
-        places = places.filter(safetyPolicy.allows)
+        // Publishing the same list again would make the map sort and compare every place once more.
+        let allowed = places.filter(safetyPolicy.allows)
+        if allowed.count != places.count { places = allowed }
     }
     
     private func loadChecklists() async {
@@ -368,40 +378,37 @@ class ContentService: ContentServiceProtocol {
         }
     }
     
-    private func loadPlaces() async {
-        do {
-            places = try loadCountryCacheOrBundle("places.json", type: [Place].self) ?? []
-            if countryCode == "CH" { await loadAdditionalPlaces() }
-            loadUkrainianPlaces()
-            // Older installs keep a cached copy of places.json with shops and stations in it.
-            places.removeAll { Self.offTopicPlaceCategories.contains($0.category) }
-        } catch {
-            AppLogger.content("Error loading places: \(error)", isError: true)
-            places = []
-        }
-        await mergeCommunityPlaces()
-        await mergeBusinessPlaces()
+    private func loadBundledPlaces() async {
+        let country = countryCode, bundle = bundle
+        let bundled = await Task.detached(priority: .userInitiated) { BundledPlaces.load(country: country, bundle: bundle) }.value
+        guard country == countryCode else { return }
+        // On a refresh, pages from the server stay until their new copy arrives, so no pin blinks.
+        let fromServer = places.filter { $0.businessID != nil || $0.isCommunitySuggested }
+        places = (bundled + fromServer).filter(safetyPolicy.allows)
     }
 
     /// Places suggested by users and approved by a moderator. Falls back to the last cached copy offline.
     private func mergeCommunityPlaces() async {
         let filename = cacheName("places_community.json")
-        var community: [Place] = []
+        let community: [Place]
         if let remote = try? await APIClient.fetchCommunityPlaces(country: countryCode) {
             community = remote.map(Place.init(community:))
             try? saveToCache(community, filename: filename)
         } else if let cached = try? loadFromCache(filename, type: [Place].self) {
             community = cached
+        } else {
+            return
         }
-        guard !community.isEmpty else { return }
-        let existingIDs = Set(places.map(\.id))
-        places.append(contentsOf: community.filter { !existingIDs.contains($0.id) })
+        let others = places.filter { !$0.isCommunitySuggested }
+        let existingIDs = Set(others.map(\.id))
+        let merged = others + community.filter { !existingIDs.contains($0.id) }
+        if merged.count != places.count || !community.isEmpty { places = merged }
     }
     
     /// Approved business pages with a location appear on the map next to official places.
     private func mergeBusinessPlaces() async {
         let filename = cacheName("places_business.json")
-        var businesses: [Place] = []
+        let businesses: [Place]
         var query = BusinessProAPI.DirectoryQuery()
         query.withLocation = true
         query.limit = 500
@@ -410,10 +417,13 @@ class ContentService: ContentServiceProtocol {
             try? saveToCache(businesses, filename: filename)
         } else if let cached = try? loadFromCache(filename, type: [Place].self) {
             businesses = cached
+        } else {
+            return
         }
-        guard !businesses.isEmpty else { return }
-        let existingIDs = Set(places.map(\.id))
-        places.append(contentsOf: businesses.filter { !existingIDs.contains($0.id) })
+        let others = places.filter { $0.businessID == nil }
+        let existingIDs = Set(others.map(\.id))
+        let merged = others + businesses.filter { !existingIDs.contains($0.id) }
+        if merged.count != places.count || !businesses.isEmpty { places = merged }
     }
 
     private func loadTemplates() async {
@@ -575,45 +585,30 @@ class ContentService: ContentServiceProtocol {
             }
         }
     }
-    /// Everyday commerce and transit the user already finds in Apple Maps; the map is for help, papers and community.
-    private static let offTopicPlaceCategories: Set<PlaceCategory> = [
-        .supermarket, .trainStation, .busStop, .airport, .bank, .insuranceCompany
-    ]
-
-    /// Embassy and consulates, parishes, schools, hubs and Ukrainian kitchens for the selected country;
-    /// built by scripts/build_places_ukrainian.py. Replaces any same-id entry (the OSM embassy pin)
-    /// so the checked address and description win.
-    private func loadUkrainianPlaces() {
-        let filename = "places_ukrainian_\(countryCode.lowercased()).json"
-        guard let ukrainian = try? loadFromBundle(filename, type: [Place].self), !ukrainian.isEmpty else { return }
-        let ids = Set(ukrainian.map(\.id))
-        places.removeAll { ids.contains($0.id) }
-        places.append(contentsOf: ukrainian)
-    }
-
-    private func loadAdditionalPlaces() async {
-        // places_unverified.json is intentionally NOT loaded: entries without a source whose phones
-        // were placeholders or whose websites did not exist. Re-add an entry only after checking it.
-        let placeFiles = [
-            "places_extra.json",
-            // Real points from OpenStreetMap (RAV, migration offices, SEM centres, Red Cross,
-            // Caritas, HEKS, food aid, emergency hospitals); regenerate rather than hand-edit.
-            "places_osm_ch.json"
-        ]
-        
-        for filename in placeFiles {
-            if let extra = try? loadFromCache(filename, type: [Place].self) {
-                // Avoid duplicates by ID
-                let existingIDs = Set(places.map { $0.id })
-                let newPlaces = extra.filter { !existingIDs.contains($0.id) }
-                places.append(contentsOf: newPlaces)
-            } else if let bundled = try? loadFromBundle(filename, type: [Place].self) {
-                let existingIDs = Set(places.map { $0.id })
-                let newPlaces = bundled.filter { !existingIDs.contains($0.id) }
-                places.append(contentsOf: newPlaces)
+    func places(inCountry code: String) -> AsyncStream<[Place]> {
+        let country = code.uppercased(), bundle = bundle, policy = safetyPolicy
+        return AsyncStream { continuation in
+            let work = Task { @MainActor in
+                let bundled = await Task.detached(priority: .userInitiated) { BundledPlaces.load(country: country, bundle: bundle) }.value
+                    .filter(policy.allows)
+                continuation.yield(bundled)
+                var query = BusinessProAPI.DirectoryQuery()
+                query.withLocation = true
+                query.limit = 500
+                query.country = country
+                async let community = try? APIClient.fetchCommunityPlaces(country: country)
+                async let businesses = try? BusinessProAPI.directory(query)
+                let found = (await community ?? []).map(Place.init(community:))
+                    + ((await businesses)?.items.compactMap(Place.init(business:)) ?? [])
+                let known = Set(bundled.map(\.id))
+                let new = found.filter { !known.contains($0.id) && policy.allows($0) }
+                if !new.isEmpty { continuation.yield(bundled + new) }
+                continuation.finish()
             }
+            continuation.onTermination = { _ in work.cancel() }
         }
     }
+
     private func loadAdditionalTemplates() async {
         for filename in ["templates_extra.json", "templates_new.json", "templates_bilingual.json"] {
             if let extra = try? loadFromCache(filename, type: [DocumentTemplate].self) {

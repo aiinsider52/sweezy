@@ -88,6 +88,26 @@ enum HolidayCatalog {
             .sorted { $0.day < $1.day }
     }
 
+    private static let dayCacheLock = NSLock()
+    private static var dayCache: [String: PublicHoliday?] = [:]
+
+    /// The day off in force on `date`, if any. Kept in memory: the map asks for every place it shows.
+    static func publicHoliday(on date: Date, country: ResidenceCountry, region: String?) -> PublicHoliday? {
+        let day = dayFormatter.string(from: date)
+        let key = "\(day)|\(country.rawValue)|\(regionKey(region) ?? "")"
+        dayCacheLock.lock()
+        defer { dayCacheLock.unlock() }
+        if let known = dayCache[key] { return known }
+        let place = regionKey(region)
+        let found = payload?.countries[country.rawValue]?.first { holiday in
+            guard holiday.kind == .public, holiday.date == day else { return false }
+            guard let regions = holiday.regions else { return true }
+            return place.map(regions.contains) ?? false
+        }
+        dayCache[key] = .some(found)
+        return found
+    }
+
     static func next(country: ResidenceCountry, region: String?, from start: Date = Date()) -> PublicHoliday? {
         holidays(country: country, region: region, from: start).first { $0.kind == .public }
     }

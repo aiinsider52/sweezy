@@ -47,14 +47,19 @@ final class FeatureOnboardingManager: ObservableObject {
     private let defaults = UserDefaults.standard
     
     private init() {}
+
+    /// Interface tests go straight to the screens.
+    static var skipsIntros: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("--skip-feature-onboarding")
+        #else
+        return false
+        #endif
+    }
     
     /// Check if onboarding should be shown for a feature
     func shouldShowOnboarding(for feature: OnboardingFeature) -> Bool {
-        #if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("--skip-feature-onboarding") {
-            return false
-        }
-        #endif
+        if Self.skipsIntros { return false }
         let seenVersion = defaults.integer(forKey: feature.versionKey)
         return seenVersion < feature.currentVersion
     }

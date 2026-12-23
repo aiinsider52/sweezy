@@ -8,11 +8,14 @@ import UIKit
 struct FestiveGarland: UIViewRepresentable {
     var scallops = 4
     var sag: CGFloat = 20
+    /// Whether it hangs lower than the status bar: on a sheet, or under a navigation bar, where it goes away.
+    var isLow = false
 
     func makeUIView(context: Context) -> GarlandView { GarlandView(scallops: scallops, sag: sag) }
 
     func updateUIView(_ view: GarlandView, context: Context) {
         view.garland.twinkles = !context.environment.accessibilityReduceMotion
+        view.isLow = isLow
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: GarlandView, context: Context) -> CGSize? {
@@ -21,6 +24,9 @@ struct FestiveGarland: UIViewRepresentable {
 
     final class GarlandView: UIView {
         let garland: FestiveGarlandLayer
+        var isLow = false {
+            didSet { if isLow != oldValue { DispatchQueue.main.async { [weak self] in self?.makeRoomForTitle() } } }
+        }
 
         init(scallops: Int, sag: CGFloat) {
             garland = FestiveGarlandLayer(scallops: scallops, sag: sag)
@@ -37,7 +43,35 @@ struct FestiveGarland: UIViewRepresentable {
         override func layoutSubviews() {
             super.layoutSubviews()
             garland.hang(in: bounds)
+            makeRoomForTitle()
         }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            makeRoomForTitle()
+        }
+
+        private func makeRoomForTitle() {
+            garland.isHidden = isLow && startsAtNavigationBar
+        }
+    }
+}
+
+extension UIView {
+    /// Whether this view begins where a navigation bar ends. The page's title comes right there, so a garland
+    /// would hang across it.
+    var startsAtNavigationBar: Bool {
+        guard let window else { return false }
+        let start = convert(CGPoint.zero, to: window).y
+        var responder: UIResponder? = self
+        while let current = responder {
+            if let navigation = current as? UINavigationController, !navigation.isNavigationBarHidden {
+                let bar = navigation.navigationBar
+                if abs(bar.convert(CGPoint(x: 0, y: bar.bounds.maxY), to: window).y - start) < 4 { return true }
+            }
+            responder = current.next
+        }
+        return false
     }
 }
 
@@ -139,6 +173,8 @@ final class FestiveGarlandLayer: CALayer {
             twinkle.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
             // Otherwise the lights would stop after a visit to another app.
             twinkle.isRemovedOnCompletion = false
+            // A slow fade looks the same at a low frame rate and lets the screen rest.
+            twinkle.preferredFrameRateRange = CAFrameRateRange(minimum: 10, maximum: 30, preferred: 24)
             item.bulb.add(twinkle, forKey: "twinkle")
         }
     }

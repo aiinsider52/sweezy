@@ -9,6 +9,8 @@ final class BusinessDirectoryModel: ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var loadFailed = false
     private var loadedQuery: BusinessProAPI.DirectoryQuery?
+    /// When the list last came from the server.
+    private(set) var loadedAt: Date?
     private var searchTask: Task<Void, Never>?
 
     var hasLoaded: Bool { loadedQuery != nil }
@@ -30,6 +32,7 @@ final class BusinessDirectoryModel: ObservableObject {
             total = result.total
             offers = (try? await feed) ?? offers
             loadedQuery = current
+            loadedAt = Date()
             loadFailed = false
         } catch {
             loadFailed = items.isEmpty

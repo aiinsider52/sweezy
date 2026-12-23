@@ -3081,6 +3081,7 @@ extension Notification.Name {
 /// Screens that screenshot automation can open directly (see the `-debugRoute` launch argument).
 enum DebugRoute: String, Identifiable {
     case ask, documents, digest, paywall, plan, letters, deadlines, whatsnew, taxes, taxpapers, health
+    case taxesde, taxesat
     case jobs, templates, holidays, closures, services, office, calculator, appointments, cv, roadmap, discovery, trip
     case glossary, experts, listings, events, createevent, createlisting, chats, profile, icons, about, privacy
     case notifications, suggest, bookings, network, friends, language, theme, login, register, entry
@@ -3099,6 +3100,8 @@ enum DebugRoute: String, Identifiable {
         case .whatsnew: WhatsNewView()
         case .taxes: TaxHelperView()
         case .taxpapers: TaxPapersView(taxYear: SwissPaperwork.current?.taxYear ?? 2026)
+        case .taxesde: CountryTaxView(country: .germany, stage: .debugLaunch)
+        case .taxesat: CountryTaxView(country: .austria, stage: .debugLaunch)
         case .health: HealthInsuranceView()
         case .jobs: JobsView()
         case .templates: TemplatesView()
@@ -3133,6 +3136,17 @@ enum DebugRoute: String, Identifiable {
         case .login: LoginView()
         case .register: RegistrationView()
         case .entry: AuthEntryView()
+        }
+    }
+}
+
+private extension PaperworkStage {
+    /// "-debugTaxStage 2|result|plan": the page the German and Austrian tax screens start on.
+    static var debugLaunch: PaperworkStage {
+        switch UserDefaults.standard.string(forKey: "debugTaxStage") {
+        case "result": return .result
+        case "plan": return .plan
+        case let step: return .question(step.flatMap { Int($0) } ?? 0)
         }
     }
 }

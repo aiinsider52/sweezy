@@ -91,6 +91,9 @@ struct BusinessSummary: Codable, Identifiable, Hashable {
     let plan: String
     let isSponsored: Bool
     let topOfferLabel: String?
+    /// Working hours and announced days off. Only the catalogue sends them; an older server sends neither.
+    var openingHours: [BusinessOpeningHours]? = nil
+    var closedDays: [String]? = nil
 
     var id: String { userID }
     var businessKind: BusinessKind { BusinessKind(rawValue: kind) ?? .business }
@@ -104,6 +107,28 @@ struct BusinessSummary: Codable, Identifiable, Hashable {
         case subdivisionCode = "subdivision_code", logoURL = "logo_url", coverURL = "cover_url"
         case isVerified = "is_verified", averageRating = "average_rating", reviewCount = "review_count"
         case isSponsored = "is_sponsored", topOfferLabel = "top_offer_label"
+        case openingHours = "opening_hours", closedDays = "closed_days"
+    }
+}
+
+struct BusinessOpeningHours: Codable, Hashable {
+    /// 0 is Monday, 6 is Sunday, as the server counts.
+    let weekday: Int
+    let startTime: String
+    let endTime: String
+
+    enum CodingKeys: String, CodingKey { case weekday, startTime = "start_time", endTime = "end_time" }
+
+    /// The same interval in the calendar's terms, where 1 is Sunday.
+    var asOpeningHours: OpeningHours? {
+        guard (0...6).contains(weekday), let opens = Self.time(startTime), let closes = Self.time(endTime) else { return nil }
+        return OpeningHours(weekday: (weekday + 1) % 7 + 1, openTime: opens, closeTime: closes)
+    }
+
+    private static func time(_ raw: String) -> Time? {
+        let parts = raw.split(separator: ":").compactMap { Int($0) }
+        guard parts.count >= 2, (0...24).contains(parts[0]), (0...59).contains(parts[1]) else { return nil }
+        return Time(hour: parts[0], minute: parts[1])
     }
 }
 

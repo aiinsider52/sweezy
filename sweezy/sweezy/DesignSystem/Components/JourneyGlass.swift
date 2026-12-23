@@ -341,10 +341,12 @@ struct JourneyBottomBar: View {
 struct JourneyRemoteImage: View {
     let url: URL?
     let fallbackAsset: String
+    var size: RemoteImageSize = .card
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
 
     var body: some View {
-        CachedAsyncImage(url: url, showsPlaceholderWhileLoading: false) {
-            SeasonalImage(name: fallbackAsset).scaledToFill()
+        CachedAsyncImage(url: url, size: size, showsPlaceholderWhileLoading: false) {
+            BundledPicture(name: SeasonalImage.assetName(fallbackAsset, festiveDecor: festiveDecor), size: size)
         }
     }
 }

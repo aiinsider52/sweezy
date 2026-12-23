@@ -27,7 +27,10 @@ struct CalendarLeaf: View {
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity)
                 .frame(height: headerHeight)
-                .background(highlighted ? JourneyVisual.lime : Color.black)
+                .background(
+                    highlighted ? JourneyVisual.lime : Color.black,
+                    in: UnevenRoundedRectangle(topLeadingRadius: 12 * scale, topTrailingRadius: 12 * scale, style: .continuous)
+                )
 
             VStack(spacing: -1 * scale) {
                 Text(day.formatted(.dateTime.day().locale(locale)))
@@ -43,10 +46,11 @@ struct CalendarLeaf: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .padding(.bottom, 2 * scale)
-            .background(Color.white)
         }
         .frame(width: width, height: width * 1.14)
-        .clipShape(RoundedRectangle(cornerRadius: 12 * scale, style: .continuous))
+        // Each part draws its own corners. Clipping the whole page rounded the header and the day apart
+        // as soon as the leaf was turned or flipped.
+        .background(Color.white, in: RoundedRectangle(cornerRadius: 12 * scale, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: 12 * scale, style: .continuous)
                 .strokeBorder(Color.black.opacity(raised ? 0 : 0.1), lineWidth: 1)

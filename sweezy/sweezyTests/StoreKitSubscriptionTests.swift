@@ -18,10 +18,25 @@ final class StoreKitSubscriptionTests: XCTestCase {
         session.disableDialogs = true
     }
 
-    override func tearDownWithError() throws {
-        session.clearTransactions()
+    /// Purchases are published asynchronously. One that arrives after the clearing would stay on the simulator,
+    /// and the app itself would open there as a Plus member, so clear until nothing is left.
+    override func tearDown() async throws {
+        let deadline = Date().addingTimeInterval(15)
+        var quietChecks = 0
+        while quietChecks < 3, Date() < deadline {
+            session.clearTransactions()
+            try await Task.sleep(nanoseconds: 300_000_000)
+            quietChecks = await hasPurchase() ? 0 : quietChecks + 1
+        }
+        let isLeftOver = await hasPurchase()
         session.resetToDefaultState()
         session = nil
+        XCTAssertFalse(isLeftOver, "the test purchase is still on this simulator")
+    }
+
+    private func hasPurchase() async -> Bool {
+        for await _ in Transaction.currentEntitlements { return true }
+        return false
     }
 
     func testConfigurationMatchesProductionProductContract() throws {

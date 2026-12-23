@@ -50,8 +50,12 @@ struct SeasonalImage: View {
     @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
 
     var body: some View {
-        Image(festiveDecor && FestiveSeason.isSeasonNow && WinterRecolor.isPainted(name) ? name + "-winter" : name)
+        Image(Self.assetName(name, festiveDecor: festiveDecor))
             .resizable()
+    }
+
+    static func assetName(_ name: String, festiveDecor: Bool) -> String {
+        festiveDecor && FestiveSeason.isSeasonNow && WinterRecolor.isPainted(name) ? name + "-winter" : name
     }
 }
 

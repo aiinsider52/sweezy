@@ -13,6 +13,8 @@ final class EventsViewModel: ObservableObject {
     @Published var searchText = ""
     @Published var error: Error?
 
+    /// When the first page last came from the server.
+    private(set) var loadedAt: Date?
     private var currentPage = 1
     private let cacheKey = "events_cache"
     private let cacheTTLSeconds: TimeInterval = 300
@@ -51,6 +53,7 @@ final class EventsViewModel: ObservableObject {
             )
             if refresh {
                 events = page.items
+                loadedAt = Date()
             } else {
                 events.append(contentsOf: page.items)
             }

@@ -178,7 +178,7 @@ struct WeeklyDigestView: View {
                     JourneyPrimaryButton(title: "Нагадувати щопонеділка".localized) {
                         Task { @MainActor in
                             let ok = await appContainer.lifeAdmin.scheduleWeeklyDigest(digest, using: appContainer.notificationService)
-                            scheduleMessage = ok ? "Наступний digest заплановано".localized : "Дозволь сповіщення у Settings".localized
+                            scheduleMessage = ok ? "Наступний дайджест заплановано".localized : "Дозволь сповіщення в налаштуваннях".localized
                         }
                     }
                     if let scheduleMessage {

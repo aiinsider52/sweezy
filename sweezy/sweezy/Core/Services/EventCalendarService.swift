@@ -17,7 +17,8 @@ final class EventCalendarService: ObservableObject {
         }
     }
 
-    private let store = EKEventStore()
+    /// Connecting to the calendar takes a moment, and most screens with a calendar button are left without a tap on it.
+    private lazy var store = EKEventStore()
 
     func add(_ event: EventListing) async throws {
         guard let startsAt = event.startsAt else { throw CalendarError.missingDate }

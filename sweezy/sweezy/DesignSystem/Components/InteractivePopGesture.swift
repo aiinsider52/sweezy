@@ -37,6 +37,15 @@ private struct InteractivePopGestureBridge: UIViewControllerRepresentable {
                 && navigationController.transitionCoordinator == nil
         }
 
+        /// A photo carousel under the finger waits for the edge swipe, so "back" works on it as on the rest of the
+        /// page. Away from the edge the swipe fails at once and the carousel moves without a delay.
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool {
+            gestureRecognizer is UIScreenEdgePanGestureRecognizer && otherGestureRecognizer.view is UIScrollView
+        }
+
         func configure(from bridge: UIViewController) {
             if let navigationController = bridge.navigationController,
                navigationController.viewControllers.count > 1 {

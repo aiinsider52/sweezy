@@ -1,125 +1,87 @@
 import SwiftUI
 
+/// The form an event was created with, opened again on what the author may still change.
 struct EditEventView: View {
     let event: EventListing
     var onSaved: ((EventListing) -> Void)?
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var sessionManager: SessionManager
 
-    @State private var title: String
-    @State private var description: String
-    @State private var venueName: String
-    @State private var address: String
-    @State private var startsAt: Date
-    @State private var endsAt: Date
-    @State private var isFree: Bool
-    @State private var priceInfo: String
-
+    private let original: EventDraft
+    @State private var draft: EventDraft
     @State private var isSaving = false
+    @State private var asksToDiscard = false
     @State private var errorMessage: String?
+    @FocusState private var focused: EventFormField?
+
+    private enum Part: Hashable {
+        case poster, when
+    }
 
     init(event: EventListing, onSaved: ((EventListing) -> Void)? = nil) {
         self.event = event
         self.onSaved = onSaved
-        _title = State(initialValue: event.title)
-        _description = State(initialValue: event.description)
-        _venueName = State(initialValue: event.venueName ?? "")
-        _address = State(initialValue: event.address ?? "")
-        _startsAt = State(initialValue: event.startsAt ?? Date())
-        _endsAt = State(initialValue: event.endsAt ?? ((event.startsAt ?? Date()).addingTimeInterval(7200)))
-        _isFree = State(initialValue: event.isFree)
-        _priceInfo = State(initialValue: event.priceInfo ?? "")
+        original = EventDraft(event: event)
+        _draft = State(initialValue: original)
     }
 
+    private var country: ResidenceCountry { ResidenceCountry(rawValue: event.countryCode) ?? .switzerland }
+
     var body: some View {
+        let changed = draft.changedParts(from: original)
         NavigationStack {
-            ZStack {
-                JourneyPhotoBackground(imageName: JourneyBackdrop.city.rawValue, blurRadius: 7, darkness: 0.72)
-
+            ScrollViewReader { page in
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 18) {
-                        editorCard(title: "marketplace.field.title".localized, icon: "sparkles") {
-                            TextField("events.title_placeholder".localized, text: $title)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 12)
-                                .background(fieldBackground)
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
-                        }
-
-                        editorCard(title: "marketplace.field.description".localized, icon: "text.alignleft") {
-                            TextEditor(text: $description)
-                                .frame(minHeight: 140)
-                                .scrollContentBackground(.hidden)
-                                .padding(12)
-                                .background(fieldBackground)
-                                .clipShape(RoundedRectangle(cornerRadius: 12))
-                        }
-
-                        editorCard(title: "events.venue".localized, icon: "mappin.circle.fill") {
-                            VStack(spacing: 10) {
-                                TextField("events.venue_placeholder".localized, text: $venueName)
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 12)
-                                    .background(fieldBackground)
-                                    .clipShape(RoundedRectangle(cornerRadius: 12))
-                                TextField("events.address_placeholder".localized, text: $address)
-                                    .padding(.horizontal, 14)
-                                    .padding(.vertical, 12)
-                                    .background(fieldBackground)
-                                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                    VStack(alignment: .leading, spacing: 22) {
+                        PostingHeader("events.edit_title".localized, closeLabel: "common.close".localized, onClose: { close(changed) }) {
+                            PostedUndoButton(isShown: !changed.isEmpty, identifier: "events.edit") {
+                                focused = nil
+                                draft = original
                             }
                         }
-
-                        editorCard(title: "events.date_time".localized, icon: "calendar.badge.clock") {
-                            VStack(spacing: 12) {
-                                DatePicker("events.starts_at".localized, selection: $startsAt, displayedComponents: [.date, .hourAndMinute])
-                                DatePicker("events.ends_at".localized, selection: $endsAt, in: startsAt..., displayedComponents: [.date, .hourAndMinute])
-                            }
-                            .tint(Theme.Colors.primary)
+                        if event.status == .rejected {
+                            PostedRejectionCard(
+                                title: "events.edit.rejected".localized,
+                                reason: event.rejectionReason,
+                                hint: "events.edit.rejected_hint".localized
+                            )
                         }
-
-                        editorCard(title: "events.price".localized, icon: "banknote.fill") {
-                            VStack(spacing: 12) {
-                                Toggle("events.free_toggle".localized, isOn: $isFree)
-                                    .tint(Theme.Colors.primary)
-                                if !isFree {
-                                    TextField("events.price_placeholder".localized, text: $priceInfo)
-                                        .padding(.horizontal, 14)
-                                        .padding(.vertical, 12)
-                                        .background(fieldBackground)
-                                        .clipShape(RoundedRectangle(cornerRadius: 12))
-                                }
-                            }
+                        poster(page).id(Part.poster)
+                        PostingSection("journey.event.when".localized, done: changed.contains(.when)) {
+                            EventWhenSection(draft: $draft, focused: $focused)
                         }
-
-                        Button {
-                            Task { await saveChanges() }
-                        } label: {
-                            HStack {
-                                if isSaving { ProgressView().tint(JourneyVisual.primaryText) }
-                                Text("marketplace.save_changes".localized)
-                                    .font(.headline)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 15)
-                            .background(Theme.Colors.primary)
-                            .foregroundColor(Theme.Colors.textOnPrimary)
-                            .cornerRadius(16)
+                        .id(Part.when)
+                        PostingSection("events.create.where".localized, done: changed.contains(.place)) {
+                            PostedLockedRow(
+                                icon: "building.2.fill",
+                                text: draft.city,
+                                detail: CountryCatalog.subdivisionName(country: country, code: draft.canton)
+                            )
+                            PostingDivider()
+                            EventVenueRows(draft: $draft, focused: $focused, next: .about)
                         }
+                        PostingSection("journey.event.about".localized, done: changed.contains(.about)) {
+                            EventAboutSection(draft: $draft, focused: $focused)
+                        }
+                        PostingSection("journey.event.entry".localized, done: changed.contains(.entry)) {
+                            EventEntrySection(draft: $draft, focused: $focused, next: nil)
+                        }
+                        contact
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .padding(.bottom, 36)
+                    .padding(.top, 8)
+                    .padding(.bottom, 28)
+                    .animation(.easeOut(duration: 0.2), value: changed)
                 }
+                .scrollDismissesKeyboard(.interactively)
+                .safeAreaInset(edge: .bottom, spacing: PostingBarBackground.fade) { bottomBar(page, changed: changed) }
+                .revealsField($focused, on: page, title: .title, poster: Part.poster)
             }
-            .navigationTitle("events.edit_title".localized)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("common.cancel".localized) { dismiss() }
-                }
-            }
+            .background(JourneyPageBackground(isCalm: true))
+            .toolbar(.hidden, for: .navigationBar)
+            .interactiveDismissDisabled(!changed.isEmpty || isSaving)
+            .asksToDiscard($asksToDiscard) { dismiss() }
             .alert("marketplace.error_title".localized, isPresented: .init(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
@@ -129,58 +91,111 @@ struct EditEventView: View {
                 Text(errorMessage ?? "")
             }
         }
-        .journeyScreen(.city, darkness: 0.72)
     }
 
-    private func editorCard<Content: View>(title: String, icon: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: icon)
-                    .foregroundColor(JourneyVisual.accentStrong)
-                Text(title)
-                    .font(.headline)
-                    .foregroundColor(Theme.Colors.textPrimary)
-            }
-            content()
-        }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(Theme.Colors.adaptiveCard)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(Theme.Colors.adaptiveBorder.opacity(0.45), lineWidth: 1)
-                )
+    private func poster(_ page: ScrollViewProxy) -> some View {
+        EventPosterTicket(
+            title: $draft.title,
+            category: draft.category,
+            city: draft.city,
+            timing: draft.timing,
+            entry: draft.entryText,
+            isFree: draft.isFree,
+            status: event.status,
+            focus: $focused,
+            onTitleSubmit: { focused = nil },
+            onStubTap: { showDate(on: page) }
         )
+        .journeyEntrance()
     }
 
-    private var fieldBackground: some View {
-        RoundedRectangle(cornerRadius: 12)
-            .fill(colorScheme == .dark ? Color.white.opacity(0.06) : Color.black.opacity(0.03))
+    private var contact: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            PostingSection("marketplace.field.contact".localized, done: false) {
+                if let value = draft.contactValue.nilIfBlank {
+                    PostedLockedRow(icon: draft.contactType.icon, text: value, detail: draft.contactType.displayName)
+                    PostingDivider()
+                }
+                PostedLockedRow(icon: "person.fill", text: draft.organizerName, detail: "events.organizer".localized)
+            }
+            Text("events.edit.locked".localized)
+                .font(.system(size: 12))
+                .foregroundColor(JourneyVisual.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
+        }
     }
 
-    private func saveChanges() async {
+    // MARK: - Bottom bar
+
+    private func bottomBar(_ page: ScrollViewProxy, changed: [EventDraft.Part]) -> some View {
+        let problem = draft.problem(from: original)
+        return PostedSaveBar(
+            changed: changed.map(\.title),
+            problem: problem?.title,
+            isRejected: event.status == .rejected,
+            isSaving: isSaving,
+            identifier: "events.edit"
+        ) {
+            if let problem {
+                goTo(problem, on: page)
+            } else {
+                focused = nil
+                Task { await save() }
+            }
+        }
+    }
+
+    private func goTo(_ step: EventDraft.Step, on page: ScrollViewProxy) {
+        guard let field = step.field else { return showDate(on: page) }
+        if focused == field {
+            withAnimation(.easeOut(duration: 0.25)) { page.scrollTo(field == .title ? AnyHashable(Part.poster) : AnyHashable(field), anchor: .center) }
+        }
+        focused = field
+    }
+
+    private func showDate(on page: ScrollViewProxy) {
+        focused = nil
+        withAnimation(.easeInOut(duration: 0.35)) { page.scrollTo(Part.when, anchor: .center) }
+    }
+
+    // MARK: - Closing and saving
+
+    private func close(_ changed: [EventDraft.Part]) {
+        focused = nil
+        if changed.isEmpty { dismiss() } else { asksToDiscard = true }
+    }
+
+    private func save() async {
+        guard !isSaving else { return }
         isSaving = true
         defer { isSaving = false }
 
         do {
-            let updated = try await APIClient.updateEvent(
-                id: event.id,
-                payload: EventListingUpdate(
-                    title: title.nilIfBlank,
-                    description: description.nilIfBlank,
-                    venueName: venueName.nilIfBlank,
-                    address: address.nilIfBlank,
-                    startsAt: startsAt,
-                    endsAt: endsAt,
-                    isFree: isFree,
-                    priceInfo: isFree ? nil : priceInfo.nilIfBlank
-                )
-            )
+            let updated = try await APIClient.updateEvent(id: event.id, payload: draft.update(from: original))
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
             onSaved?(updated)
             dismiss()
         } catch {
-            errorMessage = error.localizedDescription
+            if (error as NSError).code == 401 {
+                sessionManager.signOut()
+                errorMessage = "auth.session_expired".localized
+            } else {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+}
+
+private extension EventDraft.Part {
+    /// As it reads after "Changed:".
+    var title: String {
+        switch self {
+        case .title: return "posting.part.title".localized
+        case .when: return "events.create.step.when".localized
+        case .place: return "events.edit.part.place".localized
+        case .about: return "posting.part.about".localized
+        case .entry: return "events.edit.part.entry".localized
         }
     }
 }

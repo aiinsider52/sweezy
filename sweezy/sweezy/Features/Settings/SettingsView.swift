@@ -74,7 +74,6 @@ struct SettingsView: View {
         .accessibilityIdentifier("settings.screen")
         .onAppear {
             AppLogger.ui("SettingsView onAppear")
-            lockManager.loadBiometryType()
             // Seed live gamification state
             liveXP = appContainer.gamification.totalXP
             liveLastAward = appContainer.gamification.lastAwardedXP
@@ -106,6 +105,12 @@ struct SettingsView: View {
         }
         .task {
             await subscriptionManager.load()
+        }
+        .task {
+            // Known since launch; asking again takes long enough to be felt while the tab slides in.
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            lockManager.loadBiometryType()
         }
         // Export JSON file
         .fileExporter(isPresented: $showingExporter, document: exportDocument, contentType: .json, defaultFilename: defaultBackupFilename) { _ in }

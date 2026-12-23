@@ -23,6 +23,18 @@ struct FocusedSceneImage: View {
     }
 }
 
+extension View {
+    /// The shadow of a card with a moving picture. It is cast by a still shape behind the card: a shadow of the
+    /// picture itself would be worked out again on every frame.
+    func stillShadow(_ shape: some Shape, color: Color, radius: CGFloat, y: CGFloat) -> some View {
+        background {
+            shape
+                .fill(JourneyVisual.pageBackground)
+                .shadow(color: color, radius: radius, y: y)
+        }
+    }
+}
+
 /// Illustrated moment where the mascot acts out what a screen is for (logging in, moving in,
 /// learning German…). Rounded card that sits above a screen's title, replacing generic glyphs.
 /// Assets are named `story-<name>`.
@@ -32,26 +44,20 @@ struct StoryScene: View {
     var cornerRadius: CGFloat = 28
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var drift = false
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
 
-        FocusedSceneImage(name: "story-\(name)")
-            // Slow breathing zoom, the same life the home hero has.
-            .scaleEffect(drift ? 1.05 : 1, anchor: .init(x: 0.62, y: 0.35))
-            .frame(height: height)
-            .frame(maxWidth: .infinity)
-            .clipShape(shape)
-            .overlay(shape.stroke(JourneyVisual.softBorder, lineWidth: 1))
-            .shadow(color: JourneyVisual.black.opacity(0.08), radius: 16, y: 6)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-            .onAppear {
-                guard !reduceMotion, !drift else { return }
-                withAnimation(.easeInOut(duration: 14).repeatForever(autoreverses: true)) {
-                    drift = true
-                }
-            }
+        // Slow breathing zoom, the same life the home hero has.
+        SlowZoom(scale: 1.05, duration: 14, anchor: .init(x: 0.62, y: 0.35), repeats: true, isMoving: !reduceMotion) {
+            FocusedSceneImage(name: "story-\(name)")
+        }
+        .frame(height: height)
+        .frame(maxWidth: .infinity)
+        .clipShape(shape)
+        .overlay(shape.stroke(JourneyVisual.softBorder, lineWidth: 1))
+        .stillShadow(shape, color: JourneyVisual.black.opacity(0.08), radius: 16, y: 6)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

@@ -263,15 +263,20 @@ struct PaperworkChoiceCard<Mark: View>: View {
     var subtitle: String? = nil
     let isSelected: Bool
     var height: CGFloat = 112
+    /// Mark beside the text instead of above it, for questions with many answers.
+    var isCompact = false
     @ViewBuilder let mark: () -> Mark
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 16) {
+                if isCompact { mark().frame(width: 36) }
                 VStack(alignment: .leading, spacing: 4) {
-                    mark()
-                    Spacer(minLength: 0)
+                    if !isCompact {
+                        mark()
+                        Spacer(minLength: 0)
+                    }
                     Text(title)
                         .font(.system(size: 17, weight: .heavy))
                         .multilineTextAlignment(.leading)
@@ -298,7 +303,8 @@ struct PaperworkChoiceCard<Mark: View>: View {
                         .frame(width: 40, height: 40)
                 }
             }
-            .padding(18)
+            .padding(.horizontal, 18)
+            .padding(.vertical, isCompact ? 13 : 18)
             .foregroundColor(isSelected ? .black : JourneyVisual.primaryText)
             .frame(maxWidth: .infinity, minHeight: height, alignment: .leading)
             .background(isSelected ? JourneyVisual.lime : JourneyVisual.elevatedSurface, in: RoundedRectangle(cornerRadius: 26, style: .continuous))

@@ -14,7 +14,8 @@ struct ListingDetailView: View {
     @State private var error: Error?
     @State private var selectedImageIndex = 0
     @State private var descriptionExpanded = false
-    @State private var scrollOffset: CGFloat = 0
+    /// The photo has scrolled away. A flag, not the offset: the offset would redraw the page on every frame.
+    @State private var isCollapsed = false
     @State private var showAuth = false
     @State private var showReportReasons = false
     @State private var showBlockConfirmation = false
@@ -123,10 +124,10 @@ struct ListingDetailView: View {
         }
         .scrollBounceBehavior(.basedOnSize, axes: .vertical)
         .ignoresSafeArea(edges: .top)
-        .onScrollGeometryChange(for: CGFloat.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top
-        } action: { _, offset in
-            scrollOffset = offset
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 220
+        } action: { _, collapsed in
+            isCollapsed = collapsed
         }
         .accessibilityIdentifier("listing.detail.scroll")
     }
@@ -170,13 +171,13 @@ struct ListingDetailView: View {
         if urls.isEmpty {
             fallbackImage(for: listing)
         } else if urls.count == 1 {
-            CachedAsyncImage(url: urls[0], showsPlaceholderWhileLoading: false) {
+            CachedAsyncImage(url: urls[0], size: .cover, showsPlaceholderWhileLoading: false) {
                 fallbackImage(for: listing)
             }
         } else {
             TabView(selection: $selectedImageIndex) {
                 ForEach(Array(urls.enumerated()), id: \.offset) { index, url in
-                    CachedAsyncImage(url: url, showsPlaceholderWhileLoading: false) {
+                    CachedAsyncImage(url: url, size: .cover, showsPlaceholderWhileLoading: false) {
                         fallbackImage(for: listing)
                     }
                     .tag(index)
@@ -479,7 +480,7 @@ struct ListingDetailView: View {
 
     private func stickyHeader(_ listing: ServiceListing) -> some View {
         // Once the photo scrolls away, a paper bar with the title fades in behind the controls.
-        let collapsed = scrollOffset > 220
+        let collapsed = isCollapsed
         return HStack(spacing: 10) {
             Button { dismiss() } label: {
                 circularControlLabel(icon: "chevron.left")

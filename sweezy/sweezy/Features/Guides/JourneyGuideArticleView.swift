@@ -7,7 +7,9 @@ struct JourneyGuideArticleView: View {
     @EnvironmentObject private var appContainer: AppContainer
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var scrollOffset: CGFloat = 0
+    /// Read only by the progress line. The offset itself would rebuild the whole article on every frame.
+    @State private var reading = ArticleReadingProgress()
+    @State private var isPastIntro = false
     @State private var didSpendEnoughTime = false
     @State private var didMarkRead = false
     @State private var selectedTerm: GlossaryTerm?
@@ -69,6 +71,7 @@ struct JourneyGuideArticleView: View {
             let viewportWidth = max(1, viewport.size.width)
             let contentWidth = min(720, max(1, viewportWidth - 40))
             let horizontalInset = max(20, (viewportWidth - contentWidth) / 2)
+            let terms = articleTerms
 
             ZStack(alignment: .top) {
                 overscrollBackdrop
@@ -86,9 +89,9 @@ struct JourneyGuideArticleView: View {
                                 summaryCard(summary)
                             }
 
-                            if !articleTerms.isEmpty {
+                            if !terms.isEmpty {
                                 GlossaryChips(
-                                    terms: Array(articleTerms.prefix(12)),
+                                    terms: Array(terms.prefix(12)),
                                     onSelect: { selectedTerm = $0 },
                                     onShowAll: { showGlossary = true }
                                 )
@@ -117,14 +120,6 @@ struct JourneyGuideArticleView: View {
                         .background(JourneyVisual.pageBackground)
                     }
                     .frame(width: viewportWidth)
-                    .background(
-                        GeometryReader { geometry in
-                            Color.clear.preference(
-                                key: JourneyArticleOffsetKey.self,
-                                value: -geometry.frame(in: .named("journeyArticleScroll")).minY
-                            )
-                        }
-                    )
                 }
                 .environment(\.openURL, OpenURLAction { url in
                     if let term = GlossaryCatalog.term(for: url) {
@@ -134,11 +129,21 @@ struct JourneyGuideArticleView: View {
                     }
                     return .systemAction
                 })
-                .coordinateSpace(name: "journeyArticleScroll")
-                .onPreferenceChange(JourneyArticleOffsetKey.self) { scrollOffset = max(0, $0) }
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    let distance = geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom - geometry.containerSize.height
+                    guard distance > 0 else { return 0 }
+                    return min(1, max(0, (geometry.contentOffset.y + geometry.contentInsets.top) / distance))
+                } action: { _, fraction in
+                    reading.fraction = fraction
+                }
+                .onScrollGeometryChange(for: Bool.self) { geometry in
+                    geometry.contentOffset.y + geometry.contentInsets.top > 260
+                } action: { _, isPast in
+                    isPastIntro = isPast
+                }
                 .scrollBounceBehavior(.basedOnSize, axes: .vertical)
 
-                readingProgress
+                ArticleProgressLine(reading: reading)
                 stickyHeader
             }
             .statusBarScrim()
@@ -168,7 +173,7 @@ struct JourneyGuideArticleView: View {
             didSpendEnoughTime = true
             markReadIfEligible()
         }
-        .onChange(of: scrollOffset) { _, _ in
+        .onChange(of: isPastIntro) { _, _ in
             markReadIfEligible()
         }
     }
@@ -397,16 +402,6 @@ struct JourneyGuideArticleView: View {
         }
     }
 
-    private var readingProgress: some View {
-        GeometryReader { geometry in
-            Capsule()
-                .fill(JourneyVisual.lime)
-                .frame(width: geometry.size.width * min(1, scrollOffset / 1_400), height: 3)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: scrollOffset)
-        }
-        .frame(height: 3)
-    }
-
     private var shareText: String {
         [guide.title, guide.summary, webURL ?? guide.source].compactMap { $0 }.joined(separator: "\n\n")
     }
@@ -417,7 +412,7 @@ struct JourneyGuideArticleView: View {
     }
 
     private func markReadIfEligible() {
-        guard didSpendEnoughTime, scrollOffset > 260, !didMarkRead else { return }
+        guard didSpendEnoughTime, isPastIntro, !didMarkRead else { return }
         didMarkRead = true
         guard !appContainer.userStats.isGuideRead(id: guide.id) else { return }
         appContainer.userStats.markGuideRead(id: guide.id)
@@ -681,9 +676,22 @@ private struct JourneyArticleMarkdown: View {
     }
 }
 
-private struct JourneyArticleOffsetKey: PreferenceKey {
-    static var defaultValue: CGFloat = 0
-    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
-        value = max(value, nextValue())
+/// How much of the article has been scrolled through, 0...1.
+@MainActor
+@Observable
+private final class ArticleReadingProgress {
+    var fraction: CGFloat = 0
+}
+
+/// The lime line at the top that fills up to the end of the article.
+private struct ArticleProgressLine: View {
+    let reading: ArticleReadingProgress
+
+    var body: some View {
+        Rectangle()
+            .fill(JourneyVisual.lime)
+            .frame(height: 3)
+            .scaleEffect(x: reading.fraction, anchor: .leading)
+            .accessibilityHidden(true)
     }
 }

@@ -277,7 +277,7 @@ private struct ChatConversationRow: View {
     @ViewBuilder
     private var listingImage: some View {
         if let raw = conversation.listingImageURL, let url = APIClient.resolveMediaURL(raw) {
-            CachedAsyncImage(url: url) { fallback }
+            CachedAsyncImage(url: url, size: .thumbnail) { fallback }
                 .frame(width: 66, height: 66)
                 .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
         } else { fallback }

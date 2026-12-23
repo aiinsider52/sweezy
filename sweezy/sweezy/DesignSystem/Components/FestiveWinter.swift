@@ -54,13 +54,13 @@ struct FestiveStatusGarland: View {
         UIApplication.shared.connectedScenes.lazy.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.top ?? 59
     }
     @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
-    /// Under a navigation bar the wire runs along the bar's lower edge instead.
+    /// On a sheet the wire runs along the top edge instead. Under a navigation bar it would cross the title, so it goes.
     @State private var isBelowBar = false
 
     var body: some View {
         if festiveDecor && FestiveSeason.isSeasonNow {
             let statusBar = Self.statusBar
-            FestiveGarland(scallops: Self.scallops, sag: Self.sag)
+            FestiveGarland(scallops: Self.scallops, sag: Self.sag, isLow: isBelowBar)
                 .frame(height: Self.height)
                 .onGeometryChange(for: Bool.self) { $0.frame(in: .global).minY > statusBar + 1 } action: { isBelowBar = $0 }
                 .offset(y: isBelowBar ? 0 : -Self.rise)
@@ -154,7 +154,8 @@ private struct FestiveScenery: UIViewRepresentable {
         private func hangGarland() {
             guard let garland, let window, bounds.width > 0 else { return }
             let start = convert(CGPoint.zero, to: window).y
-            // A page below a navigation bar has no status bar of its own: there the wire runs along its top edge.
+            garland.isHidden = startsAtNavigationBar
+            // A sheet has no status bar of its own: there the wire runs along its top edge.
             let y = start > window.safeAreaInsets.top ? 0 : window.safeAreaInsets.top - start - FestiveStatusGarland.rise
             garland.hang(in: CGRect(x: 0, y: y, width: bounds.width, height: FestiveStatusGarland.height))
         }
@@ -205,6 +206,7 @@ private struct FestiveScenery: UIViewRepresentable {
                     glow.repeatCount = .infinity
                     glow.timeOffset = Double(index) * 0.7 + Double(number) * 0.45
                     glow.isRemovedOnCompletion = false
+                    glow.preferredFrameRateRange = CAFrameRateRange(minimum: 10, maximum: 30, preferred: 24)
                     if moves { light.add(glow, forKey: "glow") }
                     layer.insertSublayer(light, above: firs)
                     lights.append(light)

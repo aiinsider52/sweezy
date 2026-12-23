@@ -105,8 +105,10 @@ struct MarketplaceView: View {
                 })
             }
             .sheet(isPresented: $showMyListings) {
+                // Services and goods share the page.
                 MyListingsView(onListingsChanged: {
                     Task { await vm.refresh() }
+                    Task { await itemsVM.refresh() }
                 })
             }
             .fullScreenCover(isPresented: $showMyBookings) {

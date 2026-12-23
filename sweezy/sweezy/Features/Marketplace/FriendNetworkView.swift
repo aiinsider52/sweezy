@@ -1716,7 +1716,7 @@ struct FriendNetworkView: View {
     .background(Theme.Colors.card)
     .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(JourneyVisual.softBorder))
-    .shadow(color: .black.opacity(0.06), radius: 18, y: 8)
+    .stillShadow(RoundedRectangle(cornerRadius: 28, style: .continuous), color: .black.opacity(0.06), radius: 18, y: 8)
   }
   private func launchStep(_ number: Int, _ title: String, _ subtitle: String) -> some View {
     HStack(spacing: 12) {
@@ -1881,7 +1881,7 @@ private struct FriendCard: View {
     if let previewImageName {
       Image(previewImageName).resizable().scaledToFill()
     } else if let raw = profile.avatarURL, let url = APIClient.resolveMediaURL(raw) {
-      CachedAsyncImage(url: url) { initialsAvatar }
+      CachedAsyncImage(url: url, size: .thumbnail) { initialsAvatar }
     } else {
       initialsAvatar
     }
@@ -1908,7 +1908,8 @@ private struct FriendProfileDetail: View {
   @ObservedObject var vm: FriendNetworkViewModel
   @Binding var conversation: ChatConversation?
   @State var message = ""
-  @State private var scrollOffset: CGFloat = 0
+  /// The photo has scrolled away. A flag, not the offset: the offset would redraw the page on every frame.
+  @State private var isCollapsed = false
   @State private var showPlusPaywall = false
   private var isDemo: Bool { profile.id.hasPrefix("preview-") }
   private var sharedSet: Set<SocialInterest> { Set(profile.sharedInterests) }
@@ -1928,10 +1929,10 @@ private struct FriendProfileDetail: View {
       }
       .ignoresSafeArea(edges: .top)
       .scrollDismissesKeyboard(.interactively)
-      .onScrollGeometryChange(for: CGFloat.self) { geometry in
-        geometry.contentOffset.y + geometry.contentInsets.top
-      } action: { _, offset in
-        scrollOffset = offset
+      .onScrollGeometryChange(for: Bool.self) { geometry in
+        geometry.contentOffset.y + geometry.contentInsets.top > 330
+      } action: { _, collapsed in
+        isCollapsed = collapsed
       }
       topBar
     }
@@ -1956,7 +1957,7 @@ private struct FriendProfileDetail: View {
       Image(profile.id.replacingOccurrences(of: "preview-", with: "friend-preview-"))
         .resizable().scaledToFill()
     } else if let raw = profile.avatarURL, let url = APIClient.resolveMediaURL(raw) {
-      CachedAsyncImage(url: url) { initialsArt }
+      CachedAsyncImage(url: url, size: .cover) { initialsArt }
     } else {
       initialsArt
     }
@@ -2132,7 +2133,7 @@ private struct FriendProfileDetail: View {
   }
 
   private var topBar: some View {
-    let collapsed = scrollOffset > 330
+    let collapsed = isCollapsed
     return HStack(spacing: 10) {
       Button { dismiss() } label: { glassIcon("xmark") }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.94, hapticStyle: .light))
@@ -3109,7 +3110,7 @@ private struct FriendProfileEditor: View {
       if let photo, d.avatarURL.isEmpty {
         uploading = true
         defer { uploading = false }
-        if let data = photo.jpegData(compressionQuality: 0.82) {
+        if let data = photo.businessResized(maxSide: 1800).jpegData(compressionQuality: 0.82) {
           d.avatarURL = try await APIClient.uploadMarketplaceImage(
             data: data, filename: "social-\(UUID().uuidString).jpg")
         }

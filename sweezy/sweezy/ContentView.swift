@@ -260,6 +260,10 @@ struct MainAppContent: View {
             Group {
                 switch page {
                 case "event": CreateEventView()
+                case "myevents": MyEventsView(sample: EventListing.samples())
+                case "noevents": MyEventsView(sample: [])
+                case "mylistings": MyListingsView(sample: ServiceListing.samples())
+                case "nolistings": MyListingsView(sample: [])
                 case "templates": TemplatesView()
                 case "checklists": ChecklistsView()
                 case "roadmap": MountainRoadmapView()

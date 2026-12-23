@@ -1077,7 +1077,7 @@ struct ChecklistDetailView: View {
             HStack(spacing: 14) {
                 Color.clear
                     .frame(width: 58, height: 58)
-                    .overlay { JourneyRemoteImage(url: guide.coverURL, fallbackAsset: guide.coverAsset) }
+                    .overlay { JourneyRemoteImage(url: guide.coverURL, fallbackAsset: guide.coverAsset, size: .thumbnail) }
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 4) {
                     Text("journey.plan.read_guide".localized.uppercased())

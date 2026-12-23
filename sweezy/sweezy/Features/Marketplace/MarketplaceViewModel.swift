@@ -15,6 +15,8 @@ final class MarketplaceViewModel: ObservableObject {
 
     let listingType: ListingType
 
+    /// When the first page last came from the server.
+    private(set) var loadedAt: Date?
     private var currentPage = 1
     private let cacheKey: String
     private let cacheTTLSeconds: TimeInterval = 300 // 5 min
@@ -63,6 +65,7 @@ final class MarketplaceViewModel: ObservableObject {
             )
             if refresh {
                 listings = page.items
+                loadedAt = Date()
             } else {
                 listings.append(contentsOf: page.items)
             }

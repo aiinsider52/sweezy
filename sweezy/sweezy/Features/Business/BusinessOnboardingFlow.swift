@@ -513,10 +513,13 @@ struct FlowChips: View {
 
 extension UIImage {
     func businessResized(maxSide: CGFloat) -> UIImage {
-        let longest = max(size.width, size.height)
+        let longest = max(size.width, size.height) * scale
         guard longest > maxSide else { return self }
-        let scale = maxSide / longest
-        let target = CGSize(width: size.width * scale, height: size.height * scale)
-        return UIGraphicsImageRenderer(size: target).image { _ in draw(in: CGRect(origin: .zero, size: target)) }
+        let ratio = maxSide / max(size.width, size.height)
+        let target = CGSize(width: size.width * ratio, height: size.height * ratio)
+        // Pixels, not points: at the screen's 3x scale the "smaller" photo came out larger than the original.
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: target, format: format).image { _ in draw(in: CGRect(origin: .zero, size: target)) }
     }
 }

@@ -96,7 +96,7 @@ struct BusinessTeamEditor: View {
         ProField("Ім’я".localized, text: $payload.displayName)
         ProField("Email", text: $payload.email, keyboard: .emailAddress)
         Picker("Роль".localized, selection: $payload.role) { Text("Менеджер".localized).tag("manager"); Text("Працівник".localized).tag("staff"); Text("Перегляд".localized).tag("viewer") }.pickerStyle(.segmented)
-        Text("Учасник отримає статус pending. Повноцінні запрошення активуються після підтвердження email.".localized).font(.caption).foregroundStyle(JourneyVisual.secondaryText)
+        Text("Учасник отримає статус «очікує». Повноцінні запрошення активуються після підтвердження email.".localized).font(.caption).foregroundStyle(JourneyVisual.secondaryText)
         Button { working = true; Task { if await model.addTeam(payload) { dismiss() }; working = false } } label: { ProSubmitLabel(title: "Додати учасника".localized, working: working) }.disabled(payload.displayName.isEmpty || !payload.email.contains("@") || working)
     } }
 }

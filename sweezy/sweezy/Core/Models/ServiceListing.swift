@@ -66,8 +66,10 @@ enum ServiceCategory: String, Codable, CaseIterable, Identifiable {
 
 // MARK: - Listing Type
 
-enum ListingType: String, Codable {
+enum ListingType: String, Codable, Identifiable {
     case service, item
+
+    var id: String { rawValue }
 }
 
 // MARK: - Item Category (goods marketplace)
@@ -185,6 +187,7 @@ enum ContactType: String, Codable, CaseIterable, Identifiable {
 
 // MARK: - Listing Status
 
+/// Where a listing or an event stands with the review.
 enum ListingStatus: String, Codable {
     case pending, approved, rejected
 }
@@ -329,11 +332,7 @@ struct ServiceListing: Codable, Identifiable, Equatable {
     }
 
     private static func parseDate(_ raw: String) -> Date? {
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let d = iso.date(from: raw) { return d }
-        iso.formatOptions = [.withInternetDateTime]
-        return iso.date(from: raw)
+        ServerDate.parse(raw)
     }
 
     static func == (lhs: ServiceListing, rhs: ServiceListing) -> Bool {
@@ -462,22 +461,59 @@ struct ServiceListingCreate: Codable {
     }
 }
 
-struct ServiceListingUpdate: Codable {
+/// What goods cost.
+enum ItemPrice: Equatable {
+    case free
+    /// In whole francs or euros.
+    case amount(Int)
+}
+
+/// Only what is set is sent; the server leaves the rest as it is.
+struct ServiceListingUpdate: Encodable, Equatable {
     var title: String?
     var description: String?
+    /// The price of a service in the author's words. Empty removes it.
     var priceInfo: String?
-    var priceChf: Int?
-    var isFree: Bool?
+    var price: ItemPrice?
     var condition: ItemCondition?
     var negotiable: Bool?
+    var subdivisionCode: String?
     var imageURLs: [String]?
 
     private enum CodingKeys: String, CodingKey {
         case title, description, negotiable, condition
         case priceInfo = "price_info"
         case priceChf = "price_chf"
+        case priceMinor = "price_minor"
         case isFree = "is_free"
+        case subdivisionCode = "subdivision_code"
         case imageURLs = "image_urls"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(title, forKey: .title)
+        try container.encodeIfPresent(description, forKey: .description)
+        try container.encodeIfPresent(condition, forKey: .condition)
+        try container.encodeIfPresent(negotiable, forKey: .negotiable)
+        try container.encodeIfPresent(subdivisionCode, forKey: .subdivisionCode)
+        try container.encodeIfPresent(imageURLs, forKey: .imageURLs)
+        if let priceInfo {
+            if priceInfo.isEmpty { try container.encodeNil(forKey: .priceInfo) } else { try container.encode(priceInfo, forKey: .priceInfo) }
+        }
+        // The amount is kept twice, and the app shows the smaller unit: one without the other changes nothing.
+        switch price {
+        case .free:
+            try container.encode(true, forKey: .isFree)
+            try container.encodeNil(forKey: .priceChf)
+            try container.encodeNil(forKey: .priceMinor)
+        case .amount(let amount):
+            try container.encode(false, forKey: .isFree)
+            try container.encode(amount, forKey: .priceChf)
+            try container.encode(amount * 100, forKey: .priceMinor)
+        case nil:
+            break
+        }
     }
 }
 

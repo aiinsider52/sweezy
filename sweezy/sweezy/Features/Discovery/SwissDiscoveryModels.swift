@@ -311,7 +311,7 @@ enum SwissDiscoveryCatalog {
         ),
         SwissDiscoveryPlace(
             id: "geneva",
-            imageNames: ["swiss-discovery-geneva", "swiss-discovery-geneva-2", "swiss-discovery-geneva-3"],
+            imageNames: ["swiss-discovery-geneva", "swiss-discovery-geneva-3"],
             titleKey: "swiss.discovery.geneva.title",
             regionKey: "swiss.discovery.geneva.region",
             summaryKey: "swiss.discovery.geneva.summary",
@@ -326,7 +326,7 @@ enum SwissDiscoveryCatalog {
         ),
         SwissDiscoveryPlace(
             id: "lucerne",
-            imageNames: ["swiss-discovery-lucerne", "swiss-discovery-lucerne-2", "swiss-discovery-lucerne-3"],
+            imageNames: ["swiss-discovery-lucerne", "swiss-discovery-lucerne-3"],
             titleKey: "swiss.discovery.lucerne.title",
             regionKey: "swiss.discovery.lucerne.region",
             summaryKey: "swiss.discovery.lucerne.summary",
@@ -356,7 +356,7 @@ enum SwissDiscoveryCatalog {
         ),
         SwissDiscoveryPlace(
             id: "lausanne",
-            imageNames: ["swiss-discovery-lausanne", "swiss-discovery-lausanne-2", "swiss-discovery-lausanne-3"],
+            imageNames: ["swiss-discovery-lausanne", "swiss-discovery-lausanne-3"],
             titleKey: "swiss.discovery.lausanne.title",
             regionKey: "swiss.discovery.lausanne.region",
             summaryKey: "swiss.discovery.lausanne.summary",
@@ -371,7 +371,7 @@ enum SwissDiscoveryCatalog {
         ),
         SwissDiscoveryPlace(
             id: "montreux",
-            imageNames: ["swiss-discovery-montreux", "swiss-discovery-montreux-2", "swiss-discovery-montreux-3"],
+            imageNames: ["swiss-discovery-montreux", "swiss-discovery-montreux-3"],
             titleKey: "swiss.discovery.montreux.title",
             regionKey: "swiss.discovery.montreux.region",
             summaryKey: "swiss.discovery.montreux.summary",
@@ -386,7 +386,7 @@ enum SwissDiscoveryCatalog {
         ),
         SwissDiscoveryPlace(
             id: "lugano",
-            imageNames: ["swiss-discovery-lugano", "swiss-discovery-lugano-2", "swiss-discovery-lugano-3"],
+            imageNames: ["swiss-discovery-lugano", "swiss-discovery-lugano-3"],
             titleKey: "swiss.discovery.lugano.title",
             regionKey: "swiss.discovery.lugano.region",
             summaryKey: "swiss.discovery.lugano.summary",
@@ -401,7 +401,7 @@ enum SwissDiscoveryCatalog {
         ),
         SwissDiscoveryPlace(
             id: "davos",
-            imageNames: ["swiss-discovery-davos", "swiss-discovery-davos-2", "swiss-discovery-davos-3"],
+            imageNames: ["swiss-discovery-davos", "swiss-discovery-davos-3"],
             titleKey: "swiss.discovery.davos.title",
             regionKey: "swiss.discovery.davos.region",
             summaryKey: "swiss.discovery.davos.summary",
@@ -431,7 +431,7 @@ enum SwissDiscoveryCatalog {
         ),
         SwissDiscoveryPlace(
             id: "engadin",
-            imageNames: ["swiss-discovery-engadin", "swiss-discovery-engadin-2", "swiss-discovery-engadin-3"],
+            imageNames: ["swiss-discovery-engadin", "swiss-discovery-engadin-3"],
             titleKey: "swiss.discovery.engadin.title",
             regionKey: "swiss.discovery.engadin.region",
             summaryKey: "swiss.discovery.engadin.summary",

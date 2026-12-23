@@ -15,7 +15,8 @@ struct EventDetailView: View {
     @State private var error: Error?
     @StateObject private var calendarService = EventCalendarService()
     @State private var actionMessage: String?
-    @State private var scrollOffset: CGFloat = 0
+    /// Read only by the cover photo and the top bar, never here: see `ScrollTracker`.
+    @State private var scroll = ScrollTracker(coverHeight: Self.heroHeight)
     @State private var runMeterFilled = false
 
     private static let heroHeight: CGFloat = 470
@@ -42,7 +43,7 @@ struct EventDetailView: View {
                 errorState
             }
 
-            topBar
+            CollapsingBar(tracker: scroll) { topBar(collapsed: event != nil && $0) }
         }
         .interactiveSwipeBackEnabled()
         .task { await loadDetail() }
@@ -87,7 +88,7 @@ struct EventDetailView: View {
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top
             } action: { _, offset in
-                scrollOffset = offset
+                scroll.update(offset: offset, collapsesAt: Self.heroHeight - 110)
             }
         }
     }
@@ -97,27 +98,8 @@ struct EventDetailView: View {
     /// Full-bleed photo that drifts slower than the page and stretches when pulled down,
     /// with the category, the title and a live "open now" line on it.
     private func heroSection(_ event: EventListing, parts: EventDescriptionParts, width: CGFloat) -> some View {
-        let pull = max(0, -scrollOffset)
-        let drift = reduceMotion ? 0 : max(0, scrollOffset) * 0.4
-        return ZStack(alignment: .bottomLeading) {
-            EventCoverImage(event: event, width: width, height: Self.heroHeight + pull)
-                .offset(y: drift)
-                .frame(width: width, height: Self.heroHeight + pull, alignment: .top)
-                .clipped()
-                .overlay {
-                    LinearGradient(
-                        stops: [
-                            .init(color: .black.opacity(0.32), location: 0),
-                            .init(color: .clear, location: 0.2),
-                            .init(color: .clear, location: 0.38),
-                            .init(color: .black.opacity(0.55), location: 0.66),
-                            .init(color: .black.opacity(0.9), location: 1)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-                .offset(y: -pull)
+        ZStack(alignment: .bottomLeading) {
+            EventDetailCover(event: event, width: width, height: Self.heroHeight, scroll: scroll)
 
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 8) {
@@ -552,9 +534,8 @@ struct EventDetailView: View {
     // MARK: Bars
 
     /// The close button over the photo; once the photo has scrolled away a paper bar with the title fades in.
-    private var topBar: some View {
-        let collapsed = event != nil && scrollOffset > Self.heroHeight - 110
-        return HStack(spacing: 12) {
+    private func topBar(collapsed: Bool) -> some View {
+        HStack(spacing: 12) {
             Text(event?.title ?? "")
                 .font(.system(size: 15, weight: .heavy))
                 .foregroundColor(JourneyVisual.primaryText)
@@ -757,6 +738,38 @@ struct EventDetailView: View {
 
 // MARK: - Pieces
 
+/// The cover photo behind the title. A view of its own, so a scroll moves the photo without rebuilding the page.
+private struct EventDetailCover: View {
+    let event: EventListing
+    let width: CGFloat
+    let height: CGFloat
+    let scroll: ScrollTracker
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let pull = scroll.pull
+        EventCoverImage(event: event, width: width, height: height + pull)
+            .offset(y: reduceMotion ? 0 : scroll.travelled * 0.4)
+            .frame(width: width, height: height + pull, alignment: .top)
+            .clipped()
+            .overlay {
+                LinearGradient(
+                    stops: [
+                        .init(color: .black.opacity(0.32), location: 0),
+                        .init(color: .clear, location: 0.2),
+                        .init(color: .clear, location: 0.38),
+                        .init(color: .black.opacity(0.55), location: 0.66),
+                        .init(color: .black.opacity(0.9), location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            .offset(y: -pull)
+    }
+}
+
 /// The event's own photo when the server has one, otherwise the illustrated city picture.
 /// The picture only stands in when there is no photo or it failed, never while the photo loads.
 struct EventCoverImage: View {
@@ -765,7 +778,7 @@ struct EventCoverImage: View {
     let height: CGFloat
 
     var body: some View {
-        CachedAsyncImage(url: event.imageURL, showsPlaceholderWhileLoading: false) {
+        CachedAsyncImage(url: event.imageURL, size: height > 300 ? .cover : .card, showsPlaceholderWhileLoading: false) {
             FittedAssetImage(name: EventCoverImage.fallbackName(for: event), height: height)
         }
         .frame(width: width, height: height)
@@ -774,14 +787,24 @@ struct EventCoverImage: View {
     }
 
     static func fallbackName(for event: EventListing) -> String {
-        switch event.category {
-        case .community, .career: return "cityhub-zurich-viadukt"
-        case .kids, .sports: return "cityhub-zurich-lake"
-        case .education, .language: return "cityhub-zurich-landesmuseum"
-        case .legal, .health: return "cityhub-zurich-oldtown"
-        case .culture: return "cityhub-zurich-opernhaus"
-        case .other: return "cityhub-zurich-sechselaeutenplatz"
+        pictureName(for: event.category, countryCode: event.countryCode)
+    }
+
+    /// The painted scene for a kind of event, in winter clothes during the season when there is such a version.
+    static func pictureName(for category: EventCategory, countryCode: String = APIClient.countryCode) -> String {
+        let name = switch category {
+        case .community: "story-events"
+        case .kids: "city-scene-people-" + (["AT", "DE"].contains(countryCode) ? countryCode.lowercased() : "ch")
+        case .education: "journey-place-education"
+        case .career: "story-jobs"
+        case .legal: "business-cover-legal"
+        case .health: "business-cover-health"
+        case .language: "story-language"
+        case .culture: "business-cover-events"
+        case .sports: "cityhub-zurich-lake"
+        case .other: "story-find-people"
         }
+        return SeasonalImage.assetName(name, festiveDecor: FestiveSeason.isActiveNow)
     }
 }
 
@@ -854,7 +877,7 @@ private struct EventStatusPill: View {
 }
 
 /// One half of the ticket: rounded on the outer side, with half-circle bites where it tears off.
-private struct TicketPart: Shape {
+struct TicketPart: Shape {
     enum Edge { case top, bottom }
     let edge: Edge
     var radius: CGFloat = 26

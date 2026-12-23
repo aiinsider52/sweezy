@@ -297,7 +297,7 @@ struct DeadlineEngineView: View {
                     Text("Deadline Engine")
                         .font(.system(size: 34, weight: .bold, design: .default))
                         .foregroundColor(JourneyVisual.primaryText)
-                    Text("Permit, insurance, tax, registration та твої зустрічі.".localized)
+                    Text("Дозвіл, страховка, податки, реєстрація і твої зустрічі.".localized)
                         .font(.system(size: 14, weight: .medium))
                         .foregroundColor(JourneyVisual.secondaryText)
                     DeadlineList(deadlines: deadlines) { deadline in

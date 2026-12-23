@@ -415,6 +415,8 @@ final class CriticalFlowsUITests: XCTestCase {
             "-screenshotTab", "1",
             "-screenshotDirectoryWorkspace", "tools",
             "--skip-feature-onboarding",
+            // Nobody's own CV: the builder saves what is typed under the e-mail of the last person signed in here.
+            "-userEmail", "",
             "--ui-test-cv-builder"
         ]
         // Earlier flows can persist a pending auth sheet that would cover this screen.

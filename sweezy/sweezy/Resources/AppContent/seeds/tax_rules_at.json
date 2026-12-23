@@ -1,0 +1,97 @@
+{
+  "country": "AT",
+  "taxYear": 2026,
+  "filingYear": 2027,
+  "checkedOn": "2026-12-23",
+  "validUntil": "2027-12-31",
+  "deadlines": {
+    "filing": {
+      "date": "2027-06-30",
+      "year": 2026,
+      "source": "https://www.bmf.gv.at/themen/steuern/fristen-verfahren/fristen-faelligkeiten.html",
+      "note": "Online through FinanzOnline, § 134 (1) BAO: end of June of the following year."
+    },
+    "filingOnPaper": {
+      "date": "2027-04-30",
+      "year": 2026,
+      "source": "https://www.bmf.gv.at/themen/steuern/fristen-verfahren/fristen-faelligkeiten.html",
+      "note": "On paper, § 134 (1) BAO: end of April of the following year."
+    },
+    "voluntary": {
+      "date": "2031-12-31",
+      "year": 2026,
+      "source": "https://www.bmf.gv.at/themen/steuern/arbeitnehmerveranlagung/verfahren-arbeitnehmerinnenveranlagung/arbeitnehmerinnenveranlagung.html",
+      "note": "Five years after the end of the year, § 41 (2) EStG. The page gives the example 2025 -> 31.12.2030."
+    },
+    "dataReady": {
+      "date": "2027-02-28",
+      "year": 2026,
+      "source": "https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004570&Paragraf=84",
+      "note": "Employers send the Lohnzettel to the tax office by the end of February."
+    }
+  },
+  "amounts": {
+    "sideIncome": {
+      "value": 730,
+      "year": 2026,
+      "source": "https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004570&Paragraf=41"
+    },
+    "filingWithWage": {
+      "value": 14769,
+      "year": 2026,
+      "source": "https://www.bmf.gv.at/themen/steuern/arbeitnehmerveranlagung/verfahren-arbeitnehmerinnenveranlagung/arbeitnehmerinnenveranlagung.html"
+    },
+    "filingWithoutWage": {
+      "value": 13539,
+      "year": 2026,
+      "source": "https://www.usp.gv.at/themen/steuern-finanzen/einkommensteuer-ueberblick/weitere-informationen-est/einkommensteuererklaerung.html"
+    },
+    "marginalMonthly": {
+      "value": 551.10,
+      "year": 2026,
+      "source": "https://www.arbeiterkammer.at/geringfuegig"
+    },
+    "refundPercent": {
+      "value": 55,
+      "year": 2026,
+      "source": "https://www.arbeiterkammer.at/beratung/steuerundeinkommen/steuertipps/Wenigverdiener.html"
+    },
+    "refundMax": {
+      "value": 1300,
+      "year": 2026,
+      "source": "https://www.arbeiterkammer.at/beratung/steuerundeinkommen/steuertipps/Wenigverdiener.html"
+    },
+    "latePercent": {
+      "value": 10,
+      "year": 2026,
+      "source": "https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10003940&Paragraf=135"
+    }
+  },
+  "rules": {
+    "secondJob": "https://www.arbeiterkammer.at/beratung/steuerundeinkommen/dazuverdienen/Zwei_oder_mehr_Arbeitsverhaeltnisse.html",
+    "sickPay": "https://www.arbeiterkammer.at/beratung/steuerundeinkommen/arbeitnehmerInnenveranlagung/Pflichtveranlagung.html",
+    "otherIncome": "https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004570&Paragraf=41",
+    "selfEmployed": "https://www.usp.gv.at/themen/steuern-finanzen/einkommensteuer-ueberblick/weitere-informationen-est/einkommensteuererklaerung.html",
+    "unemployment": "https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004570&Paragraf=3",
+    "withdraw": "https://www.arbeiterkammer.at/beratung/steuerundeinkommen/arbeitnehmerInnenveranlagung/Antraege_an_das_Finanzamt.html",
+    "automatic": "https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004570&Paragraf=41",
+    "incomeBeforeMove": "https://wien.arbeiterkammer.at/service/broschueren/steuerundgeld/AK_Steuerliche_Regelungen_bei_Auslandseinkuenften_2026.pdf",
+    "abroad": "https://wien.arbeiterkammer.at/service/broschueren/steuerundgeld/AK_Steuerliche_Regelungen_bei_Auslandseinkuenften_2026.pdf",
+    "marginal": "https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004570&Paragraf=42",
+    "severalMarginal": "https://www.arbeiterkammer.at/beratung/steuerundeinkommen/dazuverdienen/Zwei_oder_mehr_geringfuegige_Beschaeftigungen.html",
+    "selfInsured": "https://www.arbeiterkammer.at/beratung/steuerundeinkommen/steuertipps/Wenigverdiener.html",
+    "benefits": "https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004570&Paragraf=3",
+    "partYear": "https://www.arbeiterkammer.at/beratung/steuerundeinkommen/arbeitnehmerInnenveranlagung/Arbeitnehmerveranlagung.html",
+    "extension": "https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10003940&Paragraf=134",
+    "familySupport": "https://www.arbeiterkammer.at/beratung/steuerundeinkommen/index.html",
+    "officeAsks": "https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004570&Paragraf=42",
+    "forms": "https://www.usp.gv.at/themen/steuern-finanzen/einkommensteuer-ueberblick/weitere-informationen-est/einkommensteuererklaerung.html"
+  },
+  "links": {
+    "online": "https://finanzonline.bmf.gv.at/fon/",
+    "access": "https://www.bmf.gv.at/public/informationen/fon-zugangsinformationen.html",
+    "office": "https://www.bmf.gv.at/services/aemter-behoerden.html",
+    "advisor": "https://www.arbeiterkammer.at/ueberuns/kontakt/index.html",
+    "overview": "https://www.bmf.gv.at/themen/steuern/arbeitnehmerveranlagung/verfahren-arbeitnehmerinnenveranlagung/arbeitnehmerinnenveranlagung.html"
+  }
+}

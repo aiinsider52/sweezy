@@ -10,9 +10,15 @@ final class ChatSocketService {
     private var heartbeatTask: Task<Void, Never>?
     private var reconnectTask: Task<Void, Never>?
     private var shouldRun = false
+    private var isOpening = false
     private var reconnectAttempt = 0
     private var lastActivity = Date()
     private var lastTypingSent: [String: Date] = [:]
+    private let makeRequest: () async -> URLRequest?
+
+    init(makeRequest: @escaping () async -> URLRequest? = { await ChatAPI.refreshedWebSocketRequest() }) {
+        self.makeRequest = makeRequest
+    }
 
     func connect() {
         guard !shouldRun else { return }
@@ -46,20 +52,26 @@ final class ChatSocketService {
     }
 
     private func openSocket() async {
-        guard shouldRun, socket == nil, let request = await ChatAPI.refreshedWebSocketRequest() else { return }
+        guard shouldRun, socket == nil, !isOpening else { return }
+        isOpening = true
+        let request = await makeRequest()
+        isOpening = false
+        guard shouldRun, socket == nil, let request else { return }
         let task = URLSession.shared.webSocketTask(with: request)
         socket = task
         task.resume()
         lastActivity = Date()
-        receiveTask = Task { [weak self] in await self?.receiveLoop() }
-        heartbeatTask = Task { [weak self] in await self?.heartbeatLoop() }
+        receiveTask = Task { [weak self] in await self?.receiveLoop(on: task) }
+        heartbeatTask = Task { [weak self] in await self?.heartbeatLoop(on: task) }
     }
 
-    private func receiveLoop() async {
-        guard let socket else { return }
+    // Both loops belong to one connection. A loop left over from an earlier one
+    // must stop, never touch the connection that replaced it.
+
+    private func receiveLoop(on task: URLSessionWebSocketTask) async {
         do {
-            while shouldRun {
-                let message = try await socket.receive()
+            while shouldRun, task === socket {
+                let message = try await task.receive()
                 lastActivity = Date()
                 let data: Data
                 switch message {
@@ -74,40 +86,38 @@ final class ChatSocketService {
                 }
             }
         } catch {
-            socketDidClose()
+            connectionDidClose(task)
         }
     }
 
-    private func heartbeatLoop() async {
-        while shouldRun {
-            try? await Task.sleep(for: .seconds(10))
-            guard shouldRun else { return }
-            if Date().timeIntervalSince(lastActivity) > 22 {
-                socketDidClose()
-                return
+    private func heartbeatLoop(on task: URLSessionWebSocketTask) async {
+        do {
+            while shouldRun, task === socket {
+                // Throws when cancelled. Swallowing that would turn the pause into a busy loop.
+                try await Task.sleep(for: .seconds(10))
+                guard task === socket else { return }
+                if Date().timeIntervalSince(lastActivity) > 22 { break }
+                try await task.send(.string("{\"type\":\"ping\"}"))
             }
-            do {
-                try await socket?.send(.string("{\"type\":\"ping\"}"))
-            } catch {
-                socketDidClose()
-                return
-            }
-        }
+        } catch is CancellationError {
+            return
+        } catch {}
+        connectionDidClose(task)
     }
 
-    private func socketDidClose() {
-        guard shouldRun else { return }
+    private func connectionDidClose(_ task: URLSessionWebSocketTask) {
+        guard shouldRun, task === socket else { return }
         receiveTask?.cancel()
         heartbeatTask?.cancel()
+        task.cancel(with: .goingAway, reason: nil)
         socket = nil
         onConnectionChange?(false)
         reconnectAttempt += 1
         let delay = min(8, pow(1.7, Double(min(reconnectAttempt, 5))))
         reconnectTask?.cancel()
         reconnectTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(delay))
-            guard let self, self.shouldRun else { return }
-            await self.openSocket()
+            guard (try? await Task.sleep(for: .seconds(delay))) != nil else { return }
+            await self?.openSocket()
         }
     }
 }

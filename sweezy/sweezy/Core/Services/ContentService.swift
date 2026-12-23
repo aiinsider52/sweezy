@@ -51,9 +51,17 @@ protocol ContentServiceProtocol: ObservableObject {
 @MainActor
 class ContentService: ContentServiceProtocol {
     @Published var guides: [Guide] = [] {
-        didSet { GuideCovers.index(guides) }
+        didSet {
+            GuideCovers.index(guides)
+            guidesByLanguage.removeAll()
+        }
     }
-    @Published var checklists: [Checklist] = []
+    @Published var checklists: [Checklist] = [] {
+        didSet { checklistsByLanguage.removeAll() }
+    }
+    /// Sorted once per language: screens ask for these lists several times each time they are drawn.
+    private var guidesByLanguage: [String: [Guide]] = [:]
+    private var checklistsByLanguage: [String: [Checklist]] = [:]
     @Published var places: [Place] = []
     var placesPublisher: AnyPublisher<[Place], Never> { $places.eraseToAnyPublisher() }
     @Published var templates: [DocumentTemplate] = []
@@ -317,7 +325,8 @@ class ContentService: ContentServiceProtocol {
     }
 
     private func enforceSafetyPolicy() {
-        guides = guides.filter(safetyPolicy.allows)
+        let allowedGuides = guides.filter(safetyPolicy.allows)
+        if allowedGuides.count != guides.count { guides = allowedGuides }
         // Publishing the same list again would make the map sort and compare every place once more.
         let allowed = places.filter(safetyPolicy.allows)
         if allowed.count != places.count { places = allowed }
@@ -558,21 +567,20 @@ class ContentService: ContentServiceProtocol {
             "guides_lifestyle_en.json"
         ]
         
+        // Collected first and published once: every change of `guides` redraws the screens that list them.
+        var all = guides
+        var knownIDs = Set(all.map(\.id))
         for filename in languageFiles {
-            if let extra = try? loadFromCache(filename, type: [Guide].self) {
-                // Avoid duplicates by checking ID
-                let existingIDs = Set(guides.map { $0.id })
-                let newGuides = extra.filter { !existingIDs.contains($0.id) }
-                guides.append(contentsOf: newGuides)
-                AppLogger.content("Loaded \(newGuides.count) cached guides from \(filename)")
-            } else if let bundled = try? loadFromBundle(filename, type: [Guide].self) {
-                let existingIDs = Set(guides.map { $0.id })
-                let newGuides = bundled.filter { !existingIDs.contains($0.id) }
-                guides.append(contentsOf: newGuides)
-                AppLogger.content("Loaded \(newGuides.count) guides from \(filename)")
-            }
+            guard let found = (try? loadFromCache(filename, type: [Guide].self))
+                    ?? (try? loadFromBundle(filename, type: [Guide].self)) else { continue }
+            // Avoid duplicates by checking ID
+            let newGuides = found.filter { !knownIDs.contains($0.id) }
+            all.append(contentsOf: newGuides)
+            knownIDs.formUnion(newGuides.map(\.id))
+            AppLogger.content("Loaded \(newGuides.count) guides from \(filename)")
         }
-        
+        guides = all
+
         AppLogger.content("Total guides loaded: \(guides.count)")
     }
     private func loadAdditionalChecklists(language: String? = nil) async {
@@ -751,7 +759,8 @@ class ContentService: ContentServiceProtocol {
     /// language: a screen in German must never list Ukrainian or English articles.
     func getGuidesForLocale(_ locale: String) -> [Guide] {
         let language = normalizeLocale(locale)
-        return guides
+        if let sorted = guidesByLanguage[language] { return sorted }
+        let sorted = guides
             .filter { guide in
                 // Bundled guides without a language are the original Ukrainian set.
                 let lang = guide.language?.lowercased() ?? "uk"
@@ -761,14 +770,19 @@ class ContentService: ContentServiceProtocol {
                 if lhs.priority != rhs.priority { return lhs.priority > rhs.priority }
                 return lhs.lastUpdated > rhs.lastUpdated
             }
+        guidesByLanguage[language] = sorted
+        return sorted
     }
 
     /// Checklists in exactly the requested language (no cross-language fallback).
     func getChecklistsForLocale(_ locale: String) -> [Checklist] {
         let language = normalizeLocale(locale)
-        return checklists
+        if let sorted = checklistsByLanguage[language] { return sorted }
+        let sorted = checklists
             .filter { ($0.language ?? "uk") == language }
             .sorted { $0.priority > $1.priority }
+        checklistsByLanguage[language] = sorted
+        return sorted
     }
 
     /// Get templates for a specific locale with fallback

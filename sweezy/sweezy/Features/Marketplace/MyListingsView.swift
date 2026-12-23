@@ -2,66 +2,61 @@ import SwiftUI
 
 struct MyListingsView: View {
     var onListingsChanged: (() -> Void)?
+    /// Set when the list was opened from the form for a new listing: a new one then means going back to it.
+    var onCreate: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var sessionManager: SessionManager
-    @State private var listings: [ServiceListing] = []
-    @State private var isLoading = true
+    @StateObject private var subscription = SubscriptionManager.shared
+    @State private var listings: [ServiceListing]
+    @State private var workspaces: [BusinessWorkspace] = []
+    @State private var isLoading: Bool
+    @State private var hasFailed = false
+    @State private var status: ListingStatus?
+    @State private var asksWhatToCreate = false
+    @State private var newListing: ListingType?
     @State private var errorMessage: String?
     @State private var selectedListing: ServiceListing?
     @State private var listingToEdit: ServiceListing?
     @State private var listingToDelete: ServiceListing?
-    @State private var proDashboard: MarketplaceProDashboard?
-    @State private var workspaces: [BusinessWorkspace] = []
     @State private var selectedWorkspace: BusinessWorkspace?
     @State private var showPaywall = false
     @State private var showProDashboard = false
-    @StateObject private var subscription = SubscriptionManager.shared
+    private let isSample: Bool
+
+    /// `sample` shows these listings and asks the server for nothing.
+    init(onListingsChanged: (() -> Void)? = nil, onCreate: (() -> Void)? = nil, sample: [ServiceListing]? = nil) {
+        self.onListingsChanged = onListingsChanged
+        self.onCreate = onCreate
+        isSample = sample != nil
+        _listings = State(initialValue: sample ?? [])
+        _isLoading = State(initialValue: sample == nil)
+    }
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                JourneyPhotoBackground(imageName: JourneyBackdrop.market.rawValue, blurRadius: 7, darkness: 0.72)
-
-                if isLoading {
-                    ProgressView("common.loading".localized)
-                } else {
-                    ScrollView(showsIndicators: false) {
-                        VStack(spacing: 16) {
-                            summaryHero
-                            proEntry
-                            workspaceEntries
-
-                            if listings.isEmpty {
-                                emptyState
-                            } else {
-                                LazyVStack(spacing: 12) {
-                                    ForEach(listings) { listing in
-                                        MyListingCard(
-                                            listing: listing,
-                                            onOpen: { selectedListing = listing },
-                                            onEdit: { listingToEdit = listing },
-                                            onDelete: { listingToDelete = listing }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 12)
-                        .padding(.bottom, 24)
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 18) {
+                    PostingHeader("marketplace.my_listings".localized, closeLabel: "common.close".localized, onClose: { dismiss() }) {
+                        PostingCircleButton("plus", label: "marketplace.create_title".localized, action: create)
+                            .accessibilityIdentifier("listings.mine.create")
                     }
-                    .refreshable { await loadListings() }
+                    cabinet
+                    content
                 }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 36)
             }
-            .navigationTitle("marketplace.my_listings".localized)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("common.close".localized) { dismiss() }
-                }
-            }
+            .refreshable { await loadListings() }
+            .background(JourneyPageBackground(isCalm: true))
+            .toolbar(.hidden, for: .navigationBar)
             .task { await loadListings() }
+            .confirmationDialog("marketplace.mine.what".localized, isPresented: $asksWhatToCreate, titleVisibility: .visible) {
+                Button("marketplace.mine.offer_service".localized) { newListing = .service }
+                Button("marketplace.create_item_title".localized) { newListing = .item }
+                Button("common.cancel".localized, role: .cancel) {}
+            }
             .fullScreenCover(item: $selectedListing) { listing in
                 ListingDetailView(listingId: listing.id, initialListing: listing)
             }
@@ -71,22 +66,30 @@ struct MyListingsView: View {
                     onListingsChanged?()
                 }
             }
-            .fullScreenCover(isPresented: $showProDashboard) { MarketplaceProDashboardView(dashboard: proDashboard, listings: listings) { updated in replaceListing(updated) } }
-            .fullScreenCover(item: $selectedWorkspace) { workspace in MarketplaceProDashboardView(dashboard: nil, listings: [], workspace: workspace) { _ in } }
+            .sheet(item: $newListing) { type in
+                CreateListingView(listingType: type, onCreated: {
+                    onListingsChanged?()
+                    Task { await loadListings() }
+                })
+            }
+            .fullScreenCover(isPresented: $showProDashboard) {
+                MarketplaceProDashboardView(dashboard: nil, listings: listings) { replaceListing($0) }
+            }
+            .fullScreenCover(item: $selectedWorkspace) { workspace in
+                MarketplaceProDashboardView(dashboard: nil, listings: [], workspace: workspace) { _ in }
+            }
             .fullScreenCover(isPresented: $showPaywall) { SubscriptionView(source: .marketplace) }
             .alert("marketplace.delete_title".localized, isPresented: .init(
                 get: { listingToDelete != nil },
                 set: { if !$0 { listingToDelete = nil } }
             )) {
-                Button("common.cancel".localized, role: .cancel) {
-                    listingToDelete = nil
-                }
+                Button("common.cancel".localized, role: .cancel) { listingToDelete = nil }
                 Button("common.delete".localized, role: .destructive) {
                     guard let listingToDelete else { return }
                     Task { await deleteListing(listingToDelete) }
                 }
             } message: {
-                Text("marketplace.delete_message".localized)
+                Text([listingToDelete?.title, "marketplace.delete_message".localized].compactMap(\.self).joined(separator: "\n"))
             }
             .alert("marketplace.error_title".localized, isPresented: .init(
                 get: { errorMessage != nil },
@@ -97,158 +100,144 @@ struct MyListingsView: View {
                 Text(errorMessage ?? "")
             }
         }
-        .journeyScreen(.market, darkness: 0.72)
     }
 
-    private var summaryHero: some View {
-        ZStack(alignment: .topTrailing) {
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [
-                            Theme.Colors.primaryDark.opacity(0.95),
-                            Theme.Colors.primary.opacity(0.82),
-                            Theme.Colors.accentTurquoise.opacity(0.55)
-                        ],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+    // MARK: - Business
 
-            Circle()
-                .fill(JourneyVisual.softBorder)
-                .frame(width: 140, height: 140)
-                .blur(radius: 12)
-                .offset(x: 40, y: -30)
+    /// The way to one's own business page, and to the teams one works with.
+    private var cabinet: some View {
+        let teams = workspaces.filter { $0.role != "owner" }
+        return VStack(alignment: .leading, spacing: 0) {
+            cabinetRow(
+                icon: "chart.line.uptrend.xyaxis",
+                title: "Marketplace Pro",
+                subtitle: "Перегляди · клієнти · просування · швидкі відповіді".localized,
+                isPro: true
+            ) {
+                if subscription.isPremium { showProDashboard = true } else { showPaywall = true }
+            }
+            ForEach(teams) { team in
+                PostingDivider()
+                cabinetRow(
+                    icon: "person.3.fill",
+                    title: team.displayName,
+                    subtitle: "%@ · заявки та календар".localized(with: team.role.capitalized)
+                ) {
+                    selectedWorkspace = team
+                }
+            }
+        }
+        .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(JourneyVisual.softBorder))
+    }
 
-            VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("marketplace.cabinet_title".localized)
-                            .font(.system(size: 22, weight: .bold, design: .default))
+    private func cabinetRow(
+        icon: String, title: String, subtitle: String, isPro: Bool = false, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Image(systemName: icon)
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(.black)
+                    .frame(width: 42, height: 42)
+                    .background(JourneyVisual.lime, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 7) {
+                        Text(title)
+                            .font(.system(size: 16, weight: .bold))
                             .foregroundColor(JourneyVisual.primaryText)
-                        Text("marketplace.cabinet_subtitle".localized)
-                            .font(.subheadline)
-                            .foregroundColor(JourneyVisual.secondaryText)
+                            .lineLimit(1)
+                        if isPro, !subscription.isPremium {
+                            Text(verbatim: "PLUS")
+                                .font(.system(size: 10, weight: .black))
+                                .foregroundColor(JourneyVisual.pageBackground)
+                                .padding(.horizontal, 7)
+                                .frame(height: 18)
+                                .background(JourneyVisual.primaryText, in: Capsule())
+                        }
                     }
-
-                    Spacer()
-
-                    Image(systemName: "briefcase.fill")
-                        .font(.system(size: 28, weight: .semibold))
+                    Text(subtitle)
+                        .font(.system(size: 12, weight: .medium))
                         .foregroundColor(JourneyVisual.secondaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
+                Spacer(minLength: 4)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(JourneyVisual.secondaryText)
+            }
+            .padding(12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.985, hapticStyle: .light))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+    }
 
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 10) { summaryMetrics }
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) { summaryMetrics }
+    // MARK: - Content
+
+    @ViewBuilder private var content: some View {
+        if isLoading {
+            PostedTicketsPlaceholder()
+        } else if listings.isEmpty, hasFailed {
+            MascotEmptyState(
+                title: "marketplace.mine.failed".localized,
+                actionTitle: "common.retry".localized,
+                action: { Task { await loadListings() } }
+            )
+        } else if listings.isEmpty {
+            MascotEmptyState(
+                title: "marketplace.my_empty_title".localized,
+                subtitle: "marketplace.my_empty_subtitle".localized,
+                actionTitle: "marketplace.mine.create".localized,
+                actionIdentifier: "listings.mine.first",
+                spot: .noOffers,
+                action: create
+            )
+        } else {
+            PostedStatusFilter(statuses: listings.map(\.status), selected: $status)
+            let shown = listings.filter { status == nil || $0.status == status }
+            LazyVStack(alignment: .leading, spacing: 18) {
+                ForEach(shown) { listing in
+                    MyListingTicket(
+                        listing: listing,
+                        isLead: listing.id == shown.first?.id,
+                        onOpen: { selectedListing = listing },
+                        onEdit: { listingToEdit = listing },
+                        onDelete: { listingToDelete = listing }
+                    )
+                    .transition(.scale(scale: 0.94).combined(with: .opacity))
                 }
             }
-            .padding(18)
-        }
-        .shadow(color: Theme.Colors.primary.opacity(0.22), radius: 20, y: 10)
-    }
-
-    @ViewBuilder private var summaryMetrics: some View {
-        summaryPill(title: "marketplace.cabinet.total".localized, value: listings.count, tint: .white)
-        summaryPill(title: "marketplace.status.approved".localized, value: approvedCount, tint: Theme.Colors.primaryLight)
-        summaryPill(title: "marketplace.status.pending".localized, value: pendingCount, tint: .orange)
-        summaryPill(title: "marketplace.status.rejected".localized, value: rejectedCount, tint: .red.opacity(0.9))
-    }
-
-    private var proEntry: some View {
-        Button {
-            guard subscription.isPremium else { showPaywall = true; return }
-            showProDashboard = true
-        } label: {
-            HStack(spacing: 14) {
-                Image(systemName: "chart.line.uptrend.xyaxis").font(.title2.bold()).foregroundStyle(.black).frame(width: 48, height: 48).background(JourneyVisual.lime).clipShape(RoundedRectangle(cornerRadius: 15))
-                VStack(alignment: .leading, spacing: 3) { HStack { Text("Marketplace Pro").font(.headline); Text("PLUS PRO").font(.caption2.bold()).foregroundStyle(.black).padding(.horizontal, 7).padding(.vertical, 3).background(JourneyVisual.lime).clipShape(Capsule()) }; Text("Перегляди · клієнти · просування · швидкі відповіді".localized).font(.caption).foregroundStyle(JourneyVisual.secondaryText).multilineTextAlignment(.leading) }
-                Spacer(); Image(systemName: "arrow.right")
-            }.foregroundStyle(JourneyVisual.primaryText).padding(16).background(Theme.Colors.card).clipShape(RoundedRectangle(cornerRadius: 22)).overlay(RoundedRectangle(cornerRadius: 22).stroke(JourneyVisual.lime.opacity(0.3)))
-        }.buttonStyle(.plain)
-    }
-
-    @ViewBuilder private var workspaceEntries: some View {
-        let teamWorkspaces = workspaces.filter { $0.role != "owner" }
-        if !teamWorkspaces.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("КОМАНДНІ ПРОСТОРИ".localized).font(.caption.bold()).tracking(1.5).foregroundStyle(Theme.Colors.textPrimary)
-                ForEach(teamWorkspaces) { workspace in
-                    Button { selectedWorkspace = workspace } label: {
-                        HStack(spacing: 13) {
-                            Image(systemName: "person.3.fill").foregroundStyle(.black).frame(width: 46, height: 46).background(JourneyVisual.lime, in: RoundedRectangle(cornerRadius: 14))
-                            VStack(alignment: .leading, spacing: 3) { Text(workspace.displayName).font(.headline); Text("%@ · заявки та календар".localized(with: "\(workspace.role.capitalized)")).font(.caption).foregroundStyle(JourneyVisual.secondaryText) }
-                            Spacer(); Image(systemName: "arrow.right")
-                        }.foregroundStyle(JourneyVisual.primaryText).padding(15).background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 20)).overlay(RoundedRectangle(cornerRadius: 20).stroke(JourneyVisual.lime.opacity(0.24)))
-                    }.buttonStyle(.plain)
-                }
-            }
         }
     }
 
-    private func summaryPill(title: String, value: Int, tint: Color) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("\(value)")
-                .font(.system(size: 20, weight: .bold, design: .default))
-                .foregroundColor(JourneyVisual.primaryText)
-            Text(title)
-                .font(.caption2.weight(.semibold))
-                .foregroundColor(JourneyVisual.secondaryText)
-                .lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(tint.opacity(0.14))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .stroke(JourneyVisual.softBorder, lineWidth: 1)
-                )
-        )
-    }
+    // MARK: - Actions
 
-    private var emptyState: some View {
-        VStack(spacing: 16) {
-            Image(systemName: "doc.text.magnifyingglass")
-                .font(.system(size: 44))
-                .foregroundColor(Theme.Colors.textTertiary)
-            Text("marketplace.my_empty_title".localized)
-                .font(.headline)
-                .foregroundColor(Theme.Colors.textPrimary)
-            Text("marketplace.my_empty_subtitle".localized)
-                .font(.subheadline)
-                .foregroundColor(Theme.Colors.textSecondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 40)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
-    }
-
-    private var approvedCount: Int {
-        listings.filter { $0.status == .approved }.count
-    }
-
-    private var pendingCount: Int {
-        listings.filter { $0.status == .pending }.count
-    }
-
-    private var rejectedCount: Int {
-        listings.filter { $0.status == .rejected }.count
+    private func create() {
+        if let onCreate { onCreate() } else { asksWhatToCreate = true }
     }
 
     private func loadListings() async {
-        isLoading = listings.isEmpty
+        guard !isSample else { return }
         do {
-            listings = try await APIClient.fetchMyListings()
-            workspaces = (try? await BusinessProAPI.workspaces()) ?? []
+            let loaded = try await APIClient.fetchMyListings()
+            hasFailed = false
+            show(loaded)
+            isLoading = false
+            // The tickets do not wait for the teams.
+            let teams = (try? await BusinessProAPI.workspaces()) ?? workspaces
+            withAnimation(.easeOut(duration: 0.25)) { workspaces = teams }
+        } catch where error is CancellationError || (error as? URLError)?.code == .cancelled {
+            return
         } catch {
+            hasFailed = true
             if (error as NSError).code == 401 {
                 sessionManager.signOut()
                 errorMessage = "auth.session_expired".localized
-            } else {
+            } else if !listings.isEmpty {
+                // With nothing on the page yet, the page itself says so.
                 errorMessage = error.localizedDescription
             }
         }
@@ -257,8 +246,8 @@ struct MyListingsView: View {
 
     private func deleteListing(_ listing: ServiceListing) async {
         do {
-            try await APIClient.deleteListing(id: listing.id)
-            listings.removeAll { $0.id == listing.id }
+            if !isSample { try await APIClient.deleteListing(id: listing.id) }
+            show(listings.filter { $0.id != listing.id })
             listingToDelete = nil
             onListingsChanged?()
         } catch {
@@ -267,157 +256,51 @@ struct MyListingsView: View {
     }
 
     private func replaceListing(_ updated: ServiceListing) {
-        if let index = listings.firstIndex(where: { $0.id == updated.id }) {
-            listings[index] = updated
+        show(listings.map { $0.id == updated.id ? updated : $0 })
+    }
+
+    private func show(_ new: [ServiceListing]) {
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) {
+            listings = new
+            if let status, !new.contains(where: { $0.status == status }) { self.status = nil }
         }
     }
 }
 
-private struct MyListingCard: View {
+// MARK: - Ticket
+
+private struct MyListingTicket: View {
     let listing: ServiceListing
+    /// The newest one gets the larger picture.
+    let isLead: Bool
     let onOpen: () -> Void
     let onEdit: () -> Void
     let onDelete: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if !listing.resolvedImageURLs.isEmpty {
-                MarketplaceRemoteImageView(url: listing.primaryImageURL, height: 176, cornerRadius: 18)
-            }
-
-            HStack(alignment: .top, spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(listing.categoryColor.opacity(0.16))
-                        .frame(width: 48, height: 48)
-                    Image(systemName: listing.categoryIcon)
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(listing.categoryColor)
-                }
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(listing.title)
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(Theme.Colors.textPrimary)
-                        .lineLimit(2)
-
-                    HStack(spacing: 6) {
-                        StatusBadge(status: listing.status)
-                        ListingBadgePill(text: listing.categoryDisplayName, color: listing.categoryColor)
-                    }
-                }
-
-                Spacer()
-            }
-
-            HStack(spacing: 14) {
-                Label(listing.canton == "all" ? "🇨🇭" : listing.canton, systemImage: "mappin.circle.fill")
-                Label("\(listing.viewCount)", systemImage: "eye.fill")
-                if let date = listing.createdAt {
-                    Text(date, style: .relative)
-                }
-            }
-            .font(.caption)
-            .foregroundColor(Theme.Colors.textSecondary)
-
-            if let price = listing.priceDisplay, !price.isEmpty {
-                HStack(spacing: 6) {
-                    Image(systemName: "banknote.fill")
-                        .foregroundColor(JourneyVisual.accentStrong)
-                    Text(price)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundColor(JourneyVisual.accentText)
-                }
-            }
-
-            if listing.status == .rejected, let reason = listing.rejectionReason, !reason.isEmpty {
-                HStack(alignment: .top, spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill")
-                        .foregroundColor(Theme.Colors.error)
-                    Text(reason)
-                        .font(.caption)
-                        .foregroundColor(Theme.Colors.error.opacity(0.95))
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .padding(12)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Theme.Colors.error.opacity(0.08))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .stroke(Theme.Colors.error.opacity(0.16), lineWidth: 1)
-                        )
-                )
-            }
-
-            HStack(spacing: 10) {
-                actionButton(title: "marketplace.open".localized, icon: "arrow.up.right.square", fill: Theme.Colors.adaptiveSurface, tint: Theme.Colors.textPrimary, action: onOpen)
-                actionButton(title: "marketplace.edit".localized, icon: "pencil", fill: listing.categoryColor.opacity(0.14), tint: listing.categoryColor, action: onEdit)
-                actionButton(title: "common.delete".localized, icon: "trash", fill: Theme.Colors.error.opacity(0.12), tint: Theme.Colors.error, action: onDelete)
-            }
-        }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .fill(Theme.Colors.adaptiveCard)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .stroke(Theme.Colors.adaptiveBorder.opacity(0.45), lineWidth: 1)
-                )
-        )
-        .shadow(color: .black.opacity(0.06), radius: 10, y: 4)
-    }
-
-    private func actionButton(title: String, icon: String, fill: Color, tint: Color, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: icon)
-                Text(title)
-            }
-            .font(.caption.weight(.semibold))
-            .foregroundColor(tint)
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(fill)
+        let draft = ListingDraft(listing: listing)
+        PostedTicket(
+            title: listing.title,
+            place: listing.categoryDisplayName,
+            placeIcon: listing.categoryIcon,
+            status: listing.status,
+            views: listing.viewCount,
+            rejectionReason: listing.rejectionReason,
+            isLead: isLead,
+            identifier: ("listings.mine", listing.id),
+            onOpen: onOpen,
+            onEdit: onEdit,
+            onDelete: onDelete
+        ) {
+            ListingCover(listing: listing, photo: draft.photos.first)
+        } stub: {
+            ListingTicketStub(
+                price: draft.priceTag,
+                isPriced: draft.isPriced,
+                notes: draft.priceNotes,
+                country: ResidenceCountry(rawValue: listing.countryCode) ?? .switzerland,
+                region: listing.subdivisionCode
             )
-        }
-        .buttonStyle(.plain)
-    }
-}
-
-private struct StatusBadge: View {
-    let status: ListingStatus
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Circle()
-                .fill(color)
-                .frame(width: 7, height: 7)
-            Text(text)
-                .font(.caption.bold())
-                .foregroundColor(color)
-        }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(color.opacity(0.12)))
-    }
-
-    private var color: Color {
-        switch status {
-        case .pending: return .orange
-        case .approved: return Theme.Colors.primary
-        case .rejected: return Theme.Colors.error
-        }
-    }
-
-    private var text: String {
-        switch status {
-        case .pending: return "marketplace.status.pending".localized
-        case .approved: return "marketplace.status.approved".localized
-        case .rejected: return "marketplace.status.rejected".localized
         }
     }
 }

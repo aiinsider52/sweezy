@@ -22,7 +22,7 @@ struct JourneyHomeView: View {
     @State private var showHealthInsurance = false
     @State private var showServices = false
     @State private var selectedGuide: Guide?
-    @StateObject private var festiveMarkets = FestiveMarketsModel()
+    @StateObject private var festiveMarkets = FestiveMarketsModel.shared
     @State private var selectedFestiveEvent: EventListing?
     @State private var showFestiveClosures = false
     /// Bumped when guides or templates finish loading, so counts and lists refresh.
@@ -65,7 +65,8 @@ struct JourneyHomeView: View {
                     toolsList
                         .journeyEntrance(delay: 0.16)
 
-                    if !freshGuides.isEmpty {
+                    let guides = freshGuides
+                    if !guides.isEmpty {
                         EditorialSectionHeader(
                             title: "home.section.guides".localized,
                             actionTitle: "common.all".localized
@@ -73,7 +74,7 @@ struct JourneyHomeView: View {
                             NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: 1, section: .guides))
                         }
                         .padding(.top, 26)
-                        guidesList
+                        guidesList(guides)
                     }
 
                     if !subscriptionManager.isPremium {
@@ -295,7 +296,10 @@ struct JourneyHomeView: View {
     // MARK: - Next step
 
     private var nextStepCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        // Built once here: the list walks every plan step, appointment and paper.
+        let deadlines = homeDeadlines
+        let urgentCount = deadlines.filter { $0.urgency == .overdue || $0.urgency == .urgent }.count
+        return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("home.next_step".localized.uppercased())
                     .font(.system(size: 11, weight: .bold))
@@ -308,9 +312,9 @@ struct JourneyHomeView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: 6) {
                     Circle()
-                        .fill(urgentDeadlineCount > 0 ? JourneyVisual.coral : JourneyVisual.accentStrong)
+                        .fill(urgentCount > 0 ? JourneyVisual.coral : JourneyVisual.accentStrong)
                         .frame(width: 7, height: 7)
-                    Text(planPulseSubtitle)
+                    Text(planPulseSubtitle(urgentCount: urgentCount, next: deadlines.first))
                         .font(.system(size: 13, weight: .medium))
                         .foregroundColor(JourneyVisual.secondaryText)
                         .lineLimit(1)
@@ -511,17 +515,17 @@ struct JourneyHomeView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("home.tool.holidays")
 
-            if selectedCountry == .switzerland {
-                Button { showTaxes = true } label: {
-                    EditorialRow(
-                        icon: "percent",
-                        title: "tax.home.title".localized,
-                        subtitle: "tax.home.subtitle".localized
-                    )
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("home.tool.taxes")
+            Button { showTaxes = true } label: {
+                EditorialRow(
+                    icon: "percent",
+                    title: "tax.home.title".localized,
+                    subtitle: "tax.home.subtitle".localized
+                )
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.tool.taxes")
 
+            if selectedCountry == .switzerland {
                 Button { showHealthInsurance = true } label: {
                     EditorialRow(
                         icon: "cross.case.fill",
@@ -559,11 +563,11 @@ struct JourneyHomeView: View {
 
     // MARK: - Guides
 
-    private var guidesList: some View {
+    private func guidesList(_ guides: [Guide]) -> some View {
         VStack(spacing: 0) {
-            ForEach(Array(freshGuides.enumerated()), id: \.element.id) { index, guide in
+            ForEach(Array(guides.enumerated()), id: \.element.id) { index, guide in
                 Button { selectedGuide = guide } label: {
-                    guideRow(guide, showsDivider: index < freshGuides.count - 1)
+                    guideRow(guide, showsDivider: index < guides.count - 1)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("home.guide.\(index)")
@@ -589,8 +593,7 @@ struct JourneyHomeView: View {
                 Color.clear
                     .frame(width: 68, height: 68)
                     .overlay {
-                        SeasonalImage(name: guide.coverAsset)
-                            .scaledToFill()
+                        BundledPicture(name: SeasonalImage.assetName(guide.coverAsset, festiveDecor: festiveDecor), size: .thumbnail)
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .accessibilityHidden(true)
@@ -694,13 +697,9 @@ struct JourneyHomeView: View {
         )
     }
 
-    private var urgentDeadlineCount: Int {
-        homeDeadlines.filter { $0.urgency == .overdue || $0.urgency == .urgent }.count
-    }
-
-    private var planPulseSubtitle: String {
-        if urgentDeadlineCount > 0 { return "journey.home.urgent_actions".localized(with: urgentDeadlineCount) }
-        if let next = homeDeadlines.first { return "journey.home.next_deadline".localized(with: next.title) }
+    private func planPulseSubtitle(urgentCount: Int, next: LifeDeadline?) -> String {
+        if urgentCount > 0 { return "journey.home.urgent_actions".localized(with: urgentCount) }
+        if let next { return "journey.home.next_deadline".localized(with: next.title) }
         return "journey.home.all_under_control".localized
     }
 }

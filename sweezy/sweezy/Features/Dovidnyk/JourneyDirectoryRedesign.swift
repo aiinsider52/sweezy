@@ -11,7 +11,7 @@ struct JourneyGuideCompactRow: View {
         HStack(spacing: 14) {
             Color.clear
                 .frame(width: 66, height: 66)
-                .overlay { JourneyRemoteImage(url: guide.coverURL, fallbackAsset: imageName) }
+                .overlay { JourneyRemoteImage(url: guide.coverURL, fallbackAsset: imageName, size: .thumbnail) }
                 .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(alignment: .bottomTrailing) {
                     if isRead {

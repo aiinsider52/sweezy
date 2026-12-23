@@ -43,7 +43,6 @@ struct HomeViewRedesigned: View {
     @State private var showTemplates = false
     @State private var showJobs = false
     @State private var showDocuments = false
-    @State private var showFriends = false
     @State private var recommendedEvent: SocialEvent?
     @State private var showRoadmap = false
     @State private var cityHubRoute: CityHubRoute?
@@ -167,12 +166,6 @@ struct HomeViewRedesigned: View {
         }
         .fullScreenCover(isPresented: $showJobs) { JobsView().environmentObject(appContainer).environmentObject(lockManager).environmentObject(sessionManager) }
         .sheet(isPresented: $showDocuments) { NavigationStack { DocumentReadinessView() } }
-        .fullScreenCover(isPresented: $showFriends) {
-            FriendNetworkView()
-                .environmentObject(appContainer)
-                .environmentObject(lockManager)
-                .environmentObject(sessionManager)
-        }
         .onAppear {
             AppLogger.ui("HomeViewRedesigned onAppear")
             #if DEBUG
@@ -481,7 +474,7 @@ struct HomeViewRedesigned: View {
         plusTodayCard("Дедлайн".localized, value: appContainer.firstWeekService.nextDueTask?.title ?? "Немає термінових".localized, icon: "calendar.badge.clock") { NotificationCenter.default.post(name: .switchTab, object: 1) }
         plusTodayCard("Вакансії".localized, value: "AI Match", icon: "briefcase.fill") { showJobs = true }
         plusTodayCard("Документи".localized, value: "Перевірити".localized, icon: "doc.text.fill") { showDocuments = true }
-        plusTodayCard("Подія".localized, value: recommendedEvent?.title ?? "Знайти поруч".localized, icon: "person.3.fill") { showFriends = true }
+        plusTodayCard("Подія".localized, value: recommendedEvent?.title ?? "Знайти поруч".localized, icon: "calendar") { MarketModeRouter.requestEvents(); NotificationCenter.default.post(name: .switchTab, object: 3) }
     }
 
     private func plusTodayCard(_ title: String, value: String, icon: String, action: @escaping () -> Void) -> some View {

@@ -513,7 +513,7 @@
 "onboarding.hero.eyebrow" = "LEBEN IN DER SCHWEIZ — EINFACHER";
 "onboarding.page1.feature1" = "Dein persönlicher Plan für heute";
 "onboarding.page1.feature2" = "Informationen aus offiziellen Quellen";
-"onboarding.page1.feature3" = "Hilfe und Menschen in deiner Nähe";
+"onboarding.page1.feature3" = "Dienste und Events in deiner Nähe";
 "onboarding.page2.feature1" = "Guides und Checklisten mit Fortschritt";
 "onboarding.page2.feature2" = "Fristen und Erinnerungen";
 "onboarding.page2.feature3" = "Karte, Dienste und Events in der Nähe";
@@ -2570,7 +2570,7 @@
 "auth.social.apple" = "Mit Apple fortfahren";
 "auth.entry.sticker.profile" = "Dein Profil";
 "auth.entry.sticker.progress" = "Dein Fortschritt";
-"auth.entry.sticker.people" = "Neue Kontakte";
+"auth.entry.sticker.chats" = "Deine Chats";
 "companion.plan.all_done" = "Alles Wichtige ist erledigt. Zeit zum Durchatmen!";
 "settings.biometry.unavailable" = "Biometrische Anmeldung ist auf diesem Gerät nicht verfügbar.";
 "settings.biometry.not_enrolled" = "Richte Face ID oder Touch ID in den Geräteeinstellungen ein, um die App zu sperren.";

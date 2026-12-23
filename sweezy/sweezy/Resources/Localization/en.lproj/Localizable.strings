@@ -79,7 +79,7 @@
 "onboarding.hero.eyebrow" = "LIFE IN SWITZERLAND — SIMPLIFIED";
 "onboarding.page1.feature1" = "Your personal plan for today";
 "onboarding.page1.feature2" = "Information from official sources";
-"onboarding.page1.feature3" = "Help and people nearby";
+"onboarding.page1.feature3" = "Services and events nearby";
 "onboarding.page2.feature1" = "Guides and checklists with progress";
 "onboarding.page2.feature2" = "Deadlines and reminders";
 "onboarding.page2.feature3" = "Map, services and events nearby";
@@ -2641,7 +2641,7 @@
 "auth.social.apple" = "Continue with Apple";
 "auth.entry.sticker.profile" = "Your profile";
 "auth.entry.sticker.progress" = "Your progress";
-"auth.entry.sticker.people" = "New friends";
+"auth.entry.sticker.chats" = "Your chats";
 "companion.plan.all_done" = "Everything important is done. Time to breathe!";
 "settings.biometry.unavailable" = "Biometric authentication is not available on this device.";
 "settings.biometry.not_enrolled" = "Set up Face ID or Touch ID in device settings to use app lock.";

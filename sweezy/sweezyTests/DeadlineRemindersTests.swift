@@ -66,7 +66,10 @@ final class DeadlineRemindersTests: XCTestCase {
 
     func testPushTapsOpenTheScreenTheyTalkAbout() {
         XCTAssertEqual(SweezyAppDelegate.deepLink(for: ["type": "friend_match", "conversation_id": "c1"]), .chat(id: "c1"))
-        XCTAssertEqual(SweezyAppDelegate.deepLink(for: ["type": "likes_digest"]), .people)
+        XCTAssertEqual(SweezyAppDelegate.deepLink(for: ["type": "event_nearby"]), .events)
+        // The people search is switched off: its pushes open the app where it was.
+        XCTAssertNil(SweezyAppDelegate.deepLink(for: ["type": "likes_digest"]))
+        XCTAssertNil(SweezyAppDelegate.deepLink(for: ["type": "friend_match"]))
         XCTAssertEqual(SweezyAppDelegate.deepLink(for: ["type": "price_drop", "listing_id": "l1"]), .listing(id: "l1"))
         XCTAssertEqual(SweezyAppDelegate.deepLink(for: ["type": "deadline_reminder"]), .deadlines)
         XCTAssertNil(SweezyAppDelegate.deepLink(for: ["type": "unknown"]))

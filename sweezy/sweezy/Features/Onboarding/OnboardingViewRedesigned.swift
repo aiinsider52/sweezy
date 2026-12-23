@@ -1154,7 +1154,7 @@ private struct OnboardingV2PageView: View {
             return [
                 ("checkmark.circle.fill", "onboarding.page1.feature1".localized),
                 ("building.columns.fill", "onboarding.page1.feature2".localized),
-                ("person.2.fill", "onboarding.page1.feature3".localized)
+                ("bag.fill", "onboarding.page1.feature3".localized)
             ]
         }
         return [

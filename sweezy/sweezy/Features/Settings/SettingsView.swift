@@ -333,6 +333,7 @@ private extension SettingsView {
         .buttonStyle(CardPressStyle())
         .padding(.horizontal, 16)
         .accessibilityHint("settings.editorial.edit_profile_hint".localized)
+        .accessibilityIdentifier("settings.profile")
     }
 
     var editorialPlanCard: some View {

@@ -79,7 +79,7 @@
 "onboarding.hero.eyebrow" = "ЖИТТЯ У ШВЕЙЦАРІЇ — ПРОСТІШЕ";
 "onboarding.page1.feature1" = "Персональний план на сьогодні";
 "onboarding.page1.feature2" = "Інформація з офіційних джерел";
-"onboarding.page1.feature3" = "Допомога та люди поруч";
+"onboarding.page1.feature3" = "Послуги та події поруч";
 "onboarding.page2.feature1" = "Гайди й чек-листи з прогресом";
 "onboarding.page2.feature2" = "Дедлайни та нагадування";
 "onboarding.page2.feature3" = "Карта, послуги й події поруч";
@@ -2678,7 +2678,7 @@
 "auth.social.apple" = "Продовжити з Apple";
 "auth.entry.sticker.profile" = "Твій профіль";
 "auth.entry.sticker.progress" = "Твій прогрес";
-"auth.entry.sticker.people" = "Нові друзі";
+"auth.entry.sticker.chats" = "Твої чати";
 "companion.plan.all_done" = "Усе важливе зроблено. Можна видихнути!";
 "settings.biometry.unavailable" = "Біометрія недоступна на цьому пристрої.";
 "settings.biometry.not_enrolled" = "Налаштуй Face ID або Touch ID у параметрах пристрою, щоб блокувати застосунок.";

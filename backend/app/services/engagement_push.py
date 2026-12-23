@@ -264,6 +264,8 @@ def notify_listing_views(db: Session, listing: ServiceListing) -> bool:
 
 
 def _likes_digest(db: Session, now: datetime) -> int:
+    if not get_settings().PEOPLE_SEARCH_ENABLED:
+        return 0
     incoming = aliased(SocialSwipe)
     answer = aliased(SocialSwipe)
     rows = db.execute(

@@ -392,7 +392,6 @@ struct SubscriptionView: View {
             selectedCountry == .switzerland
                 ? PlusBenefit(icon: "map.fill", title: "paywall.benefit.discovery".localized, text: "paywall.benefit.discovery.text".localized, swatch: JourneyCategoryPalette.teal)
                 : nil,
-            PlusBenefit(icon: "person.2.fill", title: "paywall.benefit.people".localized, text: "paywall.benefit.people.text".localized, swatch: JourneyCategoryPalette.coral),
             PlusBenefit(icon: "megaphone.fill", title: "paywall.benefit.market".localized, text: "paywall.benefit.market.text".localized, swatch: JourneyCategoryPalette.lilac)
         ]
         return items.compactMap { $0 }
@@ -410,13 +409,11 @@ struct SubscriptionView: View {
             return Pitch(title: "paywall.pitch.letters.title".localized, subtitle: "paywall.pitch.letters.subtitle".localized)
         case .careerKit, .interview, .cv, .jobs:
             return Pitch(title: "paywall.pitch.career.title".localized, subtitle: "paywall.pitch.career.subtitle".localized)
-        case .people, .events:
-            return Pitch(title: "paywall.pitch.people.title".localized, subtitle: "paywall.pitch.people.subtitle".localized)
         case .discovery where selectedCountry == .switzerland:
             return Pitch(title: "paywall.pitch.discovery.title".localized, subtitle: "paywall.pitch.discovery.subtitle".localized)
         case .marketplace:
             return Pitch(title: "paywall.pitch.market.title".localized, subtitle: "paywall.pitch.market.subtitle".localized)
-        case .home, .profile, .guides, .discovery:
+        case .home, .profile, .guides, .discovery, .people, .events:
             return nil
         }
     }

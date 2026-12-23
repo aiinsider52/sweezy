@@ -49,12 +49,6 @@ struct MainTabView: View {
             JourneyMapView()
         case 3:
             JourneyMarketplaceView()
-        case 4:
-            FriendNetworkView(showsDismissButton: false)
-                .environmentObject(appContainer)
-                .environmentObject(lockManager)
-                .environmentObject(sessionManager)
-                .featureOnboarding(.people)
         case MainTabRouter.settingsTab:
             SettingsView()
                 .environmentObject(appContainer)
@@ -130,6 +124,7 @@ struct MainTabView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .openDeepLinkDestination)) { output in
             guard let link = output.object as? DeepLink else { return }
+            if case .events = link { MarketModeRouter.requestEvents() }
             router.open(link)
             Task { await resolve(link) }
         }
@@ -190,7 +185,7 @@ struct MainTabView: View {
             deepLinkedListingID = DeepLinkedListing(id: id)
             router.consumeDeepLink()
             return
-        case .people:
+        case .events:
             router.consumeDeepLink()
             return
         default:
@@ -224,7 +219,7 @@ struct MainTabView: View {
         case .privacy: showPrivacy = true
         case .language: showLanguage = true
         case .whatsNew: showWhatsNew = true
-        case .deadlines, .listing, .people: break
+        case .deadlines, .listing, .events: break
         case .onboarding:
             appContainer.restartOnboarding()
         case .passwordReset, .chat, .business:
@@ -2041,7 +2036,6 @@ struct HomeSimplifiedView: View {
                 QuickAction(title: "guides.title".localized, icon: "book.fill", color: .blue, tab: 1)
                 QuickAction(title: "qa.map".localized, icon: "map.fill", color: .orange, tab: 2)
                 QuickAction(title: "marketplace.tab".localized, icon: "bag.fill", color: Theme.Colors.primary, tab: 3)
-                QuickAction(title: "journey.tab.people".localized, icon: "person.2.fill", color: JourneyVisual.lime, tab: 4)
             }
         }
     }
@@ -2823,14 +2817,6 @@ struct NotificationSettingsView: View {
                     id: "deadlines"
                 )
                 if NotificationsAPI.isSignedIn {
-                    Divider().overlay(Color.white.opacity(0.12))
-                    topicRow(
-                        icon: "heart.circle.fill",
-                        title: "settings.notifications.topic.social".localized,
-                        subtitle: "settings.notifications.topic.social_hint".localized,
-                        isOn: engagementBinding(\.socialEnabled) { try await NotificationsAPI.updatePreferences(social: $0) },
-                        id: "social"
-                    )
                     Divider().overlay(Color.white.opacity(0.12))
                     topicRow(
                         icon: "party.popper.fill",

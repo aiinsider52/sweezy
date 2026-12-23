@@ -11,9 +11,15 @@ final class MainTabRouter: ObservableObject {
     private(set) var movesForward = true
 
     nonisolated static let settingsTab = 5
+    /// Tab 4 was the people search. It is switched off, so anything that still asks for it lands on Home.
+    nonisolated private static let retiredPeopleTab = 4
+
+    nonisolated static func resolvedTab(_ tab: Int) -> Int {
+        tab == retiredPeopleTab ? 0 : min(max(tab, 0), settingsTab)
+    }
 
     func select(tab: Int) {
-        let target = min(max(tab, 0), Self.settingsTab)
+        let target = Self.resolvedTab(tab)
         // Tapping the tab you are already on takes it back to its first screen, as in system apps.
         if target == selectedTab {
             NotificationCenter.default.post(name: .journeyTabReselected, object: target)
@@ -27,7 +33,7 @@ final class MainTabRouter: ObservableObject {
     }
 
     func open(_ payload: SwitchTabPayload) {
-        move(to: min(max(payload.tab, 0), Self.settingsTab))
+        move(to: Self.resolvedTab(payload.tab))
         guard payload.tab == 1 else { return }
         requestedDirectorySection = payload.section
         requestedDirectoryRouteID = payload.routeID

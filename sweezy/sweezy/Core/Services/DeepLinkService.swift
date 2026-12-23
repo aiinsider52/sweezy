@@ -25,7 +25,7 @@ enum DeepLink: Equatable {
     case cvBuilder
     case chat(id: String)
     case listing(id: String)
-    case people
+    case events
     case deadlines
     /// The owner's side of the app: a new booking, a cancelled one, the page has been checked.
     case business(section: String?)
@@ -51,10 +51,8 @@ enum DeepLink: Equatable {
             return 1
         case .map, .place:
             return 2
-        case .listing:
+        case .listing, .events:
             return 3
-        case .people:
-            return 4
         case .settings:
             return MainTabRouter.settingsTab
         case .profile, .privacy, .language:
@@ -201,8 +199,8 @@ class DeepLinkService: ObservableObject {
         case "listing", "marketplace":
             if path.count == 1, let id = path.first, validID(id) { return .listing(id: id) }
 
-        case "people":
-            guard path.isEmpty else { return nil }; return .people
+        case "events":
+            guard path.isEmpty else { return nil }; return .events
 
         case "deadlines":
             guard path.isEmpty else { return nil }; return .deadlines
@@ -275,8 +273,8 @@ class DeepLinkService: ObservableObject {
             return URL(string: "\(baseURL)/chat/\(id)")
         case .listing(let id):
             return URL(string: "\(baseURL)/listing/\(id)")
-        case .people:
-            return URL(string: "\(baseURL)/people")
+        case .events:
+            return URL(string: "\(baseURL)/events")
         case .deadlines:
             return URL(string: "\(baseURL)/deadlines")
         case .business:

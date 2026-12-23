@@ -82,7 +82,7 @@ struct BusinessPlaceView: View {
     @ViewBuilder private var map: some View {
         if let spot {
             Map(initialPosition: .region(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: spot.latitude + 0.0006, longitude: spot.longitude), latitudinalMeters: 700, longitudinalMeters: 700)), interactionModes: []) {
-                Annotation("", coordinate: spot, anchor: .bottom) { BusinessMapPin(name: store.name, category: store.category) }
+                Annotation("", coordinate: spot, anchor: .bottom) { BusinessMapPin(name: store.name, style: pinStyle, snow: festiveDecor && FestiveSeason.isSeasonNow) }
             }
             .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll))
             .mapControlVisibility(.hidden)
@@ -111,6 +111,12 @@ struct BusinessPlaceView: View {
                 .accessibilityHidden(true)
         }
         .padding(16)
+    }
+
+    /// The very pin customers see on the map, not a drawing of it.
+    private var pinStyle: MapPinStyle {
+        let place = (card ?? ownSummary).flatMap(Place.init(business:))
+        return MapPinStyle(symbol: place?.mapSymbol ?? store.category.icon, swatch: place?.mapSwatch ?? JourneyCategoryPalette.graphite, kind: .business)
     }
 
     private var ownSummary: BusinessSummary? {
@@ -144,7 +150,7 @@ struct BusinessPlaceView: View {
 
     // MARK: Where else
 
-    private struct Place: Identifiable {
+    private struct Spot: Identifiable {
         let id: String
         let isOn: Bool
         let note: String
@@ -155,22 +161,22 @@ struct BusinessPlaceView: View {
     /// Guides suggest businesses of these trades next to the text (the server keeps the same list).
     static let guideTrades: Set<BusinessCategory> = [.translation, .legal, .finance, .moving, .repair, .cleaning, .health, .education, .it, .auto, .community, .events]
 
-    private var places: [Place] {
+    private var places: [Spot] {
         let hasListing = store.listings.contains { $0.status == .approved }
         let isPending = !isApproved
         let offers = store.growth.offers.filter(\.isActive).count
         let boosted = store.profile?.isBoosted == true
         return [
-            Place(id: "map", isOn: isApproved && spot != nil, note: (spot == nil ? "bm.place.map.off" : isPending ? "bm.place.after_review" : "bm.place.map.on").localized, action: spot == nil ? "bm.place.fix".localized : "") { if spot == nil { editor = .profile } else { eye = 0 } },
-            Place(id: "catalogue", isOn: isApproved, note: (isPending ? "bm.place.after_review" : "bm.place.catalogue.on").localized) { eye = 1 },
-            Place(id: "listing", isOn: hasListing, note: (hasListing ? "bm.place.listing.on" : "bm.place.listing.off").localized, action: hasListing ? "" : "bm.place.add".localized) { editor = .listing },
-            Place(id: "guides", isOn: isApproved && Self.guideTrades.contains(store.category), note: (Self.guideTrades.contains(store.category) ? (isPending ? "bm.place.after_review" : "bm.place.guides.on") : "bm.place.guides.off").localized),
-            Place(id: "offers", isOn: offers > 0, note: (offers > 0 ? "bm.place.offers.on" : "bm.place.offers.off").localized, action: store.growth.tier == .free ? "bm.with_pro".localized : "") { opened = .offers },
-            Place(id: "boost", isOn: boosted, note: (boosted ? "bm.place.boost.on" : "bm.place.boost.off").localized, action: "bm.place.terms".localized) { opened = .promotion }
+            Spot(id: "map", isOn: isApproved && spot != nil, note: (spot == nil ? "bm.place.map.off" : isPending ? "bm.place.after_review" : "bm.place.map.on").localized, action: spot == nil ? "bm.place.fix".localized : "") { if spot == nil { editor = .profile } else { eye = 0 } },
+            Spot(id: "catalogue", isOn: isApproved, note: (isPending ? "bm.place.after_review" : "bm.place.catalogue.on").localized) { eye = 1 },
+            Spot(id: "listing", isOn: hasListing, note: (hasListing ? "bm.place.listing.on" : "bm.place.listing.off").localized, action: hasListing ? "" : "bm.place.add".localized) { editor = .listing },
+            Spot(id: "guides", isOn: isApproved && Self.guideTrades.contains(store.category), note: (Self.guideTrades.contains(store.category) ? (isPending ? "bm.place.after_review" : "bm.place.guides.on") : "bm.place.guides.off").localized),
+            Spot(id: "offers", isOn: offers > 0, note: (offers > 0 ? "bm.place.offers.on" : "bm.place.offers.off").localized, action: store.growth.tier == .free ? "bm.with_pro".localized : "") { opened = .offers },
+            Spot(id: "boost", isOn: boosted, note: (boosted ? "bm.place.boost.on" : "bm.place.boost.off").localized, action: "bm.place.terms".localized) { opened = .promotion }
         ]
     }
 
-    private func row(_ place: Place) -> some View {
+    private func row(_ place: Spot) -> some View {
         Button(action: place.open) {
             HStack(spacing: 12) {
                 Image(systemName: place.isOn ? "eye" : "eye.slash")
@@ -200,28 +206,25 @@ struct BusinessPlaceView: View {
 /// The shop as a pin that drops onto the map, with a ring going out around it.
 struct BusinessMapPin: View {
     let name: String
-    let category: BusinessCategory
+    let style: MapPinStyle
+    let snow: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var hasLanded = false
     @State private var rings = false
 
     var body: some View {
-        VStack(spacing: 6) {
-            ZStack(alignment: .top) {
-                BusinessPinShape().fill(BusinessInk.ink).frame(width: 64, height: 74)
-                BusinessShop(name: name, category: category, width: 54).offset(y: 11)
-            }
-            .festiveSnow(cornerRadius: 18)
-            .offset(y: hasLanded || reduceMotion ? 0 : -90)
-            .opacity(hasLanded || reduceMotion ? 1 : 0)
-            .background(alignment: .bottom) {
-                Circle()
-                    .fill(JourneyVisual.lime)
-                    .frame(width: 60, height: 60)
-                    .scaleEffect(rings ? 1.9 : 0.4)
-                    .opacity(rings ? 0 : 0.7)
-                    .offset(y: 30)
-            }
+        VStack(spacing: 0) {
+            Image(uiImage: MapPinArt.pin(style, chosen: true, snow: snow))
+                .offset(y: hasLanded || reduceMotion ? 0 : -90)
+                .opacity(hasLanded || reduceMotion ? 1 : 0)
+                .background(alignment: .bottom) {
+                    Circle()
+                        .fill(JourneyVisual.lime)
+                        .frame(width: 60, height: 60)
+                        .scaleEffect(rings ? 1.9 : 0.4)
+                        .opacity(rings ? 0 : 0.7)
+                        .offset(y: 30)
+                }
             Text(name)
                 .font(.system(size: 15, weight: .heavy))
                 .lineLimit(1)
@@ -236,18 +239,6 @@ struct BusinessMapPin: View {
             guard !reduceMotion else { return }
             withAnimation(.easeOut(duration: 1.9).repeatForever(autoreverses: false).delay(0.6)) { rings = true }
         }
-    }
-}
-
-private struct BusinessPinShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        let body = Path(roundedRect: CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height - 12), cornerRadius: 20, style: .continuous)
-        var tail = Path()
-        tail.move(to: CGPoint(x: rect.midX - 11, y: rect.maxY - 13))
-        tail.addQuadCurve(to: CGPoint(x: rect.midX, y: rect.maxY), control: CGPoint(x: rect.midX - 4, y: rect.maxY - 6))
-        tail.addQuadCurve(to: CGPoint(x: rect.midX + 11, y: rect.maxY - 13), control: CGPoint(x: rect.midX + 4, y: rect.maxY - 6))
-        tail.closeSubpath()
-        return body.union(tail)
     }
 }
 

@@ -1,0 +1,5703 @@
+[
+ {
+  "id": "1b43bd84-8601-5e5e-b44a-39e982d5965f",
+  "name": "Lakomka Zürich",
+  "type": "shopping",
+  "category": "food_shop",
+  "description": "Продуктовий магазин зі східноєвропейськими товарами в Цюриху.",
+  "descriptions": {
+   "uk": "Продуктовий магазин зі східноєвропейськими товарами в Цюриху.",
+   "en": "Grocery shop with Eastern European products in Zurich.",
+   "de": "Lebensmittelladen mit osteuropäischen Spezialitäten in Zürich."
+  },
+  "address": {
+   "street": "Überlandstrasse",
+   "houseNumber": "14",
+   "postalCode": "8051",
+   "city": "Zürich",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.404118,
+   "longitude": 8.557216
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://zuri.net/de/zurich/shopping/lakomka-18955.htm",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "website": "https://www.facebook.com/LakomkaZuerich/"
+ },
+ {
+  "id": "4d62c96f-066b-5c99-baf8-bcedd214c8c8",
+  "name": "Sputnik Épicerie",
+  "type": "shopping",
+  "category": "food_shop",
+  "description": "Слов’янська бакалія з готовими стравами в Женеві.",
+  "descriptions": {
+   "uk": "Слов’янська бакалія з готовими стравами в Женеві.",
+   "en": "Slavic grocery and delicatessen in Geneva.",
+   "de": "Slawisches Lebensmittelgeschäft mit Traiteur in Genf."
+  },
+  "address": {
+   "street": "Rue de la Servette",
+   "houseNumber": "71",
+   "postalCode": "1202",
+   "city": "Genève",
+   "canton": "GE"
+  },
+  "coordinate": {
+   "latitude": 46.212162,
+   "longitude": 6.132513
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "GE",
+  "openingHours": [
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 11,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 11,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 11,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 11,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "fr",
+   "en",
+   "ru"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://sputnik-shop.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "GE",
+  "website": "https://sputnik-shop.ch/"
+ },
+ {
+  "id": "58e40539-b5b3-556c-84d2-1ac191cd0f84",
+  "name": "UkrLawka",
+  "type": "shopping",
+  "category": "grocery_store",
+  "description": "Українська кухня з власним виробництвом: вареники, сирники, котлети й торти, можна забрати на місці або замовити доставку.",
+  "descriptions": {
+   "uk": "Українська кухня з власним виробництвом: вареники, сирники, котлети й торти, можна забрати на місці або замовити доставку.",
+   "en": "Ukrainian food made on site: varenyky, syrnyky, cutlets and cakes for pickup or delivery.",
+   "de": "Ukrainische Küche aus eigener Produktion: Warenyky, Syrnyky, Frikadellen und Torten zum Abholen oder mit Lieferung."
+  },
+  "address": {
+   "street": "Im Werd",
+   "houseNumber": "6",
+   "postalCode": "8103",
+   "city": "Unterengstringen",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.402428,
+   "longitude": 8.426784
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 11,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 11,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 11,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 11,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 11,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "uk",
+   "de",
+   "en",
+   "fr"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://ukrlawka.ch/contacts/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "audience": "ukrainian",
+  "website": "https://ukrlawka.ch/"
+ },
+ {
+  "id": "f1653e70-2dc8-58d1-9625-b80abeeaba49",
+  "name": "Tradycja",
+  "type": "shopping",
+  "category": "food_shop",
+  "description": "Польський продуктовий магазин у Лібефельді біля Берна.",
+  "descriptions": {
+   "uk": "Польський продуктовий магазин у Лібефельді біля Берна.",
+   "en": "Polish grocery shop in Liebefeld near Bern.",
+   "de": "Polnischer Lebensmittelladen in Liebefeld bei Bern."
+  },
+  "address": {
+   "street": "Könizstrasse",
+   "houseNumber": "253",
+   "postalCode": "3097",
+   "city": "Liebefeld",
+   "canton": "BE"
+  },
+  "coordinate": {
+   "latitude": 46.928436,
+   "longitude": 7.41671
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BE",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.local.ch/de/q/koeniz/lebensmittelgeschaeft",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BE",
+  "website": "https://www.tradycja.ch/"
+ },
+ {
+  "id": "641dae1e-27cf-5564-96bf-fe7d07392835",
+  "name": "Cozy Place Books & Coffee",
+  "type": "community",
+  "category": "cafe",
+  "description": "Книгарня-кав’ярня в старому місті Базеля з художніми книжками різними мовами, зокрема українською.",
+  "descriptions": {
+   "uk": "Книгарня-кав’ярня в старому місті Базеля з художніми книжками різними мовами, зокрема українською.",
+   "en": "Bookshop and café in Basel's old town with fiction in many languages, including Ukrainian.",
+   "de": "Buchhandlung mit Café in der Basler Altstadt, Belletristik in vielen Sprachen, auch auf Ukrainisch."
+  },
+  "address": {
+   "street": "Leonhardsgraben",
+   "houseNumber": "52",
+   "postalCode": "4051",
+   "city": "Basel",
+   "canton": "BS"
+  },
+  "coordinate": {
+   "latitude": 47.555542,
+   "longitude": 7.586843
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BS",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 8,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 8,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 8,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 8,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 8,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 8,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 30
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://cozyplace.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BS",
+  "audience": "ukrainian",
+  "website": "https://cozyplace.ch/"
+ },
+ {
+  "id": "69b14bb4-2ad2-5dad-acf4-952f4d8a582e",
+  "name": "Kalyna Crêperie",
+  "type": "community",
+  "category": "cafe",
+  "description": "Родинна млинцева з українським корінням у центрі Velâdzo біля вокзалу Бюля.",
+  "descriptions": {
+   "uk": "Родинна млинцева з українським корінням у центрі Velâdzo біля вокзалу Бюля.",
+   "en": "Family crêperie with Ukrainian roots in the Velâdzo centre at Bulle station.",
+   "de": "Familiäre Crêperie mit ukrainischen Wurzeln im Velâdzo beim Bahnhof Bulle."
+  },
+  "address": {
+   "street": "Place de la Gare",
+   "houseNumber": "3",
+   "postalCode": "1630",
+   "city": "Bulle",
+   "canton": "FR"
+  },
+  "coordinate": {
+   "latitude": 46.619579,
+   "longitude": 7.054367
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "FR",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 1,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.veladzo-bulle.ch/enseignes/kalyna-creperie/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "FR",
+  "audience": "ukrainian",
+  "website": "https://www.veladzo-bulle.ch/enseignes/kalyna-creperie/"
+ },
+ {
+  "id": "f9f7ea3a-a522-5dd1-a19e-6d44d24ffc3f",
+  "name": "Bohème Art-Restaurant",
+  "type": "community",
+  "category": "restaurant",
+  "description": "Арт-ресторан у старому місті Райнфельдена, де серед східноєвропейських страв є й українські.",
+  "descriptions": {
+   "uk": "Арт-ресторан у старому місті Райнфельдена, де серед східноєвропейських страв є й українські.",
+   "en": "Art restaurant in Rheinfelden's old town with Eastern European cooking, including Ukrainian dishes.",
+   "de": "Art-Restaurant in der Altstadt von Rheinfelden mit osteuropäischer Küche, darunter ukrainische Gerichte."
+  },
+  "address": {
+   "street": "Kupfergasse",
+   "houseNumber": "8",
+   "postalCode": "4310",
+   "city": "Rheinfelden",
+   "canton": "AG"
+  },
+  "coordinate": {
+   "latitude": 47.555275,
+   "longitude": 7.794859
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "AG",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://boheme.info/en/kontakt/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "AG",
+  "audience": "ukrainian",
+  "website": "https://boheme.info/"
+ },
+ {
+  "id": "732bdfde-b78f-51d2-a500-d96c0d51ef39",
+  "name": "Ukrainische Schule Mrija – Zürich",
+  "type": "education",
+  "category": "school",
+  "description": "Українська школа «Мрія» у Цюриху: курси рідної мови й культури (HSK) для дітей.",
+  "descriptions": {
+   "uk": "Українська школа «Мрія» у Цюриху: курси рідної мови й культури (HSK) для дітей.",
+   "en": "Mrija Ukrainian school in Zurich: mother-tongue and culture (HSK) classes for children.",
+   "de": "Ukrainische Schule Mrija in Zürich: Kurse in heimatlicher Sprache und Kultur (HSK) für Kinder."
+  },
+  "address": {
+   "street": "Aegertenstrasse",
+   "houseNumber": "29",
+   "postalCode": "8003",
+   "city": "Zürich",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.369095,
+   "longitude": 8.522681
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [],
+  "languages": [
+   "uk"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.mrija.schule/school",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "audience": "ukrainian",
+  "website": "https://www.mrija.schule/"
+ },
+ {
+  "id": "af74b3af-a17a-543c-9c29-23a2517ef0d2",
+  "name": "Ukrainische Schule Mrija – Winterthur",
+  "type": "education",
+  "category": "school",
+  "description": "Українська школа «Мрія» у Вінтертурі: курси рідної мови й культури (HSK) для дітей.",
+  "descriptions": {
+   "uk": "Українська школа «Мрія» у Вінтертурі: курси рідної мови й культури (HSK) для дітей.",
+   "en": "Mrija Ukrainian school in Winterthur: mother-tongue and culture (HSK) classes for children.",
+   "de": "Ukrainische Schule Mrija in Winterthur: Kurse in heimatlicher Sprache und Kultur (HSK) für Kinder."
+  },
+  "address": {
+   "street": "Bachtelstrasse",
+   "houseNumber": "71",
+   "postalCode": "8400",
+   "city": "Winterthur",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.509155,
+   "longitude": 8.716928
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [],
+  "languages": [
+   "uk"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.mrija.schule/winterthur",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "audience": "ukrainian",
+  "website": "https://www.mrija.schule/"
+ },
+ {
+  "id": "ee543987-9c5a-5695-9889-a6f6148f5a89",
+  "name": "Ukrainische Schule Mrija – Kreuzlingen",
+  "type": "education",
+  "category": "school",
+  "description": "Українська школа «Мрія» у Кройцлінгені: курси рідної мови й культури (HSK) для дітей.",
+  "descriptions": {
+   "uk": "Українська школа «Мрія» у Кройцлінгені: курси рідної мови й культури (HSK) для дітей.",
+   "en": "Mrija Ukrainian school in Kreuzlingen: mother-tongue and culture (HSK) classes for children.",
+   "de": "Ukrainische Schule Mrija in Kreuzlingen: Kurse in heimatlicher Sprache und Kultur (HSK) für Kinder."
+  },
+  "address": {
+   "street": "Nationalstrasse",
+   "houseNumber": "2",
+   "postalCode": "8280",
+   "city": "Kreuzlingen",
+   "canton": "TG"
+  },
+  "coordinate": {
+   "latitude": 47.652313,
+   "longitude": 9.168849
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "TG",
+  "openingHours": [],
+  "languages": [
+   "uk"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.mrija.schule/thurgau",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "TG",
+  "audience": "ukrainian",
+  "website": "https://www.mrija.schule/"
+ },
+ {
+  "id": "a922a984-4f33-59bd-abdb-145e305d61de",
+  "name": "Ukrainische Schule Mrija – Schaffhausen",
+  "type": "education",
+  "category": "school",
+  "description": "Українська школа «Мрія» у Шаффгаузені: курси рідної мови й культури (HSK) для дітей.",
+  "descriptions": {
+   "uk": "Українська школа «Мрія» у Шаффгаузені: курси рідної мови й культури (HSK) для дітей.",
+   "en": "Mrija Ukrainian school in Schaffhausen: mother-tongue and culture (HSK) classes for children.",
+   "de": "Ukrainische Schule Mrija in Schaffhausen: Kurse in heimatlicher Sprache und Kultur (HSK) für Kinder."
+  },
+  "address": {
+   "street": "Rheinhof",
+   "houseNumber": "6",
+   "postalCode": "8200",
+   "city": "Schaffhausen",
+   "canton": "SH"
+  },
+  "coordinate": {
+   "latitude": 47.694153,
+   "longitude": 8.632833
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "SH",
+  "openingHours": [],
+  "languages": [
+   "uk"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.mrija.schule/schaffhausen",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "SH",
+  "audience": "ukrainian",
+  "website": "https://www.mrija.schule/"
+ },
+ {
+  "id": "5e062226-1117-50e2-859a-029639fe2748",
+  "name": "Ukrainische Schule Kryla",
+  "type": "education",
+  "category": "school",
+  "description": "Українська суботня школа для дітей 3–16 років у Цюриху.",
+  "descriptions": {
+   "uk": "Українська суботня школа для дітей 3–16 років у Цюриху.",
+   "en": "Ukrainian Saturday school for ages 3 to 16 in Zurich.",
+   "de": "Ukrainische Samstagsschule für Kinder von 3 bis 16 Jahren in Zürich."
+  },
+  "address": {
+   "street": "Kreuzstrasse",
+   "houseNumber": "72",
+   "postalCode": "8008",
+   "city": "Zürich",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.364964,
+   "longitude": 8.553309
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 15
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "uk"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.kryla-schule.ch/contact/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "audience": "ukrainian",
+  "website": "https://www.kryla-schule.ch/"
+ },
+ {
+  "id": "b15b91eb-3ff0-5cae-b973-3dd576e0c5f5",
+  "name": "Українська школа в Женеві (École ukrainienne de Genève)",
+  "type": "education",
+  "category": "school",
+  "description": "Українська школа асоціації «Українки Швейцарії» в Женеві з уроками щосереди та щосуботи і бібліотекою.",
+  "descriptions": {
+   "uk": "Українська школа асоціації «Українки Швейцарії» в Женеві з уроками щосереди та щосуботи і бібліотекою.",
+   "en": "Ukrainian school of the Ukrainian Women in Switzerland association in Geneva, Wednesdays and Saturdays, with a library.",
+   "de": "Ukrainische Schule des Vereins Ukrainian Women in Switzerland in Genf, mittwochs und samstags, mit Bibliothek."
+  },
+  "address": {
+   "street": "Rue de Saint-Jean",
+   "houseNumber": "60",
+   "postalCode": "1203",
+   "city": "Genève",
+   "canton": "GE"
+  },
+  "coordinate": {
+   "latitude": 46.205109,
+   "longitude": 6.13277
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "GE",
+  "openingHours": [],
+  "languages": [
+   "uk"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "http://femmes-ukrainiennes.ch/wp-content/uploads/2026/11/Презентація-школи-2026-2027.pdf",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "GE",
+  "audience": "ukrainian",
+  "website": "https://femmes-ukrainiennes.ch/ecole/"
+ },
+ {
+  "id": "aafd7c2d-0c68-534c-be24-67af959b9aa1",
+  "name": "Ukrainische Schule Barvinok",
+  "type": "education",
+  "category": "school",
+  "description": "Українська школа в Базелі для дітей від 4 років, працює з 2016 року.",
+  "descriptions": {
+   "uk": "Українська школа в Базелі для дітей від 4 років, працює з 2016 року.",
+   "en": "Ukrainian school in Basel for children from age 4, running since 2016.",
+   "de": "Ukrainische Schule in Basel für Kinder ab 4 Jahren, seit 2016."
+  },
+  "address": {
+   "street": "Leonhardsstrasse",
+   "houseNumber": "15",
+   "postalCode": "4051",
+   "city": "Basel",
+   "canton": "BS"
+  },
+  "coordinate": {
+   "latitude": 47.554367,
+   "longitude": 7.586444
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BS",
+  "openingHours": [],
+  "languages": [
+   "uk"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.barvinok-schule.ch/de/blank-1",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BS",
+  "audience": "ukrainian",
+  "website": "https://www.barvinok-schule.ch/"
+ },
+ {
+  "id": "b89e0872-78af-5d51-8b51-43f888671157",
+  "name": "Українська школа «Рідне Слово» Берн",
+  "type": "education",
+  "category": "school",
+  "description": "Українська суботня школа «Рідне Слово» в Берні.",
+  "descriptions": {
+   "uk": "Українська суботня школа «Рідне Слово» в Берні.",
+   "en": "Ridne Slovo Ukrainian Saturday school in Bern.",
+   "de": "Ukrainische Samstagsschule Ridne Slovo in Bern."
+  },
+  "address": {
+   "street": "Gotthelfstrasse",
+   "houseNumber": "40",
+   "postalCode": "3013",
+   "city": "Bern",
+   "canton": "BE"
+  },
+  "coordinate": {
+   "latitude": 46.955532,
+   "longitude": 7.453523
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BE",
+  "openingHours": [
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "uk"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://ridneslovo.ch/contact-us/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BE",
+  "audience": "ukrainian",
+  "website": "https://ridneslovo.ch/"
+ },
+ {
+  "id": "f937d0ca-7079-5e7f-b879-02e24cd3f4e7",
+  "name": "Українська школа «Рідне Слово» Тун",
+  "type": "education",
+  "category": "school",
+  "description": "Українська суботня школа в Туні для дітей 4–15 років у приміщенні Kultur-Apotheke.",
+  "descriptions": {
+   "uk": "Українська суботня школа в Туні для дітей 4–15 років у приміщенні Kultur-Apotheke.",
+   "en": "Ukrainian Saturday school in Thun for ages 4 to 15, held in the Kultur-Apotheke.",
+   "de": "Ukrainische Samstagsschule in Thun für Kinder von 4 bis 15 Jahren in der Kultur-Apotheke."
+  },
+  "address": {
+   "street": "Untere Hauptgasse",
+   "houseNumber": "31",
+   "postalCode": "3600",
+   "city": "Thun",
+   "canton": "BE"
+  },
+  "coordinate": {
+   "latitude": 46.761181,
+   "longitude": 7.628609
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BE",
+  "openingHours": [],
+  "languages": [
+   "uk"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://ridneslovo.ch/about-us/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BE",
+  "audience": "ukrainian",
+  "website": "https://ridneslovo.ch/"
+ },
+ {
+  "id": "e6f9d9f4-4179-582b-a0cb-d90ec2a6c8d5",
+  "name": "Association Tournesol",
+  "type": "community",
+  "category": "cultural_center",
+  "description": "Швейцарсько-українська асоціація в Івердоні з курсами для дітей і дорослих та жіночим клубом.",
+  "descriptions": {
+   "uk": "Швейцарсько-українська асоціація в Івердоні з курсами для дітей і дорослих та жіночим клубом.",
+   "en": "Swiss-Ukrainian association in Yverdon with courses for children and adults and a women's club.",
+   "de": "Schweizerisch-ukrainischer Verein in Yverdon mit Kursen für Kinder und Erwachsene sowie Frauenclub."
+  },
+  "address": {
+   "street": "Avenue des Sports",
+   "houseNumber": "5",
+   "postalCode": "1400",
+   "city": "Yverdon-les-Bains",
+   "canton": "VD"
+  },
+  "coordinate": {
+   "latitude": 46.781727,
+   "longitude": 6.649377
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "VD",
+  "openingHours": [],
+  "languages": [
+   "uk",
+   "fr"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://fr.tournesol.group/page-daccueil",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "VD",
+  "audience": "ukrainian",
+  "website": "https://www.tournesol.group/"
+ },
+ {
+  "id": "b37a33b5-430a-5b0c-aefe-272b7334bfc7",
+  "name": "Prostir – Ukrainisches Kulturzentrum Luzern",
+  "type": "community",
+  "category": "cultural_center",
+  "description": "Український культурний центр у Люцерні: бібліотека, хор, шахи, малювання та українська для дітей.",
+  "descriptions": {
+   "uk": "Український культурний центр у Люцерні: бібліотека, хор, шахи, малювання та українська для дітей.",
+   "en": "Ukrainian cultural centre in Lucerne: library, choir, chess, painting and Ukrainian for children.",
+   "de": "Ukrainisches Kulturzentrum in Luzern: Bibliothek, Chor, Schach, Malen und Ukrainisch für Kinder."
+  },
+  "address": {
+   "street": "Sankt-Karli-Strasse",
+   "houseNumber": "71b",
+   "postalCode": "6004",
+   "city": "Luzern",
+   "canton": "LU"
+  },
+  "coordinate": {
+   "latitude": 47.057823,
+   "longitude": 8.288414
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "LU",
+  "openingHours": [],
+  "languages": [
+   "uk",
+   "de"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://prostir.ch/kontakt/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "LU",
+  "audience": "ukrainian",
+  "website": "https://prostir.ch/"
+ },
+ {
+  "id": "2112ecb7-25b0-5426-aa5f-d1bfadd54fc6",
+  "name": "IvAlive Centre – українська бібліотека",
+  "type": "education",
+  "category": "library",
+  "description": "Освітній центр для українських дітей і родин біля Лозанни з великою українською бібліотекою.",
+  "descriptions": {
+   "uk": "Освітній центр для українських дітей і родин біля Лозанни з великою українською бібліотекою.",
+   "en": "Education centre for Ukrainian children and families near Lausanne with a large Ukrainian library.",
+   "de": "Bildungszentrum für ukrainische Kinder und Familien bei Lausanne mit grosser ukrainischer Bibliothek."
+  },
+  "address": {
+   "street": "Chemin des Saugettes",
+   "houseNumber": "1",
+   "postalCode": "1024",
+   "city": "Ecublens",
+   "canton": "VD"
+  },
+  "coordinate": {
+   "latitude": 46.527939,
+   "longitude": 6.561022
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "VD",
+  "openingHours": [],
+  "languages": [
+   "uk",
+   "fr",
+   "en"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://ivalive.org/blogs/news/the-octopus-who-knows-everything-book-presentation-at-the-ivalive-centre",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "VD",
+  "audience": "ukrainian",
+  "website": "https://ivalive.org/"
+ },
+ {
+  "id": "b271e0e7-bece-5eb5-924c-23a8f5bff346",
+  "name": "UAGZ – український центр інтеграції в Цюриху",
+  "type": "community",
+  "category": "integration_center",
+  "description": "Український інтеграційний та громадський центр у Цюриху для дітей, молоді й родин.",
+  "descriptions": {
+   "uk": "Український інтеграційний та громадський центр у Цюриху для дітей, молоді й родин.",
+   "en": "Ukrainian integration and community centre in Zurich for children, young people and families.",
+   "de": "Ukrainisches Integrations- und Gemeinschaftszentrum in Zürich für Kinder, Jugendliche und Familien."
+  },
+  "address": {
+   "street": "Schulhausstrasse",
+   "houseNumber": "50",
+   "postalCode": "8002",
+   "city": "Zürich",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.360943,
+   "longitude": 8.527097
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [],
+  "languages": [
+   "uk"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://ukr-zurich.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "audience": "ukrainian",
+  "website": "https://ukr-zurich.ch/"
+ },
+ {
+  "id": "8c294cfb-6fb2-5e07-b0b5-cc1f946a3a99",
+  "name": "Ukrainischer Kinderclub Zernyatko",
+  "type": "community",
+  "category": "community_center",
+  "description": "Український дитячий клуб у домі Haus pour Bienne: спілкування рідною мовою, традиції та творчість.",
+  "descriptions": {
+   "uk": "Український дитячий клуб у домі Haus pour Bienne: спілкування рідною мовою, традиції та творчість.",
+   "en": "Ukrainian children's club at Haus pour Bienne: mother tongue, traditions and crafts.",
+   "de": "Ukrainischer Kinderclub im Haus pour Bienne: Muttersprache, Traditionen und Kreatives."
+  },
+  "address": {
+   "street": "Kontrollstrasse",
+   "houseNumber": "22",
+   "postalCode": "2503",
+   "city": "Biel/Bienne",
+   "canton": "BE"
+  },
+  "coordinate": {
+   "latitude": 47.137287,
+   "longitude": 7.249412
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BE",
+  "openingHours": [],
+  "languages": [
+   "uk"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://agenda.vereinfair.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BE",
+  "audience": "ukrainian",
+  "website": "https://agenda.vereinfair.ch/"
+ },
+ {
+  "id": "1ea441c9-296f-54b8-99b8-bb846a823c0a",
+  "name": "Ultramarine – École d'art",
+  "type": "community",
+  "category": "cultural_center",
+  "description": "Художня школа в Лозанні з групами для дітей і дорослих, заняття також українською.",
+  "descriptions": {
+   "uk": "Художня школа в Лозанні з групами для дітей і дорослих, заняття також українською.",
+   "en": "Art school in Lausanne with groups for children and adults, also taught in Ukrainian.",
+   "de": "Kunstschule in Lausanne mit Gruppen für Kinder und Erwachsene, Unterricht auch auf Ukrainisch."
+  },
+  "address": {
+   "street": "Avenue de l'Eglantine",
+   "houseNumber": "18",
+   "postalCode": "1006",
+   "city": "Lausanne",
+   "canton": "VD"
+  },
+  "coordinate": {
+   "latitude": 46.515457,
+   "longitude": 6.639884
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "VD",
+  "openingHours": [],
+  "languages": [
+   "fr",
+   "uk",
+   "ru"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://art-ultramarine.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "VD",
+  "website": "https://art-ultramarine.ch/"
+ },
+ {
+  "id": "3e3dce6f-6bc0-5896-945a-0b2ef7d676e6",
+  "name": "AUCH Studio",
+  "type": "community",
+  "category": "cultural_center",
+  "description": "Студія танцю й мистецтва в Ерліконі, заснована українською танцівницею.",
+  "descriptions": {
+   "uk": "Студія танцю й мистецтва в Ерліконі, заснована українською танцівницею.",
+   "en": "Dance and art studio in Oerlikon founded by a Ukrainian dancer.",
+   "de": "Tanz- und Kunststudio in Oerlikon, gegründet von einer ukrainischen Tänzerin."
+  },
+  "address": {
+   "street": "Friesstrasse",
+   "houseNumber": "34",
+   "postalCode": "8050",
+   "city": "Zürich",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.41584,
+   "longitude": 8.546535
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 22,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 22,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 22,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 22,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 22,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 22,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 1,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 22,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://auch.studio/contact.html",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "website": "https://auch.studio/"
+ },
+ {
+  "id": "0b2c937a-658f-5b7a-9c86-73ea45b0d9d1",
+  "name": "Art Gallery Studio Omelai",
+  "type": "community",
+  "category": "cultural_center",
+  "description": "Галерея сучасного мистецтва в центрі Цюриха з роботами українських та інших художників.",
+  "descriptions": {
+   "uk": "Галерея сучасного мистецтва в центрі Цюриха з роботами українських та інших художників.",
+   "en": "Contemporary art gallery in central Zurich showing Ukrainian and other artists.",
+   "de": "Galerie für zeitgenössische Kunst im Zentrum von Zürich mit Werken ukrainischer und anderer Künstler."
+  },
+  "address": {
+   "street": "Weinbergstrasse",
+   "houseNumber": "22",
+   "postalCode": "8001",
+   "city": "Zürich",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.378693,
+   "longitude": 8.544504
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://omelai-artgallery.com/de/kontaktdaten-de/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "website": "https://omelai-artgallery.com/"
+ },
+ {
+  "id": "06f755e2-4656-5f6d-b18d-ceca9627a4d0",
+  "name": "Heilsarmee brocki.ch Zürich",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Секонд-хенд Армії спасіння у Цюриху: меблі, одяг, посуд і книжки.",
+  "descriptions": {
+   "uk": "Секонд-хенд Армії спасіння у Цюриху: меблі, одяг, посуд і книжки.",
+   "en": "Salvation Army second-hand store in Zürich: furniture, clothes, dishes and books.",
+   "de": "Brockenhaus der Heilsarmee in Zürich: Möbel, Kleider, Geschirr und Bücher."
+  },
+  "address": {
+   "street": "Geroldstrasse",
+   "houseNumber": "29",
+   "postalCode": "8005",
+   "city": "Zürich",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.385193,
+   "longitude": 8.518655
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.brocki.ch/de/filialen/zurich/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "website": "https://www.brocki.ch/de/filialen/zurich/"
+ },
+ {
+  "id": "cb05d335-7bc3-553e-b17e-83fb09897117",
+  "name": "Heilsarmee brocki.ch Bern",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Секонд-хенд Армії спасіння у Берні: меблі, одяг, посуд і книжки.",
+  "descriptions": {
+   "uk": "Секонд-хенд Армії спасіння у Берні: меблі, одяг, посуд і книжки.",
+   "en": "Salvation Army second-hand store in Bern: furniture, clothes, dishes and books.",
+   "de": "Brockenhaus der Heilsarmee in Bern: Möbel, Kleider, Geschirr und Bücher."
+  },
+  "address": {
+   "street": "Bümplizstrasse",
+   "houseNumber": "35",
+   "postalCode": "3027",
+   "city": "Bern",
+   "canton": "BE"
+  },
+  "coordinate": {
+   "latitude": 46.947147,
+   "longitude": 7.394228
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BE",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.brocki.ch/de/filialen/bern/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BE",
+  "website": "https://www.brocki.ch/de/filialen/bern/"
+ },
+ {
+  "id": "58ed0b14-ee03-5820-b60c-178a16d9aefc",
+  "name": "Heilsarmee brocki.ch Basel",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Секонд-хенд Армії спасіння у Базелі: меблі, одяг, посуд і книжки.",
+  "descriptions": {
+   "uk": "Секонд-хенд Армії спасіння у Базелі: меблі, одяг, посуд і книжки.",
+   "en": "Salvation Army second-hand store in Basel: furniture, clothes, dishes and books.",
+   "de": "Brockenhaus der Heilsarmee in Basel: Möbel, Kleider, Geschirr und Bücher."
+  },
+  "address": {
+   "street": "Leimgrubenweg",
+   "houseNumber": "9",
+   "postalCode": "4053",
+   "city": "Basel",
+   "canton": "BS"
+  },
+  "coordinate": {
+   "latitude": 47.536781,
+   "longitude": 7.607876
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BS",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.brocki.ch/de/filialen/pratteln/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BS",
+  "website": "https://www.brocki.ch/de/filialen/pratteln/"
+ },
+ {
+  "id": "8a8f0697-9eef-57e3-a08e-d5060c51ff2f",
+  "name": "Heilsarmee brocki.ch Kriens-Luzern",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Секонд-хенд Армії спасіння у Крінсі біля Люцерна: меблі, одяг, посуд і книжки.",
+  "descriptions": {
+   "uk": "Секонд-хенд Армії спасіння у Крінсі біля Люцерна: меблі, одяг, посуд і книжки.",
+   "en": "Salvation Army second-hand store in Kriens-Luzern: furniture, clothes, dishes and books.",
+   "de": "Brockenhaus der Heilsarmee in Kriens-Luzern: Möbel, Kleider, Geschirr und Bücher."
+  },
+  "address": {
+   "street": "Langsägestrasse",
+   "houseNumber": "5",
+   "postalCode": "6010",
+   "city": "Kriens",
+   "canton": "LU"
+  },
+  "coordinate": {
+   "latitude": 47.037708,
+   "longitude": 8.292372
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "LU",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.brocki.ch/de/filialen/kriens/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "LU",
+  "website": "https://www.brocki.ch/de/filialen/kriens/"
+ },
+ {
+  "id": "be421e4a-b9f9-50df-824d-e5f6c3ab5e6b",
+  "name": "Heilsarmee brocki.ch Biel/Bienne",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Секонд-хенд Армії спасіння у Білі: меблі, одяг, посуд і книжки.",
+  "descriptions": {
+   "uk": "Секонд-хенд Армії спасіння у Білі: меблі, одяг, посуд і книжки.",
+   "en": "Salvation Army second-hand store in Biel/Bienne: furniture, clothes, dishes and books.",
+   "de": "Brockenhaus der Heilsarmee in Biel/Bienne: Möbel, Kleider, Geschirr und Bücher."
+  },
+  "address": {
+   "street": "Längfeldweg",
+   "houseNumber": "29",
+   "postalCode": "2504",
+   "city": "Biel/Bienne",
+   "canton": "BE"
+  },
+  "coordinate": {
+   "latitude": 47.148266,
+   "longitude": 7.275089
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BE",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.brocki.ch/de/filialen/biel/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BE",
+  "website": "https://www.brocki.ch/de/filialen/biel/"
+ },
+ {
+  "id": "f04f391f-6b2c-5173-8883-86945bed19d8",
+  "name": "Heilsarmee brocki.ch Gossau SG",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Секонд-хенд Армії спасіння у Госсау біля Санкт-Галлена: меблі, одяг, посуд і книжки.",
+  "descriptions": {
+   "uk": "Секонд-хенд Армії спасіння у Госсау біля Санкт-Галлена: меблі, одяг, посуд і книжки.",
+   "en": "Salvation Army second-hand store in Gossau SG: furniture, clothes, dishes and books.",
+   "de": "Brockenhaus der Heilsarmee in Gossau SG: Möbel, Kleider, Geschirr und Bücher."
+  },
+  "address": {
+   "street": "Industriestrasse",
+   "houseNumber": "135",
+   "postalCode": "9200",
+   "city": "Gossau SG",
+   "canton": "SG"
+  },
+  "coordinate": {
+   "latitude": 47.408569,
+   "longitude": 9.281614
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "SG",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.brocki.ch/de/filialen/gossau-stgallen-2-2-2/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "SG",
+  "website": "https://www.brocki.ch/de/filialen/gossau-stgallen-2-2-2/"
+ },
+ {
+  "id": "7f422189-b751-534c-93a5-735c065da0d2",
+  "name": "Heilsarmee brocki.ch Frauenfeld",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Секонд-хенд Армії спасіння у Фрауенфельді: меблі, одяг, посуд і книжки.",
+  "descriptions": {
+   "uk": "Секонд-хенд Армії спасіння у Фрауенфельді: меблі, одяг, посуд і книжки.",
+   "en": "Salvation Army second-hand store in Frauenfeld: furniture, clothes, dishes and books.",
+   "de": "Brockenhaus der Heilsarmee in Frauenfeld: Möbel, Kleider, Geschirr und Bücher."
+  },
+  "address": {
+   "street": "Allmendweg",
+   "houseNumber": "46",
+   "postalCode": "8500",
+   "city": "Frauenfeld",
+   "canton": "TG"
+  },
+  "coordinate": {
+   "latitude": 47.565014,
+   "longitude": 8.899241
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "TG",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.brocki.ch/de/filialen/frauenfeld/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "TG",
+  "website": "https://www.brocki.ch/de/filialen/frauenfeld/"
+ },
+ {
+  "id": "ff253360-0ae8-5f44-a5f8-f9fb0bbf5ccd",
+  "name": "Heilsarmee brocki.ch Schaffhausen",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Секонд-хенд Армії спасіння у Шаффгаузені: меблі, одяг, посуд і книжки.",
+  "descriptions": {
+   "uk": "Секонд-хенд Армії спасіння у Шаффгаузені: меблі, одяг, посуд і книжки.",
+   "en": "Salvation Army second-hand store in Schaffhausen: furniture, clothes, dishes and books.",
+   "de": "Brockenhaus der Heilsarmee in Schaffhausen: Möbel, Kleider, Geschirr und Bücher."
+  },
+  "address": {
+   "street": "Ebnatstrasse",
+   "houseNumber": "65",
+   "postalCode": "8200",
+   "city": "Schaffhausen",
+   "canton": "SH"
+  },
+  "coordinate": {
+   "latitude": 47.707458,
+   "longitude": 8.644177
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "SH",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.brocki.ch/de/filialen/schaffhausen/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "SH",
+  "website": "https://www.brocki.ch/de/filialen/schaffhausen/"
+ },
+ {
+  "id": "6b38737e-ae31-5cf4-b98f-4d19b17d4c91",
+  "name": "Heilsarmee brocki.ch Lausanne",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Секонд-хенд Армії спасіння у Лозанні: меблі, одяг, посуд і книжки.",
+  "descriptions": {
+   "uk": "Секонд-хенд Армії спасіння у Лозанні: меблі, одяг, посуд і книжки.",
+   "en": "Salvation Army second-hand store in Lausanne: furniture, clothes, dishes and books.",
+   "de": "Brockenhaus der Heilsarmee in Lausanne: Möbel, Kleider, Geschirr und Bücher."
+  },
+  "address": {
+   "street": "Rue de la Borde",
+   "houseNumber": "24",
+   "postalCode": "1018",
+   "city": "Lausanne",
+   "canton": "VD"
+  },
+  "coordinate": {
+   "latitude": 46.529507,
+   "longitude": 6.632687
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "VD",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.brocki.ch/fr/filiales/lausanne/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "VD",
+  "website": "https://www.brocki.ch/fr/filiales/lausanne/"
+ },
+ {
+  "id": "5e864a97-67b9-5ba6-8c34-8516a15c6513",
+  "name": "HIOB Brockenstube Basel",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Благодійний секонд-хенд HIOB у Базелі: меблі та речі для дому.",
+  "descriptions": {
+   "uk": "Благодійний секонд-хенд HIOB у Базелі: меблі та речі для дому.",
+   "en": "HIOB charity second-hand store in Basel: furniture and household goods.",
+   "de": "Gemeinnützige Brockenstube von HIOB in Basel: Möbel und Haushaltswaren."
+  },
+  "address": {
+   "street": "Klybeckstrasse",
+   "houseNumber": "91",
+   "postalCode": "4057",
+   "city": "Basel",
+   "canton": "BS"
+  },
+  "coordinate": {
+   "latitude": 47.568802,
+   "longitude": 7.590289
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BS",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://hiob.ch/brockenstuben/basel/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BS",
+  "website": "https://hiob.ch/brockenstuben/basel/"
+ },
+ {
+  "id": "c28ac36e-c308-5ac4-94ab-c3c5f0b6109e",
+  "name": "HIOB Brockenstube Winterthur",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Благодійний секонд-хенд HIOB у Вінтертурі: меблі та речі для дому.",
+  "descriptions": {
+   "uk": "Благодійний секонд-хенд HIOB у Вінтертурі: меблі та речі для дому.",
+   "en": "HIOB charity second-hand store in Winterthur: furniture and household goods.",
+   "de": "Gemeinnützige Brockenstube von HIOB in Winterthur: Möbel und Haushaltswaren."
+  },
+  "address": {
+   "street": "Ohrbühlstrasse",
+   "houseNumber": "31",
+   "postalCode": "8409",
+   "city": "Winterthur",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.500061,
+   "longitude": 8.767817
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://hiob.ch/brockenstuben/winterthur/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "website": "https://hiob.ch/brockenstuben/winterthur/"
+ },
+ {
+  "id": "4cb48b0b-bc4c-5b7c-8070-f815ae4caf97",
+  "name": "HIOB Brockenstube Chur",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Благодійний секонд-хенд HIOB у Курі: меблі та речі для дому.",
+  "descriptions": {
+   "uk": "Благодійний секонд-хенд HIOB у Курі: меблі та речі для дому.",
+   "en": "HIOB charity second-hand store in Chur: furniture and household goods.",
+   "de": "Gemeinnützige Brockenstube von HIOB in Chur: Möbel und Haushaltswaren."
+  },
+  "address": {
+   "street": "Salvatorenstrasse",
+   "houseNumber": "88",
+   "postalCode": "7000",
+   "city": "Chur",
+   "canton": "GR"
+  },
+  "coordinate": {
+   "latitude": 46.850067,
+   "longitude": 9.515547
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "GR",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://hiob.ch/brockenstuben/chur/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "GR",
+  "website": "https://hiob.ch/brockenstuben/chur/"
+ },
+ {
+  "id": "8da2de68-098d-5ae3-8094-9c20fc0024de",
+  "name": "HIOB Brockenstube Olten",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Благодійний секонд-хенд HIOB в Ольтені: меблі та речі для дому.",
+  "descriptions": {
+   "uk": "Благодійний секонд-хенд HIOB в Ольтені: меблі та речі для дому.",
+   "en": "HIOB charity second-hand store in Olten: furniture and household goods.",
+   "de": "Gemeinnützige Brockenstube von HIOB in Olten: Möbel und Haushaltswaren."
+  },
+  "address": {
+   "street": "Industriestrasse",
+   "houseNumber": "14",
+   "postalCode": "4600",
+   "city": "Olten",
+   "canton": "SO"
+  },
+  "coordinate": {
+   "latitude": 47.358624,
+   "longitude": 7.910279
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "SO",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://hiob.ch/brockenstuben/olten/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "SO",
+  "website": "https://hiob.ch/brockenstuben/olten/"
+ },
+ {
+  "id": "aabc51c5-824f-51dc-a098-044d562e47e3",
+  "name": "Caritas Secondhand Zürich",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Магазин уживаного одягу Caritas у Цюриху; поруч, на Birmensdorferstrasse 38, є дитячий.",
+  "descriptions": {
+   "uk": "Магазин уживаного одягу Caritas у Цюриху; поруч, на Birmensdorferstrasse 38, є дитячий.",
+   "en": "Caritas second-hand clothes shop in Zurich; the children's shop is at Birmensdorferstrasse 38.",
+   "de": "Secondhand-Kleiderladen der Caritas in Zürich; der Kinderladen ist an der Birmensdorferstrasse 38."
+  },
+  "address": {
+   "street": "Birmensdorferstrasse",
+   "houseNumber": "50",
+   "postalCode": "8004",
+   "city": "Zürich",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.371838,
+   "longitude": 8.525289
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.caritas-secondhand.ch/p149000202.html",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "website": "https://www.caritas-secondhand.ch/"
+ },
+ {
+  "id": "9181a4f7-3b31-55a9-8d3c-42956c66fb81",
+  "name": "Repair Café GZ Loogarten",
+  "type": "community",
+  "category": "community_center",
+  "description": "Ремонтне кафе в громадському центрі Loogarten у Цюриху: зламані речі лагодять разом із волонтерами.",
+  "descriptions": {
+   "uk": "Ремонтне кафе в громадському центрі Loogarten у Цюриху: зламані речі лагодять разом із волонтерами.",
+   "en": "Repair café in the Loogarten community centre in Zurich: broken things are fixed together with volunteers.",
+   "de": "Repair Café im GZ Loogarten in Zürich: Defektes wird gemeinsam mit Freiwilligen repariert."
+  },
+  "address": {
+   "street": "Badenerstrasse",
+   "houseNumber": "658",
+   "postalCode": "8048",
+   "city": "Zürich",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.387569,
+   "longitude": 8.487992
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://gz-zh.ch/gz-loogarten/angebote/repair-cafe/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "website": "https://gz-zh.ch/gz-loogarten/angebote/repair-cafe/"
+ },
+ {
+  "id": "54c3140e-17db-5482-a871-448336e4a4da",
+  "name": "Emmaüs Bern",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Благодійний секонд-хенд Emmaüs у Берні.",
+  "descriptions": {
+   "uk": "Благодійний секонд-хенд Emmaüs у Берні.",
+   "en": "Emmaüs charity second-hand store in Bern.",
+   "de": "Gemeinnütziges Brockenhaus von Emmaüs in Bern."
+  },
+  "address": {
+   "street": "Statthalterstrasse",
+   "houseNumber": "101",
+   "postalCode": "3018",
+   "city": "Bern",
+   "canton": "BE"
+  },
+  "coordinate": {
+   "latitude": 46.937153,
+   "longitude": 7.392717
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BE",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.emmaus-be.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BE",
+  "website": "https://www.emmaus-be.ch/"
+ },
+ {
+  "id": "23f59ddf-fcf0-5f2f-92d3-4acf03451dd9",
+  "name": "Caritas Second Chance Emmenbrücke",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Секонд-хенд Caritas в Емменбрюкке біля Люцерна.",
+  "descriptions": {
+   "uk": "Секонд-хенд Caritas в Емменбрюкке біля Люцерна.",
+   "en": "Caritas second-hand shop in Emmenbrücke near Lucerne.",
+   "de": "Secondhand-Laden der Caritas in Emmenbrücke bei Luzern."
+  },
+  "address": {
+   "street": "Gerliswilstrasse",
+   "houseNumber": "42",
+   "postalCode": "6020",
+   "city": "Emmenbrücke",
+   "canton": "LU"
+  },
+  "coordinate": {
+   "latitude": 47.073376,
+   "longitude": 8.278245
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "LU",
+  "openingHours": [
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://caritas-regio.ch/ueber-caritas/zentralschweiz/second-chance",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "LU",
+  "website": "https://caritas-regio.ch/ueber-caritas/zentralschweiz/second-chance"
+ },
+ {
+  "id": "72342b1c-85eb-58cb-8855-be0babfa5728",
+  "name": "Emmaüs Fribourg",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Благодійний секонд-хенд Emmaüs у Фрібурі.",
+  "descriptions": {
+   "uk": "Благодійний секонд-хенд Emmaüs у Фрібурі.",
+   "en": "Emmaüs charity second-hand store in Fribourg.",
+   "de": "Gemeinnütziges Brockenhaus von Emmaüs in Freiburg."
+  },
+  "address": {
+   "street": "Route de la Pisciculture",
+   "houseNumber": "6e",
+   "postalCode": "1700",
+   "city": "Fribourg",
+   "canton": "FR"
+  },
+  "coordinate": {
+   "latitude": 46.787086,
+   "longitude": 7.159153
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "FR",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.emmaus-fribourg.ch/contact",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "FR",
+  "website": "https://www.emmaus-fribourg.ch/"
+ },
+ {
+  "id": "bb157c8b-3533-542c-8327-61defd68287d",
+  "name": "CSP Galetas de la Blécherette",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Великий секонд-хенд соціального центру CSP біля Лозанни: меблі та речі для дому.",
+  "descriptions": {
+   "uk": "Великий секонд-хенд соціального центру CSP біля Лозанни: меблі та речі для дому.",
+   "en": "Large second-hand store of the Centre social protestant near Lausanne: furniture and household goods.",
+   "de": "Grosses Brockenhaus des Centre social protestant bei Lausanne: Möbel und Haushaltswaren."
+  },
+  "address": {
+   "street": "Chemin de la Tuilière",
+   "houseNumber": "5",
+   "postalCode": "1052",
+   "city": "Le Mont-sur-Lausanne",
+   "canton": "VD"
+  },
+  "coordinate": {
+   "latitude": 46.545074,
+   "longitude": 6.624622
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "VD",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 13,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 13,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 13,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 13,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 13,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://csp.ch/vaud/galetas-et-boutiques/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "VD",
+  "website": "https://csp.ch/vaud/galetas-et-boutiques/"
+ },
+ {
+  "id": "15185118-6b8b-5cf1-b450-4e0c083aebe0",
+  "name": "Emmaüs Genève",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Благодійний секонд-хенд Emmaüs у Каружі біля Женеви.",
+  "descriptions": {
+   "uk": "Благодійний секонд-хенд Emmaüs у Каружі біля Женеви.",
+   "en": "Emmaüs charity second-hand store in Carouge near Geneva.",
+   "de": "Gemeinnütziges Brockenhaus von Emmaüs in Carouge bei Genf."
+  },
+  "address": {
+   "street": "Route de Drize",
+   "houseNumber": "5",
+   "postalCode": "1227",
+   "city": "Carouge",
+   "canton": "GE"
+  },
+  "coordinate": {
+   "latitude": 46.179432,
+   "longitude": 6.139914
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "GE",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 13,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 30
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.emmaus-ge.ch/magasin-boutique-seconde-main",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "GE",
+  "website": "https://www.emmaus-ge.ch/"
+ },
+ {
+  "id": "a581320a-c28e-58d9-ba81-9e978209078f",
+  "name": "Renfile Tourbillon (CSP Genève)",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Великий секонд-хенд CSP у План-лез-Уат біля Женеви: меблі, техніка, посуд.",
+  "descriptions": {
+   "uk": "Великий секонд-хенд CSP у План-лез-Уат біля Женеви: меблі, техніка, посуд.",
+   "en": "Large CSP second-hand store in Plan-les-Ouates near Geneva: furniture, appliances, dishes.",
+   "de": "Grosses Brockenhaus des CSP in Plan-les-Ouates bei Genf: Möbel, Geräte, Geschirr."
+  },
+  "address": {
+   "street": "Route de la Galaise",
+   "houseNumber": "17",
+   "postalCode": "1228",
+   "city": "Plan-les-Ouates",
+   "canton": "GE"
+  },
+  "coordinate": {
+   "latitude": 46.165295,
+   "longitude": 6.102357
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "GE",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://renfile.ch/brocante-renfile-tourbillon/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "GE",
+  "website": "https://renfile.ch/"
+ },
+ {
+  "id": "289c1228-d8d2-550c-8235-3192bec312a8",
+  "name": "CSP Neuchâtel – Les Sablons",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Секонд-хенд соціального центру CSP у Невшателі.",
+  "descriptions": {
+   "uk": "Секонд-хенд соціального центру CSP у Невшателі.",
+   "en": "Second-hand shop of the Centre social protestant in Neuchâtel.",
+   "de": "Secondhand-Laden des Centre social protestant in Neuenburg."
+  },
+  "address": {
+   "street": "Rue des Sablons",
+   "houseNumber": "48",
+   "postalCode": "2000",
+   "city": "Neuchâtel",
+   "canton": "NE"
+  },
+  "coordinate": {
+   "latitude": 46.996216,
+   "longitude": 6.932572
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "NE",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://csp.ch/neuchatel/nos-boutiques/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "NE",
+  "website": "https://csp.ch/neuchatel/nos-boutiques/"
+ },
+ {
+  "id": "f8c1fb84-c38f-59c1-af1b-3d93fb7e1eaf",
+  "name": "Emmaüs Valais",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Благодійний секонд-хенд Emmaüs у Сьоні.",
+  "descriptions": {
+   "uk": "Благодійний секонд-хенд Emmaüs у Сьоні.",
+   "en": "Emmaüs charity second-hand store in Sion.",
+   "de": "Gemeinnütziges Brockenhaus von Emmaüs in Sitten."
+  },
+  "address": {
+   "street": "Route de Riddes",
+   "houseNumber": "51",
+   "postalCode": "1950",
+   "city": "Sion",
+   "canton": "VS"
+  },
+  "coordinate": {
+   "latitude": 46.223324,
+   "longitude": 7.371217
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "VS",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 45
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "http://www.emmaus-vs.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "VS",
+  "website": "http://www.emmaus-vs.ch/"
+ },
+ {
+  "id": "1b9f4fd3-8f26-5dde-90de-a60c1e99cadd",
+  "name": "Emmaüs Ticino",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Благодійний секонд-хенд Emmaüs у Рівері між Лугано й Беллінцоною.",
+  "descriptions": {
+   "uk": "Благодійний секонд-хенд Emmaüs у Рівері між Лугано й Беллінцоною.",
+   "en": "Emmaüs charity second-hand store in Rivera between Lugano and Bellinzona.",
+   "de": "Gemeinnütziges Brockenhaus von Emmaüs in Rivera zwischen Lugano und Bellinzona."
+  },
+  "address": {
+   "street": "Via Cantonale",
+   "houseNumber": "10",
+   "postalCode": "6802",
+   "city": "Rivera",
+   "canton": "TI"
+  },
+  "coordinate": {
+   "latitude": 46.127636,
+   "longitude": 8.922344
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "TI",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://emmaus-ti.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "TI",
+  "website": "https://emmaus-ti.ch/"
+ },
+ {
+  "id": "3e8f2120-caad-5487-be8f-3b2501a8c20a",
+  "name": "Catishop Pregassona (Caritas Ticino)",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Секонд-хенд Caritas Ticino у Прегассоні, район Лугано.",
+  "descriptions": {
+   "uk": "Секонд-хенд Caritas Ticino у Прегассоні, район Лугано.",
+   "en": "Caritas Ticino second-hand shop in Pregassona, Lugano.",
+   "de": "Secondhand-Laden von Caritas Ticino in Pregassona, Lugano."
+  },
+  "address": {
+   "street": "Via Ceresio",
+   "houseNumber": "48",
+   "postalCode": "6963",
+   "city": "Pregassona",
+   "canton": "TI"
+  },
+  "coordinate": {
+   "latitude": 46.022121,
+   "longitude": 8.967052
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "TI",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 13,
+     "minute": 30
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://catishop.ch/dove-trovarci/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "TI",
+  "website": "https://catishop.ch/"
+ },
+ {
+  "id": "1fd5d8d7-dd53-5113-85c1-9f022e8d6e5d",
+  "name": "BärenPark Bern",
+  "type": "community",
+  "category": "nature",
+  "description": "Парк на березі Ааре, де живуть бернські ведмеді; взимку вони сплять. Вхід вільний.",
+  "descriptions": {
+   "uk": "Парк на березі Ааре, де живуть бернські ведмеді; взимку вони сплять. Вхід вільний.",
+   "en": "Riverside park that is home to Bern's bears; they rest in winter. Free entry.",
+   "de": "Park am Aareufer mit den Berner Bären; im Winter halten sie Winterruhe. Eintritt frei."
+  },
+  "address": {
+   "street": "Grosser Muristalden",
+   "houseNumber": "4",
+   "postalCode": "3006",
+   "city": "Bern",
+   "canton": "BE"
+  },
+  "coordinate": {
+   "latitude": 46.947918,
+   "longitude": 7.459662
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BE",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 1,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://tierpark-bern.ch/baerenpark/anreise/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BE",
+  "website": "https://tierpark-bern.ch/baerenpark/"
+ },
+ {
+  "id": "972424eb-e139-52a7-abba-0f016c71c752",
+  "name": "Tierpark Lange Erlen",
+  "type": "community",
+  "category": "nature",
+  "description": "Безкоштовний зоопарк із місцевими тваринами в парку на краю Базеля.",
+  "descriptions": {
+   "uk": "Безкоштовний зоопарк із місцевими тваринами в парку на краю Базеля.",
+   "en": "Free animal park with native species on the edge of Basel.",
+   "de": "Kostenloser Tierpark mit einheimischen Tieren am Stadtrand von Basel."
+  },
+  "address": {
+   "street": "Erlenparkweg",
+   "houseNumber": "110",
+   "postalCode": "4058",
+   "city": "Basel",
+   "canton": "BS"
+  },
+  "coordinate": {
+   "latitude": 47.574303,
+   "longitude": 7.608326
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BS",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.baselland-tourismus.ch/en/poi/tierpark-lange-erlen",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BS",
+  "website": "https://www.erlen-verein.ch/"
+ },
+ {
+  "id": "a9fb366c-6768-59a1-abd5-219ba494bde9",
+  "name": "Tierpark Langenberg",
+  "type": "community",
+  "category": "nature",
+  "description": "Природний парк біля Цюриха з ведмедями, вовками й рисями у просторих вольєрах. Вхід вільний.",
+  "descriptions": {
+   "uk": "Природний парк біля Цюриха з ведмедями, вовками й рисями у просторих вольєрах. Вхід вільний.",
+   "en": "Wildlife park near Zurich with bears, wolves and lynx in large enclosures. Free entry.",
+   "de": "Wildpark bei Zürich mit Bären, Wölfen und Luchsen in grossen Gehegen. Eintritt frei."
+  },
+  "address": {
+   "street": "Albisstrasse",
+   "houseNumber": "4",
+   "postalCode": "8135",
+   "city": "Langnau am Albis",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.291683,
+   "longitude": 8.526487
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.zuerich.com/de/besuchen/natur/wildnispark-zuerich-langenberg",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "website": "https://www.wildnispark.ch/"
+ },
+ {
+  "id": "80be7efd-ab04-5049-99ae-996657951900",
+  "name": "Wildpark Peter und Paul",
+  "type": "community",
+  "category": "nature",
+  "description": "Безкоштовний парк диких тварин на пагорбі над Санкт-Галленом.",
+  "descriptions": {
+   "uk": "Безкоштовний парк диких тварин на пагорбі над Санкт-Галленом.",
+   "en": "Free wildlife park on the hill above St. Gallen.",
+   "de": "Kostenloser Wildpark auf dem Hügel über St. Gallen."
+  },
+  "address": {
+   "street": "Kirchlistrasse",
+   "houseNumber": "92",
+   "postalCode": "9010",
+   "city": "St. Gallen",
+   "canton": "SG"
+  },
+  "coordinate": {
+   "latitude": 47.447124,
+   "longitude": 9.387827
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "SG",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 1,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.wildpark-peterundpaul.ch/info/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "SG",
+  "website": "https://www.wildpark-peterundpaul.ch/"
+ },
+ {
+  "id": "c4a35eda-5afd-54df-bc9b-17226221dd7d",
+  "name": "Wildpark Bruderhaus",
+  "type": "community",
+  "category": "nature",
+  "description": "Безкоштовний лісовий звіринець Вінтертура.",
+  "descriptions": {
+   "uk": "Безкоштовний лісовий звіринець Вінтертура.",
+   "en": "Free wildlife park in the forest of Winterthur.",
+   "de": "Kostenloser Wildpark im Wald von Winterthur."
+  },
+  "address": {
+   "street": "Bruderhausstrasse",
+   "houseNumber": "3",
+   "postalCode": "8400",
+   "city": "Winterthur",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.477413,
+   "longitude": 8.726228
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 1,
+    "openTime": {
+     "hour": 0,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 23,
+     "minute": 59
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://stadt.winterthur.ch/themen/freizeit-sport/parkanlagen-spielplaetze-wanderwege/wildpark-bruderhaus",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "website": "https://stadt.winterthur.ch/themen/freizeit-sport/parkanlagen-spielplaetze-wanderwege/wildpark-bruderhaus"
+ },
+ {
+  "id": "039878dd-602d-5faa-8773-8c58e7057218",
+  "name": "Tierpark Biel",
+  "type": "community",
+  "category": "nature",
+  "description": "Безкоштовний парк тварин у Білі, зручний для прогулянки з дітьми.",
+  "descriptions": {
+   "uk": "Безкоштовний парк тварин у Білі, зручний для прогулянки з дітьми.",
+   "en": "Free animal park in Biel, good for a walk with children.",
+   "de": "Kostenloser Tierpark in Biel, geeignet für einen Spaziergang mit Kindern."
+  },
+  "address": {
+   "street": "Zollhausstrasse",
+   "houseNumber": "103",
+   "postalCode": "2504",
+   "city": "Biel/Bienne",
+   "canton": "BE"
+  },
+  "coordinate": {
+   "latitude": 47.158993,
+   "longitude": 7.267758
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BE",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 1,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.tierpark-biel.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BE",
+  "website": "https://www.tierpark-biel.ch/"
+ },
+ {
+  "id": "c34748ab-e86b-55ee-a2c1-e7bb01660a07",
+  "name": "MUZOO – parc animalier",
+  "type": "community",
+  "category": "nature",
+  "description": "Зоопарк просто неба в Ла-Шо-де-Фоні з безкоштовним входом; музей і віварій платні.",
+  "descriptions": {
+   "uk": "Зоопарк просто неба в Ла-Шо-де-Фоні з безкоштовним входом; музей і віварій платні.",
+   "en": "Open-air zoo in La Chaux-de-Fonds with free entry; museum and vivarium are paid.",
+   "de": "Tierpark in La Chaux-de-Fonds mit freiem Eintritt; Museum und Vivarium kosten."
+  },
+  "address": {
+   "street": "Replat du Dahu",
+   "houseNumber": "1",
+   "postalCode": "2300",
+   "city": "La Chaux-de-Fonds",
+   "canton": "NE"
+  },
+  "coordinate": {
+   "latitude": 47.105598,
+   "longitude": 6.824003
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "NE",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://muzoo.ch/infos-pratiques/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "NE",
+  "website": "https://muzoo.ch/"
+ },
+ {
+  "id": "73cd61e5-e281-5b68-9cd7-3efc52c4d48a",
+  "name": "Parc animalier du Bois de la Bâtie",
+  "type": "community",
+  "category": "nature",
+  "description": "Безкоштовний парк тварин у лісі Буа-де-ла-Баті в Женеві.",
+  "descriptions": {
+   "uk": "Безкоштовний парк тварин у лісі Буа-де-ла-Баті в Женеві.",
+   "en": "Free animal park in the Bois de la Bâtie in Geneva.",
+   "de": "Kostenloser Tierpark im Bois de la Bâtie in Genf."
+  },
+  "address": {
+   "street": "Chemin de la Bâtie",
+   "houseNumber": "28",
+   "postalCode": "1213",
+   "city": "Petit-Lancy",
+   "canton": "GE"
+  },
+  "coordinate": {
+   "latitude": 46.198887,
+   "longitude": 6.12231
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "GE",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.geneve.ch/parc-animalier-bois-batie",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "GE",
+  "website": "https://www.geneve.ch/parc-animalier-bois-batie"
+ },
+ {
+  "id": "69edbba6-3a73-5b01-81a9-26cdbf239d48",
+  "name": "Jardin botanique de Genève",
+  "type": "community",
+  "category": "nature",
+  "description": "Ботанічний сад біля Женевського озера з теплицями та вільним входом.",
+  "descriptions": {
+   "uk": "Ботанічний сад біля Женевського озера з теплицями та вільним входом.",
+   "en": "Botanical garden near Lake Geneva with greenhouses, free entry.",
+   "de": "Botanischer Garten nahe dem Genfersee mit Gewächshäusern, Eintritt frei."
+  },
+  "address": {
+   "street": "Chemin de l'Impératrice",
+   "houseNumber": "1",
+   "postalCode": "1292",
+   "city": "Chambésy",
+   "canton": "GE"
+  },
+  "coordinate": {
+   "latitude": 46.227627,
+   "longitude": 6.146735
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "GE",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.geneve.ch/jardin-botanique-geneve",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "GE",
+  "website": "https://www.geneve.ch/jardin-botanique-geneve"
+ },
+ {
+  "id": "284341ea-0027-5ed8-a0c6-78409ecb8c0b",
+  "name": "Musée d'art et d'histoire (MAH)",
+  "type": "community",
+  "category": "museum",
+  "description": "Великий музей мистецтва та історії в Женеві, де ціну квитка обирає відвідувач.",
+  "descriptions": {
+   "uk": "Великий музей мистецтва та історії в Женеві, де ціну квитка обирає відвідувач.",
+   "en": "Large art and history museum in Geneva where visitors choose what to pay.",
+   "de": "Grosses Kunst- und Geschichtsmuseum in Genf, den Eintrittspreis wählt man selbst."
+  },
+  "address": {
+   "street": "Rue Charles-Galland",
+   "houseNumber": "2",
+   "postalCode": "1206",
+   "city": "Genève",
+   "canton": "GE"
+  },
+  "coordinate": {
+   "latitude": 46.199364,
+   "longitude": 6.151641
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "GE",
+  "openingHours": [
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 11,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 11,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 21,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 11,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 11,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 1,
+    "openTime": {
+     "hour": 11,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.mahmah.ch/preparez-votre-visite/tarifs-billetterie",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "GE",
+  "website": "https://www.mahmah.ch/"
+ },
+ {
+  "id": "a88cb63d-e1aa-584a-99cc-5979fc1c2d01",
+  "name": "CERN Science Gateway",
+  "type": "community",
+  "category": "museum",
+  "description": "Інтерактивні виставки про фізику частинок у CERN, цікаві й дітям. Вхід вільний.",
+  "descriptions": {
+   "uk": "Інтерактивні виставки про фізику частинок у CERN, цікаві й дітям. Вхід вільний.",
+   "en": "Interactive exhibitions on particle physics at CERN, also for children. Free entry.",
+   "de": "Interaktive Ausstellungen zur Teilchenphysik am CERN, auch für Kinder. Eintritt frei."
+  },
+  "address": {
+   "street": "Esplanade des Particules",
+   "houseNumber": "1",
+   "postalCode": "1217",
+   "city": "Meyrin",
+   "canton": "GE"
+  },
+  "coordinate": {
+   "latitude": 46.233025,
+   "longitude": 6.055651
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "GE",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://visit.cern/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "GE",
+  "website": "https://visit.cern/"
+ },
+ {
+  "id": "e76903e0-f193-5ce4-abfc-84ab45f6b0b7",
+  "name": "Jardin botanique de Neuchâtel",
+  "type": "community",
+  "category": "nature",
+  "description": "Ботанічний сад у долині над Невшателем із вільним входом.",
+  "descriptions": {
+   "uk": "Ботанічний сад у долині над Невшателем із вільним входом.",
+   "en": "Botanical garden in a small valley above Neuchâtel, free entry.",
+   "de": "Botanischer Garten im Tälchen über Neuenburg, Eintritt frei."
+  },
+  "address": {
+   "street": "Pertuis-du-Sault",
+   "houseNumber": "58",
+   "postalCode": "2000",
+   "city": "Neuchâtel",
+   "canton": "NE"
+  },
+  "coordinate": {
+   "latitude": 47.000187,
+   "longitude": 6.934546
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "NE",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.jbneuchatel.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "NE",
+  "website": "https://www.jbneuchatel.ch/"
+ },
+ {
+  "id": "09f03602-54b1-5748-b8fb-6f9c3d0980c2",
+  "name": "Musée d'histoire naturelle Fribourg",
+  "type": "community",
+  "category": "museum",
+  "description": "Природничий музей кантону Фрібур із безкоштовним входом.",
+  "descriptions": {
+   "uk": "Природничий музей кантону Фрібур із безкоштовним входом.",
+   "en": "Natural history museum of the canton of Fribourg with free entry.",
+   "de": "Naturhistorisches Museum des Kantons Freiburg mit freiem Eintritt."
+  },
+  "address": {
+   "street": "Chemin du Musée",
+   "houseNumber": "6",
+   "postalCode": "1700",
+   "city": "Fribourg",
+   "canton": "FR"
+  },
+  "coordinate": {
+   "latitude": 46.793087,
+   "longitude": 7.157187
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "FR",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 1,
+    "openTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.fr.ch/mhnf",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "FR",
+  "website": "https://www.fr.ch/mhnf"
+ },
+ {
+  "id": "3fe80c63-f82d-5057-adfc-d9e67da66fba",
+  "name": "Naturmuseum Thurgau",
+  "type": "community",
+  "category": "museum",
+  "description": "Безкоштовний природничий музей у Фрауенфельді.",
+  "descriptions": {
+   "uk": "Безкоштовний природничий музей у Фрауенфельді.",
+   "en": "Free nature museum in Frauenfeld.",
+   "de": "Kostenloses Naturmuseum in Frauenfeld."
+  },
+  "address": {
+   "street": "Freie Strasse",
+   "houseNumber": "24",
+   "postalCode": "8500",
+   "city": "Frauenfeld",
+   "canton": "TG"
+  },
+  "coordinate": {
+   "latitude": 47.556465,
+   "longitude": 8.898471
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "TG",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://naturmuseum.tg.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "TG",
+  "website": "https://naturmuseum.tg.ch/"
+ },
+ {
+  "id": "2e7e6eb8-81a1-5ea2-8006-cea6c747429e",
+  "name": "Naturmuseum Solothurn",
+  "type": "community",
+  "category": "museum",
+  "description": "Природничий музей у Золотурні, популярний у родин, без фіксованої плати за вхід.",
+  "descriptions": {
+   "uk": "Природничий музей у Золотурні, популярний у родин, без фіксованої плати за вхід.",
+   "en": "Family-friendly nature museum in Solothurn without a fixed entry fee.",
+   "de": "Familienfreundliches Naturmuseum in Solothurn ohne festen Eintrittspreis."
+  },
+  "address": {
+   "street": "Klosterplatz",
+   "houseNumber": "2",
+   "postalCode": "4500",
+   "city": "Solothurn",
+   "canton": "SO"
+  },
+  "coordinate": {
+   "latitude": 47.207287,
+   "longitude": 7.539313
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "SO",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://naturmuseum-so.ch/ueber-uns/besucherinfo/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "SO",
+  "website": "https://naturmuseum-so.ch/"
+ },
+ {
+  "id": "1b4e521a-dc44-5fcb-a699-22078b075b2a",
+  "name": "focusTerra – ETH Zürich",
+  "type": "community",
+  "category": "museum",
+  "description": "Музей наук про Землю при ETH Zürich: мінерали, вулкани й симулятор землетрусу. Вхід вільний.",
+  "descriptions": {
+   "uk": "Музей наук про Землю при ETH Zürich: мінерали, вулкани й симулятор землетрусу. Вхід вільний.",
+   "en": "Earth science museum of ETH Zurich: minerals, volcanoes and an earthquake simulator. Free entry.",
+   "de": "Erdwissenschaftliches Museum der ETH Zürich: Mineralien, Vulkane und Erdbebensimulator. Eintritt frei."
+  },
+  "address": {
+   "street": "Sonneggstrasse",
+   "houseNumber": "5",
+   "postalCode": "8006",
+   "city": "Zürich",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.378742,
+   "longitude": 8.547187
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://focusterra.ethz.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "website": "https://focusterra.ethz.ch/"
+ },
+ {
+  "id": "40765faa-bfec-526d-9528-1274fe009c23",
+  "name": "Sukkulenten-Sammlung Zürich",
+  "type": "community",
+  "category": "nature",
+  "description": "Велика колекція кактусів і сукулентів біля Цюрихського озера. Вхід вільний.",
+  "descriptions": {
+   "uk": "Велика колекція кактусів і сукулентів біля Цюрихського озера. Вхід вільний.",
+   "en": "Large collection of cacti and succulents by Lake Zurich. Free entry.",
+   "de": "Grosse Sammlung von Kakteen und Sukkulenten am Zürichsee. Eintritt frei."
+  },
+  "address": {
+   "street": "Mythenquai",
+   "houseNumber": "88",
+   "postalCode": "8002",
+   "city": "Zürich",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.356106,
+   "longitude": 8.535025
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 1,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 16,
+     "minute": 30
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.zuerich.com/de/besuchen/natur/sukkulenten-sammlung-zuerich",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "website": "https://www.stadt-zuerich.ch/sukkulentensammlung"
+ },
+ {
+  "id": "201abd39-8c9a-5e21-8153-13b81b40b7be",
+  "name": "Botanischer Garten der Universität Zürich",
+  "type": "community",
+  "category": "nature",
+  "description": "Ботанічний сад із купольними теплицями в Цюриху. Вхід вільний.",
+  "descriptions": {
+   "uk": "Ботанічний сад із купольними теплицями в Цюриху. Вхід вільний.",
+   "en": "Botanical garden with domed greenhouses in Zurich. Free entry.",
+   "de": "Botanischer Garten mit Kuppelgewächshäusern in Zürich. Eintritt frei."
+  },
+  "address": {
+   "street": "Zollikerstrasse",
+   "houseNumber": "107",
+   "postalCode": "8008",
+   "city": "Zürich",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.358875,
+   "longitude": 8.560039
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.bg.uzh.ch/de.html",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "website": "https://www.bg.uzh.ch/"
+ },
+ {
+  "id": "264f886f-e55a-5d2e-8de5-a2b99e061b6a",
+  "name": "Musée de la nature du Valais",
+  "type": "community",
+  "category": "museum",
+  "description": "Природничий музей кантону Вале в Сьоні; перші вихідні місяця безкоштовні.",
+  "descriptions": {
+   "uk": "Природничий музей кантону Вале в Сьоні; перші вихідні місяця безкоштовні.",
+   "en": "Valais nature museum in Sion; free on the first weekend of each month.",
+   "de": "Naturmuseum Wallis in Sitten; am ersten Wochenende des Monats gratis."
+  },
+  "address": {
+   "street": "Rue des Châteaux",
+   "houseNumber": "12",
+   "postalCode": "1950",
+   "city": "Sion",
+   "canton": "VS"
+  },
+  "coordinate": {
+   "latitude": 46.234337,
+   "longitude": 7.36198
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "VS",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://musees-valais.ch/infos-pratiques/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "VS",
+  "website": "https://musees-valais.ch/"
+ },
+ {
+  "id": "6d66fbeb-1cee-5b26-a0c8-2958d04bb6a4",
+  "name": "Munot",
+  "type": "community",
+  "category": "museum",
+  "description": "Кругла фортеця XVI століття над Шаффгаузеном із краєвидом на Рейн.",
+  "descriptions": {
+   "uk": "Кругла фортеця XVI століття над Шаффгаузеном із краєвидом на Рейн.",
+   "en": "Round 16th-century fortress above Schaffhausen with a view of the Rhine.",
+   "de": "Runde Festung aus dem 16. Jahrhundert über Schaffhausen mit Blick auf den Rhein."
+  },
+  "address": {
+   "street": "Munotstieg",
+   "houseNumber": "17",
+   "postalCode": "8200",
+   "city": "Schaffhausen",
+   "canton": "SH"
+  },
+  "coordinate": {
+   "latitude": 47.696648,
+   "longitude": 8.639773
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "SH",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.freizeit.ch/freizeit/munot-schaffhausen/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "SH",
+  "website": "https://munot.ch/"
+ },
+ {
+  "id": "26a896c1-1bbf-53f2-9aeb-07bda385a444",
+  "name": "Medico Center",
+  "type": "healthcare",
+  "category": "clinic",
+  "description": "Лікарська практика загальної медицини біля Ольтена із сайтом і записом українською.",
+  "descriptions": {
+   "uk": "Лікарська практика загальної медицини біля Ольтена із сайтом і записом українською.",
+   "en": "General medical practice near Olten with a Ukrainian-language site and booking.",
+   "de": "Hausarztpraxis bei Olten mit Website und Terminbuchung auf Ukrainisch."
+  },
+  "address": {
+   "street": "Dorfstrasse",
+   "houseNumber": "18",
+   "postalCode": "4612",
+   "city": "Wangen bei Olten",
+   "canton": "SO"
+  },
+  "coordinate": {
+   "latitude": 47.341789,
+   "longitude": 7.864154
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "SO",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 13,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 13,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 13,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 13,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 13,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "uk",
+   "de",
+   "ru",
+   "en",
+   "es",
+   "pl"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://medicocenter.ch/uk",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "SO",
+  "website": "https://medicocenter.ch/"
+ },
+ {
+  "id": "ae449168-3c22-56e5-bba5-76dc2be90fb5",
+  "name": "Zahnarztpraxis Dr. Burger",
+  "type": "healthcare",
+  "category": "dentist",
+  "description": "Стоматологічна практика в Базелі, де говорять українською.",
+  "descriptions": {
+   "uk": "Стоматологічна практика в Базелі, де говорять українською.",
+   "en": "Dental practice in Basel where Ukrainian is spoken.",
+   "de": "Zahnarztpraxis in Basel, in der auch Ukrainisch gesprochen wird."
+  },
+  "address": {
+   "street": "Feierabendstrasse",
+   "houseNumber": "63",
+   "postalCode": "4051",
+   "city": "Basel",
+   "canton": "BS"
+  },
+  "coordinate": {
+   "latitude": 47.553356,
+   "longitude": 7.579485
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BS",
+  "openingHours": [],
+  "languages": [
+   "de",
+   "en",
+   "es",
+   "uk",
+   "fr",
+   "it"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://zahnarzt-burger.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BS",
+  "website": "https://zahnarzt-burger.ch/"
+ },
+ {
+  "id": "7804f451-e280-50cb-889b-570acd1875ea",
+  "name": "Frauen-Permanence Zürich",
+  "type": "healthcare",
+  "category": "clinic",
+  "description": "Гінекологічна практика біля Штадельгофена в Цюриху з україномовною лікаркою.",
+  "descriptions": {
+   "uk": "Гінекологічна практика біля Штадельгофена в Цюриху з україномовною лікаркою.",
+   "en": "Gynaecology practice near Stadelhofen in Zurich with a Ukrainian-speaking doctor.",
+   "de": "Frauenarztpraxis beim Stadelhofen in Zürich mit einer Ukrainisch sprechenden Ärztin."
+  },
+  "address": {
+   "street": "Kreuzbühlstrasse",
+   "houseNumber": "1",
+   "postalCode": "8008",
+   "city": "Zürich",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.366096,
+   "longitude": 8.54947
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 1,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "de",
+   "en",
+   "ru",
+   "uk"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.frauenpermanence.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "website": "https://www.frauenpermanence.ch/"
+ },
+ {
+  "id": "fc26601c-a3b4-52ac-b008-5cc05a2e77cf",
+  "name": "Medizin am Park",
+  "type": "healthcare",
+  "category": "clinic",
+  "description": "Сімейна практика в Санкт-Галлені, прийом також українською.",
+  "descriptions": {
+   "uk": "Сімейна практика в Санкт-Галлені, прийом також українською.",
+   "en": "Family practice in St. Gallen with consultations also in Ukrainian.",
+   "de": "Hausarztpraxis in St. Gallen mit Sprechstunden auch auf Ukrainisch."
+  },
+  "address": {
+   "street": "Rorschacher Strasse",
+   "houseNumber": "19",
+   "postalCode": "9000",
+   "city": "St. Gallen",
+   "canton": "SG"
+  },
+  "coordinate": {
+   "latitude": 47.42654,
+   "longitude": 9.380061
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "SG",
+  "openingHours": [],
+  "languages": [
+   "de",
+   "ru",
+   "uk",
+   "it",
+   "es",
+   "en"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://medizin-am-park.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "SG",
+  "website": "https://medizin-am-park.ch/"
+ },
+ {
+  "id": "2587e6be-3985-5bcc-be56-344281b751cc",
+  "name": "Medbase Bern Bahnhof",
+  "type": "healthcare",
+  "category": "clinic",
+  "description": "Медичний центр біля вокзалу Берна з україномовним лікарем.",
+  "descriptions": {
+   "uk": "Медичний центр біля вокзалу Берна з україномовним лікарем.",
+   "en": "Medical centre at Bern station with a Ukrainian-speaking doctor.",
+   "de": "Medizinisches Zentrum beim Bahnhof Bern mit einem Ukrainisch sprechenden Arzt."
+  },
+  "address": {
+   "street": "Parkterrasse",
+   "houseNumber": "10",
+   "postalCode": "3012",
+   "city": "Bern",
+   "canton": "BE"
+  },
+  "coordinate": {
+   "latitude": 46.949631,
+   "longitude": 7.438375
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BE",
+  "openingHours": [],
+  "languages": [
+   "de",
+   "uk",
+   "ru",
+   "en"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.medbase.ch/standorte/detail/medbase-bern-bahnhof",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BE",
+  "website": "https://www.medbase.ch/standorte/detail/medbase-bern-bahnhof"
+ },
+ {
+  "id": "ad3c5806-d425-5a15-9e21-7d591372eeda",
+  "name": "Medbase Toujours Basel Bahnhof",
+  "type": "healthcare",
+  "category": "clinic",
+  "description": "Медичний центр біля вокзалу Базеля, у команді є лікарі з українською мовою.",
+  "descriptions": {
+   "uk": "Медичний центр біля вокзалу Базеля, у команді є лікарі з українською мовою.",
+   "en": "Medical centre at Basel station with Ukrainian spoken in the team.",
+   "de": "Medizinisches Zentrum beim Bahnhof Basel, im Team wird auch Ukrainisch gesprochen."
+  },
+  "address": {
+   "street": "Centralbahnstrasse",
+   "houseNumber": "3",
+   "postalCode": "4051",
+   "city": "Basel",
+   "canton": "BS"
+  },
+  "coordinate": {
+   "latitude": 47.548588,
+   "longitude": 7.588044
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "BS",
+  "openingHours": [],
+  "languages": [
+   "de",
+   "ru",
+   "uk"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.medbase.ch/standorte/detail/medbase-toujours-basel-bahnhof",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "BS",
+  "website": "https://www.medbase.ch/standorte/detail/medbase-toujours-basel-bahnhof"
+ },
+ {
+  "id": "90be9214-4ed0-5e9c-9f35-bc8bf3a020a3",
+  "name": "Hautarztpraxis Feuerthalen",
+  "type": "healthcare",
+  "category": "clinic",
+  "description": "Дерматологічна практика біля Шаффгаузена, де приймають українською.",
+  "descriptions": {
+   "uk": "Дерматологічна практика біля Шаффгаузена, де приймають українською.",
+   "en": "Dermatology practice near Schaffhausen with consultations also in Ukrainian.",
+   "de": "Hautarztpraxis bei Schaffhausen mit Sprechstunden auch auf Ukrainisch."
+  },
+  "address": {
+   "street": "Schützenstrasse",
+   "houseNumber": "19",
+   "postalCode": "8245",
+   "city": "Feuerthalen",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.691624,
+   "longitude": 8.645899
+  },
+  "countryCode": "CH",
+  "subdivisionCode": "ZH",
+  "openingHours": [],
+  "languages": [
+   "de",
+   "en",
+   "ru",
+   "uk"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://hautarzt-schaffhausen.ch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "canton": "ZH",
+  "website": "https://hautarzt-schaffhausen.ch/"
+ }
+]

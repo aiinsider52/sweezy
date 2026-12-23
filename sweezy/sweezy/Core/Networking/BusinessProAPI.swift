@@ -109,6 +109,8 @@ enum BusinessProAPI {
         var search = ""
         var withLocation = false
         var limit = 60
+        /// Another country than the one in the profile, for looking around on the map.
+        var country: String?
     }
 
     private static func publicGET<T: Decodable>(_ path: String, items: [URLQueryItem] = []) async throws -> T {
@@ -123,7 +125,7 @@ enum BusinessProAPI {
 
     static func directory(_ query: DirectoryQuery) async throws -> BusinessDirectoryPage {
         try await publicGET("businesses/directory", items: [
-            URLQueryItem(name: "country", value: APIClient.countryCode),
+            URLQueryItem(name: "country", value: query.country ?? APIClient.countryCode),
             URLQueryItem(name: "kind", value: query.kind?.rawValue),
             URLQueryItem(name: "category", value: query.category?.rawValue),
             URLQueryItem(name: "language", value: query.ukrainianOnly ? "uk" : nil),

@@ -81,22 +81,16 @@ enum FestiveMarketText {
     }
 }
 
-/// Over the offices filter in the season: when offices close, grouped into ranges, and a reminder
-/// that each office sets its own hours.
-struct FestiveOfficeHoursPanel: View {
-    let country: ResidenceCountry
-    let canton: Canton?
-
-    private struct Line: Identifiable {
+/// When public offices close around the holidays, grouped into ranges.
+enum FestiveOfficeHours {
+    struct Line: Identifiable {
         let id: String
         let dates: String
         let value: String
         let closed: Bool
     }
 
-    private static let closedInk = Color(red: 0.64, green: 0.23, blue: 0.11)
-
-    private var lines: [Line] {
+    static func lines(country: ResidenceCountry, canton: Canton?) -> [Line] {
         let rows = FestiveClosures.upcoming(for: country, canton: canton).filter { $0.status != .partial }
         let month = DateFormatter()
         month.locale = AppLanguage.current.locale
@@ -127,63 +121,4 @@ struct FestiveOfficeHoursPanel: View {
         }
         return result
     }
-
-    private var title: String {
-        let place = country == .switzerland ? (canton?.rawValue ?? country.rawValue) : country.rawValue
-        return "festive.map.offices_title".localized(with: place)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Image(systemName: "building.columns.fill")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(.black)
-                    .frame(width: 26, height: 26)
-                    .background(JourneyVisual.lime, in: Circle())
-                Text(title)
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundColor(JourneyVisual.primaryText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-                Spacer(minLength: 0)
-            }
-            .padding(.bottom, 8)
-
-            ForEach(Array(lines.enumerated()), id: \.element.id) { index, line in
-                HStack {
-                    Text(line.dates)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(JourneyVisual.primaryText)
-                    Spacer(minLength: 8)
-                    Text(line.value)
-                        .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(line.closed ? Self.closedInk : JourneyVisual.secondaryText)
-                }
-                .padding(.vertical, 6)
-                .accessibilityElement(children: .combine)
-                if index < lines.count - 1 {
-                    Rectangle().fill(JourneyVisual.hairline).frame(height: 1)
-                }
-            }
-
-            Text("festive.map.offices_footnote".localized)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundColor(JourneyVisual.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.top, 8)
-        }
-        .padding(14)
-        .background(JourneyVisual.chrome, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
-        .shadow(color: .black.opacity(0.12), radius: 14, y: 5)
-        .accessibilityIdentifier("festive.map.offices")
-    }
-}
-
-/// A market that has been placed on the map.
-struct FestiveLocatedMarket: Identifiable {
-    let event: EventListing
-    let coordinate: CLLocationCoordinate2D
-    var id: String { event.id }
 }

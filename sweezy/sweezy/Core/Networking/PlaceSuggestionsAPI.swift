@@ -214,5 +214,7 @@ extension Place {
             reviewCount: business.reviewCount,
             source: Self.businessSourcePrefix + business.userID
         )
+        isSponsored = business.isSponsored
+        photoURL = business.coverURL ?? business.logoURL
     }
 }

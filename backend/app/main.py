@@ -196,6 +196,19 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         log.warning("seed_content_failed", error=str(exc))
 
+    def _seed_public_events() -> int:
+        from .services.events_seed import seed_public_events
+
+        with SessionLocal() as db:
+            return seed_public_events(db)
+
+    try:
+        added = await asyncio.to_thread(_seed_public_events)
+        if added:
+            log.info("seed_public_events_ok", changed=added)
+    except Exception as exc:
+        log.warning("seed_public_events_failed", error=str(exc))
+
     def _repair_listing_authors() -> dict:
         from .services.marketplace_author_repair import repair_orphan_listing_authors
 

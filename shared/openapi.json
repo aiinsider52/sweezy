@@ -8554,7 +8554,8 @@
           "telegram",
           "whatsapp",
           "email",
-          "phone"
+          "phone",
+          "website"
         ],
         "title": "EventContactType",
         "type": "string"
@@ -8799,6 +8800,28 @@
             "title": "Id",
             "type": "string"
           },
+          "image_credit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Credit"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
           "is_free": {
             "title": "Is Free",
             "type": "boolean"
@@ -8909,6 +8932,17 @@
           "view_count": {
             "title": "View Count",
             "type": "integer"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
           }
         },
         "required": [
@@ -9043,6 +9077,28 @@
             "title": "Id",
             "type": "string"
           },
+          "image_credit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Credit"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
           "is_free": {
             "title": "Is Free",
             "type": "boolean"
@@ -9153,6 +9209,17 @@
           "view_count": {
             "title": "View Count",
             "type": "integer"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
           }
         },
         "required": [

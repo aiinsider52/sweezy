@@ -41,11 +41,21 @@ class EventListing(Base):
     # Paid "Рекомендуємо" slot. Set by admins after an off-app payment; the
     # event is featured while this is in the future.
     promoted_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    # Cover photo for curated events (freely licensed, hosted on the website) and its credit line.
+    image_url: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    image_credit: Mapped[str | None] = mapped_column(String(200), nullable=True)
 
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+    @property
+    def website_url(self) -> str | None:
+        """Official page of a curated public event. Unlike personal contacts it is public."""
+        if self.contact_type == "website" and (self.contact_value or "").startswith("https://"):
+            return self.contact_value
+        return None
 
 
 class EventReport(Base):

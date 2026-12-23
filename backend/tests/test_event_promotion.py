@@ -36,6 +36,7 @@ def _event(
     subdivision: str,
     *,
     starts_in: timedelta,
+    ends_in: timedelta | None = None,
     title: str = "Community evening",
     is_free: bool = True,
     status: str = "approved",
@@ -53,6 +54,7 @@ def _event(
             currency_code="CHF",
             city="Test town",
             starts_at=datetime.now(timezone.utc) + starts_in,
+            ends_at=datetime.now(timezone.utc) + ends_in if ends_in is not None else None,
             is_free=is_free,
             price_info=None if is_free else "CHF 20",
             contact_type="email",
@@ -106,6 +108,20 @@ def test_promoted_event_is_listed_first_and_flagged() -> None:
     detail = client.get(f"/api/v1/events/{later}")
     assert detail.status_code == 200, detail.text
     assert detail.json()["is_promoted"] is True
+
+
+def test_promotion_lasts_while_the_event_is_running() -> None:
+    longer = _event("NW", starts_in=timedelta(days=-20), ends_in=timedelta(days=9), title="Open longer, not promoted")
+    running = _event(
+        "NW",
+        starts_in=timedelta(days=-3),
+        ends_in=timedelta(days=4),
+        title="Running market, promoted",
+        promoted_until=datetime.now(timezone.utc) + timedelta(days=2),
+    )
+
+    assert _listed_ids("NW", {longer, running}) == [running, longer]
+    assert _listed_ids("NW", {longer, running}, promoted_first="false") == [longer, running]
 
 
 def test_expired_promotion_is_not_ordered_first() -> None:

@@ -101,9 +101,12 @@ def list_events(
         stmt = stmt.where(EventListing.is_free.is_(True))
         count_stmt = count_stmt.where(EventListing.is_free.is_(True))
     if upcoming_only:
+        # "Upcoming" includes events that already opened and are still running
+        # (a Christmas market from 20 Nov to 23 Dec), not only future starts.
         now = datetime.utcnow()
-        stmt = stmt.where(EventListing.starts_at >= now)
-        count_stmt = count_stmt.where(EventListing.starts_at >= now)
+        still_on = func.coalesce(EventListing.ends_at, EventListing.starts_at) >= now
+        stmt = stmt.where(still_on)
+        count_stmt = count_stmt.where(still_on)
     if user_id:
         blocked_authors = select(MarketplaceBlock.blocked_author_id).where(MarketplaceBlock.user_id == user_id)
         stmt = stmt.where((EventListing.author_id.is_(None)) | (~EventListing.author_id.in_(blocked_authors)))
@@ -115,15 +118,15 @@ def list_events(
 
     ordering = [EventListing.starts_at.asc(), EventListing.created_at.desc()]
     if promoted_first:
-        # Portable CASE (SQLite + Postgres): live promotions of upcoming events
-        # rank 0, everything else keeps the regular order behind them.
+        # Portable CASE (SQLite + Postgres): live promotions of upcoming or still
+        # running events rank 0, everything else keeps the regular order behind them.
         promotion_now = datetime.now(timezone.utc)
         promoted_rank = case(
             (
                 and_(
                     EventListing.promoted_until.is_not(None),
                     EventListing.promoted_until > promotion_now,
-                    EventListing.starts_at >= promotion_now,
+                    func.coalesce(EventListing.ends_at, EventListing.starts_at) >= promotion_now,
                 ),
                 0,
             ),

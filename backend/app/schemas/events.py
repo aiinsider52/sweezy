@@ -28,6 +28,8 @@ class EventContactType(str, Enum):
     whatsapp = "whatsapp"
     email = "email"
     phone = "phone"
+    # Official page of a public event (markets, concerts) listed by Sweezy.
+    website = "website"
 
 
 class EventListingCreate(BaseModel):
@@ -60,6 +62,9 @@ class EventListingCreate(BaseModel):
             raise ValueError("subdivision_code is required")
         self.canton = self.subdivision_code
         self.currency_code = validate_currency(self.country_code, self.currency_code)
+        if self.contact_type == EventContactType.website:
+            # Website links are only set by Sweezy for curated public events.
+            raise ValueError("contact_type 'website' is reserved for curated events")
         return self
 
 
@@ -96,6 +101,11 @@ class EventListingResponse(BaseModel):
     is_private: bool = False
     price_info: Optional[str] = None
     contact_type: str
+    # Public link for curated events (contact_type "website"); personal contacts stay hidden.
+    website_url: Optional[str] = None
+    # Cover photo of a curated event and its author/license line, e.g. "Jane Doe · CC BY-SA 4.0 · Wikimedia Commons".
+    image_url: Optional[str] = None
+    image_credit: Optional[str] = None
     organizer_name: str
     author_id: Optional[str] = None
     status: str

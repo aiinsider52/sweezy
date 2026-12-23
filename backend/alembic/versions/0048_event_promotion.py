@@ -1,14 +1,14 @@
 """Paid event promotion: featured ("Рекомендуємо") slot in the events afisha
 
 Revision ID: 0048_event_promotion
-Revises: 0047_media_uploads
+Revises: 0048_event_images
 """
 
 import sqlalchemy as sa
 from alembic import op
 
 revision = "0048_event_promotion"
-down_revision = "0047_media_uploads"
+down_revision = "0048_event_images"
 branch_labels = None
 depends_on = None
 

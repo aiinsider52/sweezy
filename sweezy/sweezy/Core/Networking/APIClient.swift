@@ -438,7 +438,7 @@ enum APIClient {
         case .summary: targetKey = "summary"
         case .experience(let id): targetKey = "experience:\(id.uuidString)"
         }
-        let url = url("ai/cv-improve")
+        let url = countryScopedURL("ai/cv-improve")
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -498,7 +498,7 @@ enum APIClient {
     }
 
     static func translateCVToGerman(resume: CVResume) async throws -> CVResume {
-        let url = url("ai/cv-translate")
+        let url = countryScopedURL("ai/cv-translate")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -681,7 +681,8 @@ enum APIClient {
             "company": company,
             "description": description,
             "language": language,
-            "candidateSummary": candidateSummary
+            "candidateSummary": candidateSummary,
+            "country": countryCode
         ]
         req.httpBody = try? JSONSerialization.data(withJSONObject: body.compactMapValues { $0 })
         do {
@@ -1417,6 +1418,7 @@ extension APIClient {
 
     static func fetchEvents(category: EventCategory? = nil,
                             canton: String? = nil,
+                            freeOnly: Bool = false,
                             page: Int = 1) async throws -> EventListingPage {
         var comps = URLComponents(url: url("events"), resolvingAgainstBaseURL: false)
         var items: [URLQueryItem] = [
@@ -1426,6 +1428,7 @@ extension APIClient {
         ]
         if let category { items.append(URLQueryItem(name: "category", value: category.rawValue)) }
         if let canton, canton != "all" { items.append(URLQueryItem(name: "canton", value: canton)) }
+        if freeOnly { items.append(URLQueryItem(name: "free_only", value: "true")) }
         comps?.queryItems = items
         guard let finalURL = comps?.url else { throw URLError(.badURL) }
         let (data, resp) = try await timedData(from: finalURL, context: "events_list")

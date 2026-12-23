@@ -1,11 +1,12 @@
 import SwiftUI
 
-/// Shared frame for login and registration: the story scene runs edge to edge at the top,
-/// and a paper sheet with the heading and the form slides over its lower edge.
+/// Shared frame for the account screens: kicker and close on top, the story picture as an
+/// inset card, an uppercase headline with a lime marker on its second line, then the form.
 struct AuthScaffold<Content: View>: View {
-    let scene: String
+    let scene: String?
     let eyebrow: String
-    let title: String
+    let headline: String
+    let headlineMark: String
     let subtitle: String
     var closeIdentifier = "auth.close"
     let onClose: () -> Void
@@ -15,94 +16,217 @@ struct AuthScaffold<Content: View>: View {
     @State private var appeared = false
 
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+        ZStack {
+            JourneyPageBackground()
 
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 0) {
-                    hero
-                    sheet
+                VStack(alignment: .leading, spacing: 0) {
+                    AuthTopBar(eyebrow: eyebrow, closeIdentifier: closeIdentifier, onClose: onClose)
+
+                    if let scene {
+                        AuthSceneCard(scene: scene)
+                            .padding(.top, 14)
+                            .scaleEffect(appeared || reduceMotion ? 1 : 0.97)
+                    }
+
+                    AuthHeadline(line: headline, mark: headlineMark, subtitle: subtitle)
+                        .padding(.top, scene == nil ? 18 : 22)
+                        .opacity(appeared || reduceMotion ? 1 : 0)
+                        .offset(y: appeared || reduceMotion ? 0 : 12)
+
+                    content
+                        .padding(.top, 24)
+                        .opacity(appeared || reduceMotion ? 1 : 0)
+                        .offset(y: appeared || reduceMotion ? 0 : 18)
                 }
+                .padding(.horizontal, Editorial.pagePadding)
+                .padding(.top, 10)
+                .padding(.bottom, 40)
             }
             .scrollDismissesKeyboard(.interactively)
-            .ignoresSafeArea(edges: .top)
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .onAppear {
+            withAnimation(reduceMotion ? nil : .spring(response: 0.6, dampingFraction: 0.88)) {
+                appeared = true
+            }
+        }
+    }
+}
 
+/// Lime dot and kicker on the left, an outlined close button on the right.
+struct AuthTopBar<Leading: View>: View {
+    let eyebrow: String
+    var closeIdentifier = "auth.close"
+    var closeDisabled = false
+    let onClose: () -> Void
+    @ViewBuilder var leading: Leading
+
+    var body: some View {
+        HStack(spacing: 10) {
+            leading
+            HStack(spacing: 7) {
+                Circle().fill(JourneyVisual.lime).frame(width: 8, height: 8)
+                EditorialKicker(text: eyebrow, color: JourneyVisual.primaryText)
+            }
+            Spacer(minLength: 8)
             Button(action: onClose) {
                 Image(systemName: "xmark")
                     .font(.system(size: 14, weight: .bold))
                     .foregroundColor(JourneyVisual.primaryText)
                     .frame(width: 40, height: 40)
-                    .background(.ultraThinMaterial, in: Circle())
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.6), lineWidth: 1))
-                    .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+                    .overlay(Circle().strokeBorder(JourneyVisual.softBorder, lineWidth: 1))
+                    .contentShape(Circle())
             }
             .buttonStyle(ScaleButtonStyle(scaleAmount: 0.94, hapticStyle: .light))
-            .padding(.top, 8)
-            .padding(.trailing, 18)
+            .disabled(closeDisabled)
             .accessibilityLabel("common.close".localized)
             .accessibilityIdentifier(closeIdentifier)
         }
-        .toolbar(.hidden, for: .navigationBar)
-        .onAppear {
-            withAnimation(reduceMotion ? nil : .spring(response: 0.7, dampingFraction: 0.86)) {
-                appeared = true
-            }
-        }
+        .frame(minHeight: 44)
     }
+}
 
-    private var hero: some View {
-        FocusedSceneImage(name: "story-\(scene)", focusY: 0.38)
-            .frame(height: 320)
+extension AuthTopBar where Leading == EmptyView {
+    init(eyebrow: String, closeIdentifier: String = "auth.close", closeDisabled: Bool = false, onClose: @escaping () -> Void) {
+        self.init(eyebrow: eyebrow, closeIdentifier: closeIdentifier, closeDisabled: closeDisabled, onClose: onClose) { EmptyView() }
+    }
+}
+
+/// The story picture as a rounded inset card, like the tool screens.
+struct AuthSceneCard: View {
+    let scene: String
+    var height: CGFloat = 150
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
+
+    /// The mascot wears a tall hat during the season, so the crop moves up to keep it in the picture.
+    private var focusY: CGFloat { festiveDecor && FestiveSeason.isSeasonNow ? 0.1 : 0.42 }
+
+    var body: some View {
+        Color.clear
+            .frame(height: height)
             .frame(maxWidth: .infinity)
-            .scaleEffect(appeared || reduceMotion ? 1 : 1.08)
-            .clipped()
-            .overlay(alignment: .top) {
-                // Keeps the status bar readable over bright sky.
-                LinearGradient(colors: [JourneyVisual.pageBackground.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 90)
-            }
+            .overlay { FocusedSceneImage(name: "story-\(scene)", focusY: focusY) }
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .accessibilityHidden(true)
     }
+}
 
-    private var sheet: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    Circle().fill(JourneyVisual.lime).frame(width: 7, height: 7)
-                    Text(eyebrow.uppercased())
-                        .font(.system(size: 11, weight: .heavy))
-                        .tracking(1.1)
-                        .foregroundColor(JourneyVisual.accentText)
-                }
-                Text(title)
-                    .font(.system(size: 31, weight: .bold))
-                    .tracking(-0.4)
-                    .foregroundColor(JourneyVisual.primaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityAddTraits(.isHeader)
+/// "КОНТО / ERSTELLEN": heavy uppercase, the second line under a lime marker.
+struct AuthHeadline: View {
+    let line: String
+    let mark: String
+    var subtitle: String? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(line.uppercased())
+                LimeMark(text: mark.uppercased())
+            }
+            .font(Editorial.display(34))
+            .tracking(-0.9)
+            .foregroundColor(JourneyVisual.primaryText)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+
+            if let subtitle, !subtitle.isEmpty {
                 Text(subtitle)
                     .font(.system(size: 15, weight: .medium))
                     .foregroundColor(JourneyVisual.secondaryText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .opacity(appeared || reduceMotion ? 1 : 0)
-            .offset(y: appeared || reduceMotion ? 0 : 14)
-
-            content
-                .opacity(appeared || reduceMotion ? 1 : 0)
-                .offset(y: appeared || reduceMotion ? 0 : 22)
         }
-        .padding(.horizontal, 22)
-        .padding(.top, 26)
-        .padding(.bottom, 40)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32, style: .continuous)
-                .fill(JourneyVisual.pageBackground)
-                .shadow(color: .black.opacity(0.08), radius: 18, y: -6)
-                .ignoresSafeArea(edges: .bottom)
-        )
-        .padding(.top, -36)
+    }
+}
+
+/// Six digit cells over one hidden field, so paste and the keyboard's code suggestion work.
+struct AuthCodeField: View {
+    @Binding var code: String
+    var focus: FocusState<Bool>.Binding
+    var label: String
+    var identifier = "auth.code"
+
+    private var digits: [Character] { Array(code.filter(\.isNumber).prefix(6)) }
+
+    var body: some View {
+        ZStack {
+            TextField("", text: $code)
+                .keyboardType(.numberPad)
+                .textContentType(.oneTimeCode)
+                .focused(focus)
+                .foregroundStyle(.clear)
+                .tint(.clear)
+                .accessibilityLabel(label)
+                .accessibilityIdentifier(identifier)
+
+            HStack(spacing: 8) {
+                ForEach(0..<6, id: \.self) { index in
+                    cell(at: index)
+                }
+            }
+            .allowsHitTesting(false)
+        }
+        .frame(height: 62)
+        .contentShape(Rectangle())
+        .onTapGesture { focus.wrappedValue = true }
+        .onChange(of: code) { _, newValue in
+            let filtered = String(newValue.filter(\.isNumber).prefix(6))
+            if filtered != newValue { code = filtered }
+        }
+    }
+
+    private func cell(at index: Int) -> some View {
+        let hasValue = index < digits.count
+        let isCurrent = focus.wrappedValue && digits.count < 6 && index == digits.count
+
+        return Text(hasValue ? String(digits[index]) : "")
+            .font(.system(size: 26, weight: .heavy).monospacedDigit())
+            .foregroundStyle(JourneyVisual.primaryText)
+            .frame(maxWidth: .infinity)
+            .frame(height: 60)
+            .background(hasValue ? Theme.Colors.card : JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(
+                        isCurrent ? JourneyVisual.primaryText : (hasValue ? JourneyVisual.primaryText.opacity(0.28) : JourneyVisual.softBorder),
+                        lineWidth: isCurrent ? 2 : 1
+                    )
+            )
+            .overlay(alignment: .bottom) {
+                if isCurrent {
+                    Capsule().fill(JourneyVisual.lime).frame(width: 18, height: 3).padding(.bottom, 10)
+                }
+            }
+            .animation(.easeOut(duration: 0.15), value: digits.count)
+    }
+}
+
+/// Quiet text action under a form ("Code erneut senden").
+struct AuthTextButton: View {
+    let title: String
+    var icon: String? = nil
+    var isEnabled = true
+    var identifier: String? = nil
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 7) {
+                if let icon { Image(systemName: icon) }
+                Text(title).underline(isEnabled, color: JourneyVisual.lime)
+            }
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundColor(isEnabled ? JourneyVisual.primaryText : JourneyVisual.secondaryText)
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 44)
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .accessibilityIdentifier(identifier ?? title)
     }
 }
 
@@ -130,9 +254,9 @@ struct AuthField<Field: Hashable>: View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(isFocused ? .black : JourneyVisual.accentText)
+                .foregroundColor(isFocused ? .black : JourneyVisual.primaryText)
                 .frame(width: 36, height: 36)
-                .background(isFocused ? JourneyVisual.lime : JourneyVisual.softSurface, in: Circle())
+                .background(isFocused ? JourneyVisual.lime : JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(label)
@@ -165,12 +289,11 @@ struct AuthField<Field: Hashable>: View {
         .padding(.leading, 10)
         .padding(.trailing, isSecure ? 6 : 14)
         .frame(height: 64)
-        .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(isFocused ? JourneyVisual.accentStrong : JourneyVisual.softBorder, lineWidth: isFocused ? 1.5 : 1)
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .strokeBorder(isFocused ? JourneyVisual.primaryText : JourneyVisual.softBorder, lineWidth: isFocused ? 1.5 : 1)
         )
-        .shadow(color: isFocused ? JourneyVisual.lime.opacity(0.28) : .black.opacity(0.03), radius: isFocused ? 12 : 6, y: 3)
         .contentShape(Rectangle())
         .onTapGesture { focus.wrappedValue = field }
         .animation(.easeOut(duration: 0.18), value: isFocused)
@@ -186,7 +309,7 @@ struct AuthField<Field: Hashable>: View {
     }
 }
 
-/// Lime call to action with the arrow in a black disc.
+/// Ink capsule with the arrow in a lime disc, the app's main call to action.
 struct AuthPrimaryButton: View {
     let title: String
     var isLoading = false
@@ -199,26 +322,28 @@ struct AuthPrimaryButton: View {
             HStack {
                 Text(title)
                     .font(.system(size: 17, weight: .bold))
-                Spacer()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Spacer(minLength: 8)
                 ZStack {
-                    Circle().fill(Color.black)
+                    Circle().fill(isEnabled ? JourneyVisual.lime : JourneyVisual.primaryText.opacity(0.12))
                     if isLoading {
-                        ProgressView().tint(JourneyVisual.lime).scaleEffect(0.8)
+                        ProgressView().tint(.black).scaleEffect(0.8)
                     } else {
                         Image(systemName: "arrow.right")
                             .font(.system(size: 15, weight: .bold))
-                            .foregroundColor(JourneyVisual.lime)
+                            .foregroundColor(isEnabled ? .black : JourneyVisual.secondaryText)
                     }
                 }
                 .frame(width: 40, height: 40)
             }
-            .foregroundColor(.black)
+            .foregroundColor(isEnabled ? JourneyVisual.pageBackground : JourneyVisual.secondaryText)
             .padding(.leading, 22)
             .padding(.trailing, 8)
             .frame(height: 56)
-            .background(JourneyVisual.lime, in: Capsule())
-            .shadow(color: JourneyVisual.lime.opacity(isEnabled ? 0.45 : 0), radius: 16, y: 6)
-            .opacity(isEnabled ? 1 : 0.45)
+            .background(isEnabled ? JourneyVisual.primaryText : JourneyVisual.softSurface, in: Capsule())
+            .festiveSnow(cornerRadius: 28, when: isEnabled)
+            .overlay(Capsule().strokeBorder(isEnabled ? Color.clear : JourneyVisual.softBorder, lineWidth: 1))
         }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
         .disabled(!isEnabled || isLoading)

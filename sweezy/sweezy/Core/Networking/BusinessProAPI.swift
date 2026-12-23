@@ -7,7 +7,7 @@ enum BusinessProAPI {
         APIErrorText.error(domain: "BusinessProAPI", status: (response as? HTTPURLResponse)?.statusCode ?? 0, data: data)
     }
 
-    private static func request<T: Decodable>(
+    static func request<T: Decodable>(
         _ path: String,
         method: String = "GET",
         body: Data? = nil,
@@ -23,7 +23,7 @@ enum BusinessProAPI {
         return try ChatAPI.decoder.decode(T.self, from: data)
     }
 
-    private static func encoded<T: Encodable>(_ value: T) throws -> Data {
+    static func encoded<T: Encodable>(_ value: T) throws -> Data {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         return try encoder.encode(value)
@@ -109,6 +109,8 @@ enum BusinessProAPI {
         var search = ""
         var withLocation = false
         var limit = 60
+        /// Another country than the one in the profile, for looking around on the map.
+        var country: String?
     }
 
     private static func publicGET<T: Decodable>(_ path: String, items: [URLQueryItem] = []) async throws -> T {
@@ -123,7 +125,7 @@ enum BusinessProAPI {
 
     static func directory(_ query: DirectoryQuery) async throws -> BusinessDirectoryPage {
         try await publicGET("businesses/directory", items: [
-            URLQueryItem(name: "country", value: APIClient.countryCode),
+            URLQueryItem(name: "country", value: query.country ?? APIClient.countryCode),
             URLQueryItem(name: "kind", value: query.kind?.rawValue),
             URLQueryItem(name: "category", value: query.category?.rawValue),
             URLQueryItem(name: "language", value: query.ukrainianOnly ? "uk" : nil),

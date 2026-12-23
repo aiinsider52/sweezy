@@ -18,6 +18,6 @@ Datenschutz:
 • Optionaler ungefährer Standort für Kartenfunktionen, nur mit Ihrer Erlaubnis
 • Wir verkaufen Ihre Daten nicht und nutzen kein Werbe-Tracking
 
-Support: https://sweezy-api.onrender.com/support
-Datenschutz: https://sweezy-api.onrender.com/legal/privacy
-Nutzungsbedingungen: https://sweezy-api.onrender.com/legal/terms
+Support: https://www.sweezy.world/support
+Datenschutz: https://www.sweezy.world/privacy
+Nutzungsbedingungen: https://www.sweezy.world/terms

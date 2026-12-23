@@ -756,54 +756,65 @@ private struct TimelineChecklistRow: View {
     }
 }
 
-// MARK: - Checklist Detail View (Redesigned)
+// MARK: - Checklist Detail View (step-by-step plan)
 
 struct ChecklistDetailView: View {
     let checklist: Checklist
     @EnvironmentObject private var appContainer: AppContainer
-    @AppStorage("checklist_progress_version") private var checklistProgressVersion = 0
+    @Environment(\.dismiss) private var dismiss
+    @AppStorage(JourneyPlanProgress.versionKey) private var checklistProgressVersion = 0
     @State private var completedSteps: Set<UUID> = []
     @State private var expandedSteps: Set<UUID> = []
     @State private var showCelebration = false
     @State private var showXPToast = false
     @State private var earnedXP = 0
-    
-    private var sortedSteps: [ChecklistStep] { checklist.steps.sorted { $0.order < $1.order } }
+
+    private var sortedSteps: [ChecklistStep] { checklist.orderedSteps }
     private var completion: Double {
         guard !checklist.steps.isEmpty else { return 0 }
         return Double(completedSteps.count) / Double(checklist.steps.count)
     }
-    
+    private var nextStep: ChecklistStep? { JourneyPlanProgress.nextStep(in: checklist, completed: completedSteps) }
+
     init(checklist: Checklist) {
         self.checklist = checklist
-        let key = AccountScopedStorage.checklistCompletedKey(for: checklist.id)
-        if let saved = UserDefaults.standard.array(forKey: key) as? [String] {
-            _completedSteps = State(initialValue: Set(saved.compactMap { UUID(uuidString: $0) }))
-        }
+        _completedSteps = State(initialValue: JourneyPlanProgress.completed(checklist))
     }
-    
+
+    /// The guide that explains this plan: the one that names it, else one on the same topic.
+    private var relatedGuide: Guide? {
+        let guides = appContainer.contentService.getGuidesForLocale(appContainer.currentLocale.identifier)
+        let id = checklist.id.uuidString.lowercased()
+        if let named = guides.first(where: { $0.relatedChecklistId?.lowercased() == id }) { return named }
+        guard let topic = checklist.guideTopic else { return nil }
+        return guides.filter { $0.category == topic }.max { $0.priority < $1.priority }
+    }
+
     var body: some View {
-        ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+        ZStack(alignment: .top) {
+            JourneyPageBackground()
 
             ScrollView(showsIndicators: false) {
-                VStack(spacing: Theme.Spacing.lg) {
-                    // Hero header
-                    heroHeader
-                    
-                    // Progress card
-                    progressCard
-                    
-                    // Steps
+                VStack(alignment: .leading, spacing: 18) {
+                    topBar
+                    heroCard
+                    if let nextStep {
+                        nextStepCard(nextStep)
+                    } else if !checklist.steps.isEmpty {
+                        doneCard
+                    }
                     stepsSection
+                    if let relatedGuide {
+                        guideLink(relatedGuide)
+                    }
                 }
-                .padding(.bottom, 100)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 120)
             }
         }
-        // The title already sits under the scene; repeating it in the bar crowded the top.
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
         .interactiveSwipeBackEnabled()
+        .hidesJourneyBottomBar()
         .onAppear {
             reloadCompletedSteps()
             appContainer.userStats.setChecklistActive(id: checklist.id, active: !completedSteps.isEmpty)
@@ -824,146 +835,205 @@ struct ChecklistDetailView: View {
             }
         }
         .onChange(of: completion) { old, new in
-            if new >= 1.0 && old < 1.0 {
-                withAnimation(.spring()) { showCelebration = true }
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
-                AppReviewManager.recordChecklistCompleted()
-                
-                // Award bonus XP (use centralized XP table so UI and totals always match)
-                let bonus = GamificationXP.value(for: .checklistCompleted)
-                earnedXP = bonus
-                EventBus.shared.emit(
-                    GamEvent(
-                        type: .checklistCompleted,
-                        metadata: [
-                            "entityId": checklist.id.uuidString,
-                            "checklistId": checklist.id.uuidString
-                        ]
-                    )
-                )
-                
-                DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
-                    withAnimation { showCelebration = false }
-                }
+            guard new >= 1.0 && old < 1.0 else { return }
+            earnedXP = GamificationXP.value(for: .checklistCompleted)
+            withAnimation(.spring()) { showCelebration = true }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+                withAnimation { showCelebration = false }
             }
         }
-    }
-    
-    /// Illustrated moment that matches the checklist topic (moving in, documents, work…).
-    private var heroScene: String {
-        switch checklist.category {
-        case .arrival: return "login"
-        case .housing: return "housing"
-        case .work: return "jobs"
-        case .education, .integration: return "language"
-        case .family: return "events"
-        default: return "documents"
-        }
+        .accessibilityIdentifier("checklist.detail.screen")
     }
 
-    private var heroHeader: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            StoryScene(name: heroScene, height: 180)
-                .overlay(alignment: .bottomLeading) {
-                    HStack(spacing: 6) {
-                        Image(systemName: checklist.category.iconName)
-                        Text(checklist.category.localizedName)
-                    }
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(.black)
-                    .padding(.horizontal, 11)
-                    .frame(height: 28)
-                    .background(JourneyVisual.lime, in: Capsule())
-                    .padding(14)
-                }
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text(checklist.title)
-                    .font(.system(size: 26, weight: .bold))
+    private var topBar: some View {
+        HStack {
+            Button { dismiss() } label: {
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 17, weight: .bold))
                     .foregroundColor(JourneyVisual.primaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text(checklist.description)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(JourneyVisual.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                HStack(spacing: 8) {
-                    metaPill(checklist.estimatedDuration, icon: "clock")
-                    metaPill(checklist.difficulty.localizedName, icon: "speedometer")
-                }
-                .padding(.top, 2)
+                    .frame(width: 46, height: 46)
+                    .background(Theme.Colors.card, in: Circle())
+                    .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("common.back".localized)
+
+            Spacer()
+
+            ShareLink(item: shareText) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundColor(JourneyVisual.primaryText)
+                    .frame(width: 46, height: 46)
+                    .background(Theme.Colors.card, in: Circle())
+                    .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
+            }
+            .accessibilityLabel("common.share".localized)
         }
-        .padding(.horizontal, Theme.Spacing.md)
         .padding(.top, 8)
     }
 
-    private func metaPill(_ text: String, icon: String) -> some View {
-        Label(text, systemImage: icon)
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundColor(JourneyVisual.primaryText)
-            .padding(.horizontal, 11)
-            .frame(height: 30)
-            .background(Theme.Colors.card, in: Capsule())
-            .overlay(Capsule().stroke(JourneyVisual.softBorder, lineWidth: 1))
+    /// Dark plan cover: topic, title, a big step counter and one capsule per step.
+    private var heroCard: some View {
+        let shape = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 7) {
+                Image(systemName: checklist.category.iconName)
+                    .font(.system(size: 11, weight: .bold))
+                Text(checklist.category.localizedName.uppercased())
+                    .font(.system(size: 11, weight: .black))
+                    .tracking(0.8)
+                    .lineLimit(1)
+            }
+            .foregroundColor(JourneyVisual.lime)
+
+            Text(checklist.title)
+                .font(.system(size: 28, weight: .heavy))
+                .tracking(-0.5)
+                .foregroundColor(.white)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 12)
+
+            if !checklist.description.isEmpty {
+                Text(checklist.description)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundColor(.white.opacity(0.68))
+                    .lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+            }
+
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("\(completedSteps.count)")
+                    .font(.system(size: 54, weight: .heavy).monospacedDigit())
+                    .foregroundColor(JourneyVisual.lime)
+                    .contentTransition(.numericText(value: Double(completedSteps.count)))
+                Text("/ \(checklist.steps.count)")
+                    .font(.system(size: 22, weight: .bold).monospacedDigit())
+                    .foregroundColor(.white.opacity(0.5))
+                Spacer()
+                Text("\(Int(completion * 100))%")
+                    .font(.system(size: 15, weight: .heavy).monospacedDigit())
+                    .foregroundColor(.white)
+                    .contentTransition(.numericText(value: completion))
+            }
+            .padding(.top, 18)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("journey.directory.checklists.steps_count".localized(with: completedSteps.count, checklist.steps.count))
+
+            JourneyPlanSegments(total: checklist.steps.count, done: completedSteps.count, onDark: true, height: 8)
+                .padding(.top, 6)
+
+            HStack(spacing: 8) {
+                heroPill(checklist.estimatedDuration, icon: "clock")
+                heroPill(checklist.difficulty.localizedName, icon: "speedometer")
+            }
+            .padding(.top, 16)
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(JourneyVisual.black, in: shape)
+        .overlay(shape.stroke(Color.white.opacity(0.08), lineWidth: 1))
     }
 
-    private var progressCard: some View {
-        HStack(spacing: 20) {
-            // Circular progress
-            ZStack {
-                Circle()
-                    .stroke(JourneyVisual.softBorder, lineWidth: 8)
-                    .frame(width: 80, height: 80)
-                
-                Circle()
-                    .trim(from: 0, to: completion)
-                    .stroke(
-                        JourneyVisual.lime,
-                        style: StrokeStyle(lineWidth: 8, lineCap: .round)
-                    )
-                    .frame(width: 80, height: 80)
-                    .rotationEffect(.degrees(-90))
-                    .animation(.spring(response: 0.5), value: completion)
-                
-                Text("\(Int(completion * 100))%")
-                    .font(.system(size: 18, weight: .bold, design: .default))
-                    .foregroundColor(JourneyVisual.primaryText)
-            }
-            .accessibilityLabel("Прогрес".localized)
-            .accessibilityValue("%@ відсотків".localized(with: "\(Int(completion * 100))"))
-            
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Прогрес".localized)
-                    .font(Theme.Typography.headline)
-                    .foregroundColor(Theme.Colors.textPrimary)
-                
-                Text("%@ з %@ кроків виконано".localized(with: "\(completedSteps.count)", "\(checklist.steps.count)"))
-                    .font(Theme.Typography.caption)
-                    .foregroundColor(Theme.Colors.textSecondary)
-                
-                if completion < 1.0 {
-                    Text("Залишилось: %@".localized(with: "\(checklist.steps.count - completedSteps.count)"))
-                        .font(.system(size: 12))
-                        .foregroundColor(Theme.Colors.textTertiary)
-                }
-            }
-            
-            Spacer()
-        }
-        .padding(16)
-        .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
-        .padding(.horizontal, Theme.Spacing.md)
+    private func heroPill(_ text: String, icon: String) -> some View {
+        Label(text, systemImage: icon)
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(.white.opacity(0.86))
+            .lineLimit(1)
+            .padding(.horizontal, 11)
+            .frame(height: 30)
+            .background(Color.white.opacity(0.1), in: Capsule())
     }
-    
+
+    /// The one thing to do now, big enough to act on without reading the whole list.
+    private func nextStepCard(_ step: ChecklistStep) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        let number = (sortedSteps.firstIndex(of: step) ?? 0) + 1
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("journey.plan.next_step".localized.uppercased())
+                    .font(.system(size: 11, weight: .black))
+                    .tracking(0.9)
+                    .foregroundColor(.black.opacity(0.6))
+                Spacer()
+                Text("\(number)/\(checklist.steps.count)")
+                    .font(.system(size: 12, weight: .heavy).monospacedDigit())
+                    .foregroundColor(.black.opacity(0.6))
+            }
+
+            Text(step.title)
+                .font(.system(size: 21, weight: .heavy))
+                .tracking(-0.3)
+                .foregroundColor(.black)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if !step.description.isEmpty {
+                Text(step.description)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(.black.opacity(0.72))
+                    .lineSpacing(2)
+                    .lineLimit(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack(spacing: 10) {
+                Button { toggleStep(step) } label: {
+                    Label("journey.plan.mark_done".localized, systemImage: "checkmark")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(JourneyVisual.lime)
+                        .padding(.horizontal, 20)
+                        .frame(height: 48)
+                        .background(JourneyVisual.black, in: Capsule())
+                }
+                .buttonStyle(ScaleButtonStyle(scaleAmount: 0.96, hapticStyle: .medium))
+                .accessibilityIdentifier("checklist.detail.markNext")
+
+                if let time = step.estimatedTime {
+                    Label(time, systemImage: "clock")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(.black.opacity(0.62))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 4)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(JourneyVisual.lime, in: shape)
+        .transition(.opacity.combined(with: .scale(scale: 0.98)))
+        .id(step.id)
+    }
+
+    private var doneCard: some View {
+        let shape = RoundedRectangle(cornerRadius: 26, style: .continuous)
+        return HStack(spacing: 14) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 20, weight: .black))
+                .foregroundColor(JourneyVisual.lime)
+                .frame(width: 52, height: 52)
+                .background(JourneyVisual.black, in: Circle())
+            VStack(alignment: .leading, spacing: 3) {
+                Text("journey.plan.all_done".localized)
+                    .font(.system(size: 19, weight: .heavy))
+                    .foregroundColor(.black)
+                Text("journey.directory.checklists.steps_count".localized(with: completedSteps.count, checklist.steps.count))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.black.opacity(0.62))
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(18)
+        .background(JourneyVisual.lime, in: shape)
+    }
+
     private var stepsSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Кроки".localized)
-                    .font(Theme.Typography.headline)
-                    .foregroundColor(Theme.Colors.textPrimary)
+                Text("journey.plan.all_steps".localized)
+                    .font(.system(size: 19, weight: .bold))
+                    .foregroundColor(JourneyVisual.primaryText)
 
                 Spacer()
 
@@ -975,8 +1045,7 @@ struct ChecklistDetailView: View {
                     .padding(.vertical, 5)
                     .background(JourneyVisual.lime, in: Capsule())
             }
-            .padding(.horizontal, Theme.Spacing.md)
-            .padding(.bottom, 16)
+            .padding(.bottom, 12)
 
             ForEach(Array(sortedSteps.enumerated()), id: \.element.id) { index, step in
                 StepCard(
@@ -999,9 +1068,48 @@ struct ChecklistDetailView: View {
                     }
                 )
             }
+            .padding(.horizontal, -Theme.Spacing.md)
         }
     }
-    
+
+    private func guideLink(_ guide: Guide) -> some View {
+        NavigationLink(destination: GuideDetailView(guide: guide)) {
+            HStack(spacing: 14) {
+                Color.clear
+                    .frame(width: 58, height: 58)
+                    .overlay { JourneyRemoteImage(url: guide.coverURL, fallbackAsset: guide.coverAsset) }
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("journey.plan.read_guide".localized.uppercased())
+                        .font(.system(size: 10, weight: .black))
+                        .tracking(0.8)
+                        .foregroundColor(JourneyVisual.kicker)
+                    Text(guide.title)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(JourneyVisual.primaryText)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(2)
+                    Text("journey.directory.reading_time_minutes".localized(with: guide.estimatedReadingTime))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(JourneyVisual.secondaryText)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(JourneyVisual.primaryText)
+            }
+            .padding(14)
+            .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
+        }
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .light))
+    }
+
+    private var shareText: String {
+        ([checklist.title] + sortedSteps.enumerated().map { "\($0.offset + 1). \($0.element.title)" })
+            .joined(separator: "\n")
+    }
+
     private var xpToast: some View {
         HStack(spacing: 8) {
             Image(systemName: "star.fill")
@@ -1024,66 +1132,23 @@ struct ChecklistDetailView: View {
         )
         .padding(.top, 60)
     }
-    
+
     private func toggleStep(_ step: ChecklistStep) {
         let wasCompleted = completedSteps.contains(step.id)
-        
-        withAnimation(.spring(response: 0.3)) {
-            if wasCompleted {
-                completedSteps.remove(step.id)
-            } else {
-                completedSteps.insert(step.id)
-                let stepXP = GamificationXP.value(for: .checklistStepCompleted)
-                earnedXP = stepXP
-                withAnimation { showXPToast = true }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    withAnimation { showXPToast = false }
-                }
-            }
+        let updated = JourneyPlanProgress.toggle(step, in: checklist, appContainer: appContainer)
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
+            completedSteps = updated
         }
-        
-        // Save
-        let key = AccountScopedStorage.checklistCompletedKey(for: checklist.id)
-        UserDefaults.standard.set(completedSteps.map { $0.uuidString }, forKey: key)
-        checklistProgressVersion += 1
-        // Sync active state
-        appContainer.userStats.setChecklistActive(id: checklist.id, active: !completedSteps.isEmpty)
-        
-        // Gamification + analytics
-        if !wasCompleted {
-            EventBus.shared.emit(
-                GamEvent(
-                    type: .checklistStepCompleted,
-                    metadata: [
-                        "entityId": step.id.uuidString,
-                        "stepId": step.id.uuidString
-                    ]
-                )
-            )
-            appContainer.analytics.track("checklist_step_completed", properties: [
-                "checklist_id": checklist.id.uuidString,
-                "step_id": step.id.uuidString,
-                "category": checklist.category.rawValue
-            ])
-            let total = checklist.steps.count
-            if completedSteps.count == total {
-                appContainer.analytics.track("checklist_completed", properties: [
-                    "checklist_id": checklist.id.uuidString,
-                    "category": checklist.category.rawValue
-                ])
-            }
+        guard !wasCompleted else { return }
+        earnedXP = GamificationXP.value(for: .checklistStepCompleted)
+        withAnimation { showXPToast = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            withAnimation { showXPToast = false }
         }
-        
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
     }
 
     private func reloadCompletedSteps() {
-        let key = AccountScopedStorage.checklistCompletedKey(for: checklist.id)
-        if let saved = UserDefaults.standard.array(forKey: key) as? [String] {
-            completedSteps = Set(saved.compactMap { UUID(uuidString: $0) })
-        } else {
-            completedSteps = []
-        }
+        completedSteps = JourneyPlanProgress.completed(checklist)
     }
 }
 

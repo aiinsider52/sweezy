@@ -14,7 +14,7 @@ struct DeadlinesView: View {
 
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
                     header
@@ -293,7 +293,7 @@ private struct DeadlineEditorSheet: View {
             .padding(20)
             .padding(.top, 8)
         }
-        .background(JourneyVisual.pageBackground.ignoresSafeArea())
+        .background(JourneyPageBackground())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             AuthPrimaryButton(title: "deadline.save".localized, isEnabled: canSave, identifier: "deadlines.save") {
                 Task { await save() }

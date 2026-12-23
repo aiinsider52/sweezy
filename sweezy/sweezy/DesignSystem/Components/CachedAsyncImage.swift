@@ -39,12 +39,16 @@ final class CachedImageLoader: ObservableObject {
     private static let maximumPixelDimension: CGFloat = 8_192
     @Published var image: UIImage?
     @Published var isLoading: Bool = false
+    /// True once a download ended without an image (bad status, too big, not an image, offline).
+    @Published private(set) var failed = false
     
     private let url: URL?
     private var task: Task<Void, Never>?
     
     init(url: URL?) {
         self.url = url
+        // A cached image shows on the first frame, so a photo seen in a list never blinks on the next screen.
+        self.image = url.flatMap { ImageMemoryCache.shared.image(for: $0) }
     }
     
     deinit {
@@ -67,11 +71,12 @@ final class CachedImageLoader: ObservableObject {
                 guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
                     await MainActor.run {
                         self.isLoading = false
+                        self.failed = true
                     }
                     return
                 }
                 guard http.expectedContentLength <= 0 || http.expectedContentLength <= Int64(Self.maximumDownloadBytes) else {
-                    await MainActor.run { self.isLoading = false }
+                    await MainActor.run { self.isLoading = false; self.failed = true }
                     return
                 }
 
@@ -82,7 +87,7 @@ final class CachedImageLoader: ObservableObject {
                 for try await byte in bytes {
                     try Task.checkCancellation()
                     guard data.count < Self.maximumDownloadBytes else {
-                        await MainActor.run { self.isLoading = false }
+                        await MainActor.run { self.isLoading = false; self.failed = true }
                         return
                     }
                     data.append(byte)
@@ -96,13 +101,15 @@ final class CachedImageLoader: ObservableObject {
                       width <= Self.maximumPixelDimension,
                       height <= Self.maximumPixelDimension,
                       let img = UIImage(data: data) else {
-                    await MainActor.run { self.isLoading = false }
+                    await MainActor.run { self.isLoading = false; self.failed = true }
                     return
                 }
                 if !Task.isCancelled {
-                    ImageMemoryCache.shared.insert(img, for: url)
+                    // Decode off the main thread so the photo does not stutter in on first draw.
+                    let prepared = await img.byPreparingForDisplay() ?? img
+                    ImageMemoryCache.shared.insert(prepared, for: url)
                     await MainActor.run {
-                        self.image = img
+                        self.image = prepared
                         self.isLoading = false
                     }
                 } else {
@@ -111,8 +118,10 @@ final class CachedImageLoader: ObservableObject {
                     }
                 }
             } catch {
+                let cancelled = error is CancellationError
                 await MainActor.run {
                     self.isLoading = false
+                    if !cancelled { self.failed = true }
                 }
             }
         }
@@ -121,36 +130,81 @@ final class CachedImageLoader: ObservableObject {
 
 // MARK: - SwiftUI Wrapper
 
-struct CachedAsyncImage<Placeholder: View>: View {
+struct CachedAsyncImage<Content: View, Placeholder: View>: View {
     private let url: URL?
-    private let contentMode: ContentMode
+    private let showsPlaceholderWhileLoading: Bool
+    private let content: (Image) -> Content
     private let placeholder: () -> Placeholder
     
     @StateObject private var loader: CachedImageLoader
     
+    /// - Parameter showsPlaceholderWhileLoading: pass `false` when the placeholder is artwork that
+    ///   could be mistaken for the real photo; a quiet tone shows while loading and the
+    ///   placeholder only when there is no photo to show.
     init(
         url: URL?,
-        contentMode: ContentMode = .fill,
+        showsPlaceholderWhileLoading: Bool = true,
+        @ViewBuilder content: @escaping (Image) -> Content,
         @ViewBuilder placeholder: @escaping () -> Placeholder
     ) {
         self.url = url
-        self.contentMode = contentMode
+        self.showsPlaceholderWhileLoading = showsPlaceholderWhileLoading
+        self.content = content
         self.placeholder = placeholder
         _loader = StateObject(wrappedValue: CachedImageLoader(url: url))
     }
     
     var body: some View {
-        Group {
+        ZStack {
             if let uiImage = loader.image {
-                Image(uiImage: uiImage)
-                    .resizable()
-                    .aspectRatio(contentMode: contentMode)
-            } else {
+                content(Image(uiImage: uiImage))
+                    .transition(.opacity)
+            } else if url == nil || loader.failed || showsPlaceholderWhileLoading {
                 placeholder()
+            } else {
+                ImageLoadingTone()
             }
         }
+        .animation(.easeOut(duration: 0.22), value: loader.image != nil)
         .onAppear {
             loader.load()
         }
+    }
+}
+
+/// The photo resized to fill or fit its frame: what `CachedAsyncImage` draws when no content is given.
+struct CachedImageFill: View {
+    let image: Image
+    let contentMode: ContentMode
+
+    var body: some View {
+        image
+            .resizable()
+            .aspectRatio(contentMode: contentMode)
+    }
+}
+
+extension CachedAsyncImage where Content == CachedImageFill {
+    init(
+        url: URL?,
+        contentMode: ContentMode = .fill,
+        showsPlaceholderWhileLoading: Bool = true,
+        @ViewBuilder placeholder: @escaping () -> Placeholder
+    ) {
+        self.init(
+            url: url,
+            showsPlaceholderWhileLoading: showsPlaceholderWhileLoading,
+            content: { CachedImageFill(image: $0, contentMode: contentMode) },
+            placeholder: placeholder
+        )
+    }
+}
+
+/// The quiet fill a photo frame shows while its image downloads.
+struct ImageLoadingTone: View {
+    var body: some View {
+        Rectangle()
+            .fill(Color.primary.opacity(0.06))
+            .accessibilityHidden(true)
     }
 }

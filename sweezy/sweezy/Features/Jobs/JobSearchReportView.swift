@@ -169,7 +169,7 @@ struct JobSearchReportView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground()
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 16) {
                         VStack(alignment: .leading, spacing: 6) {
@@ -205,6 +205,7 @@ struct JobSearchReportView: View {
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 56)
                                 .background(JourneyVisual.lime, in: Capsule())
+                                .festiveSnow(cornerRadius: 28)
                                 .shadow(color: JourneyVisual.lime.opacity(0.4), radius: 14, y: 6)
                         }
                         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))

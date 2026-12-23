@@ -1,1581 +1,993 @@
+import CoreLocation
 import MapKit
 import SwiftUI
-import UIKit
 
+/// The map tab. Opens around the person, or around their canton when the position is unknown.
+/// `JourneyMapCanvas` draws the map, `MapScreenModel` sorts and filters, this view decides what is shown.
 struct JourneyMapView: View {
     @EnvironmentObject private var appContainer: AppContainer
     @EnvironmentObject private var lockManager: AppLockManager
     @EnvironmentObject private var sessionManager: SessionManager
     @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static var defaultCenter: CLLocationCoordinate2D {
-        switch APIClient.countryCode {
-        case "DE": return CLLocationCoordinate2D(latitude: 52.5200, longitude: 13.4050)
-        case "AT": return CLLocationCoordinate2D(latitude: 48.2082, longitude: 16.3738)
-        default: return CLLocationCoordinate2D(latitude: 47.3769, longitude: 8.5417)
+    @StateObject private var model = MapScreenModel()
+    @StateObject private var festiveMarkets = FestiveMarketsModel()
+    @StateObject private var marketLocator = FestiveMarketLocator()
+    @ObservedObject private var subscription = SubscriptionManager.shared
+
+    @State private var move: MapCameraMove?
+    @State private var chosenID: String?
+    /// The card of the row the person swiped to; its pin is highlighted.
+    @State private var railID: String?
+    @State private var panel: MapPanel = .rail
+    @State private var isWheelOpen = false
+    @State private var isRailHidden = false
+    @State private var sheet: MapSheet?
+    @State private var highlightPage: SwissDiscoveryPlace?
+    @State private var businessPage: BusinessPageTarget?
+    @State private var showsPaywall = false
+    @State private var showsAdReason = false
+    @State private var areaName = ""
+    /// Another country than the profile's, chosen on the map only.
+    @State private var browsed: ResidenceCountry?
+    @State private var route: MKRoute?
+    @State private var isRouting = false
+    @State private var savedHighlights = Set<String>()
+    @State private var bottomHeight: CGFloat = 0
+    @State private var didStart = false
+    /// The map jumps to the person once their position arrives, unless they moved it first.
+    @State private var waitsForPerson = false
+    @State private var framesWhenLoaded = false
+
+    @AppStorage("map.start.seen") private var didSeeStart = false
+    @AppStorage("map.layer.highlights") private var showsHighlights = true
+    @AppStorage("map.layer.markets") private var showsMarkets = true
+    @AppStorage("map.layer.winter") private var showsWinter = true
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
+    @State private var onlyUkrainian = false
+
+    private enum MapSheet: Identifiable {
+        case search, cities, layers, suggest
+        case place(Place)
+        case market(EventListing)
+
+        var id: String {
+            switch self {
+            case .search: return "search"
+            case .cities: return "cities"
+            case .layers: return "layers"
+            case .suggest: return "suggest"
+            case .place(let place): return place.id.uuidString
+            case .market(let event): return event.id
+            }
         }
     }
-    private static let minCameraDistance: CLLocationDistance = 700
-    private static let maxCameraDistance: CLLocationDistance = 520_000
-    private static let defaultCameraDistance: CLLocationDistance = 6_800
-    private static let defaultHeading: CLLocationDirection = 18
-    private static let defaultPitch: CGFloat = 58
 
-    @State private var cameraDistance: CLLocationDistance = Self.defaultCameraDistance
-    @State private var cameraCenter: CLLocationCoordinate2D = Self.defaultCenter
-    @State private var cameraHeading: CLLocationDirection = Self.defaultHeading
-    @State private var cameraPitch: CGFloat = Self.defaultPitch
-    @State private var cameraPosition: MapCameraPosition = .camera(
-        MapCamera(
-            centerCoordinate: Self.defaultCenter,
-            distance: Self.defaultCameraDistance,
-            heading: Self.defaultHeading,
-            pitch: Self.defaultPitch
-        )
-    )
-    @State private var selectedType: PlaceType?
-    @State private var selectedPlace: Place?
-    @State private var selectedDiscoveryPlace: SwissDiscoveryPlace?
-    @State private var presentedDiscoveryPlace: SwissDiscoveryPlace?
-    @State private var presentedPlace: Place?
-    @State private var discoverySavedPlaceIDs = Set<String>()
-    @State private var showsDiscoveryOnly = false
-    @State private var ukrainianOnly = false
-    @State private var searchText = ""
-    @State private var activeRoute: MKRoute?
-    @State private var isCalculatingRoute = false
-    @State private var showsPlaceList = false
-    @State private var showsSuggestPlace = false
-    @State private var businessPage: BusinessPageTarget?
-    @State private var showsNearbyRail = true
-
-    private let filters: [(PlaceType?, String, String)] = [
-        (nil, "common.all".localized, "square.grid.2x2"),
-        (.government, "map.type.government".localized, "building.columns"),
-        (.healthcare, "map.type.healthcare".localized, "cross.case"),
-        (.education, "map.type.education".localized, "graduationcap"),
-        (.social, "map.type.social".localized, "hands.sparkles"),
-        (.employment, "map.type.employment".localized, "briefcase")
-    ]
+    // MARK: Body
 
     var body: some View {
-        ZStack {
-            mapLayer
-
-
-            VStack(spacing: 10) {
-                topControls
-                filterBar
-                Spacer(minLength: 16)
-                    .allowsHitTesting(false)
-                if showsNearbyRail {
-                    nearbyPlacesRail
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                } else {
-                    collapsedNearbyRailChip
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+        GeometryReader { geometry in
+            ZStack {
+                canvas(safeArea: geometry.safeAreaInsets)
+                if isWinter && !reduceMotion {
+                    FestiveFlakes(moves: true)
+                        .opacity(0.85)
+                        .ignoresSafeArea()
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
+                VStack(spacing: 0) {
+                    topBar
+                    Spacer(minLength: 0).allowsHitTesting(false)
+                }
+                if isWheelOpen {
+                    MapNeedWheel(needs: needs, stats: model.stats, need: model.need, onTurn: turn(to:), onClose: closeWheel)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                        .padding(.bottom, 14)
+                        .transition(.asymmetric(insertion: .identity, removal: .move(edge: .trailing).combined(with: .opacity)))
+                }
+                bottom
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { bottomHeight = $0 }
+                    .frame(maxHeight: .infinity, alignment: .bottom)
             }
-            .padding(.horizontal, 18)
-            .padding(.top, 12)
-            .padding(.bottom, 10)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .animation(.spring(response: 0.36, dampingFraction: 0.86), value: showsNearbyRail)
         }
-        .overlay(alignment: .trailing) {
-            zoomStepper
-                .padding(.trailing, 16)
-                .padding(.bottom, showsNearbyRail ? 210 : 96)
+        .background(JourneyVisual.pageBackground)
+        .onAppear(perform: start)
+        .onDisappear {
+            model.stopFollowing()
+            appContainer.locationService.stopLocationUpdates()
         }
+        .onChange(of: appContainer.locationService.authorizationStatus) { _, status in permissionChanged(status) }
+        .onChange(of: appContainer.locationService.currentLocation) { _, location in personMoved(location) }
+        .onChange(of: appContainer.userProfile?.country) { _, _ in show(country: nil) }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { refreshHours() } }
         .task {
-            if appContainer.contentService.places.isEmpty {
-                await appContainer.contentService.refreshContent()
-            }
-            if appContainer.locationService.isLocationEnabled {
-                appContainer.locationService.startLocationUpdates()
-            }
-            applyPendingMapFocus()
-            discoverySavedPlaceIDs = SwissDiscoveryProgressStore.savedPlaceIDs()
-            selectFirstVisiblePlace()
-        }
-        .onAppear {
-            applyPendingMapFocus()
-            applyPendingDeepLinkFilter()
-        }
-        .onChange(of: appContainer.locationService.authorizationStatus) { _, status in
-            if status == .authorizedWhenInUse || status == .authorizedAlways {
-                appContainer.locationService.startLocationUpdates()
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(180), tolerance: .seconds(30))
+                if !Task.isCancelled, UIApplication.shared.applicationState == .active { model.refreshHours() }
             }
         }
-        .onChange(of: appContainer.userProfile?.country) { _, _ in
-            showsDiscoveryOnly = false
-            selectedDiscoveryPlace = nil
-            selectedPlace = nil
-            moveCamera(to: Self.defaultCenter, distance: Self.defaultCameraDistance)
-            selectFirstVisiblePlace()
+        .onChange(of: model.cities) { _, _ in placesArrived() }
+        .onChange(of: layers) { _, value in
+            model.setLayers(onlyUkrainian: value.ukrainian, highlights: value.highlights, markets: value.markets)
         }
+        .onChange(of: marketLocator.coordinates.count) { _, _ in updateMarkets() }
+        .task(id: mapCountry) { await loadMarkets() }
+        .task(id: chosenID) { await findRoute() }
+        .sheet(item: $sheet) { sheetContent($0) }
+        .fullScreenCover(isPresented: $showsPaywall) { SubscriptionView(source: .discovery) }
         .fullScreenCover(item: $businessPage) { target in
             BusinessPageView(businessID: target.id)
                 .environmentObject(appContainer)
                 .environmentObject(lockManager)
                 .environmentObject(sessionManager)
         }
-        .onChange(of: selectedPlace?.id) { _, _ in
-            guard let selectedPlace else {
-                activeRoute = nil
-                return
-            }
-            Task { await calculateRoute(to: selectedPlace) }
-        }
-        .onChange(of: searchText) { _, _ in
-            keepSelectionVisible()
-            keepDiscoverySelectionVisible()
-        }
-        .sheet(isPresented: $showsPlaceList) {
-            placeListSheet
-        }
-        .sheet(item: $presentedPlace) { place in
-            PlaceDetailView(
-                place: place,
-                fallbackAsset: imageName(for: place),
-                categoryTitle: place.category.localizedName,
-                categoryIcon: icon(for: place),
-                locationLine: locationLine(for: place)
-            )
-            .environmentObject(appContainer)
-            .presentationDetents([.large])
-            .presentationDragIndicator(.visible)
-        }
-        .fullScreenCover(item: $presentedDiscoveryPlace) { place in
+        .fullScreenCover(item: $highlightPage) { place in
             NavigationStack {
-                SwissDiscoveryDetailView(
-                    place: place,
-                    isSaved: discoverySavedPlaceIDs.contains(place.id),
-                    toggleSaved: { toggleDiscoverySaved(place) }
-                )
+                SwissDiscoveryDetailView(place: place, isSaved: savedHighlights.contains(place.id)) { toggleHighlight(place) }
             }
         }
+        .alert("map.ad.why".localized, isPresented: $showsAdReason) {
+            Button("common.done".localized, role: .cancel) {}
+        } message: {
+            Text("business.sponsored.explainer".localized)
+        }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("map.screen")
     }
 
-    private func applyPendingDeepLinkFilter() {
-        guard let type = MapDeepLinkRouter.pendingFilter else { return }
-        MapDeepLinkRouter.pendingFilter = nil
-        selectedType = type
-        showsDiscoveryOnly = false
-        ukrainianOnly = false
-        selectFirstVisiblePlace()
-    }
-
-    private var mapLayer: some View {
-        Map(position: $cameraPosition, interactionModes: [.pan, .zoom, .rotate, .pitch]) {
-            if let activeRoute {
-                MapPolyline(activeRoute.polyline)
-                    .stroke(
-                        JourneyVisual.lime,
-                        style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round)
-                    )
-            }
-
-            UserAnnotation()
-
-            if !showsDiscoveryOnly {
-                ForEach(mapAnnotationPlaces) { place in
-                    Annotation(place.name, coordinate: place.coordinate.clLocationCoordinate) {
-                        Button {
-                            focus(on: place)
-                        } label: {
-                            JourneyMapPin(
-                                icon: icon(for: place),
-                                swatch: swatch(for: place.type),
-                                isSelected: selectedPlace?.id == place.id,
-                                ukrainian: place.isForUkrainians
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(place.name)
-                    }
-                }
-            }
-
-            if selectedType == nil && !ukrainianOnly {
-                ForEach(displayedDiscoveryPlaces) { place in
-                    Annotation(place.title, coordinate: place.coordinate) {
-                        Button {
-                            focus(on: place)
-                        } label: {
-                            JourneyMapPin(
-                                icon: "sparkles",
-                                swatch: JourneyCategoryPalette.lime,
-                                isSelected: selectedDiscoveryPlace?.id == place.id
-                            )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("\(place.title), \(place.region)")
-                        .accessibilityIdentifier("journey.map.discovery.pin.\(place.id)")
-                    }
-                }
-            }
-        }
-        // Apple's own shop, café and brand pins (Coop, Lidl, Globus…) drown out the help points;
-        // keep only what someone new in the country may need in a hurry.
-        .mapStyle(.standard(
-            elevation: .realistic,
-            emphasis: .muted,
-            pointsOfInterest: .including([.hospital, .pharmacy, .police, .publicTransport])
-        ))
-        // Apple's compass sat on top of the battery icon; ours lives in the zoom stepper.
-        .mapControls { MapCompass().mapControlVisibility(.hidden) }
-        .onMapCameraChange(frequency: .continuous) { context in
-            cameraCenter = context.camera.centerCoordinate
-            cameraDistance = context.camera.distance
-            cameraHeading = context.camera.heading
-            cameraPitch = context.camera.pitch
-        }
-        .ignoresSafeArea()
-        // Warm paper wash over the muted map so it reads like the app's illustrations, and a soft
-        // paper fade top and bottom where the controls float.
-        .overlay {
-            ZStack {
-                Color(red: 1.0, green: 0.95, blue: 0.84)
-                    .opacity(0.32)
-                    .blendMode(.multiply)
-                VStack(spacing: 0) {
-                    LinearGradient(colors: [JourneyVisual.pageBackground.opacity(0.85), JourneyVisual.pageBackground.opacity(0)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 200)
-                    Spacer()
-                    LinearGradient(colors: [JourneyVisual.pageBackground.opacity(0), JourneyVisual.pageBackground.opacity(0.7)], startPoint: .top, endPoint: .bottom)
-                        .frame(height: 160)
-                }
-            }
-            .ignoresSafeArea()
-            .allowsHitTesting(false)
-        }
-    }
-
-    /// Compact paper stepper; pinch still drives the map, this is the tidy fallback.
-    private var zoomStepper: some View {
-        VStack(spacing: 2) {
-            zoomButton(icon: "plus", label: "journey.map.zoom_in".localized) {
-                adjustZoom(factor: 0.62)
-            }
-            Rectangle()
-                .fill(JourneyVisual.softBorder)
-                .frame(width: 26, height: 1)
-            zoomButton(icon: "minus", label: "journey.map.zoom_out".localized) {
-                adjustZoom(factor: 1.55)
-            }
-            Rectangle()
-                .fill(JourneyVisual.softBorder)
-                .frame(width: 26, height: 1)
-            Button {
-                resetNorth()
-            } label: {
-                Image(systemName: "location.north.line.fill")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundColor(JourneyVisual.coral)
-                    .rotationEffect(.degrees(-cameraHeading))
-                    .frame(width: 44, height: 40)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("journey.map.north".localized)
-        }
-        .padding(.vertical, 4)
-        .background(JourneyVisual.chrome)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .stroke(JourneyVisual.softBorder, lineWidth: 1)
+    private func canvas(safeArea: EdgeInsets) -> some View {
+        JourneyMapCanvas(
+            pins: model.pins,
+            chosenID: chosenID ?? railID,
+            showsNames: model.isFiltered && (1...4).contains(currentStat.nearby),
+            showsPerson: appContainer.locationService.isLocationEnabled,
+            isWinter: isWinter,
+            route: route?.polyline,
+            move: move,
+            covered: UIEdgeInsets(
+                top: safeArea.top + 62,
+                left: 0,
+                bottom: safeArea.bottom + (isWheelOpen ? 76 : bottomHeight),
+                right: isWheelOpen ? 126 : 0
+            ),
+            onChoose: choose(id:),
+            onTapEmpty: tapEmpty,
+            onSettle: settled(on:)
         )
-        .shadow(color: .black.opacity(0.12), radius: 10, y: 3)
-        .accessibilityElement(children: .contain)
-    }
-
-    private func zoomButton(icon: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .bold))
-                .foregroundColor(JourneyVisual.primaryText)
-                .frame(width: 44, height: 40)
+        .ignoresSafeArea()
+        .overlay(alignment: .top) {
+            LinearGradient(colors: [JourneyVisual.pageBackground.opacity(0.82), JourneyVisual.pageBackground.opacity(0)], startPoint: .top, endPoint: .bottom)
+                .frame(height: safeArea.top + 34)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
     }
 
-    private var topControls: some View {
-        HStack(spacing: 10) {
-            JourneySearchField(text: $searchText, prompt: "journey.map.search_placeholder".localized)
+    private var topBar: some View {
+        HStack(spacing: 8) {
+            Button { sheet = .cities } label: {
+                HStack(spacing: 7) {
+                    Text(areaName).lineLimit(1).contentTransition(.opacity)
+                    Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold))
+                }
+                .font(.system(size: 16, weight: .heavy))
+                .foregroundStyle(JourneyVisual.primaryText)
+                .padding(.horizontal, 17)
+                .frame(height: 46)
+                .modifier(MapFloating())
+            }
+            .buttonStyle(ScaleButtonStyle(scaleAmount: 0.96, hapticStyle: .light))
+            .accessibilityHint("map.city.title".localized)
+            .accessibilityIdentifier("map.area")
 
-            Button {
-                showsPlaceList = true
-            } label: {
-                Image(systemName: "list.bullet")
+            Spacer(minLength: 8)
+
+            Button { sheet = .layers } label: {
+                Image(systemName: isWinter ? "snowflake" : "square.3.layers.3d")
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundColor(JourneyVisual.primaryText)
-                    .frame(width: 48, height: 48)
-                    .background(JourneyVisual.chrome)
-                    .clipShape(Circle())
-                    .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
-                    .shadow(color: .black.opacity(0.12), radius: 10, y: 3)
+                    .foregroundStyle(JourneyVisual.primaryText)
+                    .frame(width: 46, height: 46)
+                    .modifier(MapFloating())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("journey.map.show_list".localized)
+            .buttonStyle(ScaleButtonStyle(scaleAmount: 0.94, hapticStyle: .light))
+            .accessibilityLabel("map.layers".localized)
+            .accessibilityIdentifier("map.layers")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .opacity(panel == .welcome ? 0 : 1)
+        .allowsHitTesting(panel != .welcome)
+        .accessibilityHidden(panel == .welcome)
+    }
 
-            Button {
-                activateUserLocation()
-            } label: {
-                Image(systemName: appContainer.locationService.isLocationEnabled ? "location.fill" : "location")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundColor(appContainer.locationService.isLocationEnabled ? .black : JourneyVisual.primaryText)
-                    .frame(width: 48, height: 48)
-                    .background(appContainer.locationService.isLocationEnabled ? JourneyVisual.lime : JourneyVisual.chrome)
-                    .clipShape(Circle())
-                    .overlay(Circle().stroke(appContainer.locationService.isLocationEnabled ? Color.clear : JourneyVisual.softBorder, lineWidth: 1))
-                    .shadow(color: .black.opacity(0.12), radius: 10, y: 3)
+    // MARK: Bottom
+
+    private var bottom: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if !isWheelOpen { bottomPanel }
+            if chosenID == nil && panel != .welcome { dock.padding(.horizontal, 16) }
+        }
+        .padding(.bottom, 10)
+        .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.86), value: chosenID)
+        .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.86), value: panel)
+        .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.86), value: isRailHidden)
+        .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.86), value: isWheelOpen)
+    }
+
+    @ViewBuilder private var bottomPanel: some View {
+        let slide: AnyTransition = .move(edge: .bottom).combined(with: .opacity)
+        if let item = model.item(chosenID) {
+            MapOpenCard(item: item, distance: model.distance(to: item.coordinate).map(MapWords.distance), travel: travelText,
+                        isRouting: isRouting, isSaved: isSaved(item), actions: actions(for: item))
+                .padding(.horizontal, 16)
+                .transition(slide)
+                .id(item.id)
+        } else {
+            switch panel {
+            case .welcome:
+                MapWelcomePanel(onShowNearby: whereAmI, onChooseCity: {
+                    didSeeStart = true
+                    panel = .region
+                    sheet = .cities
+                })
+                .padding(.horizontal, 16)
+                .transition(slide)
+            case .rail:
+                if !isRailHidden { rail.transition(slide) }
+            case .region:
+                MapRegionPanel(title: homeRegion == nil ? "map.region.choose".localized : "map.region.title.\(mapCountry.rawValue.lowercased())".localized,
+                               text: (homeRegion == nil ? "map.region.text.whole" : "map.region.text").localized,
+                               cities: regionCities, onCity: show(city:), onMore: { sheet = .cities })
+                    .padding(.horizontal, 16)
+                    .transition(slide)
+            case .abroad(let code):
+                let there = code.flatMap(ResidenceCountry.init(rawValue:))
+                MapAbroadPanel(personCountry: there, mapCountry: mapCountry, nearest: nearestText,
+                               onShowThere: { show(country: there, nearPerson: true) }, onStay: stayHere)
+                    .padding(.horizontal, 16)
+                    .transition(slide)
+            case .locationOff:
+                MapLocationOffPanel(onSettings: { appContainer.locationService.openAppSettings() }, onLater: { panel = .rail })
+                    .padding(.horizontal, 16)
+                    .transition(slide)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("map.center_on_me.label".localized)
-            .accessibilityHint("journey.map.location_hint".localized)
         }
     }
 
-    private var filterBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                if let all = filters.first {
-                    JourneyFilterChip(
-                        title: all.1,
-                        icon: all.2,
-                        isSelected: !showsDiscoveryOnly && !ukrainianOnly && selectedType == nil
-                    ) {
-                        applyFilter(nil)
+    @ViewBuilder private var rail: some View {
+        let items = model.rail
+        let showsOffices = isFestive && model.need == .office && mapCountry == homeCountry
+        if items.isEmpty && !showsOffices {
+            MapPanelCard {
+                HStack(spacing: 13) {
+                    SweezyCompanion(pose: .guide, size: 62)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("journey.map.nothing_found".localized).font(.system(size: 17, weight: .bold)).foregroundStyle(JourneyVisual.primaryText)
+                        Text("journey.map.change_search_or_category".localized).font(.system(size: 14)).foregroundStyle(JourneyVisual.secondaryText)
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-
-                UkrainianFilterChip(isSelected: ukrainianOnly) {
-                    applyUkrainianFilter()
-                }
-                .accessibilityIdentifier("journey.map.ukrainian.filter")
-
-                ForEach(filters.dropFirst(), id: \.1) { type, title, icon in
-                    JourneyFilterChip(
-                        title: title,
-                        icon: icon,
-                        isSelected: !showsDiscoveryOnly && !ukrainianOnly && selectedType == type
-                    ) {
-                        applyFilter(type)
-                    }
-                }
-
-                if APIClient.countryCode == "CH" {
-                    JourneyFilterChip(
-                        title: "swiss.discovery.map_filter".localized,
-                        icon: "sparkles",
-                        isSelected: showsDiscoveryOnly
-                    ) {
-                        applyDiscoveryFilter()
-                    }
-                    .accessibilityIdentifier("journey.map.discovery.filter")
-                }
-            }
-        }
-        .contentMargins(.horizontal, 1, for: .scrollContent)
-    }
-
-    private var nearbyPlacesRail: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Text(railTitle)
-                    .font(.system(size: 16, weight: .bold, design: .default))
-                    .foregroundColor(JourneyVisual.primaryText)
-
-                Text("\(railCount)")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundColor(.black)
-                    .padding(.horizontal, 8)
-                    .frame(height: 22)
-                    .background(JourneyVisual.lime)
-                    .clipShape(Capsule())
-
-                Spacer(minLength: 8)
-
-                Button {
-                    showsPlaceList = true
-                } label: {
-                    Label("journey.map.all_places".localized, systemImage: "list.bullet")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(JourneyVisual.primaryText)
-                        .padding(.horizontal, 11)
-                        .frame(height: 30)
-                        .background(JourneyVisual.softSurface)
-                        .clipShape(Capsule())
-                        .overlay(Capsule().stroke(JourneyVisual.softBorder, lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-
-                Button {
-                    withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
-                        showsNearbyRail = false
-                    }
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(JourneyVisual.primaryText)
-                        .frame(width: 30, height: 30)
-                        .background(JourneyVisual.softSurface)
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("journey.map.hide_card".localized)
             }
             .padding(.horizontal, 16)
-            .padding(.top, 14)
-            .padding(.bottom, 12)
-
-            if railCount == 0 {
-                emptyPlacesCard
-            } else if showsDiscoveryOnly || selectedDiscoveryPlace != nil {
-                discoveryCarousel
-            } else {
-                placeCarousel
-            }
-        }
-        // One surface over the live map instead of a stack of floating chips and cards.
-        .background(JourneyVisual.chrome)
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .stroke(JourneyVisual.softBorder, lineWidth: 1)
-        )
-        .shadow(color: .black.opacity(0.16), radius: 18, y: 6)
-    }
-
-    private var collapsedNearbyRailChip: some View {
-        HStack {
-            Button {
-                withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
-                    showsNearbyRail = true
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 10) {
+                    if showsOffices {
+                        MapOfficeHolidayCard(country: homeCountry, canton: homeCountry == .switzerland ? appContainer.userProfile?.canton : nil)
+                            .containerRelativeFrame(.horizontal) { width, _ in min(width - 76, 350) }
+                    }
+                    ForEach(items) { item in
+                        MapRailCard(item: item, distance: model.distance(to: item.coordinate).map(MapWords.distance), isSaved: isSaved(item), actions: actions(for: item))
+                            .containerRelativeFrame(.horizontal) { width, _ in min(width - 76, 350) }
+                    }
                 }
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "rectangle.bottomthird.inset.filled")
-                        .font(.system(size: 13, weight: .bold))
-                    Text("journey.map.show_card".localized)
-                        .font(.system(size: 13, weight: .bold, design: .default))
-                    Text("\(railCount)")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.black)
-                        .padding(.horizontal, 7)
-                        .frame(height: 22)
-                        .background(JourneyVisual.lime)
-                        .clipShape(Capsule())
-                }
-                .foregroundColor(JourneyVisual.primaryText)
-                .padding(.horizontal, 14)
-                .frame(height: 42)
-                .background(JourneyVisual.chrome)
-                .clipShape(Capsule())
-                .overlay(Capsule().stroke(JourneyVisual.softBorder, lineWidth: 1))
+                .scrollTargetLayout()
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("journey.map.show_card".localized)
-
-            Spacer(minLength: 0)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollPosition(id: $railID)
+            .scrollClipDisabled()
+            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .frame(height: MapRailCard.height)
+            // A new row starts at its first card.
+            .id(items.first?.id ?? "offices")
+            .onChange(of: railID) { _, id in
+                guard chosenID == nil, let item = model.item(id) else { return }
+                move = MapCameraMove(goal: .reveal(item.coordinate))
+            }
+            .accessibilityIdentifier("map.rail")
         }
     }
 
-    private var placeCarousel: some View {
-        GeometryReader { geometry in
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 10) {
-                        ForEach(carouselPlaces) { place in
-                            placeCard(place)
-                                .frame(width: geometry.size.width)
-                                .id(place.id)
+    private var dock: some View {
+        HStack(spacing: 8) {
+            if !isWheelOpen {
+                HStack(spacing: 0) {
+                    Button { sheet = .search } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "magnifyingglass").font(.system(size: 17, weight: .bold)).foregroundStyle(JourneyVisual.primaryText)
+                            Text(dockText)
+                                .font(.system(size: 16, weight: model.isFiltered ? .bold : .medium))
+                                .foregroundStyle(model.isFiltered ? JourneyVisual.primaryText : JourneyVisual.secondaryText)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
+                            Spacer(minLength: 0)
                         }
+                        .padding(.leading, 17)
+                        .frame(maxHeight: .infinity)
+                        .contentShape(Rectangle())
                     }
-                    .scrollTargetLayout()
-                }
-                .scrollTargetBehavior(.viewAligned)
-                .onChange(of: selectedPlace?.id) { _, placeID in
-                    guard let placeID else { return }
-                    // The selected card may have just been added to the carousel; scroll once it exists.
-                    DispatchQueue.main.async {
-                        withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) {
-                            proxy.scrollTo(placeID, anchor: .center)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("map.search.prompt".localized)
+                    .accessibilityIdentifier("map.search")
+
+                    if model.isFiltered {
+                        Button(action: clearFilter) {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 13, weight: .heavy))
+                                .foregroundStyle(JourneyVisual.secondaryText)
+                                .frame(width: 34, height: 44)
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("map.filter.clear".localized)
+                        .accessibilityIdentifier("map.filter.clear")
                     }
+
+                    Button(action: openWheel) {
+                        Image(systemName: model.need == .all ? "line.3.horizontal.decrease" : model.need.symbol)
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(.black)
+                            .frame(width: 42, height: 42)
+                            .background(JourneyVisual.lime, in: Circle())
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .buttonStyle(ScaleButtonStyle(scaleAmount: 0.9, hapticStyle: .light))
+                    .padding(.trailing, 5)
+                    .accessibilityLabel("map.filter".localized)
+                    .accessibilityValue(model.need.title)
+                    .accessibilityIdentifier("map.filter")
                 }
+                .frame(height: 52)
+                .modifier(MapFloating())
+                .transition(.opacity)
             }
-        }
-        .frame(height: Self.mapCardHeight + 16)
-    }
 
-    /// The twelve nearest places, plus the one the user tapped on the map when it is farther away;
-    /// otherwise the carousel cannot scroll to it and keeps showing the first card.
-    private var carouselPlaces: [Place] {
-        var places = Array(displayedPlaces.prefix(12))
-        if let selectedPlace, !places.contains(where: { $0.id == selectedPlace.id }) {
-            places.insert(selectedPlace, at: 0)
-        }
-        return places
-    }
-
-    private var discoveryCarousel: some View {
-        GeometryReader { geometry in
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(spacing: 10) {
-                        ForEach(displayedDiscoveryPlaces) { place in
-                            discoveryPlaceCard(place)
-                                .frame(width: geometry.size.width)
-                                .id(place.id)
-                        }
-                    }
-                    .scrollTargetLayout()
-                }
-                .scrollTargetBehavior(.viewAligned)
-                .onChange(of: selectedDiscoveryPlace?.id) { _, placeID in
-                    guard let placeID else { return }
-                    withAnimation(.spring(response: 0.38, dampingFraction: 0.84)) {
-                        proxy.scrollTo(placeID, anchor: .center)
-                    }
-                }
-            }
-        }
-        .frame(height: Self.mapCardHeight + 16)
-    }
-
-    private var emptyPlacesCard: some View {
-        JourneyGlassPanel(cornerRadius: 24) {
-            HStack(spacing: 13) {
-                SweezyCompanion(pose: .guide, size: 60)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("journey.map.nothing_found".localized)
+            Button(action: whereAmI) {
+                HStack(spacing: 7) {
+                    Image(systemName: canLocate ? "location.fill" : "location.slash.fill")
                         .font(.system(size: 16, weight: .bold))
-                        .foregroundColor(JourneyVisual.primaryText)
-                    Text("journey.map.change_search_or_category".localized)
-                        .font(.system(size: 12))
-                        .foregroundColor(JourneyVisual.secondaryText)
+                        .foregroundStyle(canLocate ? JourneyVisual.lime : .white)
+                    Text("map.where_am_i".localized)
+                        .font(.system(size: 16, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .fixedSize()
                 }
-                Spacer()
+                .padding(.horizontal, 17)
+                .frame(height: 52)
+                .background(Color(MapPinArt.ink), in: Capsule())
+                .overlay(Capsule().stroke(.white.opacity(0.14), lineWidth: 1))
+                .shadow(color: .black.opacity(0.18), radius: 10, y: 4)
             }
-            .padding(18)
-        }
-        .frame(height: 96)
-    }
+            .buttonStyle(ScaleButtonStyle(scaleAmount: 0.95, hapticStyle: .medium))
+            .accessibilityHint("journey.map.location_hint".localized)
+            .accessibilityIdentifier("map.where_am_i")
 
-    /// Photo height drives the whole card, so the text column and buttons line up with it.
-    private static let mapCardHeight: CGFloat = 126
-
-    private func placeCard(_ place: Place) -> some View {
-        let saved = appContainer.savedItems.isPlaceSaved(place.id)
-        let status = [todayHours(for: place), distanceText(to: place)].compactMap { $0 }.joined(separator: " · ")
-
-        return HStack(alignment: .top, spacing: 14) {
-            mapCardPhoto(badge: badgeTitle(for: place), badgeIcon: icon(for: place)) {
-                PlacePhotoView(place: place, fallbackAsset: imageName(for: place))
-            }
-
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: 8) {
-                    mapCardTitle(place.name)
-                    mapCardCircleButton(
-                        icon: saved ? "heart.fill" : "heart",
-                        active: saved,
-                        label: "journey.map.save_place".localized
-                    ) {
-                        appContainer.savedItems.togglePlace(place.id)
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    if place.isCommunitySuggested {
-                        communityBadge
-                    }
-                    if place.businessID != nil {
-                        businessBadge
-                    }
-                    mapMetaRow(locationLine(for: place)) {
-                        Image(systemName: "mappin.and.ellipse")
-                            .font(.system(size: 10, weight: .semibold))
-                    }
-                    mapMetaRow(status) {
-                        Circle()
-                            .fill(statusColor(for: place))
-                            .frame(width: 7, height: 7)
-                    }
-                }
-                .padding(.top, 6)
-
-                Spacer(minLength: 8)
-
-                HStack(spacing: 8) {
-                    mapCardPrimaryButton(
-                        title: "map.directions".localized,
-                        icon: "arrow.triangle.turn.up.right.diamond.fill",
-                        loading: isCalculatingRoute && selectedPlace?.id == place.id
-                    ) {
-                        openDirections(to: place)
-                    }
-
-                    if let businessID = place.businessID {
-                        mapCardCircleButton(
-                            icon: "storefront.fill",
-                            size: 40,
-                            label: "business.open_page".localized
-                        ) {
-                            businessPage = BusinessPageTarget(id: businessID)
-                        }
-                    }
-
-                    if let bookingURL = bookingURL(for: place) {
-                        mapCardCircleButton(
-                            icon: "calendar.badge.plus",
-                            size: 40,
-                            label: "journey.map.book_appointment".localized
-                        ) {
-                            openURL(bookingURL)
-                        }
-                    }
-                }
-            }
-            .frame(height: Self.mapCardHeight)
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 16)
-        .contentShape(Rectangle())
-        .onTapGesture {
-            focus(on: place)
-            presentedPlace = place
-        }
-        .accessibilityAction(named: "journey.map.open_place".localized) { presentedPlace = place }
-    }
-
-    private func discoveryPlaceCard(_ place: SwissDiscoveryPlace) -> some View {
-        let saved = discoverySavedPlaceIDs.contains(place.id)
-
-        return HStack(alignment: .top, spacing: 14) {
-            mapCardPhoto(
-                place.imageName,
-                badge: "swiss.discovery.setting.\(place.settings.first?.rawValue ?? "all")".localized,
-                badgeIcon: "sparkles"
-            )
-
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: 8) {
-                    mapCardTitle(place.title)
-                    mapCardCircleButton(
-                        icon: saved ? "bookmark.fill" : "bookmark",
-                        active: saved,
-                        label: "journey.map.save_place".localized
-                    ) {
-                        toggleDiscoverySaved(place)
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 4) {
-                    mapMetaRow(place.region) {
-                        Image(systemName: "mappin.and.ellipse")
-                            .font(.system(size: 10, weight: .semibold))
-                    }
-                    mapMetaRow(place.summary) {
-                        Image(systemName: "sparkles")
-                            .font(.system(size: 9, weight: .semibold))
-                    }
-                }
-                .padding(.top, 6)
-
-                Spacer(minLength: 8)
-
-                HStack(spacing: 8) {
-                    mapCardPrimaryButton(title: "swiss.discovery.open_place".localized, icon: "arrow.up.right") {
-                        presentedDiscoveryPlace = place
-                    }
-                    mapCardCircleButton(
-                        icon: "arrow.triangle.turn.up.right.diamond.fill",
-                        size: 40,
-                        label: "map.directions".localized
-                    ) {
-                        openDirections(to: place)
-                    }
-                }
-            }
-            .frame(height: Self.mapCardHeight)
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 16)
-        .contentShape(Rectangle())
-        .onTapGesture { focus(on: place) }
-        .accessibilityIdentifier("journey.map.discovery.card.\(place.id)")
-    }
-
-    // MARK: - Card parts
-
-    /// Fixed frame first, image as overlay: `scaledToFill` can no longer push the badge
-    /// or the text column out of line, which is what made the old card look shifted.
-    private func mapCardPhoto(_ asset: String, badge: String, badgeIcon: String) -> some View {
-        mapCardPhoto(badge: badge, badgeIcon: badgeIcon) {
-            Image(asset)
-                .resizable()
-                .scaledToFill()
+            if isWheelOpen { Spacer(minLength: 0) }
         }
     }
 
-    private func mapCardPhoto<Photo: View>(badge: String, badgeIcon: String, @ViewBuilder photo: () -> Photo) -> some View {
-        Color.clear
-            .frame(width: 100, height: Self.mapCardHeight)
-            .overlay { photo() }
-            .overlay(alignment: .bottom) {
-                LinearGradient(colors: [.clear, .black.opacity(0.5)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 54)
+    // MARK: Sheets
+
+    @ViewBuilder private func sheetContent(_ kind: MapSheet) -> some View {
+        switch kind {
+        case .search:
+            MapSearchSheet(model: model) { item in
+                sheet = nil
+                choose(id: item.id)
+            } onAdd: { sheet = .suggest }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .onDisappear { if !model.query.isEmpty && chosenID == nil { frameResults() } }
+        case .cities:
+            MapCitySheet(model: model, country: mapCountry, onCountry: { show(country: $0) }) { city in
+                sheet = nil
+                show(city: city)
             }
-            .overlay(alignment: .bottomLeading) {
-                Label(badge, systemImage: badgeIcon)
-                    .font(.system(size: 9, weight: .bold))
-                    .foregroundColor(.black)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .padding(.horizontal, 8)
-                    .frame(height: 22)
-                    .background(JourneyVisual.lime)
-                    .clipShape(Capsule())
-                    .padding(7)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-
-    private func mapCardTitle(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 16, weight: .bold))
-            .foregroundColor(JourneyVisual.primaryText)
-            .lineLimit(2)
-            .minimumScaleFactor(0.85)
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// Icon column has a fixed width so the location and status texts start on the same x.
-    private func mapMetaRow<Leading: View>(_ text: String, @ViewBuilder leading: () -> Leading) -> some View {
-        HStack(spacing: 6) {
-            leading()
-                .frame(width: 14)
-            Text(text)
-                .lineLimit(1)
-        }
-        .font(.system(size: 11, weight: .medium))
-        .foregroundColor(JourneyVisual.secondaryText)
-    }
-
-    private func mapCardPrimaryButton(title: String, icon: String, loading: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack(spacing: 7) {
-                if loading {
-                    ProgressView()
-                        .controlSize(.small)
-                        .tint(.black)
-                } else {
-                    Image(systemName: icon)
-                }
-                Text(title)
-                    .lineLimit(1)
-            }
-            .font(.system(size: 13, weight: .bold))
-            .foregroundColor(.black)
-            .frame(maxWidth: .infinity)
-            .frame(height: 40)
-            .background(JourneyVisual.lime)
-            .clipShape(Capsule())
-        }
-        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
-    }
-
-    private func mapCardCircleButton(
-        icon: String,
-        size: CGFloat = 32,
-        active: Bool = false,
-        label: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: size * 0.36, weight: .bold))
-                .foregroundColor(active ? JourneyVisual.accentStrong : JourneyVisual.primaryText)
-                .contentTransition(.symbolEffect(.replace))
-                .frame(width: size, height: size)
-                .background(JourneyVisual.softSurface)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
-    }
-
-    private var placeListSheet: some View {
-        NavigationStack {
-            ZStack {
-                JourneyVisual.pageBackground
-                    .ignoresSafeArea()
-
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 11) {
-                        if selectedType == nil {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text("swiss.discovery.map_title".localized)
-                                        .font(.system(size: 22, weight: .bold, design: .default))
-                                        .foregroundStyle(JourneyVisual.primaryText)
-                                    Text("swiss.discovery.map_subtitle".localized)
-                                        .font(.system(size: 12, weight: .medium))
-                                        .foregroundStyle(JourneyVisual.secondaryText)
-                                }
-                                Spacer()
-                                Text("\(displayedDiscoveryPlaces.count)")
-                                    .font(.system(size: 12, weight: .bold))
-                                    .foregroundStyle(.black)
-                                    .padding(.horizontal, 10)
-                                    .frame(height: 28)
-                                    .background(JourneyVisual.lime)
-                                    .clipShape(Capsule())
-                            }
-                            .padding(.horizontal, 2)
-                            .padding(.bottom, 3)
-
-                            ForEach(displayedDiscoveryPlaces) { place in
-                                discoveryPlaceListRow(place)
-                            }
-                        }
-
-                        if !showsDiscoveryOnly {
-                            if selectedType == nil, !displayedPlaces.isEmpty {
-                                Text("journey.map.near_you".localized)
-                                    .font(.system(size: 18, weight: .bold, design: .default))
-                                    .foregroundStyle(JourneyVisual.primaryText)
-                                    .padding(.top, 10)
-                            }
-                            suggestPlaceCard
-
-                            ForEach(displayedPlaces) { place in
-                                placeListRow(place)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 10)
-                    .padding(.bottom, 28)
-                }
-            }
-            .navigationTitle("journey.map.places_nearby".localized(with: displayedPlaces.count))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        showsSuggestPlace = true
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .foregroundColor(Theme.Colors.textPrimary)
-                    .accessibilityLabel("place.suggest.title".localized)
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("common.done".localized) {
-                        showsPlaceList = false
-                    }
-                    .foregroundColor(Theme.Colors.textPrimary)
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationBackground(.ultraThinMaterial)
-        .sheet(isPresented: $showsSuggestPlace) {
+            .presentationDetents([.large])
+            .presentationDragIndicator(.visible)
+        case .layers:
+            MapLayersPanel(rows: layerRows, onClose: { sheet = nil }, onAdd: { sheet = .suggest })
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        case .suggest:
             SuggestPlaceView()
                 .environment(\.locale, appContainer.currentLocale)
                 .environmentObject(appContainer)
                 .environmentObject(lockManager)
                 .environmentObject(sessionManager)
+        case .place(let place):
+            PlaceDetailView(place: place, distance: model.distance(to: place.coordinate.clLocationCoordinate).map(MapWords.distance), travel: chosenID == place.id.uuidString ? travelText : nil)
+                .environmentObject(appContainer)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
+        case .market(let event):
+            EventDetailView(eventId: event.id, initialEvent: event)
+                .presentationDetents([.large])
         }
     }
 
-    private var suggestPlaceCard: some View {
-        Button {
-            showsSuggestPlace = true
-        } label: {
-            HStack(spacing: 12) {
-                SweezyCompanion(pose: .plan, size: 64)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("place.suggest.card.title".localized)
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(JourneyVisual.primaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("place.suggest.card.subtitle".localized)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(JourneyVisual.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 4)
-                Image(systemName: "plus")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.black)
-                    .frame(width: 38, height: 38)
-                    .background(JourneyVisual.lime)
-                    .clipShape(Circle())
+    private var layerRows: [MapLayersPanel.Row] {
+        var rows: [MapLayersPanel.Row] = []
+        if isFestive {
+            rows.append(.init(id: "map.layer.winter", icon: "snowflake", swatch: JourneyCategoryPalette.sky, title: "map.layer.winter".localized, text: "map.layer.winter.text".localized, isOn: $showsWinter))
+            if model.marketCount > 0 {
+                rows.append(.init(id: "journey.map.markets.filter", icon: "star.fill", swatch: JourneyCategoryPalette.lime, title: "festive.map.markets_filter".localized,
+                                  text: MapWords.places(model.marketCount), isOn: $showsMarkets, focus: { focusOn(.markets) }))
             }
-            .padding(12)
-            .background(Theme.Colors.card)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(JourneyVisual.accentStrong.opacity(0.5), style: StrokeStyle(lineWidth: 1.4, dash: [6, 5]))
-            )
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("map.suggest_place")
-    }
-
-    private func placeListRow(_ place: Place) -> some View {
-        Button {
-            focus(on: place)
-            showsPlaceList = false
-        } label: {
-            HStack(spacing: 13) {
-                Color.clear
-                    .frame(width: 86, height: 92)
-                    .overlay { PlacePhotoView(place: place, fallbackAsset: imageName(for: place)) }
-                    .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
-
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack(spacing: 6) {
-                        Image(systemName: icon(for: place))
-                        Text(badgeTitle(for: place))
-                        if place.isCommunitySuggested {
-                            communityBadge
-                        }
-                        if place.businessID != nil {
-                            businessBadge
-                        }
-                    }
-                    .font(.system(size: 10, weight: .bold))
-                    .foregroundColor(JourneyVisual.accentText)
-
-                    Text(place.name)
-                        .font(.system(size: 15, weight: .bold, design: .default))
-                        .foregroundColor(JourneyVisual.primaryText)
-                        .lineLimit(2)
-
-                    HStack(spacing: 6) {
-                        Circle()
-                            .fill(statusColor(for: place))
-                            .frame(width: 6, height: 6)
-                        Text(locationLine(for: place))
-                            .lineLimit(1)
-                        if let distance = distanceText(to: place) {
-                            Text("· \(distance)")
-                                .lineLimit(1)
-                        }
-                    }
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(JourneyVisual.secondaryText)
-                }
-
-                Spacer(minLength: 4)
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(JourneyVisual.secondaryText)
-            }
-            .padding(10)
-            .background(Theme.Colors.card)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(JourneyVisual.softBorder, lineWidth: 1)
-            )
+        rows.append(.init(id: "journey.map.ukrainian.filter", icon: "heart", swatch: JourneyCategoryPalette.teal, title: "map.filter.ukrainian.title".localized, text: "map.layer.ukrainian.text".localized, isOn: $onlyUkrainian))
+        if mapCountry == .switzerland {
+            rows.append(.init(id: "journey.map.discovery.filter", icon: "mountain.2", swatch: JourneyCategoryPalette.lime, title: "swiss.discovery.map_title".localized,
+                              text: "swiss.discovery.map_subtitle".localized, isOn: $showsHighlights, focus: { focusOn(.highlights) }))
         }
-        .buttonStyle(.plain)
+        return rows
     }
 
-    private var businessBadge: some View {
-        Label("business.map.badge".localized, systemImage: "storefront.fill")
-            .labelStyle(.titleAndIcon)
-            .font(.system(size: 9, weight: .bold))
-            .foregroundStyle(JourneyCategoryPalette.sky.ink)
-            .padding(.horizontal, 7)
-            .frame(height: 18)
-            .background(JourneyCategoryPalette.sky.fill)
-            .clipShape(Capsule())
-            .lineLimit(1)
+    // MARK: Derived state
+
+    private struct Layers: Equatable {
+        var ukrainian: Bool
+        var highlights: Bool
+        var markets: Bool
     }
 
-    private var communityBadge: some View {
-        Label("place.suggest.badge".localized, systemImage: "person.2.fill")
-            .labelStyle(.titleAndIcon)
-            .font(.system(size: 9, weight: .bold))
-            .foregroundStyle(.black)
-            .padding(.horizontal, 7)
-            .frame(height: 18)
-            .background(JourneyVisual.lime)
-            .clipShape(Capsule())
-            .lineLimit(1)
-    }
-
-    private func discoveryPlaceListRow(_ place: SwissDiscoveryPlace) -> some View {
-        Button {
-            focus(on: place)
-            showsPlaceList = false
-        } label: {
-            ZStack(alignment: .bottomLeading) {
-                FittedAssetImage(name: place.imageName, height: 190)
-
-                LinearGradient(
-                    colors: [.clear, .black.opacity(0.9)],
-                    startPoint: .center,
-                    endPoint: .bottom
-                )
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(place.region.uppercased())
-                        .font(.system(size: 9, weight: .bold))
-                        .tracking(0.7)
-                        .foregroundStyle(JourneyVisual.lime)
-                    Text(place.title)
-                        .font(.system(size: 22, weight: .bold, design: .default))
-                        .foregroundStyle(.white)
-                        .lineLimit(2)
-                    Text(place.summary)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.7))
-                        .lineLimit(2)
-                    Label(place.duration, systemImage: "clock")
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.72))
-                }
-                .padding(15)
-
-                Image(systemName: "arrow.up.right")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.black)
-                    .frame(width: 38, height: 38)
-                    .background(JourneyVisual.lime)
-                    .clipShape(Circle())
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .padding(14)
-            }
-            .frame(height: 190)
-            .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 25, style: .continuous)
-                    .stroke(Color.white.opacity(0.2), lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var displayedPlaces: [Place] {
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let matches = appContainer.contentService.places.filter { place in
-            let matchesCountry = place.countryCode == APIClient.countryCode
-            let matchesType = selectedType == nil || place.type == selectedType
-            let matchesAudience = !ukrainianOnly || place.isForUkrainians
-            let matchesSearch = query.isEmpty
-                || place.name.localizedCaseInsensitiveContains(query)
-                || place.formattedAddress.localizedCaseInsensitiveContains(query)
-            return matchesCountry && matchesType && matchesAudience && matchesSearch
-        }
-
-        guard let location = appContainer.locationService.currentLocation else {
-            return matches
-        }
-        return matches.sorted { $0.distance(from: location) < $1.distance(from: location) }
-    }
-
-    /// Nearest official places plus every business page in view, so businesses never drop off the map
-    /// just because the list is long or the user's location is unknown.
-    private var mapAnnotationPlaces: [Place] {
-        let places = displayedPlaces
-        let nearest = places.prefix(24)
-        let rest = places.dropFirst(24)
-        let businesses = rest.filter { $0.businessID != nil }.prefix(40)
-        // Ukrainian parishes and hubs are few and far apart; keep every one on the map.
-        let ukrainian = rest.filter { $0.isForUkrainians && $0.businessID == nil }
-        return Array(nearest) + Array(businesses) + Array(ukrainian)
-    }
-
-    private var displayedDiscoveryPlaces: [SwissDiscoveryPlace] {
-        guard APIClient.countryCode == "CH", selectedType == nil, !ukrainianOnly else { return [] }
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        return SwissDiscoveryCatalog.places.filter { place in
-            query.isEmpty
-                || place.title.localizedCaseInsensitiveContains(query)
-                || place.region.localizedCaseInsensitiveContains(query)
-                || place.summary.localizedCaseInsensitiveContains(query)
-        }
-    }
-
-    private var railTitle: String {
-        if showsDiscoveryOnly || selectedDiscoveryPlace != nil {
-            return "swiss.discovery.map_title".localized
-        }
-        if ukrainianOnly { return "map.filter.ukrainian.title".localized }
-        return selectedType == nil ? "journey.map.near_you".localized : filterTitle
-    }
-
-    private var railCount: Int {
-        if showsDiscoveryOnly || selectedDiscoveryPlace != nil {
-            return displayedDiscoveryPlaces.count
-        }
-        return displayedPlaces.count
-    }
-
-    private var filterTitle: String {
-        filters.first(where: { $0.0 == selectedType })?.1 ?? "journey.map.near_you".localized
-    }
-
-    private func applyFilter(_ type: PlaceType?) {
-        withAnimation(.easeInOut(duration: 0.22)) {
-            showsDiscoveryOnly = false
-            ukrainianOnly = false
-            selectedDiscoveryPlace = nil
-            selectedType = type
-            activeRoute = nil
-        }
-        selectFirstVisiblePlace()
-    }
-
-    /// Embassy, consulates, parishes and hubs sit in a handful of cities, so the camera
-    /// pulls back to the whole country instead of staying on the user's street.
-    private func applyUkrainianFilter() {
-        withAnimation(.easeInOut(duration: 0.24)) {
-            showsDiscoveryOnly = false
-            selectedDiscoveryPlace = nil
-            selectedType = nil
-            ukrainianOnly = true
-            activeRoute = nil
-        }
-        selectFirstVisiblePlace()
-        let (center, distance): (CLLocationCoordinate2D, CLLocationDistance) = switch APIClient.countryCode {
-        case "DE": (CLLocationCoordinate2D(latitude: 51.1, longitude: 10.4), 1_350_000)
-        case "AT": (CLLocationCoordinate2D(latitude: 47.6, longitude: 14.1), 620_000)
-        default: (CLLocationCoordinate2D(latitude: 46.95, longitude: 8.15), 380_000)
-        }
-        moveCamera(to: center, distance: distance, heading: 0, pitch: 30, duration: 0.42)
-    }
-
-    private func applyDiscoveryFilter() {
-        guard APIClient.countryCode == "CH" else { return }
-        withAnimation(.easeInOut(duration: 0.24)) {
-            showsDiscoveryOnly = true
-            ukrainianOnly = false
-            selectedType = nil
-            selectedPlace = nil
-            activeRoute = nil
-            selectedDiscoveryPlace = displayedDiscoveryPlaces.first
-        }
-        moveCamera(
-            to: CLLocationCoordinate2D(latitude: 46.82, longitude: 8.23),
-            distance: 430_000,
-            heading: 8,
-            pitch: 43,
-            duration: 0.42
-        )
-    }
-
-    private func selectFirstVisiblePlace() {
-        selectedPlace = displayedPlaces.first
-    }
-
-    private func keepSelectionVisible() {
-        guard let selectedPlace, displayedPlaces.contains(where: { $0.id == selectedPlace.id }) else {
-            selectFirstVisiblePlace()
-            return
-        }
-    }
-
-    private func keepDiscoverySelectionVisible() {
-        guard let selectedDiscoveryPlace else { return }
-        guard displayedDiscoveryPlaces.contains(where: { $0.id == selectedDiscoveryPlace.id }) else {
-            self.selectedDiscoveryPlace = displayedDiscoveryPlaces.first
-            return
-        }
-    }
-
-    private func focus(on place: Place) {
-        withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
-            showsNearbyRail = true
-        }
-        selectedDiscoveryPlace = nil
-        selectedPlace = place
-        moveCamera(to: place.coordinate.clLocationCoordinate, distance: 3_600)
-    }
-
-    private func focus(on place: SwissDiscoveryPlace) {
-        withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
-            showsNearbyRail = true
-        }
-        selectedPlace = nil
-        selectedDiscoveryPlace = place
-        activeRoute = nil
-        moveCamera(to: place.coordinate, distance: 12_000, heading: 14, pitch: 52)
-    }
-
-    private func toggleDiscoverySaved(_ place: SwissDiscoveryPlace) {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        if discoverySavedPlaceIDs.contains(place.id) {
-            discoverySavedPlaceIDs.remove(place.id)
-        } else {
-            discoverySavedPlaceIDs.insert(place.id)
-        }
-        SwissDiscoveryProgressStore.save(discoverySavedPlaceIDs)
-    }
-
-    private func applyPendingMapFocus() {
-        guard let target = MapFocusRouter.pending else { return }
-        MapFocusRouter.pending = nil
-        moveCamera(
-            to: CLLocationCoordinate2D(latitude: target.latitude, longitude: target.longitude),
-            distance: min(max(2_400, target.spanDelta * 55_000), Self.maxCameraDistance),
-            duration: 0.35
-        )
-    }
-
-    private func activateUserLocation() {
+    private var layers: Layers { Layers(ukrainian: onlyUkrainian, highlights: showsHighlights, markets: showsMarkets && isFestive) }
+    /// 1 December – 7 January, unless the festive look is off in Settings.
+    private var isFestive: Bool { festiveDecor && FestiveSeason.isSeasonNow }
+    private var isWinter: Bool { isFestive && showsWinter }
+    private var homeCountry: ResidenceCountry { ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland }
+    private var mapCountry: ResidenceCountry { browsed ?? homeCountry }
+    private var homeRegion: String? { browsed == nil ? appContainer.userProfile?.administrativeAreaCode : nil }
+    private var canLocate: Bool {
         switch appContainer.locationService.authorizationStatus {
+        case .denied, .restricted: return false
+        default: return true
+        }
+    }
+    private var currentStat: MapNeedStat { model.stats[model.need] ?? MapNeedStat() }
+    /// Needs nothing answers are left out, so the wheel never stops on an empty map.
+    private var needs: [MapNeed] { MapNeed.allCases.filter { $0 == .all || $0 == model.need || (model.stats[$0]?.total ?? 0) > 0 } }
+
+    private var regionCities: [MapCity] {
+        let local = model.cities(inRegion: homeRegion)
+        return local.isEmpty ? model.cities : local
+    }
+
+    private var dockText: String {
+        switch model.focus {
+        case .highlights: return "swiss.discovery.map_title".localized
+        case .markets: return "festive.map.markets_filter".localized
+        case nil: break
+        }
+        if !model.query.isEmpty { return "«\(model.query)»" }
+        if model.need != .all { return model.need.title }
+        return onlyUkrainian ? "map.filter.ukrainian.short".localized : "map.search".localized
+    }
+
+    private var nearestText: String? {
+        guard let here = appContainer.locationService.currentLocation?.coordinate, let nearest = model.nearestPlace(to: here) else { return nil }
+        return MapWords.distance(nearest.metres)
+    }
+
+    private var travelText: String? {
+        guard let route else { return nil }
+        let minutes = max(1, Int((route.expectedTravelTime / 60).rounded()))
+        return (route.transportType == .walking ? "map.minutes_walk" : "map.minutes_drive").localized(with: minutes)
+    }
+
+    // MARK: Start
+
+    private func start() {
+        savedHighlights = SwissDiscoveryProgressStore.savedPlaceIDs()
+        model.setLayers(onlyUkrainian: onlyUkrainian, highlights: showsHighlights, markets: showsMarkets && isFestive)
+        followPlaces()
+        let location = appContainer.locationService
+        location.refreshAuthorization()
+        if didStart {
+            location.startLocationUpdates()
+            applyRequests()
+            return
+        }
+        didStart = true
+        if appContainer.contentService.places.isEmpty {
+            Task { await appContainer.contentService.refreshContent() }
+        }
+        model.setPlaces(appContainer.contentService.places, country: mapCountry.rawValue)
+        updateMarkets()
+        showRegion(animated: false)
+
+        switch location.authorizationStatus {
+        case .authorizedAlways, .authorizedWhenInUse:
+            waitsForPerson = true
+            location.startLocationUpdates()
+            personMoved(location.currentLocation)
         case .notDetermined:
-            appContainer.locationService.requestLocationPermission()
-        case .denied, .restricted:
-            appContainer.locationService.openAppSettings()
-        case .authorizedWhenInUse, .authorizedAlways:
+            panel = didSeeStart || FeatureOnboardingManager.skipsIntros ? .region : .welcome
+        default:
+            panel = .region
+        }
+        applyRequests()
+    }
+
+    /// Requests from other screens: a city card, a guide that sends to "offices nearby".
+    private func applyRequests() {
+        if let target = MapFocusRouter.pending {
+            MapFocusRouter.pending = nil
+            waitsForPerson = false
+            panel = .rail
+            show(around: .init(latitude: target.latitude, longitude: target.longitude), radius: max(1_200, target.spanDelta * 27_000))
+        }
+        if let type = MapDeepLinkRouter.pendingFilter {
+            MapDeepLinkRouter.pendingFilter = nil
+            onlyUkrainian = false
+            panel = .rail
+            model.setNeed(MapNeed(type: type))
+            framesWhenLoaded = model.found == 0
+            if !framesWhenLoaded { frameResults() }
+        }
+    }
+
+    private func followPlaces() {
+        guard browsed == nil else { return }
+        model.follow(appContainer.contentService.placesPublisher) { APIClient.countryCode }
+    }
+
+    /// The catalogue came in after the map was already on screen.
+    private func placesArrived() {
+        if framesWhenLoaded, model.found > 0 {
+            framesWhenLoaded = false
+            frameResults()
+        } else if panel == .region || panel == .welcome {
+            showRegion(animated: true)
+        } else if waitsForPerson {
+            personMoved(appContainer.locationService.currentLocation)
+        } else if panel == .rail && chosenID == nil {
+            nameArea(at: model.anchor, height: nil)
+        }
+    }
+
+    private func refreshHours() {
+        guard didStart else { return }
+        model.refreshHours()
+        appContainer.locationService.refreshAuthorization()
+    }
+
+    // MARK: Position
+
+    private func permissionChanged(_ status: CLAuthorizationStatus) {
+        switch status {
+        case .authorizedAlways, .authorizedWhenInUse:
+            didSeeStart = true
+            waitsForPerson = true
+            if panel != .rail { panel = .rail }
             appContainer.locationService.startLocationUpdates()
-            guard let location = appContainer.locationService.currentLocation else { return }
-            moveCamera(to: location.coordinate, distance: 3_600)
-        @unknown default:
+        case .denied, .restricted:
+            didSeeStart = true
+            model.setPerson(nil)
+            if waitsForPerson || panel == .welcome {
+                waitsForPerson = false
+                panel = .region
+                showRegion(animated: true)
+            }
+        default:
             break
         }
     }
 
-    private func adjustZoom(factor: Double) {
-        let next = min(max(cameraDistance * factor, Self.minCameraDistance), Self.maxCameraDistance)
-        moveCamera(to: cameraCenter, distance: next, heading: cameraHeading, pitch: cameraPitch, duration: 0.22)
+    private func personMoved(_ location: CLLocation?) {
+        guard let location else { return }
+        model.setPerson(location.coordinate)
+        guard waitsForPerson, !model.cities.isEmpty else { return }
+        waitsForPerson = false
+        Task { await settle(around: location) }
     }
 
-    private func moveCamera(
-        to coordinate: CLLocationCoordinate2D,
-        distance: CLLocationDistance,
-        heading: CLLocationDirection? = nil,
-        pitch: CGFloat? = nil,
-        duration: Double = 0.3
-    ) {
-        let resolvedHeading = heading ?? Self.defaultHeading
-        let resolvedPitch = pitch ?? Self.defaultPitch
-        let resolvedDistance = min(max(distance, Self.minCameraDistance), Self.maxCameraDistance)
-        cameraCenter = coordinate
-        cameraDistance = resolvedDistance
-        cameraHeading = resolvedHeading
-        cameraPitch = resolvedPitch
-        withAnimation(.easeInOut(duration: duration)) {
-            cameraPosition = .camera(
-                MapCamera(
-                    centerCoordinate: coordinate,
-                    distance: resolvedDistance,
-                    heading: resolvedHeading,
-                    pitch: resolvedPitch
-                )
-            )
+    /// Shows the surroundings at once, then checks whether they are in the country on the map.
+    private func settle(around location: CLLocation) async {
+        let here = location.coordinate
+        let nearest = model.nearestPlace(to: here)
+        if let nearest, nearest.metres < 60_000 {
+            panel = .rail
+            showNeighbourhood(of: here)
+        }
+        let shown = mapCountry
+        let code = await MapCountryFinder.country(at: location)
+        // They may have opened a place or picked another country while the answer was on its way.
+        guard chosenID == nil, mapCountry == shown else { return }
+        if browsed != nil, code == homeCountry.rawValue {
+            show(country: nil, nearPerson: true)
+            return
+        }
+        switch MapStart.resolve(hasPosition: true, personCountry: code, mapCountry: mapCountry.rawValue, nearest: nearest?.metres, hasRegion: homeRegion != nil) {
+        case .abroad(let there):
+            panel = .abroad(personCountry: there)
+            if let nearest, nearest.metres < 60_000 {
+                move = MapCameraMove(goal: .fit([here, nearest.item.coordinate], minimumRadius: 1_500))
+                areaName = mapCountry.name
+            } else {
+                showRegion(animated: true)
+            }
+        default:
+            // Far from every place, but in the right country: still show where the person is.
+            if (nearest?.metres ?? 0) >= 60_000 {
+                panel = .rail
+                showNeighbourhood(of: here)
+            }
         }
     }
 
-    private func resetNorth() {
-        withAnimation(.easeInOut(duration: 0.6)) {
-            cameraPosition = .camera(MapCamera(centerCoordinate: cameraCenter, distance: cameraDistance, heading: 0, pitch: cameraPitch))
+    private func whereAmI() {
+        if isWheelOpen { closeWheel() }
+        chosenID = nil
+        didSeeStart = true
+        let location = appContainer.locationService
+        switch location.authorizationStatus {
+        case .notDetermined:
+            waitsForPerson = true
+            location.requestLocationPermission()
+        case .denied, .restricted:
+            isRailHidden = false
+            panel = .locationOff
+        default:
+            waitsForPerson = true
+            location.startLocationUpdates()
+            personMoved(location.currentLocation)
         }
     }
 
-    /// Same paper/ink pairs as the category stickers elsewhere, so a place type keeps its colour app-wide.
-    private func swatch(for type: PlaceType) -> JourneyCategorySwatch {
-        switch type {
-        case .government, .legal, .banking: return JourneyCategoryPalette.sky
-        case .healthcare, .emergency: return JourneyCategoryPalette.coral
-        case .education: return JourneyCategoryPalette.lilac
-        case .social, .community: return JourneyCategoryPalette.teal
-        case .employment, .shopping: return JourneyCategoryPalette.sand
-        case .housing, .transport: return JourneyCategoryPalette.lime
+    private func stayHere() {
+        panel = .rail
+        showRegion(animated: true)
+    }
+
+    // MARK: Moving the map
+
+    private func show(around point: CLLocationCoordinate2D, radius: CLLocationDistance, animated: Bool = true) {
+        move = MapCameraMove(goal: .around(point, radius: radius), animated: animated)
+        model.setAnchor(point)
+        nameArea(at: point, height: radius * 2)
+    }
+
+    /// Close enough to see streets, far enough to see at least three places.
+    private func showNeighbourhood(of point: CLLocationCoordinate2D) {
+        model.setAnchor(point)
+        let distances = model.closest(3, to: point).map { MapScreenModel.metres(point, $0.coordinate) }
+        let radius = min(max((distances.last ?? 0) * 1.15, 1_100), 45_000)
+        show(around: point, radius: radius)
+    }
+
+    /// The canton or the Land from the profile, or the whole country when there is none.
+    private func showRegion(animated: Bool) {
+        let code = mapCountry.rawValue
+        guard let homeRegion, let main = MapRegions.mainCity(country: code, region: homeRegion) else {
+            showWholeCountry(animated: animated)
+            return
+        }
+        let centers = model.cities(inRegion: homeRegion).prefix(6).map(\.center)
+        move = MapCameraMove(goal: .fit([main.center] + centers, minimumRadius: main.radius), animated: animated)
+        model.setAnchor(main.center)
+        areaName = MapRegions.regionName(country: mapCountry, code: homeRegion)
+    }
+
+    private func showWholeCountry(animated: Bool) {
+        let code = mapCountry.rawValue
+        move = MapCameraMove(goal: .fit(MapRegions.corners(of: code), minimumRadius: 1_000), animated: animated)
+        model.setAnchor(MapRegions.country(code).center)
+        areaName = mapCountry.name
+    }
+
+    private func show(city: MapCity) {
+        waitsForPerson = false
+        didSeeStart = true
+        chosenID = nil
+        isRailHidden = false
+        panel = .rail
+        let around = model.closest(8, to: city.center).filter { MapScreenModel.metres(city.center, $0.coordinate) < 6_000 }.map(\.coordinate)
+        move = MapCameraMove(goal: .fit([city.center] + around, minimumRadius: 1_400))
+        model.setAnchor(city.center)
+        areaName = city.name
+    }
+
+    /// `nil` returns to the country of the profile.
+    private func show(country: ResidenceCountry?, nearPerson: Bool = false) {
+        let target = country == homeCountry ? nil : country
+        chosenID = nil
+        model.setFocus(nil)
+        browsed = target
+        if nearPerson { waitsForPerson = true } else { panel = panel == .welcome ? .welcome : .rail }
+        guard let target else {
+            followPlaces()
+            model.setPlaces(appContainer.contentService.places, country: homeCountry.rawValue)
+            afterCountryChange(nearPerson: nearPerson)
+            return
+        }
+        model.stopFollowing()
+        Task {
+            var isFirst = true
+            for await places in appContainer.contentService.places(inCountry: target.rawValue) {
+                guard browsed == target else { return }
+                model.setPlaces(places, country: target.rawValue)
+                if isFirst { afterCountryChange(nearPerson: nearPerson) }
+                isFirst = false
+            }
         }
     }
 
-    private func icon(for place: Place) -> String {
-        switch place.category {
-        case .embassy: return "building.columns.fill"
-        case .religiousCenter: return "bell.fill"
-        case .refugeeCenter: return "person.text.rectangle.fill"
-        case .communityCenter: return "person.3.fill"
-        case .culturalCenter: return "music.note"
-        case .communityCafe, .languageCafe: return "cup.and.saucer.fill"
-        case .restaurant: return "fork.knife"
-        case .groceryStore: return "basket.fill"
-        case .foodAssistance, .foodBank: return "takeoutbag.and.cup.and.straw.fill"
-        case .secondhandShop: return "tshirt.fill"
-        case .languageSchool: return "character.bubble.fill"
-        case .mentalHealth, .psychologist: return "heart.text.square.fill"
-        case .legalAid: return "scale.3d"
-        default: return icon(for: place.type)
+    private func afterCountryChange(nearPerson: Bool) {
+        if nearPerson {
+            panel = .rail
+            personMoved(appContainer.locationService.currentLocation)
+        } else {
+            showRegion(animated: true)
         }
     }
 
-    private func icon(for type: PlaceType) -> String {
-        switch type {
-        case .government: return "building.columns.fill"
-        case .healthcare, .emergency: return "cross.fill"
-        case .education: return "graduationcap.fill"
-        case .housing: return "house.fill"
-        case .employment: return "briefcase.fill"
-        case .community, .social: return "person.2.fill"
-        case .legal: return "checkmark.seal.fill"
-        case .transport: return "tram.fill"
-        case .banking: return "creditcard.fill"
-        case .shopping: return "cart.fill"
+    /// The person let go of the map. The row then lists what is closest to them, or to the middle of the map.
+    private func settled(on rect: MKMapRect) {
+        waitsForPerson = false
+        let middle = MKMapPoint(x: rect.midX, y: rect.midY).coordinate
+        let height = rect.height / MKMapPointsPerMeterAtLatitude(middle.latitude)
+        nameArea(at: middle, height: height)
+        if panel == .region || panel == .locationOff { panel = .rail }
+        guard model.focus == nil, chosenID == nil else { return }
+        let person = model.person.flatMap { rect.contains(MKMapPoint($0)) ? $0 : nil }
+        let anchor = person ?? middle
+        if MapScreenModel.metres(anchor, model.anchor) > max(120, height * 0.06) {
+            railID = nil
+            model.setAnchor(anchor)
         }
     }
 
-    /// Ukrainian places name their category ("Українська кухня") — "Спільнота" says nothing about a restaurant.
-    private func badgeTitle(for place: Place) -> String {
-        place.isForUkrainians ? place.category.localizedName : typeTitle(for: place.type)
-    }
-
-    private func typeTitle(for type: PlaceType) -> String {
-        switch type {
-        case .government: return "map.type.government".localized
-        case .healthcare: return "map.type.healthcare".localized
-        case .education: return "map.type.education".localized
-        case .employment: return "map.type.employment".localized
-        case .community, .social: return "map.type.community".localized
-        case .housing: return "map.type.housing".localized
-        case .legal: return "journey.map.type.legal".localized
-        case .transport: return "map.type.transport".localized
-        case .banking: return "map.type.banking".localized
-        case .shopping: return "map.type.shopping".localized
-        case .emergency: return "map.type.emergency".localized
+    private func nameArea(at point: CLLocationCoordinate2D, height: CLLocationDistance?) {
+        let height = height ?? 5_000
+        if height > 150_000 {
+            areaName = mapCountry.name
+        } else if height < 30_000, let city = model.nearestCity(to: point) {
+            areaName = city.name
+        } else if let nearest = model.nearestPlace(to: point), nearest.metres < 40_000, let code = nearest.item.place?.subdivisionCode, !code.isEmpty {
+            areaName = MapRegions.regionName(country: mapCountry, code: code)
+        } else {
+            areaName = mapCountry.name
         }
     }
 
-    private func openDirections(to place: Place) {
-        let coordinate = place.coordinate.clLocationCoordinate
-        let encodedName = place.name.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? place.name
-        guard let url = URL(
-            string: "http://maps.apple.com/?daddr=\(coordinate.latitude),\(coordinate.longitude)&q=\(encodedName)"
-        ) else { return }
+    // MARK: Filter
+
+    private func openWheel() {
+        model.setFocus(nil)
+        chosenID = nil
+        railID = nil
+        isRailHidden = false
+        panel = .rail
+        isWheelOpen = true
+    }
+
+    private func closeWheel() {
+        withAnimation(reduceMotion ? nil : .spring(response: 0.34, dampingFraction: 0.86)) { isWheelOpen = false }
+        // The cards come back first, or the closest places would end up under them.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            if !isWheelOpen, chosenID == nil { frameResults() }
+        }
+    }
+
+    private func turn(to need: MapNeed) {
+        railID = nil
+        model.setNeed(need)
+        frameResults()
+    }
+
+    private func clearFilter() {
+        railID = nil
+        onlyUkrainian = false
+        model.setQuery("")
+        model.setNeed(.all)
+        frameResults()
+    }
+
+    private func focusOn(_ focus: MapScreenModel.Focus) {
+        sheet = nil
+        chosenID = nil
+        railID = nil
+        isRailHidden = false
+        panel = .rail
+        if focus == .markets { showsMarkets = true } else { showsHighlights = true }
+        model.setFocus(focus)
+        switch focus {
+        case .highlights:
+            showWholeCountry(animated: true)
+        case .markets:
+            frameResults(count: 6)
+        }
+    }
+
+    /// Moves so that the closest answers are on screen, with the person when they are near.
+    private func frameResults(count: Int = 4) {
+        // The person when they are on screen, otherwise the town they are looking at.
+        let origin = model.anchor
+        guard model.isFiltered else {
+            showNeighbourhood(of: origin)
+            return
+        }
+        let closest = model.closest(count, to: origin)
+        guard let first = closest.first else { return }
+        let nearest = MapScreenModel.metres(origin, first.coordinate)
+        let reach = max(nearest * 2.5, 6_000)
+        var points = closest.map(\.coordinate).filter { MapScreenModel.metres(origin, $0) <= reach }
+        if let person = model.person, MapScreenModel.metres(origin, person) < 6_000 { points.append(person) }
+        move = MapCameraMove(goal: .fit(points, minimumRadius: 1_100))
+        nameArea(at: nearest < 15_000 ? origin : first.coordinate, height: nearest > 30_000 ? nearest * 2 : nil)
+    }
+
+    // MARK: Choosing
+
+    private func choose(id: String) {
+        guard let item = model.item(id) else { return }
+        if isWheelOpen { isWheelOpen = false }
+        railID = nil
+        chosenID = id
+        let point = item.coordinate
+        if MapScreenModel.metres(point, model.anchor) > 20_000 { nameArea(at: point, height: nil) }
+        // The card has to be on screen first, or the pin would end up under it.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            guard chosenID == id else { return }
+            move = MapCameraMove(goal: .reveal(point))
+        }
+    }
+
+    private func tapEmpty() {
+        if isWheelOpen {
+            closeWheel()
+        } else if chosenID != nil {
+            chosenID = nil
+        } else if panel == .rail {
+            railID = nil
+            isRailHidden.toggle()
+        }
+    }
+
+    private func actions(for item: MapItem) -> MapCardActions {
+        var actions = MapCardActions()
+        actions.open = { open(item) }
+        actions.route = { openDirections(to: item) }
+        actions.save = { toggleSaved(item) }
+        actions.close = { chosenID = nil }
+        actions.why = { showsAdReason = true }
+        if let phone = item.place?.phoneNumber, let url = URL(string: "tel:\(phone.filter { $0.isNumber || $0 == "+" })") {
+            actions.call = { openURL(url) }
+        }
+        return actions
+    }
+
+    private func open(_ item: MapItem) {
+        switch item.content {
+        case .place(let place):
+            if let business = place.businessID { businessPage = BusinessPageTarget(id: business) } else { sheet = .place(place) }
+        case .highlight(let place): highlightPage = place
+        case .market(let event): sheet = .market(event)
+        }
+    }
+
+    private func isSaved(_ item: MapItem) -> Bool {
+        switch item.content {
+        case .place(let place): return appContainer.savedItems.isPlaceSaved(place.id)
+        case .highlight(let place): return savedHighlights.contains(place.id)
+        case .market(let event): return appContainer.savedItems.isEventSaved(event.id)
+        }
+    }
+
+    private func toggleSaved(_ item: MapItem) {
+        switch item.content {
+        case .place(let place): appContainer.savedItems.togglePlace(place.id)
+        case .highlight(let place): toggleHighlight(place)
+        case .market(let event): appContainer.savedItems.toggleEvent(event.id)
+        }
+    }
+
+    private func toggleHighlight(_ place: SwissDiscoveryPlace) {
+        if savedHighlights.contains(place.id) {
+            savedHighlights.remove(place.id)
+        } else {
+            // Same limit as the Discovery screen, so the map is not a way around it.
+            guard subscription.isPremium || savedHighlights.count < SwissDiscoveryProgressStore.freeSavedLimit else {
+                showsPaywall = true
+                return
+            }
+            savedHighlights.insert(place.id)
+        }
+        SwissDiscoveryProgressStore.save(savedHighlights)
+    }
+
+    private func openDirections(to item: MapItem) {
+        guard let url = MapDirections.url(to: item.coordinate, name: item.title) else { return }
         openURL(url)
     }
 
-    private func openDirections(to place: SwissDiscoveryPlace) {
-        let encodedName = place.title.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? place.title
-        guard let url = URL(
-            string: "http://maps.apple.com/?daddr=\(place.latitude),\(place.longitude)&q=\(encodedName)"
-        ) else { return }
-        openURL(url)
-    }
-
-    private func calculateRoute(to place: Place) async {
-        activeRoute = nil
-        guard let userLocation = appContainer.locationService.currentLocation else { return }
-
-        let destination = CLLocation(
-            latitude: place.coordinate.latitude,
-            longitude: place.coordinate.longitude
-        )
-        guard userLocation.distance(from: destination) <= 100_000 else { return }
-
-        isCalculatingRoute = true
-        defer { isCalculatingRoute = false }
-
+    /// The way to the chosen place, drawn on the map with the time it takes.
+    private func findRoute() async {
+        route = nil
+        isRouting = false
+        guard let item = model.item(chosenID), let here = appContainer.locationService.currentLocation else { return }
+        let metres = MapScreenModel.metres(here.coordinate, item.coordinate)
+        guard metres > 60, metres <= 100_000 else { return }
+        isRouting = true
+        defer { isRouting = false }
         let request = MKDirections.Request()
-        request.source = MKMapItem(location: userLocation, address: nil)
-        request.destination = MKMapItem(location: destination, address: nil)
-        request.transportType = .walking
-        request.requestsAlternateRoutes = false
-
-        do {
-            let response = try await MKDirections(request: request).calculate()
-            guard selectedPlace?.id == place.id else { return }
-            activeRoute = response.routes.first
-        } catch {
-            activeRoute = nil
-            AppLogger.location("Directions failed: \(error)", isError: true)
-        }
+        request.source = MKMapItem(location: here, address: nil)
+        request.destination = MKMapItem(location: CLLocation(latitude: item.coordinate.latitude, longitude: item.coordinate.longitude), address: nil)
+        request.transportType = metres < 4_000 ? .walking : .automobile
+        guard let found = try? await MKDirections(request: request).calculate().routes.first, !Task.isCancelled else { return }
+        route = found
     }
 
-    private func distanceText(to place: Place) -> String? {
-        guard let meters = appContainer.locationService.distance(to: place.coordinate.clLocationCoordinate),
-              meters <= 300_000 else {
-            return nil
+    // MARK: Christmas markets
+
+    private func loadMarkets() async {
+        guard isFestive, browsed == nil else {
+            updateMarkets()
+            return
         }
-        if meters < 1_000 { return "journey.map.distance_meters".localized(with: Int(meters.rounded())) }
-        return "journey.map.distance_km".localized(with: meters / 1_000)
+        await festiveMarkets.load(countryCode: APIClient.countryCode)
+        updateMarkets()
+        await marketLocator.locate(festiveMarkets.all)
+        updateMarkets()
     }
 
-    private func locationLine(for place: Place) -> String {
-        let city = place.address.city.trimmingCharacters(in: .whitespacesAndNewlines)
-        // `canton` is a Swiss-only field; German and Austrian places carry their region in subdivisionCode.
-        guard place.countryCode == "CH" else {
-            let country = ResidenceCountry(rawValue: place.countryCode) ?? .germany
-            let region = CountryCatalog.subdivisionName(country: country, code: place.subdivisionCode)
-            if city.isEmpty { return region }
-            return city == region ? city : "\(city) · \(region)"
+    private func updateMarkets() {
+        guard isFestive, browsed == nil else {
+            model.setMarkets([])
+            return
         }
-        return city.isEmpty ? place.canton.localizedName : "\(city) · \(place.canton.rawValue)"
-    }
-
-    /// Green when open, orange when closed, grey when the hours are simply unknown.
-    private func statusColor(for place: Place) -> Color {
-        if place.openingHours.isEmpty { return JourneyVisual.secondaryText.opacity(0.5) }
-        return place.isOpen() ? JourneyVisual.accentStrong : Color.orange
-    }
-
-    private func todayHours(for place: Place) -> String {
-        let weekday = Calendar.current.component(.weekday, from: Date())
-        guard let hours = place.openingHours.first(where: { $0.weekday == weekday }) else {
-            return "journey.map.hours_tbd".localized
-        }
-        if hours.isClosed { return "journey.map.closed_today".localized }
-        let prefix = place.isOpen() ? "map.open".localized : "journey.map.today".localized
-        return "\(prefix) · \(hours.openTime.formatted)–\(hours.closeTime.formatted)"
-    }
-
-    private func bookingURL(for place: Place) -> URL? {
-        if let website = place.website, !website.isEmpty {
-            if let url = URL(string: website), url.scheme != nil { return url }
-            return URL(string: "https://\(website)")
-        }
-        if let phone = place.phoneNumber {
-            return URL(string: "tel:\(phone.filter { $0.isNumber || $0 == "+" })")
-        }
-        if let email = place.email { return URL(string: "mailto:\(email)") }
-        return nil
-    }
-
-    private func imageName(for place: Place) -> String {
-        switch place.type {
-        case .government, .legal, .banking: return "journey-place-government"
-        case .healthcare, .emergency: return "journey-place-healthcare"
-        case .education: return "journey-place-education"
-        case .employment: return "journey-place-employment"
-        case .community, .social, .shopping: return "journey-place-community"
-        case .housing, .transport: return "journey-place-housing"
-        }
+        model.setMarkets(festiveMarkets.all.compactMap { event in marketLocator.coordinates[event.id].map { (event, $0) } })
     }
 }
 
-private struct JourneyMapPin: View {
-    let icon: String
-    var swatch: JourneyCategorySwatch = JourneyCategoryPalette.lime
-    let isSelected: Bool
-    var ukrainian = false
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var landed = false
-    @State private var pulse = false
-
-    private var size: CGFloat { isSelected ? 50 : 38 }
-
-    /// A paper sticker on a short stem, like the category stickers across the app. The selected one
-    /// grows, turns lime and sends out a soft pulse; Ukrainian places wear a blue-and-yellow ring.
-    var body: some View {
-        VStack(spacing: -3) {
-            ZStack {
-                if isSelected && !reduceMotion {
-                    Circle()
-                        .stroke(JourneyVisual.lime, lineWidth: 3)
-                        .frame(width: size, height: size)
-                        .scaleEffect(pulse ? 1.7 : 1)
-                        .opacity(pulse ? 0 : 0.8)
-                }
-                RoundedRectangle(cornerRadius: size * 0.34, style: .continuous)
-                    .fill(isSelected ? JourneyVisual.lime : swatch.fill)
-                    .frame(width: size, height: size)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: size * 0.34, style: .continuous)
-                            .stroke(.white, lineWidth: 3)
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: size * 0.34 + 3, style: .continuous)
-                            .stroke(
-                                ukrainian
-                                    ? AnyShapeStyle(LinearGradient(colors: [Self.ukraineBlue, Self.ukraineYellow], startPoint: .top, endPoint: .bottom))
-                                    : AnyShapeStyle(Color.black.opacity(0.08)),
-                                lineWidth: ukrainian ? 2.5 : 1
-                            )
-                            .padding(-3)
-                    )
-                    .shadow(color: .black.opacity(isSelected ? 0.3 : 0.2), radius: isSelected ? 12 : 6, y: isSelected ? 6 : 3)
-                Image(systemName: icon)
-                    .font(.system(size: size * 0.4, weight: .bold))
-                    .foregroundColor(isSelected ? .black : swatch.ink)
-            }
-            // Stem pointing at the exact spot.
-            Triangle()
-                .fill(.white)
-                .frame(width: 12, height: 8)
-                .shadow(color: .black.opacity(0.15), radius: 2, y: 2)
-        }
-        .offset(y: -(size / 2 + 4))
-        .scaleEffect(landed || reduceMotion ? 1 : 0.3, anchor: .bottom)
-        .opacity(landed || reduceMotion ? 1 : 0)
-        .animation(.spring(response: 0.42, dampingFraction: 0.62), value: landed)
-        .animation(.spring(response: 0.34, dampingFraction: 0.62), value: isSelected)
-        .onAppear { landed = true }
-        .onDisappear { landed = false }
-        .onChange(of: isSelected, initial: true) { _, selected in
-            pulse = false
-            guard selected, !reduceMotion else { return }
-            withAnimation(.easeOut(duration: 1.4).repeatForever(autoreverses: false)) { pulse = true }
-        }
+/// White capsule or circle floating over the map.
+struct MapFloating: ViewModifier {
+    func body(content: Content) -> some View {
+        content.mapSurface(Capsule(), shadow: 0.13, radius: 10, y: 4)
     }
-
-    private struct Triangle: Shape {
-        func path(in rect: CGRect) -> Path {
-            Path { path in
-                path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-                path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
-                path.addLine(to: CGPoint(x: rect.midX, y: rect.maxY))
-                path.closeSubpath()
-            }
-        }
-    }
-
-    static let ukraineBlue = Color(red: 0, green: 0.36, blue: 0.73)
-    static let ukraineYellow = Color(red: 1, green: 0.84, blue: 0)
 }
 
-/// Filter chip with a small blue-and-yellow flag, so the Ukrainian layer is easy to spot in the row.
-private struct UkrainianFilterChip: View {
-    let isSelected: Bool
-    let action: () -> Void
+enum MapDirections {
+    static func url(to point: CLLocationCoordinate2D, name: String) -> URL? {
+        var parts = URLComponents(string: "https://maps.apple.com/")
+        parts?.queryItems = [
+            URLQueryItem(name: "daddr", value: "\(point.latitude),\(point.longitude)"),
+            URLQueryItem(name: "q", value: name)
+        ]
+        return parts?.url
+    }
+}
 
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 7) {
-                VStack(spacing: 0) {
-                    JourneyMapPin.ukraineBlue
-                    JourneyMapPin.ukraineYellow
-                }
-                .frame(width: 16, height: 11)
-                .clipShape(RoundedRectangle(cornerRadius: 2.5, style: .continuous))
-                Text("map.filter.ukrainian".localized)
-                    .lineLimit(1)
-            }
-            .font(.system(size: 13, weight: .semibold))
-            .foregroundColor(isSelected ? .black : JourneyVisual.primaryText)
-            .padding(.horizontal, 15)
-            .frame(minHeight: Theme.Layout.minimumTouchTarget)
-            .background(isSelected ? JourneyVisual.lime : JourneyVisual.softSurface)
-            .background(.ultraThinMaterial.opacity(isSelected ? 0 : 0.72))
-            .clipShape(Capsule())
-            .overlay(Capsule().stroke(isSelected ? Color.clear : JourneyVisual.softBorder, lineWidth: 1))
+/// Which country the person stands in. Asked once per spot; without a network the answer is "unknown".
+enum MapCountryFinder {
+    @MainActor private static var last: (location: CLLocation, code: String)?
+
+    @MainActor
+    static func country(at location: CLLocation) async -> String? {
+        if let last, last.location.distance(from: location) < 500 { return last.code }
+        let geocoder = CLGeocoder()
+        let limit = Task {
+            try await Task.sleep(for: .seconds(4))
+            geocoder.cancelGeocode()
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        defer { limit.cancel() }
+        let code = try? await geocoder.reverseGeocodeLocation(location).first?.isoCountryCode
+        if let code { last = (location, code) }
+        return code
     }
 }

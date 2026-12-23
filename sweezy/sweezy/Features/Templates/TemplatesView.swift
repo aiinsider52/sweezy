@@ -44,7 +44,7 @@ struct TemplatesView: View {
     
     var body: some View {
         ZStack {
-                JourneyPhotoBackground(imageName: JourneyBackdrop.city.rawValue, blurRadius: 7, darkness: 0.68)
+                JourneyPageBackground()
                 
                 VStack(spacing: 0) {
                     headerSection
@@ -71,35 +71,40 @@ struct TemplatesView: View {
             }
         }
         .featureOnboarding(.templates)
-        .journeyScreen(.city, darkness: 0.68)
     }
     
     // MARK: - Header Section
     private var headerSection: some View {
-        VStack(spacing: Theme.Spacing.sm) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text("📄")
-                            .font(.title2)
-                        Text("Шаблони документів".localized)
-                            .font(.title2)
-                            .fontWeight(.bold)
-                            .foregroundColor(JourneyVisual.primaryText)
-                    }
-                    
-                    Text("Готові шаблони для швейцарських документів".localized)
-                        .font(.subheadline)
-                        .foregroundColor(JourneyVisual.secondaryText)
-                }
-                
-                Spacer()
+        VStack(alignment: .leading, spacing: 8) {
+            EditorialKicker(text: "home.section.tools".localized)
+            Text("home.tool.letters".localized)
+                .font(Editorial.display(30))
+                .foregroundColor(JourneyVisual.primaryText)
+            HStack(spacing: 8) {
+                Text(country.flag)
+                Text("templates.subtitle".localized)
+                    .font(.system(size: 14))
+                    .foregroundColor(JourneyVisual.secondaryText)
             }
-            .padding(.horizontal, Theme.Spacing.md)
-            .padding(.top, Theme.Spacing.md)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Editorial.pagePadding)
+        .padding(.top, 8)
+        .accessibilityIdentifier("templates.header")
     }
-    
+
+    private var country: ResidenceCountry {
+        appContainer.userProfile?.country
+            ?? ResidenceCountry(rawValue: APIClient.countryCode)
+            ?? .switzerland
+    }
+
+    /// Only categories that actually have letters for this country and language.
+    private var availableCategories: [TemplateCategory] {
+        let present = Set(baseTemplates.map(\.category))
+        return TemplateCategory.allCases.filter { present.contains($0) }
+    }
+
     // MARK: - Search Section
     private var searchSection: some View {
         HStack(spacing: 12) {
@@ -143,7 +148,7 @@ struct TemplatesView: View {
                     selectedCategory = nil
                 }
                 
-                ForEach(TemplateCategory.allCases, id: \.self) { category in
+                ForEach(availableCategories, id: \.self) { category in
                     TemplateCategoryChip(
                         title: category.localizedName,
                         isSelected: selectedCategory == category,
@@ -232,17 +237,29 @@ struct TemplatesView: View {
         .padding(Theme.Spacing.xl)
     }
     
+    private func rowSubtitle(_ template: DocumentTemplate) -> String {
+        let trimmed = template.description.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return template.category.localizedName }
+        let firstSentence = trimmed.split(separator: ".", maxSplits: 1).first.map(String.init) ?? trimmed
+        return firstSentence
+    }
+
     private var templatesListSection: some View {
         ScrollView {
-            LazyVStack(spacing: Theme.Spacing.md) {
+            LazyVStack(spacing: 0) {
                 ForEach(filteredTemplates) { template in
                     NavigationLink(destination: TemplateDetailView(template: template)) {
-                        TemplateCardView(template: template)
+                        EditorialRow(
+                            icon: template.category.iconName,
+                            title: template.title,
+                            subtitle: rowSubtitle(template),
+                            badge: template.placeholders.isEmpty ? nil : "PDF"
+                        )
                     }
                     .buttonStyle(PlainButtonStyle())
                 }
             }
-            .padding(.horizontal, Theme.Spacing.md)
+            .padding(.horizontal, Editorial.pagePadding)
             .padding(.vertical, Theme.Spacing.sm)
             .padding(.bottom, 100)
         }
@@ -384,32 +401,31 @@ struct TagPill: View {
 // MARK: - Template Detail View (Redesigned)
 struct TemplateDetailView: View {
     let template: DocumentTemplate
+    /// Values another screen already knows (dates, the person's name), by placeholder id.
+    var initialValues: [String: String] = [:]
     @EnvironmentObject private var appContainer: AppContainer
     @State private var fieldValues: [String: String] = [:]
     @State private var showingPreview = false
     @State private var isGenerating = false
-    
+
     var body: some View {
-        ZStack {
-            JourneyPhotoBackground(imageName: JourneyBackdrop.city.rawValue, blurRadius: 7, darkness: 0.72)
-            
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
-                    templateHeaderCard
-                
-                    formSection
-                
-                    generateButton
-                    
-                    Spacer(minLength: 100)
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                templateHeader
+                formSection
+                    .padding(.top, 26)
+                generateButton
+                    .padding(.top, 24)
             }
-            .padding(Theme.Spacing.md)
-            }
+            .padding(.horizontal, Editorial.pagePadding)
+            .padding(.top, 8)
+            .padding(.bottom, 128)
         }
-        .navigationTitle(template.title)
+        .scrollDismissesKeyboard(.interactively)
+        .background(JourneyPageBackground(isCalm: true))
         .navigationBarTitleDisplayMode(.inline)
         .interactiveSwipeBackEnabled()
-        .journeyScreen(.city, darkness: 0.72)
+        .accessibilityIdentifier("templates.detail")
         .sheet(isPresented: $showingPreview) {
             DocumentPreviewView(
                 baseTemplate: template,
@@ -421,83 +437,50 @@ struct TemplateDetailView: View {
             initializeFieldValues()
         }
     }
-    
-    // MARK: - Header Card
-    private var templateHeaderCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                ZStack {
-                    Circle()
-                        .fill(template.category.swiftUIColor.opacity(0.15))
-                        .frame(width: 56, height: 56)
-                    
-                    Image(systemName: template.category.iconName)
-                        .font(.title2)
-                        .foregroundColor(template.category.swiftUIColor)
-                }
-                
-                Spacer()
-                
-                if template.isOfficial {
-                    HStack(spacing: 4) {
-                        Image(systemName: "checkmark.seal.fill")
-                        Text("Офіційний".localized)
-                            .font(.caption.weight(.medium))
-                    }
-                    .foregroundColor(.green)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Color.green.opacity(0.15))
-                    .cornerRadius(8)
-                }
+
+    // MARK: - Header
+    private var templateHeader: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            EditorialKicker(text: "\(template.category.localizedName) · \(template.templateType.localizedName)")
+            Text(template.title)
+                .font(Editorial.display(28))
+                .foregroundColor(JourneyVisual.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            if !template.description.isEmpty {
+                Text(template.description)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundColor(JourneyVisual.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 4)
             }
-            
-            Text(template.description)
-                .font(.subheadline)
-                .foregroundColor(Theme.Colors.textSecondary)
-            
-            HStack(spacing: 8) {
-                TagPill(text: template.category.localizedName, color: template.category.swiftUIColor)
-                TagPill(text: template.templateType.localizedName, color: .purple)
+            if template.isOfficial {
+                Label("Офіційний".localized, systemImage: "checkmark.seal.fill")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(JourneyVisual.accentText)
+                    .padding(.top, 4)
             }
         }
-        .padding(Theme.Spacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Theme.Colors.adaptiveCard)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(Theme.Colors.adaptiveBorder.opacity(0.45), lineWidth: 1)
-                )
-        )
     }
-    
+
     // MARK: - Form Section
     private var formSection: some View {
-        VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-            HStack {
-                Text("Заповніть форму".localized)
-                    .font(.headline.weight(.semibold))
-                    .foregroundColor(Theme.Colors.textPrimary)
-            }
-            
-            VStack(spacing: Theme.Spacing.md) {
-                ForEach(template.placeholders.sorted { $0.order < $1.order }) { placeholder in
-                    TemplateFieldView(
-                        placeholder: placeholder,
-                        value: Binding(
-                            get: { fieldValues[placeholder.id] ?? "" },
-                            set: { fieldValues[placeholder.id] = $0 }
-                        )
+        VStack(alignment: .leading, spacing: 18) {
+            EditorialSectionHeader(title: "Заповніть форму".localized)
+            ForEach(template.placeholders.sorted { $0.order < $1.order }) { placeholder in
+                TemplateFieldView(
+                    placeholder: placeholder,
+                    value: Binding(
+                        get: { fieldValues[placeholder.id] ?? "" },
+                        set: { fieldValues[placeholder.id] = $0 }
                     )
-                }
+                )
             }
         }
     }
-    
+
     // MARK: - Generate Button
     private var generateButton: some View {
-        VStack(spacing: Theme.Spacing.sm) {
+        VStack(alignment: .leading, spacing: 10) {
             Button(action: {
                 isGenerating = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
@@ -505,45 +488,31 @@ struct TemplateDetailView: View {
                     isGenerating = false
                 }
             }) {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     if isGenerating {
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                            .scaleEffect(0.9)
+                        ProgressView().tint(Theme.Colors.card)
                     } else {
-                        Image(systemName: "doc.badge.plus")
                         Text("Створити документ".localized)
-                            .fontWeight(.semibold)
+                        Image(systemName: "arrow.right")
                     }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .background(
-                    Group {
-                        if allRequiredFieldsFilled {
-                            Theme.Colors.accent
-                        } else {
-                            Color.gray.opacity(0.3)
-                        }
-                    }
-                )
-                .foregroundColor(JourneyVisual.primaryText)
-                .cornerRadius(14)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(allRequiredFieldsFilled ? Theme.Colors.card : JourneyVisual.secondaryText)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(allRequiredFieldsFilled ? JourneyVisual.primaryText : JourneyVisual.softSurface, in: Capsule())
             }
+            .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .medium))
             .disabled(!allRequiredFieldsFilled || isGenerating)
-            
+            .accessibilityIdentifier("templates.generate")
+
             if !allRequiredFieldsFilled {
-                HStack(spacing: 4) {
-                    Image(systemName: "exclamationmark.circle")
-                        .font(.caption)
-                    Text("Обов'язкове поле".localized)
-                        .font(.caption)
-                }
-                .foregroundColor(.red.opacity(0.8))
+                Text("* " + "Обов'язкове поле".localized)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(JourneyVisual.secondaryText)
             }
         }
     }
-    
+
     private var allRequiredFieldsFilled: Bool {
         template.hasAllRequiredFields(values: fieldValues)
     }
@@ -551,7 +520,7 @@ struct TemplateDetailView: View {
     private func initializeFieldValues() {
         for placeholder in template.placeholders {
             if fieldValues[placeholder.id] == nil {
-                fieldValues[placeholder.id] = placeholder.defaultValue ?? ""
+                fieldValues[placeholder.id] = initialValues[placeholder.id] ?? placeholder.defaultValue ?? ""
             }
         }
     }
@@ -593,42 +562,40 @@ struct TemplateFieldView: View {
     }()
     
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 3) {
                 Text(placeholder.label)
-                    .font(.subheadline.weight(.medium))
-                    .foregroundColor(Theme.Colors.textPrimary)
-                
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(JourneyVisual.primaryText)
                 if placeholder.isRequired {
                     Text("*")
-                        .foregroundColor(.red)
-                        .font(.subheadline.weight(.bold))
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundColor(JourneyVisual.secondaryText)
                 }
             }
-            
-            if let description = placeholder.description {
+            if let description = placeholder.description, !description.isEmpty {
                 Text(description)
-                    .font(.caption)
-                    .foregroundColor(Theme.Colors.textTertiary)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(JourneyVisual.secondaryText)
             }
-            
             fieldInput
         }
-        .padding(Theme.Spacing.md)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(Theme.Colors.tertiaryBackground)
-        )
     }
-    
+
+    /// German nouns keep their capital letter in the prompt.
+    private var labelPrompt: String {
+        let label = AppLanguage.current == .de ? placeholder.label : placeholder.label.lowercased()
+        return "Введіть %@".localized(with: label)
+    }
+
     @ViewBuilder
     private var fieldInput: some View {
                 switch placeholder.type {
                 case .text:
-            styledTextField(placeholder: "Введіть %@".localized(with: "\(placeholder.label.lowercased())"))
+            styledTextField(placeholder: labelPrompt)
                 
                 case .multilineText:
-            styledTextField(placeholder: "Введіть %@".localized(with: "\(placeholder.label.lowercased())"), isMultiline: true)
+            styledTextField(placeholder: labelPrompt, isMultiline: true)
                 
                 case .email:
             styledTextField(placeholder: "Введіть email".localized, keyboardType: .emailAddress)
@@ -651,7 +618,7 @@ struct TemplateFieldView: View {
             styledToggle
                 
                 default:
-            styledTextField(placeholder: "Введіть %@".localized(with: "\(placeholder.label.lowercased())"))
+            styledTextField(placeholder: labelPrompt)
         }
     }
     
@@ -666,16 +633,12 @@ struct TemplateFieldView: View {
         }
         .keyboardType(keyboardType)
         .autocapitalization(keyboardType == .emailAddress ? .none : .sentences)
-        .padding(12)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(Theme.Colors.adaptiveSurface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(Theme.Colors.adaptiveBorder.opacity(0.45), lineWidth: 1)
-        )
-        .foregroundColor(Theme.Colors.textPrimary)
+        .font(.system(size: 16, weight: .medium))
+        .padding(.horizontal, 14)
+        .padding(.vertical, 13)
+        .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
+        .foregroundColor(JourneyVisual.primaryText)
     }
     
     private var styledDatePicker: some View {
@@ -685,16 +648,11 @@ struct TemplateFieldView: View {
         ), displayedComponents: .date)
         .datePickerStyle(.compact)
         .labelsHidden()
-        .tint(Theme.Colors.accent)
+        .tint(JourneyVisual.primaryText)
         .padding(8)
-        .background(
-            RoundedRectangle(cornerRadius: 10)
-                .fill(Theme.Colors.adaptiveSurface)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 10)
-                .stroke(Theme.Colors.adaptiveBorder.opacity(0.45), lineWidth: 1)
-        )
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
     }
     
     private func styledDropdown(options: [String]) -> some View {
@@ -715,15 +673,11 @@ struct TemplateFieldView: View {
                     .font(.caption)
                     .foregroundColor(Theme.Colors.textSecondary)
             }
-            .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: 10)
-                    .fill(Theme.Colors.adaptiveSurface)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(Theme.Colors.adaptiveBorder.opacity(0.45), lineWidth: 1)
-            )
+            .font(.system(size: 16, weight: .medium))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 13)
+            .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
         }
     }
     
@@ -734,7 +688,7 @@ struct TemplateFieldView: View {
         )) {
             EmptyView()
         }
-        .toggleStyle(SwitchToggleStyle(tint: Theme.Colors.accent))
+        .toggleStyle(SwitchToggleStyle(tint: JourneyVisual.primaryText))
     }
 }
 
@@ -866,20 +820,13 @@ struct DocumentPreviewView: View {
     }
     
     private func shareDocument() {
-        guard let pdfURL = createPDF(from: generatedContent, title: currentTemplate.title) else {
-            let activityVC = UIActivityViewController(
-                activityItems: [generatedContent],
-                applicationActivities: nil
-            )
-            presentActivityVC(activityVC)
-            return
+        // This preview is itself a sheet, so the share sheet must go on top of it,
+        // not on the root controller that is already presenting.
+        if let pdfURL = createPDF(from: generatedContent, title: currentTemplate.title) {
+            presentShare([pdfURL])
+        } else {
+            presentShare([generatedContent])
         }
-        
-        let activityVC = UIActivityViewController(
-            activityItems: [pdfURL],
-            applicationActivities: nil
-        )
-        presentActivityVC(activityVC)
     }
     
     private func createPDF(from text: String, title: String) -> URL? {
@@ -893,13 +840,6 @@ struct DocumentPreviewView: View {
         } catch {
             AppLogger.error("Failed to create PDF: \(error)")
             return nil
-        }
-    }
-    
-    private func presentActivityVC(_ activityVC: UIActivityViewController) {
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let window = windowScene.windows.first {
-            window.rootViewController?.present(activityVC, animated: true)
         }
     }
 }

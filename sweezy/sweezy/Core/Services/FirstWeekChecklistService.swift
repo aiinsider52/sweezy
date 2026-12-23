@@ -73,7 +73,9 @@ final class FirstWeekChecklistService: ObservableObject {
     }
     
     func generateDefaultTasks(for profile: UserProfile) {
-        let start = profile.arrivalDate ?? Date()
+        // Someone who arrived months ago and only now installs Sweezy should get a plan that starts
+        // today, not a list where every first-week step is already overdue.
+        let start = max(profile.arrivalDate ?? Date(), Calendar.current.startOfDay(for: Date()))
         var new: [TaskItem] = []
         
         func add(_ title: String, _ days: Int, _ details: String? = nil) {

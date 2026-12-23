@@ -10,7 +10,7 @@ struct MyBusinessBookingsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground()
                 if loading {
                     ProgressView().tint(JourneyVisual.lime)
                 } else {

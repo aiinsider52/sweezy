@@ -47,6 +47,19 @@ final class ReadAloud: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
         isSpeaking = true
     }
 
+    /// Speaks a fixed-language phrase, e.g. German for the office visit phrasebook.
+    func speak(_ text: String, languageCode: String) {
+        guard let voice = AVSpeechSynthesisVoice(language: languageCode), !text.isEmpty else { return }
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
+        try? AVAudioSession.sharedInstance().setActive(true)
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = voice
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.85
+        synthesizer.stopSpeaking(at: .immediate)
+        synthesizer.speak(utterance)
+        isSpeaking = true
+    }
+
     func stop() {
         synthesizer.stopSpeaking(at: .immediate)
         isSpeaking = false

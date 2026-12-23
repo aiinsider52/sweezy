@@ -12,7 +12,7 @@ struct PublicProfileView: View {
 
     var body: some View {
         ZStack {
-            JourneyAmbientBackground()
+            JourneyPageBackground(garland: false)
             if let profile {
                 ScrollView {
                     VStack(spacing: 22) {

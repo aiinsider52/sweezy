@@ -35,8 +35,7 @@ struct ListingDetailView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            JourneyVisual.pageBackground
-                .ignoresSafeArea()
+            JourneyPageBackground()
 
             if let listing {
                 detailContent(listing)
@@ -171,13 +170,13 @@ struct ListingDetailView: View {
         if urls.isEmpty {
             fallbackImage(for: listing)
         } else if urls.count == 1 {
-            CachedAsyncImage(url: urls[0]) {
+            CachedAsyncImage(url: urls[0], showsPlaceholderWhileLoading: false) {
                 fallbackImage(for: listing)
             }
         } else {
             TabView(selection: $selectedImageIndex) {
                 ForEach(Array(urls.enumerated()), id: \.offset) { index, url in
-                    CachedAsyncImage(url: url) {
+                    CachedAsyncImage(url: url, showsPlaceholderWhileLoading: false) {
                         fallbackImage(for: listing)
                     }
                     .tag(index)
@@ -397,6 +396,7 @@ struct ListingDetailView: View {
         case .whatsapp: return "message.fill"
         case .email: return "envelope.fill"
         case .phone: return "phone.fill"
+        case .website: return "safari.fill"
         }
     }
 
@@ -772,6 +772,7 @@ struct ListingDetailView: View {
         case .whatsapp: return "marketplace.contact_via_whatsapp".localized
         case .email: return "marketplace.contact_via_email".localized
         case .phone: return "marketplace.contact_via_phone".localized
+        case .website: return "marketplace.contact.website".localized
         }
     }
 
@@ -796,6 +797,8 @@ struct ListingDetailView: View {
         case .phone:
             let cleaned = value.replacingOccurrences(of: " ", with: "")
             urlString = "tel:\(cleaned)"
+        case .website:
+            urlString = value
         }
 
         guard let url = URL(string: urlString) else { return }

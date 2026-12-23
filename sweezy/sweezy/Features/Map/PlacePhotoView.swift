@@ -27,18 +27,26 @@ final class PlacePhotoService {
         return url
     }()
 
+    /// Already decoded in memory. Never touches the disk, so it is safe to call while the map moves.
     func cached(for place: Place) -> Photo? {
         let key = place.id.uuidString
-        if let image = memory.object(forKey: key as NSString), let kind = kinds[key] {
-            return Photo(image: image, kind: kind)
-        }
-        for kind in [Kind.street, .aerial] {
-            if let data = try? Data(contentsOf: fileURL(key, kind)), let image = UIImage(data: data) {
-                remember(image, kind: kind, key: key)
-                return Photo(image: image, kind: kind)
+        guard let image = memory.object(forKey: key as NSString), let kind = kinds[key] else { return nil }
+        return Photo(image: image, kind: kind)
+    }
+
+    /// Reads and decodes off the main thread.
+    private func stored(_ key: String) async -> Photo? {
+        let files = [Kind.street, .aerial].map { ($0, fileURL(key, $0)) }
+        let found = await Task.detached(priority: .userInitiated) { () -> (Kind, UIImage)? in
+            for (kind, url) in files {
+                guard let data = try? Data(contentsOf: url), let image = UIImage(data: data) else { continue }
+                return (kind, image.preparingForDisplay() ?? image)
             }
-        }
-        return nil
+            return nil
+        }.value
+        guard let found else { return nil }
+        remember(found.1, kind: found.0, key: key)
+        return Photo(image: found.1, kind: found.0)
     }
 
     func photo(for place: Place) async -> Photo? {
@@ -48,6 +56,7 @@ final class PlacePhotoService {
         let coordinate = place.coordinate.clLocationCoordinate
         let task = Task<Photo?, Never> { [weak self] in
             guard let self else { return nil }
+            if let stored = await self.stored(key) { return stored }
             await self.acquire()
             defer { self.release() }
             return await self.render(coordinate: coordinate, key: key)
@@ -116,11 +125,11 @@ final class PlacePhotoService {
     }
 }
 
-/// Shows the real photo of a place, with the category illustration as placeholder while it loads
-/// or when Apple has no imagery for that spot.
+/// The picture of a place: the owner's own photo for a business, Apple's street view for the rest,
+/// and a tile in the colour of the category while it loads or when there is none.
 struct PlacePhotoView: View {
     let place: Place
-    let fallbackAsset: String
+    var symbolSize: CGFloat = 30
 
     @State private var photo: PlacePhotoService.Photo?
 
@@ -128,20 +137,9 @@ struct PlacePhotoView: View {
         // Sized from the caller's frame and cropped to it, so a photo never drifts off-centre
         // or spills past the card edge whatever its aspect ratio.
         GeometryReader { proxy in
-            ZStack {
-                if let photo {
-                    Image(uiImage: photo.image)
-                        .resizable()
-                        .scaledToFill()
-                        .transition(.opacity)
-                } else {
-                    Image(fallbackAsset)
-                        .resizable()
-                        .scaledToFill()
-                }
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-            .clipped()
+            picture
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .clipped()
         }
         .overlay(alignment: .topTrailing) {
             // Look Around snapshots carry Apple's own mark; aerial map snapshots do not.
@@ -155,11 +153,38 @@ struct PlacePhotoView: View {
                     .padding(5)
             }
         }
-        .onAppear { photo = PlacePhotoService.shared.cached(for: place) }
         .task(id: place.id) {
-            guard photo == nil else { return }
+            photo = PlacePhotoService.shared.cached(for: place)
+            // A business shows only what its owner uploaded: the address may be somebody's home.
+            guard photo == nil, place.businessID == nil else { return }
+            // Cards that only flash by while the map moves should not start a download.
+            try? await Task.sleep(for: .milliseconds(250))
+            guard !Task.isCancelled else { return }
             let loaded = await PlacePhotoService.shared.photo(for: place)
+            guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.25)) { photo = loaded }
+        }
+    }
+
+    @ViewBuilder private var picture: some View {
+        if let owned = place.photoURL.flatMap(URL.init(string:)) {
+            CachedAsyncImage(url: owned) { tile }
+        } else if let photo {
+            Image(uiImage: photo.image)
+                .resizable()
+                .scaledToFill()
+                .transition(.opacity)
+        } else {
+            tile
+        }
+    }
+
+    private var tile: some View {
+        ZStack {
+            place.mapSwatch.fill
+            Image(systemName: place.mapSymbol)
+                .font(.system(size: symbolSize, weight: .medium))
+                .foregroundStyle(place.mapSwatch.ink)
         }
     }
 }

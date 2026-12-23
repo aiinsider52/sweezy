@@ -30,7 +30,7 @@ struct AuthEntryView: View {
     var body: some View {
         NavigationStack {
             ZStack(alignment: .topTrailing) {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground()
 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {

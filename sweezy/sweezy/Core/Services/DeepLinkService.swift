@@ -27,6 +27,8 @@ enum DeepLink: Equatable {
     case listing(id: String)
     case people
     case deadlines
+    /// The owner's side of the app: a new booking, a cancelled one, the page has been checked.
+    case business(section: String?)
     
     // Settings
     case settings
@@ -57,7 +59,7 @@ enum DeepLink: Equatable {
             return MainTabRouter.settingsTab
         case .profile, .privacy, .language:
             return 0
-        case .onboarding, .passwordReset, .chat, .deadlines:
+        case .onboarding, .passwordReset, .chat, .deadlines, .business:
             return nil
         }
     }
@@ -117,6 +119,12 @@ class DeepLinkService: ObservableObject {
     }
     
     // MARK: - URL Parsing
+
+    /// Public website. Its apple-app-site-association covers /uk/guide/* and /guide/*.
+    static let webBaseURL = "https://www.sweezy.world"
+    /// Hosts accepted for https links: the website, plus the legacy sweezy.app links already shared.
+    static let webHosts: Set<String> = ["sweezy.world", "www.sweezy.world", "sweezy.app", "www.sweezy.app"]
+    static let webLocales: Set<String> = ["uk", "en", "de"]
     
     func parse(url: URL) -> DeepLink? {
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
@@ -130,10 +138,16 @@ class DeepLinkService: ObservableObject {
         let path: [String]
         switch scheme {
         case "https":
-            guard rawHost == "sweezy.app" || rawHost == "www.sweezy.app",
-                  let route = rawPath.first else { return nil }
+            guard Self.webHosts.contains(rawHost) else { return nil }
+            // The website prefixes pages with a locale (/uk/guide/<slug>); the app routes ignore it.
+            var segments = rawPath
+            if rawHost.hasSuffix("sweezy.world"), let first = segments.first?.lowercased(),
+               Self.webLocales.contains(first) {
+                segments.removeFirst()
+            }
+            guard let route = segments.first else { return nil }
             host = route.lowercased()
-            path = Array(rawPath.dropFirst())
+            path = Array(segments.dropFirst())
         case "sweezy":
             host = rawHost
             path = rawPath
@@ -226,7 +240,7 @@ class DeepLinkService: ObservableObject {
     
     /// Generate shareable URL for content
     func generateURL(for deepLink: DeepLink) -> URL? {
-        let baseURL = "https://sweezy.app"
+        let baseURL = Self.webBaseURL
         
         switch deepLink {
         case .guide(let id):
@@ -265,6 +279,8 @@ class DeepLinkService: ObservableObject {
             return URL(string: "\(baseURL)/people")
         case .deadlines:
             return URL(string: "\(baseURL)/deadlines")
+        case .business:
+            return URL(string: "\(baseURL)/business")
         
         case .settings:
             return URL(string: "\(baseURL)/settings")

@@ -425,22 +425,9 @@ struct MarketplaceRemoteImageView: View {
     var cornerRadius: CGFloat = 20
 
     var body: some View {
-        AsyncImage(url: url) { phase in
-            switch phase {
-            case .success(let image):
-                image
-                    .resizable()
-                    .scaledToFill()
-            case .failure:
-                placeholder
-            case .empty:
-                placeholder.overlay {
-                    ProgressView()
-                        .tint(Theme.Colors.primary)
-                }
-            @unknown default:
-                placeholder
-            }
+        // Shares the in-memory cache with the listing screen, so the photo is already there when it opens.
+        CachedAsyncImage(url: url, showsPlaceholderWhileLoading: false) {
+            placeholder
         }
         .frame(maxWidth: .infinity)
         .frame(height: height)

@@ -14,6 +14,7 @@ protocol ContentServiceProtocol: ObservableObject {
     var guides: [Guide] { get }
     var checklists: [Checklist] { get }
     var places: [Place] { get }
+    var placesPublisher: AnyPublisher<[Place], Never> { get }
     var templates: [DocumentTemplate] { get }
     var benefitRules: [BenefitRule] { get }
     var news: [NewsItem] { get }
@@ -26,6 +27,10 @@ protocol ContentServiceProtocol: ObservableObject {
     func searchPlaces(query: String, type: PlaceType?, canton: Canton?) -> [Place]
     func latestNews(limit: Int, language: String?) -> [NewsItem]
     func getGuide(by id: UUID) -> Guide?
+    /// Website slug of a guide loaded from the API (sweezy.world/uk/guide/<slug>), if known.
+    func guideSlug(for id: UUID) -> String?
+    /// Guide for a shared link: matches the guide UUID or its website slug.
+    func guide(matchingLink raw: String) -> Guide?
     func getChecklist(by id: UUID) -> Checklist?
     func getPlace(by id: UUID) -> Place?
     func getTemplate(by id: UUID) -> DocumentTemplate?
@@ -37,6 +42,9 @@ protocol ContentServiceProtocol: ObservableObject {
     func getBenefitRulesForLocale(_ locale: String) -> [BenefitRule]
     func loadLocalizedContent(for language: String) async
     func configureCountry(_ countryCode: String)
+    /// Places of another country than the profile's, for looking around on the map: the ones shipped
+    /// with the app at once, then the pages and tips from the server.
+    func places(inCountry code: String) -> AsyncStream<[Place]>
 }
 
 /// Content service implementation with local JSON and remote updates
@@ -47,6 +55,7 @@ class ContentService: ContentServiceProtocol {
     }
     @Published var checklists: [Checklist] = []
     @Published var places: [Place] = []
+    var placesPublisher: AnyPublisher<[Place], Never> { $places.eraseToAnyPublisher() }
     @Published var templates: [DocumentTemplate] = []
     @Published var benefitRules: [BenefitRule] = []
     @Published var news: [NewsItem] = []
@@ -62,6 +71,8 @@ class ContentService: ContentServiceProtocol {
     private var countryCode: String = APIClient.countryCode
     // Флаг: guides были успешно загружены з бекенду (Render). Если true — не перезаписываем их локальними JSON.
     private var didLoadRemoteGuides: Bool = false
+    /// Website slugs of API guides, keyed by guide id. Used for share links and universal links.
+    private(set) var guideSlugs: [UUID: String] = [:]
     private let errorHandler: any ErrorHandlingServiceProtocol
     private let remoteConfigService: RemoteConfigService
     private var safetyPolicy = ContentSafetyPolicy()
@@ -122,6 +133,8 @@ class ContentService: ContentServiceProtocol {
     
     func loadContent() async {
         isLoading = true
+        // The places in the app do not have to wait for the server, which can take a minute to wake up.
+        await loadBundledPlaces()
         if let config = await remoteConfigService.getRemoteConfig() {
             safetyPolicy = ContentSafetyPolicy(
                 hiddenSlugs: config.hiddenContentSlugs ?? [],
@@ -132,7 +145,8 @@ class ContentService: ContentServiceProtocol {
         await withTaskGroup(of: Void.self) { group in
             group.addTask { await self.loadGuides() }
             group.addTask { await self.loadChecklists() }
-            group.addTask { await self.loadPlaces() }
+            group.addTask { await self.mergeCommunityPlaces() }
+            group.addTask { await self.mergeBusinessPlaces() }
             group.addTask { await self.loadTemplates() }
             group.addTask { await self.loadBenefitRules() }
             group.addTask { await self.loadNews() }
@@ -209,6 +223,19 @@ class ContentService: ContentServiceProtocol {
     func getGuide(by id: UUID) -> Guide? {
         guides.first { $0.id == id }
     }
+
+    func guideSlug(for id: UUID) -> String? {
+        guideSlugs[id]
+    }
+
+    func guide(matchingLink raw: String) -> Guide? {
+        let key = raw.lowercased()
+        if let match = guides.first(where: { $0.id.uuidString.lowercased() == key }) { return match }
+        if let id = guideSlugs.first(where: { $0.value == key })?.key {
+            return guides.first { $0.id == id }
+        }
+        return guides.first { $0.contentSlug == key }
+    }
     
     func getChecklist(by id: UUID) -> Checklist? {
         checklists.first { $0.id == id }
@@ -245,6 +272,11 @@ class ContentService: ContentServiceProtocol {
             do {
                 let remote = try await APIClient.fetchGuides(language: preferredLanguage)
                 if !remote.isEmpty {
+                    var slugs: [UUID: String] = [:]
+                    for g in remote where !g.slug.isEmpty {
+                        slugs[Guide.stableUUID(from: g.id)] = g.slug.lowercased()
+                    }
+                    self.guideSlugs = slugs
                     self.guides = remote.map { g in
                         Guide(
                             id: Guide.stableUUID(from: g.id),
@@ -286,7 +318,9 @@ class ContentService: ContentServiceProtocol {
 
     private func enforceSafetyPolicy() {
         guides = guides.filter(safetyPolicy.allows)
-        places = places.filter(safetyPolicy.allows)
+        // Publishing the same list again would make the map sort and compare every place once more.
+        let allowed = places.filter(safetyPolicy.allows)
+        if allowed.count != places.count { places = allowed }
     }
     
     private func loadChecklists() async {
@@ -344,40 +378,37 @@ class ContentService: ContentServiceProtocol {
         }
     }
     
-    private func loadPlaces() async {
-        do {
-            places = try loadCountryCacheOrBundle("places.json", type: [Place].self) ?? []
-            if countryCode == "CH" { await loadAdditionalPlaces() }
-            loadUkrainianPlaces()
-            // Older installs keep a cached copy of places.json with shops and stations in it.
-            places.removeAll { Self.offTopicPlaceCategories.contains($0.category) }
-        } catch {
-            AppLogger.content("Error loading places: \(error)", isError: true)
-            places = []
-        }
-        await mergeCommunityPlaces()
-        await mergeBusinessPlaces()
+    private func loadBundledPlaces() async {
+        let country = countryCode, bundle = bundle
+        let bundled = await Task.detached(priority: .userInitiated) { BundledPlaces.load(country: country, bundle: bundle) }.value
+        guard country == countryCode else { return }
+        // On a refresh, pages from the server stay until their new copy arrives, so no pin blinks.
+        let fromServer = places.filter { $0.businessID != nil || $0.isCommunitySuggested }
+        places = (bundled + fromServer).filter(safetyPolicy.allows)
     }
 
     /// Places suggested by users and approved by a moderator. Falls back to the last cached copy offline.
     private func mergeCommunityPlaces() async {
         let filename = cacheName("places_community.json")
-        var community: [Place] = []
+        let community: [Place]
         if let remote = try? await APIClient.fetchCommunityPlaces(country: countryCode) {
             community = remote.map(Place.init(community:))
             try? saveToCache(community, filename: filename)
         } else if let cached = try? loadFromCache(filename, type: [Place].self) {
             community = cached
+        } else {
+            return
         }
-        guard !community.isEmpty else { return }
-        let existingIDs = Set(places.map(\.id))
-        places.append(contentsOf: community.filter { !existingIDs.contains($0.id) })
+        let others = places.filter { !$0.isCommunitySuggested }
+        let existingIDs = Set(others.map(\.id))
+        let merged = others + community.filter { !existingIDs.contains($0.id) }
+        if merged.count != places.count || !community.isEmpty { places = merged }
     }
     
     /// Approved business pages with a location appear on the map next to official places.
     private func mergeBusinessPlaces() async {
         let filename = cacheName("places_business.json")
-        var businesses: [Place] = []
+        let businesses: [Place]
         var query = BusinessProAPI.DirectoryQuery()
         query.withLocation = true
         query.limit = 500
@@ -386,42 +417,46 @@ class ContentService: ContentServiceProtocol {
             try? saveToCache(businesses, filename: filename)
         } else if let cached = try? loadFromCache(filename, type: [Place].self) {
             businesses = cached
+        } else {
+            return
         }
-        guard !businesses.isEmpty else { return }
-        let existingIDs = Set(places.map(\.id))
-        places.append(contentsOf: businesses.filter { !existingIDs.contains($0.id) })
+        let others = places.filter { $0.businessID == nil }
+        let existingIDs = Set(others.map(\.id))
+        let merged = others + businesses.filter { !existingIDs.contains($0.id) }
+        if merged.count != places.count || !businesses.isEmpty { places = merged }
     }
 
     private func loadTemplates() async {
-        do {
-            do {
-                let remote = try await APIClient.fetchTemplates()
-                if !remote.isEmpty {
-                    self.templates = remote.map { t in
-                            DocumentTemplate(
-                                id: UUID(uuidString: t.id) ?? UUID(),
-                                title: t.name,
-                                description: "",
-                                category: .government,
-                                templateType: .letter,
-                                content: t.content,
-                                placeholders: [],
-                                cantonCodes: t.subdivision_codes ?? [],
-                                language: t.language ?? "de"
-                            )
-                    }
-                    try? saveToCache(self.templates, filename: cacheName("templates.json"))
-                } else {
-                    templates = try loadCountryCacheOrBundle("templates.json", type: [DocumentTemplate].self) ?? []
+        // The bundled seed has fillable placeholders and country tags; it is always the base.
+        // templates.json is the Swiss seed; DE/AT start from the country-tagged DACH letters.
+        var merged = countryCode == "CH"
+            ? ((try? loadFromBundle("templates.json", type: [DocumentTemplate].self)) ?? [])
+            : []
+        if let remote = try? await APIClient.fetchTemplates(), !remote.isEmpty {
+            // Backend templates are plain text without fields. Add only letters the bundle
+            // does not already have, instead of replacing the fillable versions.
+            let bundledTitles = Set(merged.map { $0.title.lowercased() })
+            let extra = remote
+                .filter { !bundledTitles.contains($0.name.lowercased()) }
+                .map { t in
+                    DocumentTemplate(
+                        id: UUID(uuidString: t.id) ?? UUID(),
+                        title: t.name,
+                        description: "",
+                        category: .government,
+                        templateType: .letter,
+                        content: t.content,
+                        placeholders: [],
+                        tags: ["country:\(t.country_code ?? countryCode)"],
+                        cantonCodes: t.subdivision_codes ?? [],
+                        language: t.language ?? "de"
+                    )
                 }
-            } catch {
-                templates = try loadCountryCacheOrBundle("templates.json", type: [DocumentTemplate].self) ?? []
-            }
-            if countryCode == "CH" { await loadAdditionalTemplates() }
-        } catch {
-            AppLogger.content("Error loading templates: \(error)", isError: true)
-            templates = []
+            merged.append(contentsOf: extra)
         }
+        templates = merged
+        if countryCode == "CH" { await loadAdditionalTemplates() }
+        loadDachTemplates()
     }
     
     private func loadBenefitRules() async {
@@ -550,45 +585,30 @@ class ContentService: ContentServiceProtocol {
             }
         }
     }
-    /// Everyday commerce and transit the user already finds in Apple Maps; the map is for help, papers and community.
-    private static let offTopicPlaceCategories: Set<PlaceCategory> = [
-        .supermarket, .trainStation, .busStop, .airport, .bank, .insuranceCompany
-    ]
-
-    /// Embassy and consulates, parishes, schools, hubs and Ukrainian kitchens for the selected country;
-    /// built by scripts/build_places_ukrainian.py. Replaces any same-id entry (the OSM embassy pin)
-    /// so the checked address and description win.
-    private func loadUkrainianPlaces() {
-        let filename = "places_ukrainian_\(countryCode.lowercased()).json"
-        guard let ukrainian = try? loadFromBundle(filename, type: [Place].self), !ukrainian.isEmpty else { return }
-        let ids = Set(ukrainian.map(\.id))
-        places.removeAll { ids.contains($0.id) }
-        places.append(contentsOf: ukrainian)
-    }
-
-    private func loadAdditionalPlaces() async {
-        // places_unverified.json is intentionally NOT loaded: entries without a source whose phones
-        // were placeholders or whose websites did not exist. Re-add an entry only after checking it.
-        let placeFiles = [
-            "places_extra.json",
-            // Real points from OpenStreetMap (RAV, migration offices, SEM centres, Red Cross,
-            // Caritas, HEKS, food aid, emergency hospitals); regenerate rather than hand-edit.
-            "places_osm_ch.json"
-        ]
-        
-        for filename in placeFiles {
-            if let extra = try? loadFromCache(filename, type: [Place].self) {
-                // Avoid duplicates by ID
-                let existingIDs = Set(places.map { $0.id })
-                let newPlaces = extra.filter { !existingIDs.contains($0.id) }
-                places.append(contentsOf: newPlaces)
-            } else if let bundled = try? loadFromBundle(filename, type: [Place].self) {
-                let existingIDs = Set(places.map { $0.id })
-                let newPlaces = bundled.filter { !existingIDs.contains($0.id) }
-                places.append(contentsOf: newPlaces)
+    func places(inCountry code: String) -> AsyncStream<[Place]> {
+        let country = code.uppercased(), bundle = bundle, policy = safetyPolicy
+        return AsyncStream { continuation in
+            let work = Task { @MainActor in
+                let bundled = await Task.detached(priority: .userInitiated) { BundledPlaces.load(country: country, bundle: bundle) }.value
+                    .filter(policy.allows)
+                continuation.yield(bundled)
+                var query = BusinessProAPI.DirectoryQuery()
+                query.withLocation = true
+                query.limit = 500
+                query.country = country
+                async let community = try? APIClient.fetchCommunityPlaces(country: country)
+                async let businesses = try? BusinessProAPI.directory(query)
+                let found = (await community ?? []).map(Place.init(community:))
+                    + ((await businesses)?.items.compactMap(Place.init(business:)) ?? [])
+                let known = Set(bundled.map(\.id))
+                let new = found.filter { !known.contains($0.id) && policy.allows($0) }
+                if !new.isEmpty { continuation.yield(bundled + new) }
+                continuation.finish()
             }
+            continuation.onTermination = { _ in work.cancel() }
         }
     }
+
     private func loadAdditionalTemplates() async {
         for filename in ["templates_extra.json", "templates_new.json", "templates_bilingual.json"] {
             if let extra = try? loadFromCache(filename, type: [DocumentTemplate].self) {
@@ -603,6 +623,21 @@ class ContentService: ContentServiceProtocol {
             }
         }
     }
+    /// Country-tagged letters for CH, DE and AT. Always read from the bundle so new releases
+    /// are not shadowed by an older cached copy.
+    private func loadDachTemplates() {
+        guard let bundled = try? loadFromBundle("templates_dach.json", type: [DocumentTemplate].self) else { return }
+        let existingIDs = Set(templates.map(\.id))
+        templates.append(contentsOf: bundled.filter { !existingIDs.contains($0.id) })
+    }
+
+    /// A template tagged `country:XX` is shown only in that country; untagged ones everywhere.
+    private func matchesCountry(_ template: DocumentTemplate) -> Bool {
+        let countryTags = template.tags.filter { $0.hasPrefix("country:") }
+        guard !countryTags.isEmpty else { return true }
+        return countryTags.contains("country:\(countryCode)")
+    }
+
     private func loadAdditionalNews() async {
         if let extra = try? loadFromCache("news_extra.json", type: [NewsItem].self) {
             news.append(contentsOf: extra)
@@ -740,19 +775,21 @@ class ContentService: ContentServiceProtocol {
     func getTemplatesForLocale(_ locale: String) -> [DocumentTemplate] {
         let normalizedLocale = normalizeLocale(locale)
         
+        let countryTemplates = templates.filter(matchesCountry)
+
         // Templates already have language field, use it
-        let exactMatches = templates.filter { $0.language == normalizedLocale }
+        let exactMatches = countryTemplates.filter { $0.language == normalizedLocale }
         if !exactMatches.isEmpty {
             return exactMatches
         }
         
         // Fallback to Ukrainian or English
-        let fallbackMatches = templates.filter { $0.language == "uk" || $0.language == "en" }
+        let fallbackMatches = countryTemplates.filter { $0.language == "uk" || $0.language == "en" }
         if !fallbackMatches.isEmpty {
             return fallbackMatches
         }
         
-        return templates
+        return countryTemplates
     }
     
     /// Benefit rules in exactly the requested language (no cross-language fallback).

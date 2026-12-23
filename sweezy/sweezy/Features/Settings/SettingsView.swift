@@ -22,6 +22,9 @@ struct SettingsView: View {
     @State private var showingNotificationSettings = false
     @State private var showingChatInbox = false
     @State private var showingSubscription = false
+    @State private var showingAppIcon = false
+    /// Bumped when the icon picker closes, so the row shows the icon that is now set.
+    @State private var appIconRevision = 0
     
     @State private var regName: String = ""
     @State private var regEmail: String = ""
@@ -40,6 +43,7 @@ struct SettingsView: View {
     @State private var biometricsMessage: String? = nil
     @State private var exportDocument = SweezyBackupDocument(data: Data())
     @State private var analyticsEnabled = AnalyticsConsentStore.isGranted
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
     
     // Lightweight live gamification mirrors
     @State private var liveXP: Int = 0
@@ -49,13 +53,13 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground
-                    .ignoresSafeArea()
+                JourneyPageBackground()
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 12) {
                         editorialSettingsHero
                         settingsProfileHero
+                        BusinessModeCard { showingAuthEntry = true }
                         editorialPlanCard
                         editorialSettingsSections
                             .padding(.top, 10)
@@ -161,6 +165,9 @@ struct SettingsView: View {
         .sheet(isPresented: $showingAbout) {
             AboutView()
         }
+        .sheet(isPresented: $showingAppIcon, onDismiss: { appIconRevision += 1 }) {
+            AppIconPickerView()
+        }
         .sheet(isPresented: $showingNotificationSettings) {
             NavigationStack {
                 NotificationSettingsView()
@@ -249,6 +256,23 @@ private extension SettingsView {
             .accessibilityAddTraits(.isHeader)
     }
 
+    /// 1 December – 7 January, unless the festive look is off below.
+    var isFestive: Bool { festiveDecor && FestiveSeason.isSeasonNow }
+
+    /// "Plus for all of 2027 — 19.95 CHF for the first year" on the free plan card in the season.
+    var festivePlanLine: String {
+        let year = "\(FestiveSeason.newYear(for: Date()))"
+        if let offer = subscriptionManager.yearlyIntroOffer, offer.paymentMode == .payUpFront {
+            return "settings.festive.plan_line.intro".localized(with: year, offer.displayPrice)
+        }
+        if let yearly = subscriptionManager.yearlyProduct {
+            return "settings.festive.plan_line.yearly".localized(with: year, yearly.displayPrice)
+        }
+        // Products not loaded yet: the first-year price set in App Store Connect for the season.
+        let fallback = APIClient.countryCode == "CH" ? "19.95 CHF" : "22,99 €"
+        return "settings.festive.plan_line.intro".localized(with: year, fallback)
+    }
+
     /// Avatar, name and place in one row; while the profile is unfinished, a thin bar and one line say what's left.
     var settingsProfileHero: some View {
         Button {
@@ -323,12 +347,29 @@ private extension SettingsView {
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
+                    if isFestive && !subscriptionManager.isPremium {
+                        Text("festive.paywall.chip".localized.uppercased())
+                            .font(.system(size: 9, weight: .black))
+                            .tracking(0.6)
+                            .foregroundColor(JourneyVisual.lime)
+                            .padding(.horizontal, 8)
+                            .frame(height: 20)
+                            .background(JourneyVisual.black, in: Capsule())
+                            .padding(.bottom, 3)
+                    }
                     Text(subscriptionManager.planDisplayName)
                         .font(.system(size: 16, weight: .bold, design: .default))
                         .foregroundColor(Theme.Colors.textPrimary)
-                    Text(subscriptionManager.planDetails)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(Theme.Colors.textSecondary)
+                    if isFestive && !subscriptionManager.isPremium {
+                        Text(festivePlanLine)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(JourneyVisual.accentText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text(subscriptionManager.planDetails)
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(Theme.Colors.textSecondary)
+                    }
                 }
 
                 Spacer(minLength: 8)
@@ -388,6 +429,26 @@ private extension SettingsView {
                     )
                 }
                 editorialSettingsDivider
+                editorialSettingsRow(
+                    icon: "app.badge",
+                    title: "appicon.title".localized,
+                    value: appIconValue,
+                    valueImage: appIconPreview,
+                    accessibilityIdentifier: "settings.appIcon"
+                ) {
+                    showingAppIcon = true
+                }
+                editorialSettingsDivider
+                if FestiveSeason.isSeasonNow {
+                    editorialToggleRow(
+                        icon: "snowflake",
+                        title: "settings.festive.title".localized,
+                        subtitle: "settings.festive.subtitle".localized(with: festiveSeasonEnd),
+                        isOn: $festiveDecor.animation(.easeInOut(duration: 0.25))
+                    )
+                    .accessibilityIdentifier("settings.festive.toggle")
+                    editorialSettingsDivider
+                }
                 editorialSettingsRow(
                     icon: "bell",
                     title: "settings.notifications".localized,
@@ -479,6 +540,23 @@ private extension SettingsView {
         .padding(.top, 8)
     }
 
+    var appIconValue: String {
+        let _ = appIconRevision
+        return AppIconOption.current.title
+    }
+
+    var appIconPreview: String {
+        let _ = appIconRevision
+        return AppIconOption.current.previewAsset
+    }
+
+    /// "7 січня": the last day of the season, in the app's language.
+    var festiveSeasonEnd: String {
+        let year = FestiveSeason.newYear(for: Date())
+        let end = Calendar.current.date(from: DateComponents(year: year, month: 1, day: 7)) ?? Date()
+        return end.formatted(.dateTime.day().month(.wide).locale(AppLanguage.current.locale))
+    }
+
     func openProfile() {
         if sessionManager.isAuthenticated {
             showingProfileEdit = true
@@ -496,8 +574,8 @@ private extension SettingsView {
     /// Each settings topic keeps one sticker colour, matching category colours elsewhere.
     func settingsSwatch(for icon: String) -> JourneyCategorySwatch {
         switch icon {
-        case "star.circle.fill", "sparkles", "info.circle", "checklist": return JourneyCategoryPalette.lime
-        case "globe", "envelope", "faceid", "touchid", "book.closed": return JourneyCategoryPalette.sky
+        case "star.circle.fill", "sparkles", "info.circle", "checklist", "app.badge": return JourneyCategoryPalette.lime
+        case "globe", "envelope", "faceid", "touchid", "book.closed", "snowflake": return JourneyCategoryPalette.sky
         case "moon.stars": return JourneyCategoryPalette.lilac
         case "bell", "target": return JourneyCategoryPalette.coral
         case "bubble.left.and.bubble.right.fill": return JourneyCategoryPalette.teal
@@ -518,12 +596,13 @@ private extension SettingsView {
         icon: String,
         title: String,
         value: String? = nil,
+        valueImage: String? = nil,
         showsChevron: Bool = true,
         accessibilityIdentifier: String? = nil,
         action: @escaping () -> Void
     ) -> some View {
         let row = Button(action: action) {
-            editorialSettingsRowLabel(icon: icon, title: title, value: value, showsChevron: showsChevron)
+            editorialSettingsRowLabel(icon: icon, title: title, value: value, valueImage: valueImage, showsChevron: showsChevron)
         }
         .buttonStyle(.plain)
 
@@ -538,6 +617,7 @@ private extension SettingsView {
         icon: String,
         title: String,
         value: String? = nil,
+        valueImage: String? = nil,
         showsChevron: Bool = true
     ) -> some View {
         HStack(spacing: 13) {
@@ -546,6 +626,15 @@ private extension SettingsView {
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundColor(JourneyVisual.primaryText)
             Spacer()
+            if let valueImage {
+                Image(valueImage)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 26, height: 26)
+                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 0.5))
+                    .accessibilityHidden(true)
+            }
             if let value {
                 Text(value)
                     .font(.system(size: 14, weight: .medium))
@@ -582,11 +671,14 @@ private extension SettingsView {
                     .foregroundColor(Theme.Colors.textTertiary)
                     .lineLimit(2)
             }
+            // The switch carries the title and the subtitle for VoiceOver.
+            .accessibilityHidden(true)
             Spacer(minLength: 8)
-            Toggle("", isOn: isOn)
+            Toggle(title, isOn: isOn)
                 .labelsHidden()
                 .tint(JourneyVisual.lime)
                 .disabled(!isEnabled)
+                .accessibilityHint(subtitle)
         }
         .padding(.horizontal, 16)
         .frame(minHeight: 64)
@@ -1309,9 +1401,14 @@ struct ProfileEditView: View {
     
     // UI state
     @State private var hasChanges = false
+    /// The form as loaded, so the save button stays quiet until the user really edits something.
+    @State private var baselineToken = ""
     @State private var showCantonPicker = false
     @State private var showPermitPicker = false
     @State private var showAuthEntry: Bool = false
+    @FocusState private var focusedField: ProfileField?
+
+    private enum ProfileField: Hashable { case name, email, phone }
     
     // Validation
     private var isEmailValid: Bool {
@@ -1361,47 +1458,29 @@ struct ProfileEditView: View {
     var body: some View {
         Group {
             if sessionManager.isAuthenticated {
-                NavigationStack {
-                    ZStack {
-                        JourneyPhotoBackground(imageName: JourneyBackdrop.city.rawValue, blurRadius: 5, darkness: 0.82)
-                        
-                        ScrollView(showsIndicators: false) {
-                            VStack(spacing: 14) {
-                                // Sweezy arranging a scrapbook of photos and interests: "this is you".
-                                StoryScene(name: "profile", height: 180)
-                                heroSection
-                                profilePersonalCard
-                                profileLocationCard
-                                profileTimelineCard
-                                profileFamilyCard
-                                profileGoalsCard
-                                Spacer(minLength: 116)
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.top, 10)
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 30) {
+                        VStack(alignment: .leading, spacing: 18) {
+                            AuthTopBar(eyebrow: "settings.edit_profile.nav_title".localized, closeIdentifier: "profile.close") { dismiss() }
+                            // Sweezy arranging a scrapbook of photos and interests: "this is you".
+                            AuthSceneCard(scene: "profile", height: 128)
+                            heroSection
                         }
+                        profilePersonalCard
+                        profileLocationCard
+                        profileTimelineCard
+                        profileFamilyCard
+                        profileGoalsCard
+                        Spacer(minLength: 40)
                     }
-                    .navigationTitle("settings.edit_profile.nav_title".localized)
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .navigationBarLeading) {
-                            Button { dismiss() } label: {
-                                Image(systemName: "xmark")
-                                    .font(.system(size: 14, weight: .bold))
-                                    .foregroundColor(JourneyVisual.primaryText)
-                                    .frame(width: 38, height: 38)
-                                    .background(Theme.Colors.card)
-                                    .clipShape(Circle())
-                                    .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
-                            }
-                            .accessibilityLabel("common.cancel".localized)
-                        }
-                    }
-                    .safeAreaInset(edge: .bottom) { saveButton }
+                    .padding(.horizontal, Editorial.pagePadding)
+                    .padding(.top, 14)
                 }
-                .journeyScreen(.city, darkness: 0.82)
+                .scrollDismissesKeyboard(.interactively)
+                .background(JourneyPageBackground())
+                .safeAreaInset(edge: .bottom) { saveButton }
                 .onAppear { loadCurrentProfile() }
-                .onChange(of: profileChangeToken) { _, _ in hasChanges = true }
+                .onChange(of: profileChangeToken) { _, newValue in hasChanges = !baselineToken.isEmpty && newValue != baselineToken }
                 .sheet(isPresented: $showCantonPicker) { cantonPickerSheet }
                 .sheet(isPresented: $showPermitPicker) { permitPickerSheet }
             } else {
@@ -1486,44 +1565,54 @@ struct ProfileEditView: View {
     }
     
     // MARK: - Hero
+    /// Initials in an ink disc with a thin lime ring for completion, then the name as a heavy headline.
     private var heroSection: some View {
-        HStack(spacing: 15) {
-            ZStack {
-                Circle()
-                    .fill(Color.black.opacity(0.72))
-                    .frame(width: 72, height: 72)
-                Circle()
-                    .stroke(JourneyVisual.softBorder, lineWidth: 4)
-                    .frame(width: 76, height: 76)
-                Circle()
-                    .trim(from: 0, to: completionPercentage)
-                    .stroke(JourneyVisual.lime, style: StrokeStyle(lineWidth: 4, lineCap: .round))
-                    .frame(width: 76, height: 76)
-                    .rotationEffect(.degrees(-90))
-                Text(initials)
-                    .font(.system(size: 25, weight: .bold, design: .default))
-                    .foregroundColor(.white)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 16) {
+                ZStack {
+                    Circle()
+                        .fill(JourneyVisual.primaryText)
+                        .frame(width: 64, height: 64)
+                    Text(initials)
+                        .font(.system(size: 22, weight: .black))
+                        .foregroundColor(JourneyVisual.pageBackground)
+                    Circle()
+                        .stroke(JourneyVisual.hairline, lineWidth: 3)
+                        .frame(width: 74, height: 74)
+                    Circle()
+                        .trim(from: 0, to: completionPercentage)
+                        .stroke(JourneyVisual.lime, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .frame(width: 74, height: 74)
+                        .rotationEffect(.degrees(-90))
+                }
+                .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text((fullName.isEmpty ? "settings.profile.your_name".localized : fullName).uppercased())
+                        .font(Editorial.display(26))
+                        .tracking(-0.6)
+                        .foregroundColor(JourneyVisual.primaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .accessibilityAddTraits(.isHeader)
+                    if !email.isEmpty {
+                        Text(email)
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundColor(JourneyVisual.secondaryText)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                }
+                Spacer(minLength: 0)
             }
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text(fullName.isEmpty ? "settings.profile.your_name".localized : fullName)
-                    .font(.system(size: 21, weight: .bold, design: .default))
-                    .foregroundColor(JourneyVisual.primaryText)
-                    .lineLimit(1)
-                if !email.isEmpty {
-                    Text(email)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundColor(JourneyVisual.secondaryText)
-                        .lineLimit(1)
-                }
+            VStack(alignment: .leading, spacing: 8) {
                 Text("settings.profile.completion_format".localized(with: Int(completionPercentage * 100)))
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(Theme.Colors.textPrimary)
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(JourneyVisual.secondaryText)
+                EditorialProgressBar(value: completionPercentage)
             }
-            Spacer(minLength: 0)
         }
-        .padding(18)
-        .journeyCard(cornerRadius: 24)
     }
     
     // MARK: - Winter Hero
@@ -1605,12 +1694,13 @@ struct ProfileEditView: View {
     
     // MARK: - Cards (Original)
     private var profilePersonalCard: some View {
-        ProfileSectionCard(icon: "person.fill", title: "settings.profile.section.personal".localized, color: .blue) {
-            VStack(spacing: 16) {
-                ProfileTextField(icon: "person", placeholder: "settings.full_name".localized, text: $fullName, isValid: !fullName.isEmpty)
-                ProfileTextField(icon: "envelope", placeholder: "Email", text: $email, keyboardType: .emailAddress, isValid: isEmailValid, validationMessage: isEmailValid ? nil : "validation.email_invalid".localized)
-                ProfileTextField(icon: "phone", placeholder: "settings.phone".localized, text: $phoneNumber, keyboardType: .phonePad, isValid: true)
+        ProfileSection(number: 1, title: "settings.profile.section.personal".localized) {
+            AuthField(label: "settings.full_name".localized, placeholder: "settings.profile.your_name".localized, icon: "person", text: $fullName, focus: $focusedField, field: .name, contentType: .name, capitalization: .words, identifier: "profile.name") { focusedField = .email }
+            AuthField(label: "Email", placeholder: "name@mail.com", icon: "envelope", text: $email, focus: $focusedField, field: .email, contentType: .emailAddress, keyboardType: .emailAddress, identifier: "profile.email") { focusedField = .phone }
+            if !isEmailValid {
+                AuthNotice(text: "validation.email_invalid".localized)
             }
+            AuthField(label: "settings.phone".localized, placeholder: "+41 …", icon: "phone", text: $phoneNumber, focus: $focusedField, field: .phone, contentType: .telephoneNumber, keyboardType: .phonePad, submitLabel: .done, identifier: "profile.phone") { focusedField = nil }
         }
     }
     
@@ -1835,162 +1925,118 @@ struct ProfileEditView: View {
         )
     }
     private var profileLocationCard: some View {
-        ProfileSectionCard(icon: "mappin.and.ellipse", title: "settings.profile.section.location".localized, color: .orange) {
-            VStack(spacing: 16) {
-                Menu {
-                    ForEach(ResidenceCountry.allCases) { country in
-                        Button("\(country.flag) \(country.name) · \(country.nativeName)") {
-                            selectedCountry = country
-                            selectedSubdivisionCode = country.defaultSubdivisionCode
-                            selectedResidenceStatusCode = country.defaultResidenceStatusCode
-                            if country == .switzerland {
-                                selectedCanton = .zurich
-                                selectedPermitType = .s
-                            }
+        ProfileSection(number: 2, title: "settings.profile.section.location".localized) {
+            Menu {
+                ForEach(ResidenceCountry.allCases) { country in
+                    Button("\(country.flag) \(country.name) · \(country.nativeName)") {
+                        selectedCountry = country
+                        selectedSubdivisionCode = country.defaultSubdivisionCode
+                        selectedResidenceStatusCode = country.defaultResidenceStatusCode
+                        if country == .switzerland {
+                            selectedCanton = .zurich
+                            selectedPermitType = .s
                         }
                     }
-                } label: {
-                    HStack {
-                        Image(systemName: "globe.europe.africa.fill").foregroundColor(Theme.Colors.textPrimary).frame(width: 24)
-                        Text("country.country".localized).foregroundColor(JourneyVisual.secondaryText)
-                        Spacer()
-                        Text("\(selectedCountry.flag) \(selectedCountry.name)").foregroundColor(JourneyVisual.primaryText)
-                        Image(systemName: "chevron.right").foregroundColor(JourneyVisual.secondaryText)
-                    }
-                    .padding(14)
-                    .background(Theme.Colors.card)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(JourneyVisual.softBorder, lineWidth: 1))
                 }
+            } label: {
+                ProfileValueRow(icon: "globe.europe.africa", label: "country.country".localized, value: "\(selectedCountry.flag) \(selectedCountry.name)")
+            }
 
-                Button { showCantonPicker = true } label: {
-                    HStack {
-                        Image(systemName: "building.2").foregroundColor(Theme.Colors.textPrimary).frame(width: 24)
-                        Text(selectedCountry.subdivisionTitle).foregroundColor(JourneyVisual.secondaryText)
-                        Spacer()
-                        Text(CountryCatalog.subdivisionName(country: selectedCountry, code: selectedSubdivisionCode)).foregroundColor(JourneyVisual.primaryText)
-                        Image(systemName: "chevron.right").foregroundColor(JourneyVisual.secondaryText)
-                    }
-                    .padding(14)
-                    .background(Theme.Colors.card)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(JourneyVisual.softBorder, lineWidth: 1))
-                }.buttonStyle(.plain)
-                
-                Button { showPermitPicker = true } label: {
-                    HStack {
-                        Image(systemName: "doc.badge.gearshape").foregroundColor(Theme.Colors.textPrimary).frame(width: 24)
-                        Text("country.status".localized).foregroundColor(JourneyVisual.secondaryText)
-                        Spacer()
-                        Text(CountryCatalog.statuses(for: selectedCountry).first(where: { $0.code == selectedResidenceStatusCode })?.title ?? selectedResidenceStatusCode)
-                            .foregroundColor(JourneyVisual.primaryText)
-                            .lineLimit(1)
-                        Image(systemName: "chevron.right").foregroundColor(JourneyVisual.secondaryText)
-                    }
-                    .padding(14)
-                    .background(Theme.Colors.card)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(JourneyVisual.softBorder, lineWidth: 1))
-                }.buttonStyle(.plain)
+            Button { showCantonPicker = true } label: {
+                ProfileValueRow(icon: "building.2", label: selectedCountry.subdivisionTitle, value: CountryCatalog.subdivisionName(country: selectedCountry, code: selectedSubdivisionCode))
             }
+            .buttonStyle(.plain)
+
+            Button { showPermitPicker = true } label: {
+                ProfileValueRow(
+                    icon: "doc.text",
+                    label: "country.status".localized,
+                    value: CountryCatalog.statuses(for: selectedCountry).first(where: { $0.code == selectedResidenceStatusCode })?.title ?? selectedResidenceStatusCode
+                )
+            }
+            .buttonStyle(.plain)
         }
     }
+
     private var profileTimelineCard: some View {
-        ProfileSectionCard(icon: "calendar.badge.clock", title: "settings.profile.section.dates".localized, color: .purple) {
-            VStack(spacing: 20) {
-                HStack(alignment: .top) {
-                    VStack(spacing: 8) {
-                        ZStack { Circle().fill(Color.green).frame(width: 16, height: 16); Circle().fill(.white).frame(width: 6, height: 6) }
-                        Text("settings.profile.arrival".localized).font(.system(size: 11, weight: .medium)).foregroundColor(JourneyVisual.secondaryText)
-                        Text(arrivalDate.formatted(.dateTime.day().month(.abbreviated).locale(AppLanguage.current.locale))).font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(JourneyVisual.primaryText)
-                    }.frame(maxWidth: .infinity)
-                    VStack { Rectangle().fill(LinearGradient(colors: [.green, permitStatusColor], startPoint: .leading, endPoint: .trailing)).frame(height: 3).cornerRadius(2) }
-                        .frame(maxWidth: .infinity).padding(.top, 6)
-                    VStack(spacing: 8) {
-                        ZStack { Circle().fill(permitStatusColor).frame(width: 16, height: 16); Circle().fill(.white).frame(width: 6, height: 6) }
-                        Text("settings.profile.expiry".localized).font(.system(size: 11, weight: .medium)).foregroundColor(JourneyVisual.secondaryText)
-                        Text(permitExpiry.formatted(.dateTime.day().month(.abbreviated).year().locale(AppLanguage.current.locale))).font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(JourneyVisual.primaryText)
-                    }.frame(maxWidth: .infinity)
-                }
-                HStack(spacing: 8) {
-                    Image(systemName: permitMonthsRemaining > 3 ? "clock" : "exclamationmark.triangle").font(.system(size: 14))
-                    Text("settings.profile.months_remaining_format".localized(with: permitMonthsRemaining)).font(.system(size: 13, weight: .medium))
-                }
-                .foregroundColor(permitStatusColor)
-                .padding(.horizontal, 14).padding(.vertical, 8)
-                .background(permitStatusColor.opacity(0.15)).cornerRadius(10)
-                HStack(spacing: 12) {
-                    DatePicker("", selection: $arrivalDate, displayedComponents: .date).labelsHidden().datePickerStyle(.compact).scaleEffect(0.9)
-                    Text("→").foregroundColor(JourneyVisual.secondaryText)
-                    DatePicker("", selection: $permitExpiry, displayedComponents: .date).labelsHidden().datePickerStyle(.compact).scaleEffect(0.9)
-                }
+        ProfileSection(number: 3, title: "settings.profile.section.dates".localized) {
+            ProfileControlRow(icon: "airplane.arrival", label: "settings.profile.arrival".localized) {
+                DatePicker("settings.profile.arrival".localized, selection: $arrivalDate, displayedComponents: .date)
+                    .labelsHidden()
+                    .datePickerStyle(.compact)
+                    .tint(JourneyVisual.primaryText)
             }
+            ProfileControlRow(icon: "calendar.badge.clock", label: "settings.profile.expiry".localized) {
+                DatePicker("settings.profile.expiry".localized, selection: $permitExpiry, displayedComponents: .date)
+                    .labelsHidden()
+                    .datePickerStyle(.compact)
+                    .tint(JourneyVisual.primaryText)
+            }
+            // Calm by default; coral only when the permit runs out within three months.
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(permitMonthsRemaining > 3 ? JourneyVisual.lime : JourneyVisual.coral)
+                    .frame(width: 8, height: 8)
+                Text("settings.profile.months_remaining_format".localized(with: permitMonthsRemaining))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(permitMonthsRemaining > 3 ? JourneyVisual.secondaryText : JourneyVisual.coral)
+            }
+            .padding(.leading, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+
     private var profileFamilyCard: some View {
-        ProfileSectionCard(icon: "figure.2.and.child.holdinghands", title: "checklist.category.family".localized, color: .pink) {
-            VStack(spacing: 16) {
-                HStack {
-                    Text("settings.profile.family_size".localized).foregroundColor(JourneyVisual.secondaryText)
-                    Spacer()
-                    HStack(spacing: 0) {
-                        Button { if familySize > 1 { familySize -= 1 } } label: { Image(systemName: "minus").frame(width: 36, height: 36) }
-                            .disabled(familySize <= 1)
-                        Divider().frame(height: 20)
-                        Text("\(familySize)")
-                            .font(.system(size: 16, weight: .bold, design: .default))
-                            .frame(width: 38)
-                        Divider().frame(height: 20)
-                        Button { if familySize < 20 { familySize += 1 } } label: { Image(systemName: "plus").frame(width: 36, height: 36) }
+        ProfileSection(number: 4, title: "checklist.category.family".localized) {
+            ProfileControlRow(icon: "person.2", label: "settings.profile.family_size".localized) {
+                HStack(spacing: 0) {
+                    Button { if familySize > 1 { familySize -= 1 } } label: {
+                        Image(systemName: "minus").frame(width: 38, height: 38)
                     }
-                    .foregroundColor(JourneyVisual.primaryText)
-                    .background(Theme.Colors.card).cornerRadius(10)
-                }
-                HStack {
-                    HStack(spacing: 10) {
-                        Image(systemName: hasChildren ? "figure.and.child.holdinghands" : "figure.2")
-                            .foregroundColor(hasChildren ? Theme.Colors.textPrimary : JourneyVisual.secondaryText).frame(width: 24)
-                        Text("settings.profile.has_children".localized).foregroundColor(JourneyVisual.primaryText)
+                    .disabled(familySize <= 1)
+                    .accessibilityLabel("−")
+                    Text("\(familySize)")
+                        .font(.system(size: 16, weight: .black))
+                        .monospacedDigit()
+                        .frame(minWidth: 28)
+                    Button { if familySize < 20 { familySize += 1 } } label: {
+                        Image(systemName: "plus").frame(width: 38, height: 38)
                     }
-                    Spacer()
-                    Toggle("", isOn: $hasChildren).labelsHidden().tint(JourneyVisual.lime)
+                    .accessibilityLabel("+")
                 }
-                .padding(14).background(Theme.Colors.card).cornerRadius(14)
-                .overlay(RoundedRectangle(cornerRadius: 14).stroke(JourneyVisual.softBorder, lineWidth: 1))
+                .font(.system(size: 14, weight: .bold))
+                .foregroundColor(JourneyVisual.primaryText)
+                .overlay(Capsule().strokeBorder(JourneyVisual.softBorder, lineWidth: 1))
+                .buttonStyle(.plain)
+            }
+            ProfileControlRow(icon: "figure.and.child.holdinghands", label: "settings.profile.has_children".localized) {
+                Toggle("settings.profile.has_children".localized, isOn: $hasChildren)
+                    .labelsHidden()
+                    .tint(JourneyVisual.primaryText)
             }
         }
     }
+
     private var profileGoalsCard: some View {
-        ProfileSectionCard(icon: "target", title: "settings.profile.section.goals".localized, color: .cyan) {
+        ProfileSection(number: 5, title: "settings.profile.section.goals".localized) {
             goalsGrid
         }
     }
     
-    // Sticky save
+    // Sticky save: the same ink capsule as the sign-in screens, quiet until something changed.
     private var saveButton: some View {
-        Button {
+        AuthPrimaryButton(title: "marketplace.save_changes".localized, isEnabled: hasChanges, identifier: "profile.save") {
+            focusedField = nil
             saveProfile()
-        } label: {
-            Text("marketplace.save_changes".localized)
-                .font(.system(size: 16, weight: .semibold))
-                .frame(maxWidth: .infinity)
-                .frame(height: 54)
-                .foregroundColor(hasChanges ? .black : JourneyVisual.secondaryText)
-                .background(hasChanges ? JourneyVisual.lime : Color.white.opacity(0.09))
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .stroke(Color.white.opacity(hasChanges ? 0 : 0.12), lineWidth: 1)
-                )
-                .shadow(color: hasChanges ? JourneyVisual.lime.opacity(0.22) : .clear, radius: 18, y: 7)
         }
-        .disabled(!hasChanges)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(.ultraThinMaterial.opacity(0.92))
-        .background(Theme.Colors.card)
+        .padding(.horizontal, Editorial.pagePadding)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .background(
+            JourneyVisual.pageBackground
+                .overlay(alignment: .top) { Rectangle().fill(JourneyVisual.hairline).frame(height: 1) }
+                .ignoresSafeArea()
+        )
     }
     
     // MARK: - Sheets
@@ -2073,6 +2119,11 @@ struct ProfileEditView: View {
             hasChildren = profile.hasChildren
         }
         hasChanges = false
+        // Loading writes every field; take the baseline once those writes have landed.
+        DispatchQueue.main.async {
+            baselineToken = profileChangeToken
+            hasChanges = false
+        }
     }
     private func saveProfile() {
         var profile = appContainer.userProfile ?? UserProfile()
@@ -2104,7 +2155,7 @@ struct ProfileEditView: View {
 
 private extension ProfileEditView {
     var goalsGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
+        LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
             ForEach(UserGoal.allCases) { goal in
                 GoalChipButton(
                     goal: goal,
@@ -2213,76 +2264,147 @@ private struct GoalChipButton: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 10) {
-                ZStack {
-                    Circle()
-                        .fill(isSelected ? Color.black.opacity(0.16) : Color.white.opacity(0.08))
-                        .frame(width: 32, height: 32)
-                    
-                    Image(systemName: goalIcon)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(isSelected ? .black : JourneyVisual.lime)
-                }
-                
+                Image(systemName: goalIcon)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(isSelected ? JourneyVisual.pageBackground : JourneyVisual.primaryText)
+                    .frame(width: 20)
+
                 Text(goal.localizedName)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(isSelected ? .black : JourneyVisual.primaryText)
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(isSelected ? JourneyVisual.pageBackground : JourneyVisual.primaryText)
                     .lineLimit(2)
                     .minimumScaleFactor(0.8)
-                
+                    .multilineTextAlignment(.leading)
+
                 Spacer(minLength: 4)
-                
-                // Checkmark
+
                 if isSelected {
                     Image(systemName: "checkmark")
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.system(size: 10, weight: .black))
                         .foregroundColor(.black)
+                        .frame(width: 20, height: 20)
+                        .background(JourneyVisual.lime, in: Circle())
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 52)
             .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(isSelected ? JourneyVisual.lime : Color.white.opacity(0.07))
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(isSelected ? JourneyVisual.primaryText : Theme.Colors.card)
             )
             .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(isSelected ? Color.clear : Color.white.opacity(0.12), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(isSelected ? Color.clear : JourneyVisual.softBorder, lineWidth: 1)
             )
-            .shadow(color: isSelected ? JourneyVisual.lime.opacity(0.22) : .clear, radius: 8, x: 0, y: 4)
-            .scaleEffect(isSelected ? 1.02 : 1.0)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
 
 // MARK: - Supporting Views for Profile Edit
-private struct ProfileSectionCard<Content: View>: View {
-    let icon: String
+/// "01  ПЕРСОНАЛЬНІ ДАНІ" over flat rows: no tinted icon chips, no shadowed card.
+private struct ProfileSection<Content: View>: View {
+    let number: Int
     let title: String
-    let color: Color
     let content: Content
-    init(icon: String, title: String, color: Color, @ViewBuilder content: () -> Content) {
-        self.icon = icon; self.title = title; self.color = color; self.content = content()
+    init(number: Int, title: String, @ViewBuilder content: () -> Content) {
+        self.number = number; self.title = title; self.content = content()
     }
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(.black)
-                    .frame(width: 32, height: 32)
-                    .background(JourneyVisual.lime)
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                Text(title)
-                    .font(.system(size: 16, weight: .bold, design: .default))
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(String(format: "%02d", number))
+                    .font(.system(size: 12, weight: .black))
+                    .monospacedDigit()
+                    .foregroundColor(JourneyVisual.secondaryText)
+                Text(title.uppercased())
+                    .font(.system(size: 15, weight: .black))
+                    .tracking(0.6)
                     .foregroundColor(JourneyVisual.primaryText)
+                    .accessibilityAddTraits(.isHeader)
             }
-            content
+            VStack(spacing: 10) { content }
         }
-        .padding(17)
-        .journeyCard(cornerRadius: 22)
     }
 }
+
+/// A row with the same frame as AuthField: icon square, small label, value, chevron.
+private struct ProfileValueRow: View {
+    let icon: String
+    let label: String
+    let value: String
+    var body: some View {
+        HStack(spacing: 12) {
+            ProfileRowIcon(icon: icon)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(label)
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(JourneyVisual.secondaryText)
+                Text(value)
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundColor(JourneyVisual.primaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(JourneyVisual.secondaryText.opacity(0.7))
+        }
+        .profileRowFrame()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Label on the left, a control (date, stepper, toggle) on the right.
+private struct ProfileControlRow<Control: View>: View {
+    let icon: String
+    let label: String
+    @ViewBuilder var control: Control
+    var body: some View {
+        HStack(spacing: 12) {
+            ProfileRowIcon(icon: icon)
+            Text(label)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(JourneyVisual.primaryText)
+                .lineLimit(2)
+                .minimumScaleFactor(0.85)
+            Spacer(minLength: 8)
+            control
+        }
+        .profileRowFrame()
+    }
+}
+
+private struct ProfileRowIcon: View {
+    let icon: String
+    var body: some View {
+        Image(systemName: icon)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundColor(JourneyVisual.primaryText)
+            .frame(width: 36, height: 36)
+            .background(JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+private extension View {
+    func profileRowFrame() -> some View {
+        self
+            .padding(.leading, 10)
+            .padding(.trailing, 12)
+            .frame(minHeight: 64)
+            .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .strokeBorder(JourneyVisual.softBorder, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
+    }
+}
+
 private struct ProfileTextField: View {
     let icon: String
     let placeholder: String

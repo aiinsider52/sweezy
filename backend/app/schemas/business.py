@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -235,6 +235,11 @@ class AvailabilityRuleResponse(AvailabilityRuleCreate):
     id: str
 
 
+class BusinessClosedDaysUpdate(BaseModel):
+    days: list[date] = Field(min_length=1, max_length=93)
+    closed: bool = True
+
+
 class BusinessLeadCreate(BaseModel):
     conversation_id: str | None = Field(default=None, min_length=36, max_length=36)
     customer_user_id: str | None = Field(default=None, min_length=36, max_length=36)
@@ -271,6 +276,12 @@ class BusinessLeadResponse(BusinessLeadCreate):
     business_user_id: str
     created_at: datetime
     updated_at: datetime
+    # What the owner needs to answer without opening the chat; filled from the conversation and the service.
+    subject: str | None = None
+    subject_price: str | None = None
+    last_message: str | None = None
+    last_message_at: datetime | None = None
+    last_message_mine: bool | None = None
 
 
 class BusinessClientCreate(BaseModel):

@@ -28,6 +28,7 @@ struct BusinessBookingFlow: View {
         NavigationStack {
             ZStack {
                 Theme.Colors.card.ignoresSafeArea()
+                FestivePageLayer()
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 24) {
                         hero
@@ -203,6 +204,7 @@ struct BusinessBookingFlow: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 58)
                 .background(JourneyVisual.lime, in: Capsule())
+                .festiveSnow(cornerRadius: 29)
             }
             .buttonStyle(.plain)
             .disabled(selectedSlot == nil || submitting)

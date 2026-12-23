@@ -4,8 +4,8 @@ import UIKit
 
 final class SweezyCompanionTests: XCTestCase {
     func testEveryPoseIsBundledWithTransparentCorners() throws {
-        for pose in SweezyCompanionPose.allCases {
-            let image = try XCTUnwrap(UIImage(named: pose.assetName), "Missing \(pose.assetName)")
+        for name in SweezyCompanionPose.allCases.flatMap({ [$0.assetName, $0.winterAssetName] }) {
+            let image = try XCTUnwrap(UIImage(named: name), "Missing \(name)")
             let cgImage = try XCTUnwrap(image.cgImage)
             XCTAssertGreaterThanOrEqual(cgImage.width, 512)
             let width = 32
@@ -22,7 +22,7 @@ final class SweezyCompanionTests: XCTestCase {
             }
             XCTAssertTrue(rendered)
             for index in [0, width - 1, width * (width - 1), width * width - 1] {
-                XCTAssertLessThan(pixels[index * 4 + 3], 8, "Opaque corner in \(pose.assetName)")
+                XCTAssertLessThan(pixels[index * 4 + 3], 8, "Opaque corner in \(name)")
             }
             XCTAssertTrue(stride(from: 3, to: pixels.count, by: 4).contains { pixels[$0] > 200 }, "Blank asset")
         }

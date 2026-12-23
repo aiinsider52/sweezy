@@ -1,0 +1,2215 @@
+[
+ {
+  "id": "fba40352-d26d-555d-9a0b-6ef517fd7ec8",
+  "name": "Mix Markt",
+  "type": "shopping",
+  "category": "supermarket",
+  "description": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+  "descriptions": {
+   "uk": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+   "en": "Mix Markt chain supermarket with Eastern European groceries.",
+   "de": "Supermarkt der Kette Mix Markt mit osteuropäischen Lebensmitteln."
+  },
+  "address": {
+   "street": "Bahnhofstraße",
+   "houseNumber": "33",
+   "postalCode": "5020",
+   "city": "Salzburg",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.82258,
+   "longitude": 13.050726
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-5",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 1,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 15,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "de",
+   "ru"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.mixmarkt.eu/de/austria/maerkte/10923/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.mixmarkt.eu/de/austria/maerkte/10923/"
+ },
+ {
+  "id": "56a5b8b3-a6f7-5ccb-a8c5-10cb74b16fc4",
+  "name": "Mix Markt",
+  "type": "shopping",
+  "category": "supermarket",
+  "description": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+  "descriptions": {
+   "uk": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+   "en": "Mix Markt chain supermarket with Eastern European groceries.",
+   "de": "Supermarkt der Kette Mix Markt mit osteuropäischen Lebensmitteln."
+  },
+  "address": {
+   "street": "Klosterwiesgasse",
+   "houseNumber": "16",
+   "postalCode": "8010",
+   "city": "Graz",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.065954,
+   "longitude": 15.443838
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-6",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "de",
+   "ru"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.mixmarkt.eu/de/austria/maerkte/11839/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.mixmarkt.eu/de/austria/maerkte/11839/"
+ },
+ {
+  "id": "63ec3e4e-0463-5963-adfb-13b884d76734",
+  "name": "Mix Markt",
+  "type": "shopping",
+  "category": "supermarket",
+  "description": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+  "descriptions": {
+   "uk": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+   "en": "Mix Markt chain supermarket with Eastern European groceries.",
+   "de": "Supermarkt der Kette Mix Markt mit osteuropäischen Lebensmitteln."
+  },
+  "address": {
+   "street": "Landwiedstraße",
+   "houseNumber": "1-3",
+   "postalCode": "4020",
+   "city": "Linz",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.27733,
+   "longitude": 14.277357
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-4",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "de",
+   "ru"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.mixmarkt.eu/de/austria/maerkte/13410/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.mixmarkt.eu/de/austria/maerkte/13410/"
+ },
+ {
+  "id": "40c65bec-127f-5050-86ec-d454cc0fd9c8",
+  "name": "Mix Markt",
+  "type": "shopping",
+  "category": "supermarket",
+  "description": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+  "descriptions": {
+   "uk": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+   "en": "Mix Markt chain supermarket with Eastern European groceries.",
+   "de": "Supermarkt der Kette Mix Markt mit osteuropäischen Lebensmitteln."
+  },
+  "address": {
+   "street": "Landstraßer Hauptstraße",
+   "houseNumber": "148",
+   "postalCode": "1030",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.190551,
+   "longitude": 16.400546
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "de",
+   "ru"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.mixmarkt.eu/de/austria/maerkte/13443/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.mixmarkt.eu/de/austria/maerkte/13443/"
+ },
+ {
+  "id": "09661f0d-750a-5d28-a63b-d2df64a063c8",
+  "name": "Mix Markt",
+  "type": "shopping",
+  "category": "supermarket",
+  "description": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+  "descriptions": {
+   "uk": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+   "en": "Mix Markt chain supermarket with Eastern European groceries.",
+   "de": "Supermarkt der Kette Mix Markt mit osteuropäischen Lebensmitteln."
+  },
+  "address": {
+   "street": "Hoßplatz",
+   "houseNumber": "13",
+   "postalCode": "1210",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.25486,
+   "longitude": 16.407645
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "de",
+   "ru"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.mixmarkt.eu/de/austria/maerkte/14806/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.mixmarkt.eu/de/austria/maerkte/14806/"
+ },
+ {
+  "id": "d016ae6a-d407-59be-899a-1680619b409e",
+  "name": "Mix Markt",
+  "type": "shopping",
+  "category": "supermarket",
+  "description": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+  "descriptions": {
+   "uk": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+   "en": "Mix Markt chain supermarket with Eastern European groceries.",
+   "de": "Supermarkt der Kette Mix Markt mit osteuropäischen Lebensmitteln."
+  },
+  "address": {
+   "street": "Kärntner Straße",
+   "houseNumber": "364",
+   "postalCode": "8054",
+   "city": "Graz",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.027201,
+   "longitude": 15.400824
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-6",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "de",
+   "ru"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.mixmarkt.eu/de/austria/maerkte/20076/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.mixmarkt.eu/de/austria/maerkte/20076/"
+ },
+ {
+  "id": "415e89bc-4eb8-56f4-8f62-679b68533482",
+  "name": "Mix Markt",
+  "type": "shopping",
+  "category": "supermarket",
+  "description": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+  "descriptions": {
+   "uk": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+   "en": "Mix Markt chain supermarket with Eastern European groceries.",
+   "de": "Supermarkt der Kette Mix Markt mit osteuropäischen Lebensmitteln."
+  },
+  "address": {
+   "street": "Lustenauer Straße",
+   "houseNumber": "2",
+   "postalCode": "6845",
+   "city": "Hohenems",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.355446,
+   "longitude": 9.663175
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-8",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 30
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 8,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "de",
+   "ru"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.mixmarkt.eu/de/austria/maerkte/21153/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.mixmarkt.eu/de/austria/maerkte/21153/"
+ },
+ {
+  "id": "860646e7-1cae-5ca0-9b3e-6b72a1f28a5c",
+  "name": "Mix Markt",
+  "type": "shopping",
+  "category": "supermarket",
+  "description": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+  "descriptions": {
+   "uk": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+   "en": "Mix Markt chain supermarket with Eastern European groceries.",
+   "de": "Supermarkt der Kette Mix Markt mit osteuropäischen Lebensmitteln."
+  },
+  "address": {
+   "street": "Josef-Lindner-Straße",
+   "houseNumber": "2-8a",
+   "postalCode": "5071",
+   "city": "Wals",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.793735,
+   "longitude": 12.986591
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-5",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 19,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "de",
+   "ru"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.mixmarkt.eu/de/austria/maerkte/21269/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.mixmarkt.eu/de/austria/maerkte/21269/"
+ },
+ {
+  "id": "bfb21dbf-3f3e-5e0e-afc8-7f6edbc10c6e",
+  "name": "Mix Markt",
+  "type": "shopping",
+  "category": "supermarket",
+  "description": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+  "descriptions": {
+   "uk": "Супермаркет мережі Mix Markt зі східноєвропейськими продуктами.",
+   "en": "Mix Markt chain supermarket with Eastern European groceries.",
+   "de": "Supermarkt der Kette Mix Markt mit osteuropäischen Lebensmitteln."
+  },
+  "address": {
+   "street": "Gablenzgasse",
+   "houseNumber": "5-13, Lugner City",
+   "postalCode": "1150",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.203904,
+   "longitude": 16.334964
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 20,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [
+   "de",
+   "ru"
+  ],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.mixmarkt.eu/de/austria/maerkte/8750/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.mixmarkt.eu/de/austria/maerkte/8750/"
+ },
+ {
+  "id": "ba3b3717-26c8-54af-8fbd-b5ec8c90d59f",
+  "name": "Kashtan",
+  "type": "community",
+  "category": "cafe",
+  "description": "Кав’ярня-кондитерська з французькою випічкою та українськими стравами.",
+  "descriptions": {
+   "uk": "Кав’ярня-кондитерська з французькою випічкою та українськими стравами.",
+   "en": "Café and patisserie with French pastries and Ukrainian specialities.",
+   "de": "Café-Konditorei mit französischer Patisserie und ukrainischen Spezialitäten."
+  },
+  "address": {
+   "street": "Goldschmiedgasse",
+   "houseNumber": "5",
+   "postalCode": "1010",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.208638,
+   "longitude": 16.37115
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://kashtan.at/de/contacts",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "audience": "ukrainian",
+  "website": "https://kashtan.at/"
+ },
+ {
+  "id": "1855c611-3270-57ce-90c3-d74ec1c30b91",
+  "name": "Kashtan",
+  "type": "community",
+  "category": "cafe",
+  "description": "Кав’ярня-кондитерська з французькою випічкою та українськими стравами.",
+  "descriptions": {
+   "uk": "Кав’ярня-кондитерська з французькою випічкою та українськими стравами.",
+   "en": "Café and patisserie with French pastries and Ukrainian specialities.",
+   "de": "Café-Konditorei mit französischer Patisserie und ukrainischen Spezialitäten."
+  },
+  "address": {
+   "street": "Landstraßer Hauptstraße",
+   "houseNumber": "23",
+   "postalCode": "1030",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.204381,
+   "longitude": 16.388731
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://kashtan.at/de/contacts",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "audience": "ukrainian",
+  "website": "https://kashtan.at/"
+ },
+ {
+  "id": "9d174bdb-15f3-5072-87c6-cd902f99a872",
+  "name": "Kashtan",
+  "type": "community",
+  "category": "cafe",
+  "description": "Кав’ярня-кондитерська з французькою випічкою та українськими стравами.",
+  "descriptions": {
+   "uk": "Кав’ярня-кондитерська з французькою випічкою та українськими стравами.",
+   "en": "Café and patisserie with French pastries and Ukrainian specialities.",
+   "de": "Café-Konditorei mit französischer Patisserie und ukrainischen Spezialitäten."
+  },
+  "address": {
+   "street": "Karmelitermarkt",
+   "houseNumber": "18",
+   "postalCode": "1020",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.217165,
+   "longitude": 16.377201
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://kashtan.at/de/contacts",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "audience": "ukrainian",
+  "website": "https://kashtan.at/"
+ },
+ {
+  "id": "c372a4a7-8e42-5969-a2f2-a2e5c08cac40",
+  "name": "Kashtan",
+  "type": "community",
+  "category": "cafe",
+  "description": "Кав’ярня-кондитерська з французькою випічкою та українськими стравами.",
+  "descriptions": {
+   "uk": "Кав’ярня-кондитерська з французькою випічкою та українськими стравами.",
+   "en": "Café and patisserie with French pastries and Ukrainian specialities.",
+   "de": "Café-Konditorei mit französischer Patisserie und ukrainischen Spezialitäten."
+  },
+  "address": {
+   "street": "Rotenturmstraße",
+   "houseNumber": "23",
+   "postalCode": "1010",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.211144,
+   "longitude": 16.375406
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://kashtan.at/de/contacts",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "audience": "ukrainian",
+  "website": "https://kashtan.at/"
+ },
+ {
+  "id": "c21b2791-5a92-5f54-bbff-8f35f4451f53",
+  "name": "Kashtan",
+  "type": "community",
+  "category": "cafe",
+  "description": "Кав’ярня-кондитерська з французькою випічкою та українськими стравами.",
+  "descriptions": {
+   "uk": "Кав’ярня-кондитерська з французькою випічкою та українськими стравами.",
+   "en": "Café and patisserie with French pastries and Ukrainian specialities.",
+   "de": "Café-Konditorei mit französischer Patisserie und ukrainischen Spezialitäten."
+  },
+  "address": {
+   "street": "Hietzinger Hauptstraße",
+   "houseNumber": "10-16, Pavillon 4",
+   "postalCode": "1130",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.186669,
+   "longitude": 16.30237
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://kashtan.at/de/contacts",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "audience": "ukrainian",
+  "website": "https://kashtan.at/"
+ },
+ {
+  "id": "e3627603-db15-5bb2-81e7-3c5b21145db2",
+  "name": "Kashtan",
+  "type": "community",
+  "category": "cafe",
+  "description": "Кав’ярня-кондитерська з французькою випічкою та українськими стравами.",
+  "descriptions": {
+   "uk": "Кав’ярня-кондитерська з французькою випічкою та українськими стравами.",
+   "en": "Café and patisserie with French pastries and Ukrainian specialities.",
+   "de": "Café-Konditorei mit französischer Patisserie und ukrainischen Spezialitäten."
+  },
+  "address": {
+   "street": "Mariahilfer Straße",
+   "houseNumber": "31",
+   "postalCode": "1060",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.200534,
+   "longitude": 16.357408
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://kashtan.at/de/contacts",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "audience": "ukrainian",
+  "website": "https://kashtan.at/"
+ },
+ {
+  "id": "47c115e3-b5b8-5e7c-8e9b-4ac10e28f13b",
+  "name": "Das Essen FM",
+  "type": "community",
+  "category": "restaurant",
+  "description": "Ресторан українсько-австрійської кухні в третьому районі Відня.",
+  "descriptions": {
+   "uk": "Ресторан українсько-австрійської кухні в третьому районі Відня.",
+   "en": "Restaurant with Ukrainian-Austrian cooking in the 3rd district.",
+   "de": "Restaurant mit ukrainisch-österreichischer Küche im 3. Bezirk."
+  },
+  "address": {
+   "street": "Juchgasse",
+   "houseNumber": "24",
+   "postalCode": "1030",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.196787,
+   "longitude": 16.390616
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.falter.at/lokal/12940/das-essen-fm",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "audience": "ukrainian",
+  "website": "https://dasessenfm.at/"
+ },
+ {
+  "id": "04123765-209e-5cbc-80f0-bca4409a99b7",
+  "name": "Red & Green",
+  "type": "community",
+  "category": "restaurant",
+  "description": "Ресторан з українським корінням у п’ятому районі Відня.",
+  "descriptions": {
+   "uk": "Ресторан з українським корінням у п’ятому районі Відня.",
+   "en": "Restaurant with Ukrainian roots in the 5th district.",
+   "de": "Restaurant mit ukrainischen Wurzeln im 5. Bezirk."
+  },
+  "address": {
+   "street": "Leitgebgasse",
+   "houseNumber": "14-16",
+   "postalCode": "1050",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.183827,
+   "longitude": 16.353342
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 16,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 22,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 16,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 22,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 16,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 22,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 16,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 22,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 1,
+    "openTime": {
+     "hour": 12,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 21,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.redandgreen.at/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "audience": "ukrainian",
+  "website": "https://www.redandgreen.at/"
+ },
+ {
+  "id": "72cb9d04-9539-522e-a4f4-8fa8b93cbeeb",
+  "name": "Café Idealist",
+  "type": "community",
+  "category": "cafe",
+  "description": "Кав’ярня зі спешелті-кавою, яку веде пара з України та Казахстану.",
+  "descriptions": {
+   "uk": "Кав’ярня зі спешелті-кавою, яку веде пара з України та Казахстану.",
+   "en": "Speciality coffee café run by a couple from Ukraine and Kazakhstan.",
+   "de": "Specialty-Coffee-Café, geführt von einem Paar aus der Ukraine und Kasachstan."
+  },
+  "address": {
+   "street": "Schallmooser Hauptstraße",
+   "houseNumber": "44",
+   "postalCode": "5020",
+   "city": "Salzburg",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.806818,
+   "longitude": 13.057903
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-5",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.1000thingsmagazine.com/de/a/2111994/specialty-coffee-salzburg/",
+  "verifiedAt": "2026-12-22T00:00:00Z"
+ },
+ {
+  "id": "faa65e46-a111-5cfa-b731-1a9e2a7fa733",
+  "name": "Guten Morgen",
+  "type": "community",
+  "category": "cafe",
+  "description": "Кафе на набережній Мура, яке відкрили адвокати з України.",
+  "descriptions": {
+   "uk": "Кафе на набережній Мура, яке відкрили адвокати з України.",
+   "en": "Riverside café opened by two lawyers from Ukraine.",
+   "de": "Café am Grieskai, gegründet von zwei Anwälten aus der Ukraine."
+  },
+  "address": {
+   "street": "Grieskai",
+   "houseNumber": "44",
+   "postalCode": "8020",
+   "city": "Graz",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.065633,
+   "longitude": 15.434002
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-6",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.gutenmorgen-graz.at/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.gutenmorgen-graz.at/"
+ },
+ {
+  "id": "eab7ab3b-121e-5555-882f-971f1f1d7900",
+  "name": "Office Ukraine Wien",
+  "type": "community",
+  "category": "cultural_center",
+  "description": "Підтримка та поради для українських митців у Відні.",
+  "descriptions": {
+   "uk": "Підтримка та поради для українських митців у Відні.",
+   "en": "Support and advice for Ukrainian artists in Vienna.",
+   "de": "Anlaufstelle und Beratung für ukrainische Künstlerinnen und Künstler."
+  },
+  "address": {
+   "street": "Museumsplatz",
+   "houseNumber": "1",
+   "postalCode": "1070",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.20259,
+   "longitude": 16.359067
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.artistshelp-ukraine.at/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "audience": "ukrainian",
+  "website": "https://www.artistshelp-ukraine.at/"
+ },
+ {
+  "id": "e60a20b4-060a-5e1e-907d-482743fc9d47",
+  "name": "Office Ukraine Graz",
+  "type": "community",
+  "category": "cultural_center",
+  "description": "Підтримка та поради для українських митців у Граці.",
+  "descriptions": {
+   "uk": "Підтримка та поради для українських митців у Граці.",
+   "en": "Support and advice for Ukrainian artists in Graz.",
+   "de": "Anlaufstelle und Beratung für ukrainische Künstlerinnen und Künstler in Graz."
+  },
+  "address": {
+   "street": "Volksgartenstraße",
+   "houseNumber": "6a",
+   "postalCode": "8020",
+   "city": "Graz",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.071907,
+   "longitude": 15.429025
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-6",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.artistshelp-ukraine.at/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "audience": "ukrainian",
+  "website": "https://www.artistshelp-ukraine.at/"
+ },
+ {
+  "id": "adbf6f47-f39f-5440-b803-7ce1065360fa",
+  "name": "carla Mittersteig",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Велика крамниця вживаних речей Карітасу: одяг, меблі, посуд.",
+  "descriptions": {
+   "uk": "Велика крамниця вживаних речей Карітасу: одяг, меблі, посуд.",
+   "en": "Large Caritas second-hand store: clothes, furniture, household goods.",
+   "de": "Großer Secondhand-Laden der Caritas: Kleidung, Möbel, Hausrat."
+  },
+  "address": {
+   "street": "Mittersteig",
+   "houseNumber": "10",
+   "postalCode": "1050",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.191255,
+   "longitude": 16.363197
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.carla-wien.at/carla-shops/carla-mittersteig/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.carla-wien.at/"
+ },
+ {
+  "id": "bdaa2a30-ab1a-5554-83b2-026058f5c8f8",
+  "name": "48er-Tandler Margareten",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Міська крамниця вживаних речей служби прибирання Відня.",
+  "descriptions": {
+   "uk": "Міська крамниця вживаних речей служби прибирання Відня.",
+   "en": "Second-hand market run by the City of Vienna.",
+   "de": "Altwarenmarkt der Stadt Wien (MA 48)."
+  },
+  "address": {
+   "street": "Siebenbrunnenfeldgasse",
+   "houseNumber": "3",
+   "postalCode": "1050",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.181667,
+   "longitude": 16.353453
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://48ertandler.wien.gv.at/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://48ertandler.wien.gv.at/",
+  "closedPeriods": [
+   {
+    "from": "2026-12-24",
+    "to": "2027-01-06"
+   }
+  ]
+ },
+ {
+  "id": "f094de9b-3423-5c67-a698-13d4318c77b7",
+  "name": "Carla Jakomini",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Крамниця вживаних речей Карітасу в центрі Граца.",
+  "descriptions": {
+   "uk": "Крамниця вживаних речей Карітасу в центрі Граца.",
+   "en": "Caritas second-hand shop in central Graz.",
+   "de": "Secondhand-Laden der Caritas im Zentrum von Graz."
+  },
+  "address": {
+   "street": "Jakoministraße",
+   "houseNumber": "10",
+   "postalCode": "8010",
+   "city": "Graz",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.066168,
+   "longitude": 15.442089
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-6",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 13,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.caritas-steiermark.at/carla/carla-shops/carlas-in-graz/jakomini/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.caritas-steiermark.at/carla/"
+ },
+ {
+  "id": "b3d10a06-9dac-5814-bdf8-96febe9d2e36",
+  "name": "Volkshilfe Shop Linz",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Соціальна крамниця вживаних речей організації Volkshilfe.",
+  "descriptions": {
+   "uk": "Соціальна крамниця вживаних речей організації Volkshilfe.",
+   "en": "Social second-hand shop run by Volkshilfe.",
+   "de": "Sozialer Secondhand-Laden der Volkshilfe Oberösterreich."
+  },
+  "address": {
+   "street": "Hessenplatz",
+   "houseNumber": "11",
+   "postalCode": "4020",
+   "city": "Linz",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.300031,
+   "longitude": 14.294613
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-4",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 17,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.volkshilfe-ooe.at/en/shops/volkshilfe-shops/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.volkshilfe-ooe.at/"
+ },
+ {
+  "id": "68c251e9-0a34-573f-9050-faaac36364cb",
+  "name": "carla Lehen",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Крамниця вживаних речей Карітасу в Зальцбурзі.",
+  "descriptions": {
+   "uk": "Крамниця вживаних речей Карітасу в Зальцбурзі.",
+   "en": "Caritas second-hand shop in Salzburg.",
+   "de": "Secondhand-Laden der Caritas in Salzburg."
+  },
+  "address": {
+   "street": "Gaswerkgasse",
+   "houseNumber": "11",
+   "postalCode": "5020",
+   "city": "Salzburg",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.810186,
+   "longitude": 13.032623
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-5",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 10,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 14,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.caritas-salzburg.at/spenden-helfen/shops/carla/standorte-oeffnungszeiten/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.caritas-salzburg.at/"
+ },
+ {
+  "id": "f306b82a-fc22-5ae9-9022-13526c1c490f",
+  "name": "WAMS Laden",
+  "type": "shopping",
+  "category": "secondhand_shop",
+  "description": "Соціальна крамниця вживаного одягу та речей в Інсбруку.",
+  "descriptions": {
+   "uk": "Соціальна крамниця вживаного одягу та речей в Інсбруку.",
+   "en": "Social-enterprise second-hand shop in Innsbruck.",
+   "de": "Sozialökonomischer Secondhand-Laden in Innsbruck."
+  },
+  "address": {
+   "street": "Innrain",
+   "houseNumber": "30b",
+   "postalCode": "6020",
+   "city": "Innsbruck",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.265986,
+   "longitude": 11.388376
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-7",
+  "openingHours": [
+   {
+    "weekday": 2,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 3,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 4,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 5,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 6,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 18,
+     "minute": 0
+    },
+    "isClosed": false
+   },
+   {
+    "weekday": 7,
+    "openTime": {
+     "hour": 9,
+     "minute": 0
+    },
+    "closeTime": {
+     "hour": 13,
+     "minute": 0
+    },
+    "isClosed": false
+   }
+  ],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.wams.at/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.wams.at/"
+ },
+ {
+  "id": "30e15b5f-d637-5cf2-b53e-74acc48cf8ea",
+  "name": "Wien Museum",
+  "type": "community",
+  "category": "museum",
+  "description": "Музей історії Відня на Карлсплац.",
+  "descriptions": {
+   "uk": "Музей історії Відня на Карлсплац.",
+   "en": "Museum of Vienna's history on Karlsplatz.",
+   "de": "Museum zur Geschichte Wiens am Karlsplatz."
+  },
+  "address": {
+   "street": "Karlsplatz",
+   "houseNumber": "8",
+   "postalCode": "1040",
+   "city": "Wien",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.199213,
+   "longitude": 16.373069
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-9",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.wienmuseum.at/besucherinformation",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.wienmuseum.at/"
+ },
+ {
+  "id": "15641c73-972a-5a39-b17e-4eed3ef94d1b",
+  "name": "Botanischer Garten der Universität Graz",
+  "type": "community",
+  "category": "nature",
+  "description": "Університетський ботанічний сад з оранжереями. Вхід вільний.",
+  "descriptions": {
+   "uk": "Університетський ботанічний сад з оранжереями. Вхід вільний.",
+   "en": "University botanical garden with greenhouses. Free entry.",
+   "de": "Botanischer Garten der Universität mit Gewächshäusern. Eintritt frei."
+  },
+  "address": {
+   "street": "Schubertstraße",
+   "houseNumber": "59",
+   "postalCode": "8010",
+   "city": "Graz",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.081838,
+   "longitude": 15.457164
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-6",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://garten.uni-graz.at/de/ueber-uns/besuch/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://garten.uni-graz.at/de/",
+  "closedPeriods": [
+   {
+    "from": "2026-12-24",
+    "to": "2027-01-06"
+   }
+  ]
+ },
+ {
+  "id": "826a0154-3cff-5ded-ad84-863ab3278f28",
+  "name": "Botanischer Garten Innsbruck",
+  "type": "community",
+  "category": "nature",
+  "description": "Ботанічний сад університету Інсбрука.",
+  "descriptions": {
+   "uk": "Ботанічний сад університету Інсбрука.",
+   "en": "Botanical garden of the University of Innsbruck.",
+   "de": "Botanischer Garten der Universität Innsbruck."
+  },
+  "address": {
+   "street": "Sternwartestraße",
+   "houseNumber": "15",
+   "postalCode": "6020",
+   "city": "Innsbruck",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 47.267939,
+   "longitude": 11.378443
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-7",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://www.uibk.ac.at/de/botany/botanical-garden/",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://www.uibk.ac.at/de/botany/botanical-garden/"
+ },
+ {
+  "id": "fb1b08f0-41fd-5437-8630-7185b8db5fc7",
+  "name": "Botanischer Garten Linz",
+  "type": "community",
+  "category": "nature",
+  "description": "Міський ботанічний сад; оранжереї закриті через будівництво.",
+  "descriptions": {
+   "uk": "Міський ботанічний сад; оранжереї закриті через будівництво.",
+   "en": "City botanical garden; the greenhouses are closed for rebuilding.",
+   "de": "Städtischer Botanischer Garten; Gewächshäuser wegen Neubau gesperrt."
+  },
+  "address": {
+   "street": "Roseggerstraße",
+   "houseNumber": "20",
+   "postalCode": "4020",
+   "city": "Linz",
+   "canton": "ZH"
+  },
+  "coordinate": {
+   "latitude": 48.296103,
+   "longitude": 14.277172
+  },
+  "countryCode": "AT",
+  "subdivisionCode": "AT-4",
+  "openingHours": [],
+  "languages": [],
+  "services": [],
+  "isAccessible": false,
+  "reviewCount": 0,
+  "source": "https://botanischergarten.linz.at/7450.php",
+  "verifiedAt": "2026-12-22T00:00:00Z",
+  "website": "https://botanischergarten.linz.at/",
+  "closedPeriods": [
+   {
+    "from": "2026-12-24",
+    "to": "2026-12-25"
+   },
+   {
+    "from": "2026-12-31",
+    "to": "2027-01-01"
+   }
+  ]
+ }
+]

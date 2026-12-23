@@ -127,8 +127,7 @@ struct CVBuilderView: View {
     
     var body: some View {
         ZStack {
-                JourneyVisual.pageBackground
-                    .ignoresSafeArea()
+                JourneyPageBackground(isCalm: true)
 
                 VStack(spacing: 0) {
                     cvTopBar
@@ -1330,16 +1329,10 @@ struct CVBuilderView: View {
             )
             exportError = nil
             saveCV()
-            presentActivityVC(UIActivityViewController(activityItems: [url], applicationActivities: nil))
+            presentShare([url])
         } catch {
             exportError = "Не вдалося створити PDF. Перевірте, чи CV містить текст.".localized
         }
-    }
-
-    private func presentActivityVC(_ controller: UIActivityViewController) {
-        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-              let presenter = scene.windows.first?.rootViewController else { return }
-        presenter.present(controller, animated: true)
     }
     
     private func saveCV() {

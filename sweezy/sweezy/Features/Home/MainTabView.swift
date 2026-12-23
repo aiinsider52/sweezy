@@ -45,8 +45,8 @@ struct MainTabView: View {
             )
             .featureOnboarding(.dovidnyk)
         case 2:
+            // The map explains itself on its own first screen, together with the question about the position.
             JourneyMapView()
-                .featureOnboarding(.map)
         case 3:
             JourneyMarketplaceView()
         case 4:
@@ -102,6 +102,8 @@ struct MainTabView: View {
                         .padding(.top, -28)
                         .ignoresSafeArea(edges: .bottom)
                         .allowsHitTesting(false)
+                        // The map runs under the dock and has its own buttons right above it.
+                        .opacity(router.selectedTab == 2 ? 0 : 1)
                     }
             }
         }
@@ -150,9 +152,12 @@ struct MainTabView: View {
         .sheet(item: $deepLinkedGuide) { GuideDetailView(guide: $0).environmentObject(appContainer) }
         .sheet(item: $deepLinkedChecklist) { ChecklistDetailView(checklist: $0).environmentObject(appContainer) }
         .sheet(item: $deepLinkedTemplate) { TemplateDetailView(template: $0).environmentObject(appContainer) }
-        .sheet(item: $deepLinkedPlace) {
-            SwissDiscoveryDetailView(place: $0, isSaved: false, toggleSaved: {})
-                .environmentObject(appContainer)
+        .sheet(item: $deepLinkedPlace) { place in
+            // In a stack so "similar places" can open from a shared link too.
+            NavigationStack {
+                SwissDiscoveryDetailView(place: place, isSaved: false, toggleSaved: {})
+            }
+            .environmentObject(appContainer)
         }
         .sheet(item: $deepLinkedNews) { NewsDetailView(news: $0) }
         .sheet(isPresented: $showCalculator) { NavigationStack { BenefitsCalculatorView() }.environmentObject(appContainer) }
@@ -196,7 +201,7 @@ struct MainTabView: View {
         }
         switch link {
         case .guide(let id):
-            deepLinkedGuide = appContainer.contentService.guides.first { matches($0.id, id) }
+            deepLinkedGuide = appContainer.contentService.guide(matchingLink: id)
         case .checklist(let id):
             deepLinkedChecklist = appContainer.contentService.checklists.first { matches($0.id, id) }
         case .template(let id):
@@ -222,7 +227,7 @@ struct MainTabView: View {
         case .deadlines, .listing, .people: break
         case .onboarding:
             appContainer.restartOnboarding()
-        case .passwordReset, .chat:
+        case .passwordReset, .chat, .business:
             break
         }
         router.consumeDeepLink()
@@ -2675,6 +2680,7 @@ struct LanguageSettingsView: View {
             Text("English")
             Text("Deutsch")
         }
+        .contentMargins(.top, 20, for: .scrollContent)
         .journeyForm()
         .navigationTitle("settings.language".localized)
         .journeyScreen(.city, darkness: 0.72)
@@ -3088,7 +3094,10 @@ extension Notification.Name {
 #if DEBUG
 /// Screens that screenshot automation can open directly (see the `-debugRoute` launch argument).
 enum DebugRoute: String, Identifiable {
-    case ask, documents, digest, paywall, plan, letters, deadlines, whatsnew
+    case ask, documents, digest, paywall, plan, letters, deadlines, whatsnew, taxes, taxpapers, health
+    case jobs, templates, holidays, closures, services, office, calculator, appointments, cv, roadmap, discovery, trip
+    case glossary, experts, listings, events, createevent, createlisting, chats, profile, icons, about, privacy
+    case notifications, suggest, bookings, network, friends, language, theme, login, register, entry
     var id: String { rawValue }
 
     @MainActor @ViewBuilder
@@ -3102,6 +3111,42 @@ enum DebugRoute: String, Identifiable {
         case .letters: LetterExplainerView()
         case .deadlines: DeadlinesView()
         case .whatsnew: WhatsNewView()
+        case .taxes: TaxHelperView()
+        case .taxpapers: TaxPapersView(taxYear: SwissPaperwork.current?.taxYear ?? 2026)
+        case .health: HealthInsuranceView()
+        case .jobs: JobsView()
+        case .templates: TemplatesView()
+        case .holidays: HolidaysView()
+        case .closures: FestiveClosuresView(country: .switzerland)
+        case .services: UsefulServicesView(country: .switzerland)
+        case .office: OfficeVisitView(country: .switzerland)
+        case .calculator: BenefitsCalculatorView()
+        case .appointments: AppointmentsView()
+        case .cv: CVBuilderView()
+        case .roadmap: MountainRoadmapView()
+        case .discovery: SwissDiscoveryView()
+        case .trip: SwissTripPlannerView()
+        case .glossary: GlossaryView()
+        case .experts: ExpertsDirectoryView()
+        case .listings: MyListingsView()
+        case .events: MyEventsView()
+        case .createevent: CreateEventView(onCreated: {})
+        case .createlisting: CreateListingView(onCreated: {})
+        case .chats: ChatInboxView()
+        case .profile: ProfileEditView()
+        case .icons: AppIconPickerView()
+        case .about: AboutView()
+        case .privacy: PrivacyPolicyView()
+        case .notifications: NotificationSettingsView()
+        case .suggest: SuggestPlaceView()
+        case .bookings: MyBusinessBookingsView()
+        case .network: ProfessionalNetworkView()
+        case .friends: FriendNetworkView()
+        case .language: LanguageSettingsView()
+        case .theme: ThemeSettingsView()
+        case .login: LoginView()
+        case .register: RegistrationView()
+        case .entry: AuthEntryView()
         }
     }
 }

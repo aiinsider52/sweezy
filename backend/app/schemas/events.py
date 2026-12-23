@@ -7,6 +7,7 @@ from typing import Optional
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from ..core.countries import normalize_country_code, normalize_subdivision_code, validate_currency
+from ..core.event_promotion import MAX_PROMOTION_DAYS, MIN_PROMOTION_DAYS, is_promotion_active
 
 
 class EventCategory(str, Enum):
@@ -115,6 +116,14 @@ class EventListingResponse(BaseModel):
     last_moderated_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
+    promoted_until: Optional[datetime] = None
+    # Derived from promoted_until; never read from the request or the ORM row.
+    is_promoted: bool = False
+
+    @model_validator(mode="after")
+    def derive_promotion(self):
+        self.is_promoted = is_promotion_active(self.promoted_until)
+        return self
 
 
 class EventListingDetail(EventListingResponse):
@@ -127,6 +136,10 @@ class EventListingPage(BaseModel):
     page: int
     per_page: int
     pages: int
+
+
+class EventPromotionRequest(BaseModel):
+    days: int = Field(..., ge=MIN_PROMOTION_DAYS, le=MAX_PROMOTION_DAYS)
 
 
 class EventReportCreate(BaseModel):

@@ -13,10 +13,7 @@ struct CityPageBackground: View {
     var scene = "directory"
 
     var body: some View {
-        JourneyVisual.pageBackground
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-            .allowsHitTesting(false)
+        JourneyPageBackground()
     }
 }
 
@@ -37,8 +34,7 @@ struct CityScene: View {
 
     var body: some View {
         GeometryReader { geometry in
-            Image(CityArtwork.name(scene))
-                .resizable().scaledToFill()
+            FestiveCityPicture(name: CityArtwork.name(scene))
                 .frame(width: geometry.size.width, height: height)
                 .clipped()
         }

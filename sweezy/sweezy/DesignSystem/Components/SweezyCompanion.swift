@@ -7,6 +7,20 @@ enum SweezyCompanionPose: String, CaseIterable {
     case plan, people, help
 
     var assetName: String { "sweezy-companion-\(rawValue)" }
+    /// The same pose in a hat, a scarf and a winter jacket.
+    var winterAssetName: String { assetName + "-winter" }
+}
+
+/// The mascot in one pose, dressed for winter during the season. Give it a frame.
+struct SweezyCompanionPicture: View {
+    let pose: SweezyCompanionPose
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
+
+    var body: some View {
+        Image(festiveDecor && FestiveSeason.isSeasonNow ? pose.winterAssetName : pose.assetName)
+            .resizable()
+            .scaledToFit()
+    }
 }
 
 struct SweezyCompanion: View {
@@ -21,9 +35,7 @@ struct SweezyCompanion: View {
     @State private var pendingReaction = 0
 
     var body: some View {
-        Image((celebrating ? SweezyCompanionPose.celebrate : pose).assetName)
-            .resizable()
-            .scaledToFit()
+        SweezyCompanionPicture(pose: celebrating ? .celebrate : pose)
             .frame(width: size, height: size)
             .scaleEffect(emphasis && !reduceMotion ? 1.035 : 1)
             .rotationEffect(.degrees(emphasis && !reduceMotion ? -2 : 0))
@@ -123,9 +135,7 @@ struct SocialCompanion: View {
     @State private var tilted = false
 
     var body: some View {
-        Image(pose.assetName)
-            .resizable()
-            .scaledToFit()
+        SweezyCompanionPicture(pose: pose)
             .frame(width: portrait ? size * 1.65 : size, height: portrait ? size * 1.65 : size)
             .frame(width: size, height: size, alignment: .top)
             .clipped()

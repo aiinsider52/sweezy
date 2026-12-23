@@ -18,6 +18,8 @@ protocol LocationServiceProtocol: ObservableObject {
     var authorizationStatus: CLAuthorizationStatus { get }
     var isLocationEnabled: Bool { get }
     
+    /// Asks iOS for the current permission without showing anything to the person.
+    func refreshAuthorization()
     func requestLocationPermission()
     func startLocationUpdates()
     func stopLocationUpdates()
@@ -38,7 +40,8 @@ class LocationService: NSObject, LocationServiceProtocol {
     private var locationManager: CLLocationManager {
         if _locationManager == nil {
             let manager = CLLocationManager()
-            manager.desiredAccuracy = kCLLocationAccuracyBest
+            // Enough to find a street corner on the map, and much quicker and lighter than the best fix.
+            manager.desiredAccuracy = kCLLocationAccuracyNearestTenMeters
             manager.distanceFilter = 100
             let proxy = LocationManagerDelegateProxy(owner: self)
             self.delegateProxy = proxy
@@ -58,6 +61,12 @@ class LocationService: NSObject, LocationServiceProtocol {
         // Don't setup location manager here - do it lazily
     }
     
+    func refreshAuthorization() {
+        let status = locationManager.authorizationStatus
+        if authorizationStatus != status { authorizationStatus = status }
+        updateLocationEnabledStatus()
+    }
+
     func requestLocationPermission() {
         switch locationManager.authorizationStatus {
         case .notDetermined:

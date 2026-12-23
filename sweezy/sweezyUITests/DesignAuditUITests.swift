@@ -48,12 +48,12 @@ final class DesignAuditUITests: XCTestCase {
         app.buttons["tab.marketplace"].tap()
         Thread.sleep(forTimeInterval: 2)
         keep(app, "hero-2-market")
-        let modes = app.otherElements["marketplace.screen"].buttons.allElementsBoundByIndex
-            .filter { $0.frame.minY > 250 && $0.frame.minY < 340 }
-        for (index, mode) in modes.prefix(3).enumerated().dropFirst() {
-            mode.tap()
+        for (index, mode) in ["businesses", "items"].enumerated() {
+            let button = app.buttons["marketplace.mode.\(mode)"]
+            guard button.waitForExistence(timeout: 5) else { continue }
+            button.tap()
             Thread.sleep(forTimeInterval: 1.5)
-            keep(app, "hero-\(index + 2)-mode")
+            keep(app, "hero-\(index + 3)-mode")
         }
     }
 

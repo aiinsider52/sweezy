@@ -171,12 +171,50 @@ final class CriticalFlowsUITests: XCTestCase {
         mapTab.tap()
 
         XCTAssertTrue(app.descendants(matching: .any)["map.screen"].waitForExistence(timeout: 10))
+        let layers = app.buttons["map.layers"]
+        XCTAssertTrue(layers.waitForExistence(timeout: 10))
+        layers.tap()
         let discoveryFilter = app.buttons["journey.map.discovery.filter"]
         XCTAssertTrue(discoveryFilter.waitForExistence(timeout: 10))
         discoveryFilter.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)["journey.map.discovery.card.aletsch"].waitForExistence(timeout: 10))
+        // The closest sight comes first, so which one it is depends on where the person is.
+        let cards = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'journey.map.discovery.card.'"))
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 10))
         keepScreenshot(app, name: "primary-map-swiss-discovery")
+    }
+
+    @MainActor
+    func testMapWheelFiltersAndClears() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-onboarding_completed", "YES",
+            "-initial_auth_choice_completed", "YES",
+            "--skip-feature-onboarding",
+            "-pending_initial_auth_entry", "NO"
+        ]
+        app.launchEnvironment["UITESTS"] = "1"
+        app.launch()
+
+        let mapTab = app.buttons["tab.map"]
+        XCTAssertTrue(mapTab.waitForExistence(timeout: 15))
+        mapTab.tap()
+        let filter = app.buttons["map.filter"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 10))
+        filter.tap()
+        let eat = app.descendants(matching: .any)["map.need.eat"]
+        XCTAssertTrue(eat.waitForExistence(timeout: 5))
+        // On the words, left of the disc: that part once let the tap through to the map.
+        eat.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.5)).tap()
+        // The wheel is still turning right after the tap; the second one counts once the need is chosen.
+        expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: eat)
+        waitForExpectations(timeout: 5)
+        eat.tap()
+        let clear = app.buttons["map.filter.clear"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 5), "the second tap closes the wheel and keeps the filter")
+        keepScreenshot(app, name: "map-wheel-eat")
+        clear.tap()
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 5))
     }
 
     @MainActor

@@ -30,7 +30,7 @@ struct BusinessPageView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground(garland: false)
             if let profile {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 0) {
@@ -147,15 +147,21 @@ struct BusinessPageView: View {
     @ViewBuilder
     private func cover(_ profile: PublicBusinessProfile) -> some View {
         let raw = profile.coverURL ?? profile.photoURLs?.first
-        ZStack(alignment: .bottom) {
-            JourneyRemoteImage(url: raw.flatMap(APIClient.resolveMediaURL), fallbackAsset: profile.businessCategory.coverAsset)
-                .frame(height: 250)
-                .frame(maxWidth: .infinity)
-                .clipped()
-            LinearGradient(colors: [JourneyVisual.pageBackground.opacity(0), JourneyVisual.pageBackground], startPoint: .top, endPoint: .bottom)
-                .frame(height: 110)
+        if let url = raw.flatMap(APIClient.resolveMediaURL) {
+            ZStack(alignment: .bottom) {
+                JourneyRemoteImage(url: url, fallbackAsset: profile.businessCategory.coverAsset)
+                    .frame(height: 250)
+                    .frame(maxWidth: .infinity)
+                    .clipped()
+                LinearGradient(colors: [JourneyVisual.pageBackground.opacity(0), JourneyVisual.pageBackground], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 110)
+            }
+            .frame(height: 250)
+        } else {
+            // No photos yet: the shop itself, with their name on the sign.
+            BusinessShopScene(name: profile.displayName, category: profile.businessCategory, address: profile.address, height: 268, shopWidth: 268)
+                .padding(.bottom, 18)
         }
-        .frame(height: 250)
     }
 
     private func identity(_ profile: PublicBusinessProfile) -> some View {
@@ -676,7 +682,7 @@ struct BusinessReviewComposer: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
                         HStack(spacing: 12) {

@@ -19,15 +19,21 @@ struct MyPlanView: View {
         )
     }
 
+    private var planCountry: ResidenceCountry {
+        appContainer.userProfile?.country ?? ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland
+    }
+
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground(garland: false)
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
                     header
                     statusStrip
                     todaySection
+                    LifePlansSection(country: planCountry)
+                        .padding(.top, 6)
                     toolsGrid
 
                     if let reminderMessage {
@@ -279,9 +285,13 @@ struct DeadlineEngineView: View {
         )
     }
 
+    private var planCountry: ResidenceCountry {
+        appContainer.userProfile?.country ?? ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland
+    }
+
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Deadline Engine")

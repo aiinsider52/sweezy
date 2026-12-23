@@ -29,6 +29,8 @@ import UIKit
   @Published var swipeDeckMeta: SocialSwipeDeck?
   @Published var swipeBusy = false
   @Published var swipeNeedsPlus = false
+  /// The last friend request hit the free weekly limit (HTTP 402): show the paywall, not an error.
+  @Published var requestNeedsPlus = false
   @Published var lastPassedProfile: SocialProfile?
   var incoming: [FriendConnection] {
     connections.filter { $0.direction == "incoming" && $0.status == "pending" }
@@ -144,9 +146,15 @@ import UIKit
       let c = try await FriendsAPI.connect(
         p.id, message: message.isEmpty ? nil : message, eventID: eventID)
       connections.insert(c, at: 0)
+      requestNeedsPlus = false
       return true
     } catch {
-      self.error = error.localizedDescription
+      if (error as NSError).code == 402 {
+        requestNeedsPlus = true
+        await SubscriptionManager.shared.refreshEntitlements()
+      } else {
+        self.error = error.localizedDescription
+      }
       return false
     }
   }
@@ -644,7 +652,7 @@ private struct FriendMatchCelebration: View {
 
   var body: some View {
     ZStack {
-      JourneyVisual.pageBackground.ignoresSafeArea()
+      JourneyPageBackground()
       ScrollView {
       VStack(spacing: 18) {
         // The two avatars slide together, then the spark pops between them.
@@ -801,7 +809,7 @@ struct FriendNetworkView: View {
   private var friendsContent: some View {
     GeometryReader { geometry in
       ZStack(alignment: .top) {
-        JourneyVisual.pageBackground.ignoresSafeArea()
+        JourneyPageBackground()
         // Header stays pinned: tabs keep one position on every tab and content never scrolls under the status bar.
         VStack(spacing: 0) {
         peopleTopBar
@@ -880,7 +888,7 @@ struct FriendNetworkView: View {
   private var accessGate: some View {
     GeometryReader { geometry in
       ZStack {
-        JourneyVisual.pageBackground.ignoresSafeArea()
+        JourneyPageBackground()
         ScrollView(showsIndicators: false) {
           VStack(alignment: .leading, spacing: 18) {
             if showsDismissButton {
@@ -1901,6 +1909,7 @@ private struct FriendProfileDetail: View {
   @Binding var conversation: ChatConversation?
   @State var message = ""
   @State private var scrollOffset: CGFloat = 0
+  @State private var showPlusPaywall = false
   private var isDemo: Bool { profile.id.hasPrefix("preview-") }
   private var sharedSet: Set<SocialInterest> { Set(profile.sharedInterests) }
   private var orderedInterests: [SocialInterest] {
@@ -1909,7 +1918,7 @@ private struct FriendProfileDetail: View {
 
   var body: some View {
     ZStack(alignment: .top) {
-      JourneyVisual.pageBackground.ignoresSafeArea()
+      JourneyPageBackground()
       ScrollView(showsIndicators: false) {
         VStack(spacing: 0) {
           hero
@@ -1927,6 +1936,7 @@ private struct FriendProfileDetail: View {
       topBar
     }
     .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
+    .fullScreenCover(isPresented: $showPlusPaywall) { SubscriptionView(source: .people) }
   }
 
   private var hero: some View {
@@ -2196,7 +2206,13 @@ private struct FriendProfileDetail: View {
           .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
           .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(JourneyVisual.softBorder))
         primaryButton("Запропонувати дружбу".localized, icon: "hand.wave.fill") {
-          Task { if await vm.connect(profile, message: message) { dismiss() } }
+          Task {
+            if await vm.connect(profile, message: message) {
+              dismiss()
+            } else if vm.requestNeedsPlus {
+              showPlusPaywall = true
+            }
+          }
         }
       } else {
         Label(
@@ -2223,6 +2239,7 @@ private struct FriendProfileDetail: View {
         .foregroundColor(.black)
         .frame(maxWidth: .infinity).frame(height: 52)
         .background(JourneyVisual.lime, in: Capsule())
+        .festiveSnow(cornerRadius: 26)
         .shadow(color: JourneyVisual.lime.opacity(0.4), radius: 14, y: 6)
     }
     .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
@@ -2476,7 +2493,7 @@ private struct FriendProfileEditor: View {
 
   var body: some View {
     ZStack {
-      JourneyVisual.pageBackground.ignoresSafeArea()
+      JourneyPageBackground()
       VStack(spacing: 0) {
         topBar
         ScrollView(showsIndicators: false) {

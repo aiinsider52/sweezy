@@ -26,10 +26,10 @@ struct MomentDetailView: View {
         .navigationTitle(moment.title)
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $navigateToTaxHub) {
-            TaxSeasonHubView()
+            TaxHelperView()
         }
         .navigationDestination(isPresented: $navigateToKKHelper) {
-            KKSwitchingHelperView()
+            HealthInsuranceView()
         }
         .navigationDestination(isPresented: $navigateToDeadlines) {
             DeadlineTrackerView()

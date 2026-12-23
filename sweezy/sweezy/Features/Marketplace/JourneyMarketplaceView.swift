@@ -1,8 +1,9 @@
 import SwiftUI
 
+/// Light editorial market: title and header actions, a small city picture, one bold headline,
+/// a sticky mode switch, then calm photo cards and date-led event lists.
 struct JourneyMarketplaceView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var appContainer: AppContainer
     @EnvironmentObject private var lockManager: AppLockManager
     @EnvironmentObject private var sessionManager: SessionManager
@@ -10,6 +11,8 @@ struct JourneyMarketplaceView: View {
     @StateObject private var servicesVM = MarketplaceViewModel()
     @StateObject private var itemsVM = MarketplaceViewModel(listingType: .item)
     @StateObject private var eventsVM = EventsViewModel()
+    @StateObject private var festiveModel = FestiveMarketsModel()
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
     @StateObject private var businessVM = BusinessDirectoryModel()
     @StateObject private var calendarService = EventCalendarService()
 
@@ -21,8 +24,9 @@ struct JourneyMarketplaceView: View {
     @State private var showCreateEvent = false
     @State private var showAuth = false
     @State private var pendingCreate = false
-    @State private var showExperts = false
     @State private var calendarMessage: String?
+    /// Events added to the calendar in this session; their button turns into a lime check.
+    @State private var calendarAdded: Set<String> = []
     @State private var showInbox = false
     @State private var pendingInbox = false
     @State private var selectedBusiness: BusinessPageTarget?
@@ -31,36 +35,70 @@ struct JourneyMarketplaceView: View {
 
     var body: some View {
         NavigationStack {
-            ZStack(alignment: .bottomTrailing) {
-                JourneyVisual.pageBackground.ignoresSafeArea()
-
+            ScrollViewReader { scrollProxy in
                 ScrollView(showsIndicators: false) {
-                    LazyVStack(alignment: .leading, spacing: 0) {
-                        marketplaceHeader
-                            .journeyEntrance(delay: 0.02, distance: 8)
-
-                        VStack(alignment: .leading, spacing: 16) {
-                            MarketSearchField(text: searchBinding, prompt: searchPrompt)
-                                .journeyEntrance(delay: 0.06, distance: 8)
-                            filters
-                                .journeyEntrance(delay: 0.10, distance: 8)
-                            marketContent
-                                .id(selectedMode)
-                                .transition(.opacity.combined(with: .move(edge: .bottom)))
-                                .journeyEntrance(delay: 0.12)
+                    LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                        VStack(alignment: .leading, spacing: 0) {
+                            topBar
+                                .journeyEntrance(delay: 0.02, distance: 8)
+                            heroPicture
+                                .padding(.top, 14)
+                                .journeyEntrance(delay: 0.05)
+                            headline
+                                .padding(.top, 18)
+                                .journeyEntrance(delay: 0.08)
                         }
-                        .padding(.horizontal, 18)
-                        .padding(.top, 16)
-                        .padding(.bottom, 132)
+                        .padding(.horizontal, Editorial.pagePadding)
+                        .padding(.bottom, 8)
+                        // A container element, so the screen identifier below has something to land on.
+                        .accessibilityElement(children: .contain)
+
+                        Section {
+                            VStack(alignment: .leading, spacing: 0) {
+                                MarketSearchField(text: searchBinding, prompt: searchPrompt)
+                                    .padding(.top, 4)
+                                    .journeyEntrance(delay: 0.12, distance: 8)
+                                if hasFilters {
+                                    filters
+                                        .padding(.top, 12)
+                                        .journeyEntrance(delay: 0.14, distance: 8)
+                                }
+                                marketContent
+                                    .id(selectedMode)
+                                    .transition(.opacity.combined(with: .move(edge: .bottom)))
+                                    .padding(.top, 22)
+                                    .journeyEntrance(delay: 0.16)
+                            }
+                            .padding(.horizontal, Editorial.pagePadding)
+                            .padding(.bottom, 132)
+                        } header: {
+                            // Sticky, so switching between services, businesses, items and events is always one tap away.
+                            MarketModeSelector(selection: $selectedMode)
+                                .padding(.horizontal, Editorial.pagePadding)
+                                .padding(.vertical, 10)
+                                .background(JourneyVisual.pageBackground)
+                                .journeyEntrance(delay: 0.10, distance: 8)
+                        }
                     }
                 }
-                .ignoresSafeArea(edges: .top)
-                .refreshable {
-                    await refreshSelectedMode()
+                #if DEBUG
+                // Screenshot automation: `-screenshotMarketScroll market.feature|market.popular|market.groups|market.ideas`.
+                .task {
+                    guard let anchor = UserDefaults.standard.string(forKey: "screenshotMarketScroll") else { return }
+                    // Retried: listings may still be loading the first time.
+                    for _ in 0..<3 {
+                        try? await Task.sleep(nanoseconds: 3_500_000_000)
+                        scrollProxy.scrollTo(anchor, anchor: .top)
+                    }
                 }
-                .tint(JourneyVisual.accentText)
-
+                #endif
             }
+            .background(JourneyPageBackground(garland: false))
+            .statusBarScrim()
+            .refreshable {
+                await refreshSelectedMode()
+            }
+            .tint(JourneyVisual.accentText)
             .navigationBarHidden(true)
             .fullScreenCover(item: $selectedListing) { listing in
                 ListingDetailView(listingId: listing.id, initialListing: listing)
@@ -81,12 +119,6 @@ struct JourneyMarketplaceView: View {
             .sheet(isPresented: $showAuth) {
                 AuthEntryView(showsCloseButton: true) { showAuth = false }
                     .environment(\.locale, appContainer.currentLocale)
-                    .environmentObject(appContainer)
-                    .environmentObject(lockManager)
-                    .environmentObject(sessionManager)
-            }
-            .fullScreenCover(isPresented: $showExperts) {
-                ProfessionalNetworkView()
                     .environmentObject(appContainer)
                     .environmentObject(lockManager)
                     .environmentObject(sessionManager)
@@ -119,7 +151,17 @@ struct JourneyMarketplaceView: View {
                 await loadSelectedMode()
                 if sessionManager.isAuthenticated { await appContainer.chatStore.start() }
             }
+            .task(id: selectedMode) {
+                guard selectedMode == .events, festiveDecor, FestiveSeason.isSeasonNow else { return }
+                await festiveModel.load(countryCode: APIClient.countryCode)
+            }
             .onAppear {
+                // "All" under the Christmas markets on the home screen opens the events list.
+                if MarketModeRouter.opensEvents {
+                    MarketModeRouter.opensEvents = false
+                    selectedMode = .events
+                    loadSelectedModeIfNeeded()
+                }
                 #if DEBUG
                 if let raw = UserDefaults.standard.string(forKey: "screenshotMarketMode"),
                    let mode = JourneyMarketMode(rawValue: raw) {
@@ -170,168 +212,179 @@ struct JourneyMarketplaceView: View {
                       let first = listings.first else { return }
                 selectedListing = first
             }
+            // Layout check for the events list while production has none: `--market-sample-events`.
+            .onChange(of: eventsVM.isLoading) { _, loading in
+                guard !loading, MarketDebugSamples.isEnabled, eventsVM.events.isEmpty else { return }
+                eventsVM.events = MarketDebugSamples.events()
+            }
             #endif
         }
         .featureOnboarding(.marketplace)
         .accessibilityIdentifier("marketplace.screen")
     }
 
-    private var marketplaceHeader: some View { marketHero }
+    // MARK: - Header
 
-    /// The shop scene stays fully visible: heading on the calm sky at the upper left,
-    /// the mode selector below the artwork instead of a paper slab covering it.
-    private var marketHero: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .topLeading) {
-                CityScene(scene: selectedMode == .businesses ? "business" : "market", height: 230)
+    private var topBar: some View {
+        HStack(spacing: 10) {
+            Text("journey.tab.marketplace".localized)
+                .font(.system(size: 23, weight: .heavy))
+                .tracking(-0.6)
+                .foregroundColor(JourneyVisual.primaryText)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
 
-                // Light veil for the status bar only; the title has its own plate.
-                LinearGradient(
-                    colors: [JourneyVisual.pageBackground.opacity(colorScheme == .dark ? 0.6 : 0.4), JourneyVisual.pageBackground.opacity(0)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-                .frame(height: 110)
-                .allowsHitTesting(false)
+            Spacer(minLength: 8)
 
-                VStack(spacing: 0) {
-                    Spacer()
-                    LinearGradient(
-                        colors: [JourneyVisual.pageBackground.opacity(0), JourneyVisual.pageBackground],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(height: 96)
+            Button {
+                guard sessionManager.isAuthenticated else {
+                    pendingInbox = true
+                    showAuth = true
+                    return
                 }
-                .allowsHitTesting(false)
-
-            }
-            .frame(height: 230)
-            // Lower left keeps the faces in the artwork clear and leaves the top row to the buttons.
-            .overlay(alignment: .bottomLeading) {
-                SceneTitlePlate(maxWidth: 250) {
-                    SceneTitleText(text: heroTitle, size: 22)
-                }
-                .id(selectedMode)
-                .transition(.asymmetric(
-                    insertion: .opacity.combined(with: .offset(y: 8)),
-                    removal: .opacity
-                ))
-                .padding(.leading, 18)
-                .padding(.bottom, 38)
-                .allowsHitTesting(false)
-            }
-            .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: selectedMode)
-
-            MarketModeSelector(selection: $selectedMode)
-                .padding(.horizontal, 18)
-                .padding(.top, -24)
-                .zIndex(5)
-        }
-        .overlay(alignment: .topTrailing) {
-            HStack(spacing: 10) {
-                Button { showExperts = true } label: {
-                    Image(systemName: "person.3.sequence.fill")
-                        .font(.system(size: 17, weight: .bold))
-                        .foregroundColor(JourneyVisual.primaryText)
-                        .frame(width: 48, height: 48)
-                        .background(JourneyVisual.chrome)
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
-                        .shadow(color: .black.opacity(0.12), radius: 10, y: 3)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Swiss Network")
-
-                Button {
-                    guard sessionManager.isAuthenticated else {
-                        pendingInbox = true
-                        showAuth = true
-                        return
-                    }
-                    showInbox = true
-                } label: {
-                    ZStack(alignment: .topTrailing) {
-                        Image(systemName: "bubble.left.and.bubble.right.fill")
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundColor(JourneyVisual.primaryText)
-                            .frame(width: 48, height: 48)
-                            .background(JourneyVisual.chrome)
-                            .clipShape(Circle())
-                            .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
-                            .shadow(color: .black.opacity(0.12), radius: 10, y: 3)
+                showInbox = true
+            } label: {
+                Image(systemName: "bubble.left.and.bubble.right")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(JourneyVisual.primaryText)
+                    .frame(width: 44, height: 44)
+                    .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
+                    .overlay(alignment: .topTrailing) {
                         if appContainer.chatStore.unreadCount > 0 {
                             Text("\(min(appContainer.chatStore.unreadCount, 99))")
-                                .font(.system(size: 10, weight: .black))
+                                .font(.system(size: 10, weight: .black).monospacedDigit())
                                 .foregroundColor(.black)
-                                .frame(minWidth: 21, minHeight: 21)
-                                .background(JourneyVisual.lime)
-                                .clipShape(Circle())
-                                .offset(x: 3, y: -3)
+                                .padding(.horizontal, 5)
+                                .frame(minWidth: 19, minHeight: 19)
+                                .background(JourneyVisual.lime, in: Capsule())
+                                .offset(x: 4, y: -3)
                         }
                     }
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("chat.accessibility.inbox".localized(with: appContainer.chatStore.unreadCount))
-
-                // Creating a listing lives with the other header actions instead of floating over the cards.
-                Button(action: handleCreateTap) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 19, weight: .bold))
-                        .foregroundColor(.black)
-                        .frame(width: 48, height: 48)
-                        .background(JourneyVisual.lime, in: Circle())
-                        .shadow(color: JourneyVisual.lime.opacity(0.35), radius: 10, y: 3)
-                }
-                .buttonStyle(ScaleButtonStyle(scaleAmount: 0.94, hapticStyle: .medium))
-                .accessibilityLabel(createAccessibilityLabel)
-                .accessibilityIdentifier("marketplace.create")
+                    .contentShape(Circle())
             }
-            .padding(.top, 58)
-            .padding(.trailing, 18)
+            .buttonStyle(CardPressStyle())
+            .accessibilityLabel("chat.accessibility.inbox".localized(with: appContainer.chatStore.unreadCount))
+
+            Button(action: handleCreateTap) {
+                Image(systemName: "plus")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundColor(.black)
+                    .frame(width: 44, height: 44)
+                    .background(JourneyVisual.lime, in: Circle())
+            }
+            .buttonStyle(ScaleButtonStyle(scaleAmount: 0.94, hapticStyle: .medium))
+            .accessibilityLabel(createAccessibilityLabel)
+            .accessibilityIdentifier("marketplace.create")
         }
-        .accessibilityElement(children: .contain)
+        .padding(.top, 6)
     }
+
+    private var heroPicture: some View {
+        let scene: String
+        switch selectedMode {
+        case .businesses: scene = CityArtwork.name("business")
+        case .events: scene = "story-events"
+        case .services, .items: scene = CityArtwork.name("market")
+        }
+        return Color.clear
+            .frame(height: 150)
+            .overlay {
+                FestiveCityPicture(name: scene)
+                    .id(scene)
+                    .transition(.opacity)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: scene)
+            .accessibilityHidden(true)
+    }
+
+    /// "ПОРУЧ Є ЛЮДИ, / [ЯКІ ДОПОМОЖУТЬ]": the last line of the per-mode headline gets the lime marker.
+    private var headline: some View {
+        let lines = headlineText.components(separatedBy: "\n")
+        return VStack(alignment: .leading, spacing: 2) {
+            if lines.count > 1 {
+                Text(lines.dropLast().joined(separator: " ").uppercased())
+            }
+            LimeMark(text: (lines.last ?? "").uppercased())
+        }
+        .font(Editorial.display(30))
+        .tracking(-0.8)
+        .foregroundColor(JourneyVisual.primaryText)
+        .minimumScaleFactor(0.7)
+        .lineLimit(1)
+        .id(selectedMode)
+        .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 6)), removal: .opacity))
+        .animation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.85), value: selectedMode)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    // MARK: - Filters
+
+    private var hasFilters: Bool { selectedMode != .businesses }
 
     @ViewBuilder
     private var filters: some View {
         switch selectedMode {
         case .services:
-            EmptyView()
-        case .items:
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    MarketFilterChip(title: "common.all".localized, icon: nil, selected: itemsVM.selectedItemCategory == nil) {
-                        itemsVM.selectedItemCategory = nil
-                        Task { await itemsVM.applyFilters() }
+            chipRail {
+                ForEach(discoveryServiceFilters) { filter in
+                    MarketFilterChip(
+                        title: filter.title,
+                        icon: filter.icon,
+                        tint: filter.category?.swatch.ink,
+                        selected: servicesVM.selectedCategory == filter.category
+                    ) {
+                        servicesVM.selectedCategory = filter.category
+                        Task { await servicesVM.applyFilters() }
                     }
-                    ForEach(itemFilters, id: \.0) { category, title in
-                        MarketFilterChip(title: title, icon: category.icon, swatch: category.swatch, selected: itemsVM.selectedItemCategory == category) {
-                            itemsVM.selectedItemCategory = category
-                            Task { await itemsVM.applyFilters() }
-                        }
+                }
+            }
+        case .items:
+            chipRail {
+                MarketFilterChip(title: "common.all".localized, icon: nil, selected: itemsVM.selectedItemCategory == nil) {
+                    itemsVM.selectedItemCategory = nil
+                    Task { await itemsVM.applyFilters() }
+                }
+                ForEach(itemFilters, id: \.0) { category, title in
+                    MarketFilterChip(title: title, icon: category.icon, tint: category.swatch.ink, selected: itemsVM.selectedItemCategory == category) {
+                        itemsVM.selectedItemCategory = category
+                        Task { await itemsVM.applyFilters() }
                     }
                 }
             }
         case .businesses:
             EmptyView()
         case .events:
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    MarketFilterChip(title: "common.all".localized, icon: nil, selected: eventsVM.selectedCategory == nil) {
-                        eventsVM.selectedCategory = nil
+            chipRail {
+                MarketFilterChip(title: "common.all".localized, icon: nil, selected: eventsVM.selectedCategory == nil) {
+                    eventsVM.selectedCategory = nil
+                    Task { await eventsVM.applyFilters() }
+                }
+                MarketFilterChip(title: "events.free_only".localized, icon: "gift", tint: JourneyVisual.accentText, selected: eventsVM.freeOnly) {
+                    eventsVM.freeOnly.toggle()
+                    Task { await eventsVM.applyFilters() }
+                }
+                .accessibilityIdentifier("events.filter.free")
+                ForEach(eventFilters, id: \.0) { category, title in
+                    MarketFilterChip(title: title, icon: category.icon, tint: category.swatch.ink, selected: eventsVM.selectedCategory == category) {
+                        eventsVM.selectedCategory = category
                         Task { await eventsVM.applyFilters() }
-                    }
-                    ForEach(eventFilters, id: \.0) { category, title in
-                        MarketFilterChip(title: title, icon: category.icon, selected: eventsVM.selectedCategory == category) {
-                            eventsVM.selectedCategory = category
-                            Task { await eventsVM.applyFilters() }
-                        }
                     }
                 }
             }
         }
     }
+
+    /// Chips start on the page margin but scroll out to the screen edge.
+    private func chipRail<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) { content() }
+        }
+        .scrollClipDisabled()
+    }
+
+    // MARK: - Content
 
     @ViewBuilder
     private var marketContent: some View {
@@ -349,7 +402,7 @@ struct JourneyMarketplaceView: View {
     }
 
     private var servicesContent: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 0) {
             if servicesVM.isLoading && servicesVM.listings.isEmpty {
                 MarketLoadingView(title: "journey.marketplace.services.loading".localized)
             } else if servicesVM.filteredListings.isEmpty {
@@ -363,15 +416,14 @@ struct JourneyMarketplaceView: View {
                 )
             } else {
                 if let featuredService {
-                    JourneyServiceDiscoveryHeroCard(
+                    MarketServiceFeatureCard(
                         listing: featuredService,
                         isSaved: appContainer.savedItems.isListingSaved(featuredService.id),
                         openAction: { selectedListing = featuredService },
                         saveAction: { appContainer.savedItems.toggleListing(featuredService.id) }
                     )
+                    .id("market.feature")
                 }
-
-                serviceDiscoveryCategoryRail
 
                 sectionHeader(
                     "journey.marketplace.popular_nearby".localized,
@@ -386,13 +438,16 @@ struct JourneyMarketplaceView: View {
                         compact: true
                     )
                 )
+                .padding(.top, 32)
+                .id("market.popular")
 
                 LazyVGrid(
-                    columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)],
-                    spacing: 12
+                    columns: [GridItem(.flexible(), spacing: 14, alignment: .top), GridItem(.flexible(), spacing: 14, alignment: .top)],
+                    alignment: .leading,
+                    spacing: 24
                 ) {
                     ForEach(remainingServices.prefix(8)) { listing in
-                        JourneyServiceDiscoveryCard(
+                        MarketServiceCard(
                             listing: listing,
                             isSaved: appContainer.savedItems.isListingSaved(listing.id),
                             openAction: { selectedListing = listing },
@@ -400,71 +455,21 @@ struct JourneyMarketplaceView: View {
                         )
                     }
                 }
-            }
-        }
-    }
-
-    private var serviceDiscoveryCategoryRail: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(discoveryServiceFilters) { filter in
-                    MarketDiscoveryCategoryTile(
-                        title: filter.title,
-                        icon: filter.icon,
-                        swatch: filter.category?.swatch ?? JourneyCategoryPalette.lime,
-                        selected: servicesVM.selectedCategory == filter.category
-                    ) {
-                        servicesVM.selectedCategory = filter.category
-                        Task { await servicesVM.applyFilters() }
-                    }
-                }
-            }
-        }
-        .scrollClipDisabled()
-    }
-
-    private func serviceMosaic(_ listings: [ServiceListing]) -> some View {
-        let indexed = Array(listings.enumerated())
-        let left = indexed.filter { $0.offset.isMultiple(of: 2) }
-        let right = indexed.filter { !$0.offset.isMultiple(of: 2) }
-
-        return HStack(alignment: .top, spacing: 10) {
-            VStack(spacing: 10) {
-                ForEach(left, id: \.element.id) { index, listing in
-                    JourneyServiceMosaicCard(
-                        listing: listing,
-                        isSaved: appContainer.savedItems.isListingSaved(listing.id),
-                        height: index.isMultiple(of: 4) ? 276 : 222,
-                        openAction: { selectedListing = listing },
-                        saveAction: { appContainer.savedItems.toggleListing(listing.id) }
-                    )
-                }
-            }
-
-            VStack(spacing: 10) {
-                ForEach(right, id: \.element.id) { index, listing in
-                    JourneyServiceMosaicCard(
-                        listing: listing,
-                        isSaved: appContainer.savedItems.isListingSaved(listing.id),
-                        height: index.isMultiple(of: 4) ? 222 : 276,
-                        openAction: { selectedListing = listing },
-                        saveAction: { appContainer.savedItems.toggleListing(listing.id) }
-                    )
-                }
+                .padding(.top, 14)
             }
         }
     }
 
     private var itemsContent: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 0) {
             if itemsVM.isLoading && itemsVM.listings.isEmpty {
                 MarketLoadingView(title: "journey.marketplace.items.loading".localized)
             } else if let featuredItem {
-                JourneyGoodsFeatureCard(
+                MarketServiceFeatureCard(
                     listing: featuredItem,
                     isSaved: appContainer.savedItems.isListingSaved(featuredItem.id),
-                    open: { selectedListing = featuredItem },
-                    save: { appContainer.savedItems.toggleListing(featuredItem.id) }
+                    openAction: { selectedListing = featuredItem },
+                    saveAction: { appContainer.savedItems.toggleListing(featuredItem.id) }
                 )
 
                 sectionHeader(
@@ -480,19 +485,24 @@ struct JourneyMarketplaceView: View {
                         compact: true
                     )
                 )
+                .padding(.top, 32)
+                .id("market.popular")
 
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                LazyVGrid(
+                    columns: [GridItem(.flexible(), spacing: 14, alignment: .top), GridItem(.flexible(), spacing: 14, alignment: .top)],
+                    alignment: .leading,
+                    spacing: 24
+                ) {
                     ForEach(remainingItems.prefix(8)) { listing in
-                        Button { selectedListing = listing } label: {
-                            JourneyGoodsGridCard(
-                                listing: listing,
-                                isSaved: appContainer.savedItems.isListingSaved(listing.id),
-                                save: { appContainer.savedItems.toggleListing(listing.id) }
-                            )
-                        }
-                        .buttonStyle(.plain)
+                        MarketServiceCard(
+                            listing: listing,
+                            isSaved: appContainer.savedItems.isListingSaved(listing.id),
+                            openAction: { selectedListing = listing },
+                            saveAction: { appContainer.savedItems.toggleListing(listing.id) }
+                        )
                     }
                 }
+                .padding(.top, 14)
             } else {
                 MarketEmptyCard(
                     icon: "shippingbox.fill",
@@ -506,74 +516,106 @@ struct JourneyMarketplaceView: View {
         }
     }
 
+    /// 1 December – 7 January, with no search or filter on: the "holidays nearby" collection leads the list.
+    private var showsFestiveCollection: Bool {
+        festiveDecor && FestiveSeason.isSeasonNow
+            && eventsVM.searchText.isEmpty && eventsVM.selectedCategory == nil && !eventsVM.freeOnly
+            && !FestiveEventsCollection.festiveEvents(festiveModel.events).isEmpty
+    }
+
+    private var festiveCanton: String? {
+        guard APIClient.countryCode == "CH" else { return nil }
+        return appContainer.userProfile?.canton.rawValue
+    }
+
     private var eventsContent: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 0) {
+            if showsFestiveCollection {
+                FestiveEventsCollection(events: festiveModel.events, canton: festiveCanton) { event in
+                    selectedEvent = event
+                }
+                .padding(.bottom, 30)
+                .id("market.festive")
+            }
             if eventsVM.isLoading && eventsVM.events.isEmpty {
                 MarketLoadingView(title: "journey.marketplace.events.loading".localized)
             } else if let featuredEvent {
-                JourneyEventFeatureCard(
+                if eventsVM.isShowingStaleData {
+                    MarketOfflineNote()
+                        .padding(.bottom, 12)
+                }
+
+                MarketEventFeatureCard(
                     event: featuredEvent,
                     isSaved: appContainer.savedItems.isEventSaved(featuredEvent.id),
+                    isInCalendar: calendarAdded.contains(featuredEvent.id),
                     open: { selectedEvent = featuredEvent },
                     save: { appContainer.savedItems.toggleEvent(featuredEvent.id) },
                     addToCalendar: {
                         Task { await addToCalendar(featuredEvent) }
                     }
                 )
+                .id("market.feature")
 
-                sectionHeader("journey.marketplace.coming_soon".localized, count: eventsVM.filteredEvents.count, trailing: eventsVM.isShowingStaleData ? "journey.marketplace.offline_data".localized : nil)
+                ForEach(Array(eventGroups.enumerated()), id: \.element.id) { groupIndex, group in
+                    sectionHeader(group.title, count: group.events.count, trailing: nil)
+                        .padding(.top, 32)
+                        .padding(.bottom, 2)
+                        .id(groupIndex == 0 ? "market.groups" : "market.group.\(group.id)")
 
-                ForEach(remainingEvents.prefix(6)) { event in
-                    Button { selectedEvent = event } label: {
-                        JourneyUpcomingEventRow(
+                    ForEach(Array(group.events.enumerated()), id: \.element.id) { index, event in
+                        MarketEventRow(
                             event: event,
                             isSaved: appContainer.savedItems.isEventSaved(event.id),
+                            showsDivider: index < group.events.count - 1,
+                            open: { selectedEvent = event },
                             save: { appContainer.savedItems.toggleEvent(event.id) }
                         )
                     }
-                    .buttonStyle(.plain)
                 }
             } else {
-                MarketEmptyCard(
-                    icon: "calendar.badge.plus",
-                    title: "journey.marketplace.events.empty_title".localized,
-                    subtitle: "journey.marketplace.events.empty_subtitle".localized,
-                    actionTitle: "journey.marketplace.events.add_action".localized,
-                    story: "events",
-                    action: handleCreateTap
+                MarketEventsEmptyState(
+                    isFiltered: eventsVM.freeOnly || eventsVM.selectedCategory != nil,
+                    create: handleCreateTap,
+                    resetFilters: {
+                        eventsVM.freeOnly = false
+                        eventsVM.selectedCategory = nil
+                        Task { await eventsVM.applyFilters() }
+                    }
                 )
             }
         }
     }
 
+    /// "ПОПУЛЯРНЕ ПОРУЧ  6 ............ [Стежити]" — same voice as the home section headers.
     private func sectionHeader(_ title: String, count: Int? = nil, trailing: String?, follow: MarketFollowToggle? = nil) -> some View {
-        HStack(spacing: 8) {
-            Text(title)
-                .font(.system(size: 18, weight: .bold, design: .default))
+        HStack(alignment: .center, spacing: 8) {
+            Text(title.uppercased())
+                .font(.system(size: 15, weight: .black))
+                .tracking(0.6)
                 .foregroundColor(JourneyVisual.primaryText)
                 .lineLimit(1)
-                .minimumScaleFactor(0.85)
+                .minimumScaleFactor(0.8)
+                .accessibilityAddTraits(.isHeader)
             if let count, count > 0 {
                 Text("\(count)")
-                    .font(.system(size: 12, weight: .black).monospacedDigit())
-                    .foregroundColor(.black)
-                    .padding(.horizontal, 9)
-                    .frame(height: 22)
-                    .background(JourneyVisual.lime)
-                    .clipShape(Capsule())
+                    .font(.system(size: 13, weight: .bold).monospacedDigit())
+                    .foregroundColor(JourneyVisual.secondaryText)
                     .contentTransition(.numericText(value: Double(count)))
                     .animation(.spring(response: 0.4, dampingFraction: 0.8), value: count)
             }
-            Spacer()
+            Spacer(minLength: 8)
             if let trailing {
-                Text(trailing)
+                Label(trailing, systemImage: "wifi.slash")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(JourneyVisual.accentText)
+                    .foregroundColor(JourneyVisual.secondaryText)
+                    .lineLimit(1)
             }
             if let follow { follow }
         }
-        .padding(.top, 2)
     }
+
+    // MARK: - Data
 
     private var featuredService: ServiceListing? {
         servicesVM.filteredListings.sorted { lhs, rhs in
@@ -581,15 +623,6 @@ struct JourneyMarketplaceView: View {
             if lhs.isExpert != rhs.isExpert { return lhs.isExpert }
             return lhs.viewCount > rhs.viewCount
         }.first
-    }
-
-    private var spotlightServices: [ServiceListing] {
-        Array(servicesVM.filteredListings.sorted { lhs, rhs in
-            if lhs.isVerified != rhs.isVerified { return lhs.isVerified }
-            if lhs.isExpert != rhs.isExpert { return lhs.isExpert }
-            if lhs.isFeatured != rhs.isFeatured { return lhs.isFeatured }
-            return lhs.viewCount > rhs.viewCount
-        }.prefix(5))
     }
 
     private var remainingServices: [ServiceListing] {
@@ -616,6 +649,26 @@ struct JourneyMarketplaceView: View {
         return eventsVM.filteredEvents.filter { $0.id != id }
     }
 
+    /// The rest of the list split into this calendar week and later, keeping the server order
+    /// (promoted first, then by date) inside each group.
+    private var eventGroups: [MarketEventGroup] {
+        let calendar = Calendar.current
+        let now = Date()
+        var thisWeek: [EventListing] = []
+        var later: [EventListing] = []
+        for event in remainingEvents.prefix(6) {
+            if let start = event.leafDate(now: now), calendar.isDate(start, equalTo: now, toGranularity: .weekOfYear) {
+                thisWeek.append(event)
+            } else {
+                later.append(event)
+            }
+        }
+        return [
+            MarketEventGroup(id: "this_week", title: "market.events.this_week".localized, events: thisWeek),
+            MarketEventGroup(id: "later", title: "market.events.later".localized, events: later)
+        ].filter { !$0.events.isEmpty }
+    }
+
     private var searchBinding: Binding<String> {
         switch selectedMode {
         case .services: return $servicesVM.searchText
@@ -634,12 +687,12 @@ struct JourneyMarketplaceView: View {
         }
     }
 
-    private var heroTitle: String {
+    private var headlineText: String {
         switch selectedMode {
-        case .services: return "journey.marketplace.hero.services".localized
-        case .businesses: return "business.directory.hero".localized
-        case .items: return "journey.marketplace.hero.items".localized
-        case .events: return "journey.marketplace.hero.events".localized
+        case .services: return "market.headline.services".localized
+        case .businesses: return "market.headline.businesses".localized
+        case .items: return "market.headline.items".localized
+        case .events: return "market.headline.events".localized
         }
     }
 
@@ -673,6 +726,8 @@ struct JourneyMarketplaceView: View {
         (.kids, "journey.marketplace.filter.kids".localized),
         (.culture, "events.category.culture".localized)
     ]
+
+    // MARK: - Actions
 
     private func handleCreateTap() {
         guard sessionManager.isAuthenticated else {
@@ -730,7 +785,10 @@ struct JourneyMarketplaceView: View {
     private func addToCalendar(_ event: EventListing) async {
         do {
             try await calendarService.add(event)
-            calendarMessage = "journey.marketplace.event_added_to_calendar".localized
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
+                _ = calendarAdded.insert(event.id)
+            }
         } catch {
             calendarMessage = error.localizedDescription
         }
@@ -754,13 +812,14 @@ private enum JourneyMarketMode: String, CaseIterable, Identifiable {
     }
 }
 
+/// Quiet track with an ink pill under the selected mode; every cell is tappable edge to edge.
 private struct MarketModeSelector: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var selection: JourneyMarketMode
     @Namespace private var selectionNamespace
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             ForEach(JourneyMarketMode.allCases) { mode in
                 let isSelected = selection == mode
                 Button {
@@ -770,28 +829,29 @@ private struct MarketModeSelector: View {
                     }
                 } label: {
                     Text(mode.title)
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(isSelected ? Color.black : JourneyVisual.secondaryText)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .font(.system(size: 14, weight: isSelected ? .bold : .semibold))
+                        .foregroundStyle(isSelected ? JourneyVisual.pageBackground : JourneyVisual.secondaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .background {
                             if isSelected {
                                 Capsule()
-                                    .fill(JourneyVisual.lime)
+                                    .fill(JourneyVisual.primaryText)
                                     .matchedGeometryEffect(id: "market-mode", in: selectionNamespace)
                             }
                         }
                         // Full cell must be tappable — not only the text glyphs.
-                        .contentShape(Rectangle())
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
                 .accessibilityLabel(mode.title)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
+                .accessibilityIdentifier("marketplace.mode.\(mode.rawValue)")
             }
         }
-        .padding(4)
-        .frame(height: 48)
-        .background(Capsule().fill(Theme.Colors.card))
-        .overlay(Capsule().stroke(JourneyVisual.softBorder, lineWidth: 1))
+        .padding(3)
+        .background(JourneyVisual.softSurface, in: Capsule())
         .compositingGroup()
     }
 }
@@ -803,7 +863,8 @@ private struct MarketSearchField: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
-                .foregroundColor(JourneyVisual.primaryText.opacity(0.82))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(JourneyVisual.secondaryText)
             TextField(
                 "",
                 text: $text,
@@ -816,24 +877,26 @@ private struct MarketSearchField: View {
                 Button { text = "" } label: {
                     Image(systemName: "xmark.circle.fill")
                         .foregroundColor(JourneyVisual.secondaryText)
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.trailing, -12)
                 .accessibilityLabel("journey.marketplace.clear_search".localized)
             }
         }
-        .font(.system(size: 15, weight: .medium))
-        .padding(.horizontal, 15)
-        .frame(height: 46)
-        .background(JourneyVisual.softSurface)
-        .clipShape(Capsule())
-        .overlay(Capsule().stroke(JourneyVisual.softBorder, lineWidth: 1))
+        .font(.system(size: 16, weight: .regular))
+        .padding(.horizontal, 16)
+        .frame(height: 48)
+        .background(JourneyVisual.softSurface, in: Capsule())
     }
 }
 
+/// White capsule with a hairline; the selected one turns to ink.
 private struct MarketFilterChip: View {
     let title: String
     let icon: String?
-    var swatch: JourneyCategorySwatch?
+    var tint: Color?
     let selected: Bool
     let action: () -> Void
 
@@ -842,18 +905,21 @@ private struct MarketFilterChip: View {
             HStack(spacing: 6) {
                 if let icon {
                     Image(systemName: icon)
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(selected ? .black : (swatch?.ink ?? JourneyVisual.secondaryText))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(selected ? JourneyVisual.pageBackground : (tint ?? JourneyVisual.secondaryText))
                 }
                 Text(title)
+                    .lineLimit(1)
             }
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundColor(selected ? .black : JourneyVisual.secondaryText)
-            .padding(.horizontal, 13)
-            .frame(minHeight: Theme.Layout.minimumTouchTarget)
-            .background(selected ? JourneyVisual.lime : JourneyVisual.softSurface)
-            .clipShape(Capsule())
-            .overlay(Capsule().stroke(selected ? Color.clear : JourneyVisual.softBorder, lineWidth: 1))
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundColor(selected ? JourneyVisual.pageBackground : JourneyVisual.primaryText)
+            .padding(.horizontal, 14)
+            .frame(height: 38)
+            .background(selected ? JourneyVisual.primaryText : Theme.Colors.card, in: Capsule())
+            .overlay(Capsule().strokeBorder(selected ? Color.clear : JourneyVisual.softBorder, lineWidth: 1))
+            .padding(.vertical, 3)
+            .contentShape(Rectangle())
+            .animation(.easeOut(duration: 0.18), value: selected)
         }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -868,40 +934,47 @@ private struct DiscoveryServiceFilter: Identifiable {
     var id: String { category?.rawValue ?? "all" }
 }
 
-private struct MarketDiscoveryCategoryTile: View {
+private struct MarketEventGroup: Identifiable {
+    let id: String
     let title: String
-    let icon: String
-    let swatch: JourneyCategorySwatch
-    let selected: Bool
+    let events: [EventListing]
+}
+
+
+// MARK: - Service cards
+
+/// Heart on a photo: a small white disc inside a full 44 pt hit area.
+private struct MarketSaveButton: View {
+    let isSaved: Bool
+    /// Plain heart for list rows, white disc for photos.
+    var onPhoto = true
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 7) {
-                Image(systemName: icon)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(selected ? Color.black : swatch.ink)
-                Text(title)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(selected ? Color.black : JourneyVisual.primaryText)
-                    .lineLimit(1)
-            }
-            .padding(.horizontal, 14)
-            .frame(height: 38)
-            .background(selected ? JourneyVisual.lime : Theme.Colors.card, in: Capsule())
-            .overlay(
-                Capsule().strokeBorder(selected ? Color.clear : JourneyVisual.softBorder, lineWidth: 1)
-            )
-            .animation(.easeOut(duration: 0.18), value: selected)
+            Image(systemName: isSaved ? "heart.fill" : "heart")
+                .font(.system(size: onPhoto ? 14 : 17, weight: .bold))
+                .foregroundStyle(onPhoto ? (isSaved ? Color.black : JourneyVisual.primaryText) : (isSaved ? JourneyVisual.accentStrong : JourneyVisual.secondaryText))
+                .frame(width: 34, height: 34)
+                .background {
+                    if onPhoto {
+                        Circle()
+                            .fill(isSaved ? JourneyVisual.lime : Theme.Colors.card.opacity(0.95))
+                            .shadow(color: .black.opacity(0.14), radius: 6, y: 2)
+                    }
+                }
+                .symbolEffect(.bounce, value: isSaved)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
-        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.96, hapticStyle: .light))
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .buttonStyle(.plain)
+        .accessibilityLabel(isSaved ? "journey.marketplace.remove_saved".localized : "journey.marketplace.save".localized)
+        .accessibilityAddTraits(isSaved ? .isSelected : [])
     }
 }
 
-/// Featured service: the photo stays clean on top, and the copy sits on a paper panel below,
-/// so bright artwork (yellow ads, white cars) never fights the title.
-private struct JourneyServiceDiscoveryHeroCard: View {
+/// Photo with rounded corners on top, then kicker, title, provider and price on the page itself.
+private struct MarketServiceFeatureCard: View {
     let listing: ServiceListing
     let isSaved: Bool
     let openAction: () -> Void
@@ -910,664 +983,567 @@ private struct JourneyServiceDiscoveryHeroCard: View {
     var body: some View {
         Button(action: openAction) {
             VStack(alignment: .leading, spacing: 0) {
-                JourneyRemoteImage(url: listing.primaryImageURL, fallbackAsset: listing.marketplaceFallbackAsset)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 160)
-                    .clipped()
-                    .overlay(alignment: .bottomLeading) {
-                        HStack(spacing: 6) {
-                            Image(systemName: listing.categoryIcon)
-                            Text(listing.categoryDisplayName)
-                        }
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundStyle(JourneyVisual.primaryText)
-                        .padding(.horizontal, 11)
-                        .frame(height: 30)
-                        .background(Theme.Colors.card.opacity(0.94), in: Capsule())
-                        .padding(12)
+                Color.clear
+                    .frame(height: 210)
+                    .overlay {
+                        JourneyRemoteImage(url: listing.primaryImageURL, fallbackAsset: listing.marketplaceFallbackAsset)
                     }
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(JourneyVisual.hairline, lineWidth: 1))
 
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
+                    EditorialKicker(text: "\(listing.marketKicker) · \(listing.marketLocation)")
+
                     Text(listing.title)
-                        .font(.system(size: 18, weight: .bold))
-                        .tracking(-0.2)
+                        .font(.system(size: 20, weight: .bold))
+                        .tracking(-0.3)
                         .foregroundStyle(JourneyVisual.primaryText)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    HStack(spacing: 6) {
+                    HStack(spacing: 5) {
+                        Text(listing.authorName)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(JourneyVisual.primaryText)
                         if listing.isVerified {
                             Image(systemName: "checkmark.seal.fill")
+                                .font(.system(size: 12, weight: .bold))
                                 .foregroundStyle(JourneyVisual.accentStrong)
+                                .accessibilityLabel("map.verified".localized)
                         }
-                        Text(listing.authorName)
-                            .foregroundStyle(JourneyVisual.primaryText)
-                        Text("·")
-                        Image(systemName: "mappin")
-                        Text(listing.canton == "all" ? "CH" : listing.canton)
                         Text("·")
                         Text(listing.freshnessText)
-                            .lineLimit(1)
                     }
-                    .font(.system(size: 12, weight: .medium))
+                    .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(JourneyVisual.secondaryText)
                     .lineLimit(1)
 
-                    Text(listing.priceDisplay ?? "journey.marketplace.negotiable_price".localized)
-                        .font(.system(size: 15, weight: .heavy))
-                        .foregroundStyle(JourneyVisual.primaryText)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(listing.marketPrice)
+                            .font(.system(size: 16, weight: .heavy))
+                            .foregroundStyle(JourneyVisual.primaryText)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        Spacer(minLength: 8)
+                        HStack(spacing: 4) {
+                            Text("journey.marketplace.view_service".localized)
+                            Image(systemName: "arrow.right")
+                        }
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(JourneyVisual.secondaryText)
+                        .accessibilityHidden(true)
+                    }
+                    .padding(.top, 2)
                 }
-                .padding(.horizontal, 16)
-                .padding(.top, 12)
-                .padding(.bottom, 14)
+                .padding(.top, 14)
             }
-            .background(Theme.Colors.card)
+            .contentShape(Rectangle())
         }
-        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.985, hapticStyle: .light))
+        .buttonStyle(CardPressStyle())
         .accessibilityElement(children: .combine)
         .accessibilityHint("marketplace.open".localized)
         .overlay(alignment: .topTrailing) {
-            Button(action: saveAction) {
-                Image(systemName: isSaved ? "heart.fill" : "heart")
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(isSaved ? .black : JourneyVisual.primaryText)
-                    .frame(width: 38, height: 38)
-                    .background(isSaved ? JourneyVisual.lime : Theme.Colors.card.opacity(0.94), in: Circle())
-                    .overlay(Circle().strokeBorder(JourneyVisual.softBorder, lineWidth: 1))
-            }
-            .buttonStyle(.plain)
-            .padding(12)
-            .accessibilityLabel(isSaved ? "journey.marketplace.remove_saved".localized : "journey.marketplace.save".localized)
+            MarketSaveButton(isSaved: isSaved, action: saveAction)
+                .padding(6)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(JourneyVisual.softBorder, lineWidth: 1))
-        .shadow(color: .black.opacity(0.08), radius: 18, y: 8)
     }
 }
 
-private struct JourneyServiceDiscoveryCard: View {
+/// Two-column card with fixed photo height and reserved title lines, so every row lines up.
+private struct MarketServiceCard: View {
     let listing: ServiceListing
     let isSaved: Bool
-    let openAction: () -> Void
-    let saveAction: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .topTrailing) {
-                Button(action: openAction) {
-                    JourneyRemoteImage(url: listing.primaryImageURL, fallbackAsset: listing.marketplaceFallbackAsset)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 120)
-                        .clipped()
-                }
-                .buttonStyle(.plain)
-
-                Button(action: saveAction) {
-                    Image(systemName: isSaved ? "heart.fill" : "heart")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(isSaved ? .black : JourneyVisual.primaryText)
-                        .frame(width: 34, height: 34)
-                        .background(isSaved ? JourneyVisual.lime : Theme.Colors.card.opacity(0.94), in: Circle())
-                        .overlay(Circle().strokeBorder(JourneyVisual.softBorder, lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .padding(8)
-                .accessibilityLabel(isSaved ? "journey.marketplace.remove_saved".localized : "journey.marketplace.save".localized)
-            }
-
-            VStack(alignment: .leading, spacing: 7) {
-                Text(listing.title)
-                    .font(.system(size: 16, weight: .bold, design: .default))
-                    .foregroundStyle(JourneyVisual.primaryText)
-                    .lineLimit(2)
-
-                Text(listing.authorName)
-                    .font(.system(size: 12, weight: .medium, design: .default))
-                    .foregroundStyle(JourneyVisual.secondaryText)
-                    .lineLimit(1)
-
-                HStack(spacing: 5) {
-                    if listing.isVerified {
-                        Image(systemName: "checkmark.seal.fill")
-                            .foregroundStyle(JourneyVisual.accentStrong)
-                    }
-                    Text(listing.canton == "all" ? "CH" : listing.canton)
-                    Spacer(minLength: 4)
-                    Text(listing.priceDisplay ?? "journey.marketplace.negotiable_price".localized)
-                        .fontWeight(.bold)
-                        .foregroundStyle(JourneyVisual.primaryText)
-                }
-                .font(.system(size: 11, weight: .semibold, design: .default))
-                .foregroundStyle(JourneyVisual.secondaryText)
-            }
-            .padding(12)
-        }
-        .background(Theme.Colors.card)
-        .clipShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 21, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
-        .shadow(color: JourneyVisual.black.opacity(0.07), radius: 12, y: 6)
-        .accessibilityElement(children: .contain)
-    }
-}
-
-private struct JourneyServiceFeatureCard: View {
-    let listing: ServiceListing?
     let openAction: () -> Void
     let saveAction: () -> Void
 
     var body: some View {
         Button(action: openAction) {
-            ZStack(alignment: .bottomLeading) {
-                JourneyRemoteImage(url: listing?.primaryImageURL, fallbackAsset: "journey-market-consultant")
-                    .frame(height: 330)
-                    .frame(maxWidth: .infinity)
-                    .clipped()
-
-                LinearGradient(colors: [.clear, .black.opacity(0.2), .black.opacity(0.96)], startPoint: .top, endPoint: .bottom)
-
-                VStack(alignment: .leading, spacing: 11) {
-                    HStack {
-                        Label(listing?.expertLanguages.first?.uppercased() ?? "journey.marketplace.language_uk".localized, systemImage: "globe")
-                            .marketPill(background: Color.black.opacity(0.62))
-                        Spacer()
-                        if listing?.isVerified ?? true {
-                            Label("map.verified".localized, systemImage: "checkmark.seal.fill")
-                                .marketPill(foreground: .black, background: JourneyVisual.lime)
-                        } else {
-                            Text("journey.marketplace.community".localized)
-                                .marketPill(background: Color.black.opacity(0.62))
-                        }
+            VStack(alignment: .leading, spacing: 0) {
+                Color.clear
+                    .frame(height: 148)
+                    .overlay {
+                        JourneyRemoteImage(url: listing.primaryImageURL, fallbackAsset: listing.marketplaceFallbackAsset)
                     }
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(JourneyVisual.hairline, lineWidth: 1))
 
-                    Spacer()
+                VStack(alignment: .leading, spacing: 4) {
+                    EditorialKicker(text: listing.marketKicker)
 
-                    Text(listing?.title ?? "journey.marketplace.sample_service_title".localized)
-                        .font(.system(size: 27, weight: .bold, design: .default))
-                        .foregroundColor(.white)
-                        .lineLimit(2)
+                    Text(listing.title)
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundStyle(JourneyVisual.primaryText)
+                        .lineLimit(2, reservesSpace: true)
                         .multilineTextAlignment(.leading)
 
-                    Text(listing?.authorName ?? "journey.marketplace.sample_author".localized)
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(.white.opacity(0.72))
-
-                    HStack(spacing: 16) {
-                        Label(listing.map(\.freshnessText) ?? "journey.marketplace.sample_freshness".localized, systemImage: "clock.badge.checkmark")
-                        Label(responseText, systemImage: "message")
-                        Spacer()
-                        Text(listing?.priceDisplay ?? "journey.marketplace.sample_price".localized)
-                            .fontWeight(.bold)
-                    }
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(.white.opacity(0.82))
-                }
-                .padding(16)
-
-                Button(action: saveAction) {
-                    Image(systemName: "heart")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(.white)
-                        .frame(width: 42, height: 42)
-                        .background(Color.black.opacity(0.64))
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(.white.opacity(0.22), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .padding(16)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-            }
-            .frame(height: 330)
-            .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 27, style: .continuous).stroke(.white.opacity(0.28), lineWidth: 1))
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var responseText: String {
-        guard let hours = listing?.responseTimeHours else { return "journey.marketplace.responds_default".localized }
-        return hours < 24 ? "journey.marketplace.responds_hours".localized(with: hours) : "journey.marketplace.responds_within_day".localized
-    }
-}
-
-private struct JourneyServiceSpotlightCard: View {
-    let listing: ServiceListing
-    let isSaved: Bool
-    let openAction: () -> Void
-    let saveAction: () -> Void
-
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Button(action: openAction) {
-                ZStack(alignment: .bottomLeading) {
-                    JourneyRemoteImage(url: listing.primaryImageURL, fallbackAsset: listing.marketplaceFallbackAsset)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 324)
-                        .clipped()
-
-                    LinearGradient(
-                        colors: [.clear, .black.opacity(0.16), .black.opacity(0.96)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-
-                    VStack(alignment: .leading, spacing: 9) {
-                        Spacer()
-
-                        Text(listing.categoryDisplayName.uppercased())
-                            .font(.system(size: 10, weight: .black, design: .default))
-                            .tracking(0.7)
-                            .foregroundColor(.black)
-                            .padding(.horizontal, 10)
-                            .frame(height: 28)
-                            .background(JourneyVisual.lime)
-                            .clipShape(Capsule())
-
-                        Text(listing.title)
-                            .font(.system(size: 24, weight: .black, design: .default))
-                            .foregroundColor(.white)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-
-                        HStack(spacing: 7) {
-                            Text(listing.authorName)
-                                .fontWeight(.bold)
-                            Circle()
-                                .fill(.white.opacity(0.42))
-                                .frame(width: 3, height: 3)
-                            Label(listing.canton, systemImage: "mappin")
-                        }
-                        .font(.system(size: 12, weight: .medium, design: .default))
-                        .foregroundColor(.white.opacity(0.72))
-                        .lineLimit(1)
-
-                        HStack(spacing: 10) {
-                            Label(listing.freshnessText, systemImage: "clock.badge.checkmark")
-                                .lineLimit(1)
-                            Spacer(minLength: 6)
-                            Text(listing.priceDisplay ?? "journey.marketplace.negotiable_price".localized)
-                                .fontWeight(.black)
-                                .foregroundColor(.white)
-                        }
-                        .font(.system(size: 11, weight: .semibold, design: .default))
-                        .foregroundColor(.white.opacity(0.68))
-                    }
-                    .padding(16)
-                }
-            }
-            .buttonStyle(.plain)
-
-            HStack(spacing: 8) {
-                if listing.isVerified {
-                    Label("map.verified".localized, systemImage: "checkmark.seal.fill")
-                        .font(.system(size: 10, weight: .black, design: .default))
-                        .foregroundColor(.black)
-                        .padding(.horizontal, 10)
-                        .frame(height: 34)
-                        .background(.white)
-                        .clipShape(Capsule())
-                }
-
-                Button(action: saveAction) {
-                    Image(systemName: isSaved ? "heart.fill" : "heart")
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundColor(isSaved ? .black : .white)
-                        .frame(width: 42, height: 42)
-                        .background(isSaved ? JourneyVisual.lime : Color.black.opacity(0.58))
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(.white.opacity(0.24), lineWidth: 1))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isSaved ? "journey.marketplace.remove_saved".localized : "journey.marketplace.save".localized)
-            }
-            .padding(13)
-        }
-        .frame(height: 324)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .stroke(.white.opacity(0.26), lineWidth: 1)
-        )
-        .shadow(color: .black.opacity(0.34), radius: 22, y: 12)
-    }
-}
-
-private struct JourneyServiceMosaicCard: View {
-    let listing: ServiceListing
-    let isSaved: Bool
-    let height: CGFloat
-    let openAction: () -> Void
-    let saveAction: () -> Void
-
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Button(action: openAction) {
-                ZStack(alignment: .bottomLeading) {
-                    JourneyRemoteImage(url: listing.primaryImageURL, fallbackAsset: listing.marketplaceFallbackAsset)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: height)
-                        .clipped()
-
-                    LinearGradient(
-                        colors: [.black.opacity(0.04), .black.opacity(0.12), .black.opacity(0.96)],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-
-                    VStack(alignment: .leading, spacing: 7) {
-                        Spacer()
-
-                        HStack(spacing: 5) {
-                            Image(systemName: listing.categoryIcon)
-                                .font(.system(size: 10, weight: .black))
-                            Text(listing.categoryDisplayName.uppercased())
-                                .lineLimit(1)
-                        }
-                        .font(.system(size: 9, weight: .black, design: .default))
-                        .foregroundColor(.black)
-                        .padding(.horizontal, 9)
-                        .frame(height: 26)
-                        .background(JourneyVisual.lime)
-                        .clipShape(Capsule())
-
-                        Text(listing.title)
-                            .font(.system(size: 17, weight: .black, design: .default))
-                            .foregroundColor(.white)
-                            .lineLimit(3)
-                            .multilineTextAlignment(.leading)
-
+                    HStack(spacing: 4) {
                         Text(listing.authorName)
-                            .font(.system(size: 11, weight: .bold, design: .default))
-                            .foregroundColor(.white.opacity(0.7))
                             .lineLimit(1)
-
-                        HStack(spacing: 5) {
-                            Label(listing.canton == "all" ? "CH" : listing.canton, systemImage: "mappin")
-                            Spacer(minLength: 2)
-                            Text(listing.priceDisplay ?? "journey.marketplace.negotiable_price".localized)
-                                .fontWeight(.black)
-                                .foregroundColor(.white)
-                                .lineLimit(1)
+                        if listing.isVerified {
+                            Image(systemName: "checkmark.seal.fill")
+                                .font(.system(size: 11, weight: .bold))
+                                .foregroundStyle(JourneyVisual.accentStrong)
+                                .accessibilityLabel("map.verified".localized)
                         }
-                        .font(.system(size: 10, weight: .semibold, design: .default))
-                        .foregroundColor(.white.opacity(0.64))
+                        Text("· \(listing.marketLocation)")
+                            .lineLimit(1)
+                            .layoutPriority(1)
                     }
-                    .padding(13)
-                }
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityHint("marketplace.open".localized)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(JourneyVisual.secondaryText)
 
-            Button(action: saveAction) {
-                Image(systemName: isSaved ? "heart.fill" : "heart")
-                    .font(.system(size: 14, weight: .bold))
-                    .foregroundColor(isSaved ? .black : .white.opacity(0.72))
-                    .frame(width: 38, height: 38)
-                    .background(isSaved ? JourneyVisual.lime : Color.white.opacity(0.08))
-                    .clipShape(Circle())
+                    Text(listing.marketPrice)
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(JourneyVisual.primaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                        .padding(.top, 2)
+                }
+                .padding(.top, 10)
             }
-            .buttonStyle(.plain)
-            .padding(10)
-            .accessibilityLabel(isSaved ? "journey.marketplace.remove_saved".localized : "journey.marketplace.save".localized)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
-        .frame(height: height)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(.white.opacity(0.22), lineWidth: 1))
-        .shadow(color: .black.opacity(0.3), radius: 16, y: 9)
+        .buttonStyle(CardPressStyle())
+        .accessibilityElement(children: .combine)
+        .accessibilityHint("marketplace.open".localized)
+        .overlay(alignment: .topTrailing) {
+            MarketSaveButton(isSaved: isSaved, action: saveAction)
+                .padding(2)
+        }
     }
 }
 
-private struct JourneyGoodsFeatureCard: View {
-    let listing: ServiceListing
-    let isSaved: Bool
-    let open: () -> Void
-    let save: () -> Void
+private extension ServiceListing {
+    var marketLocation: String { canton == "all" ? "CH" : canton }
+
+    /// Items lead with their condition ("Як нове"), services with their category.
+    var marketKicker: String {
+        listingType == .item ? (condition?.displayName ?? categoryDisplayName) : categoryDisplayName
+    }
+
+    var marketPrice: String {
+        priceDisplay ?? (listingType == .item ? "journey.marketplace.free" : "journey.marketplace.negotiable_price").localized
+    }
+}
+
+// MARK: - Event cards
+
+/// Calendar leaf: short month on top, big day number underneath.
+private struct MarketDateBlock: View {
+    let date: Date?
+    var onPhoto = false
 
     var body: some View {
-        Button(action: open) {
-            ZStack(alignment: .bottomLeading) {
-                JourneyRemoteImage(url: listing.primaryImageURL, fallbackAsset: "cityhub-zurich-viadukt")
-                    .frame(height: 240)
-                    .frame(maxWidth: .infinity)
-                    .clipped()
-                LinearGradient(colors: [.clear, .black.opacity(0.88)], startPoint: .center, endPoint: .bottom)
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Text(listing.condition?.displayName ?? "journey.marketplace.condition_unspecified".localized)
-                            .marketPill(background: Color.black.opacity(0.64))
-                        Spacer()
-                        Text(listing.isVerified ? "journey.marketplace.verified_seller".localized : "journey.marketplace.community".localized)
-                            .marketPill(foreground: listing.isVerified ? .black : .white, background: listing.isVerified ? JourneyVisual.lime : Color.black.opacity(0.64))
-                    }
-                    Spacer()
-                    Text(listing.priceDisplay ?? "journey.marketplace.free".localized)
-                        .font(.system(size: 23, weight: .bold, design: .default))
-                        .foregroundColor(.white)
-                    Text(listing.title)
-                        .font(.system(size: 19, weight: .bold, design: .default))
-                        .foregroundColor(.white)
-                        .lineLimit(2)
-                    HStack {
-                        Label(listing.canton, systemImage: "mappin")
-                        Spacer()
-                        Label(listing.freshnessText, systemImage: "clock")
-                    }
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(.white.opacity(0.7))
-                }
-                .padding(15)
-                Button(action: save) {
-                    Image(systemName: isSaved ? "heart.fill" : "heart")
-                        .foregroundColor(isSaved ? JourneyVisual.lime : .white)
-                        .frame(width: 42, height: 42)
-                        .background(Color.black.opacity(0.58))
-                        .clipShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .padding(14)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-            }
-            .frame(height: 240)
-            .clipShape(RoundedRectangle(cornerRadius: 25, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 25, style: .continuous).stroke(.white.opacity(0.22), lineWidth: 1))
-        }
-        .buttonStyle(.plain)
+        CalendarLeaf(date: date, width: 54, raised: onPhoto)
+            .padding(.top, 3)
     }
 }
 
-private struct JourneyGoodsGridCard: View {
-    let listing: ServiceListing
-    let isSaved: Bool
-    let save: () -> Void
+/// "Безкоштовно" in lime, otherwise the price on a soft grey capsule.
+private struct MarketPricePill: View {
+    let event: EventListing
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .topTrailing) {
-                JourneyRemoteImage(url: listing.primaryImageURL, fallbackAsset: "cityhub-zurich-kreis4")
-                    .frame(height: 112)
-                    .frame(maxWidth: .infinity)
-                    .clipped()
-                Button(action: save) {
-                    Image(systemName: isSaved ? "heart.fill" : "heart")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundColor(isSaved ? JourneyVisual.lime : .white)
-                        .frame(width: 36, height: 36)
-                        .background(Color.black.opacity(0.56))
-                        .clipShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .padding(7)
-            }
-            VStack(alignment: .leading, spacing: 5) {
-                Text(listing.priceDisplay ?? "journey.marketplace.free".localized)
-                    .font(.system(size: 14, weight: .bold, design: .default))
-                    .foregroundColor(JourneyVisual.accentText)
-                Text(listing.title)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(JourneyVisual.primaryText)
-                    .lineLimit(2)
-                HStack {
-                    Text(listing.canton)
-                    Spacer()
-                    Text(shortFreshness(listing.freshnessDate))
-                }
-                .font(.system(size: 9, weight: .medium))
-                .foregroundColor(JourneyVisual.secondaryText)
-            }
-            .padding(10)
-        }
-        .background(Theme.Colors.card)
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
+        Text(text)
+            .font(.system(size: 12, weight: .bold))
+            .foregroundColor(event.isFree ? .black : JourneyVisual.primaryText)
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .frame(height: 26)
+            .background(event.isFree ? JourneyVisual.lime : JourneyVisual.softSurface, in: Capsule())
     }
 
-    private func shortFreshness(_ date: Date?) -> String {
-        guard let date else { return "journey.marketplace.no_date".localized }
-        return date.formatted(.dateTime.day().month(.abbreviated).locale(AppLanguage.current.locale))
+    private var text: String {
+        if event.isFree { return "journey.marketplace.free".localized }
+        if let price = event.priceInfo, !price.isEmpty { return price }
+        return "journey.event.ticket".localized
     }
 }
 
-private struct JourneyEventFeatureCard: View {
+private extension EventListing {
+    var marketPlace: String {
+        let place = city.isEmpty ? canton : city
+        if let venueName, !venueName.isEmpty { return "\(venueName), \(place)" }
+        return place
+    }
+
+    func marketTime(locale: Locale) -> String {
+        if let schedule = multiDaySchedule(locale: locale) { return schedule }
+        let start = startsAt ?? Date()
+        var text = start.formatted(.dateTime.hour().minute().locale(locale))
+        if let endsAt, Calendar.current.isDate(endsAt, inSameDayAs: start) {
+            text += "–" + endsAt.formatted(.dateTime.hour().minute().locale(locale))
+        }
+        return text
+    }
+}
+
+/// The next (or promoted) event: picture with a calendar leaf, then the facts and two clear actions.
+private struct MarketEventFeatureCard: View {
     @Environment(\.locale) private var locale
     let event: EventListing
     let isSaved: Bool
+    var isInCalendar = false
     let open: () -> Void
     let save: () -> Void
     let addToCalendar: () -> Void
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            FittedAssetImage(name: eventImageName, height: 270)
-            LinearGradient(colors: [.black.opacity(0.06), .black.opacity(0.16), .black.opacity(0.94)], startPoint: .top, endPoint: .bottom)
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: open) {
+                VStack(alignment: .leading, spacing: 0) {
+                    GeometryReader { proxy in
+                        EventCoverImage(event: event, width: proxy.size.width, height: 190)
+                    }
+                    .frame(height: 190)
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                        .overlay(alignment: .topLeading) {
+                            MarketDateBlock(date: event.leafDate(), onPhoto: true)
+                                .padding(12)
+                        }
 
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(alignment: .top) {
-                    VStack(spacing: -2) {
-                        Text(dayText).font(.system(size: 24, weight: .bold, design: .default))
-                        Text(monthText).font(.system(size: 10, weight: .bold))
-                    }
-                    .foregroundColor(.black)
-                    .frame(width: 54, height: 58)
-                    .background(JourneyVisual.lime)
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    Spacer()
-                    Button(action: save) {
-                        Image(systemName: isSaved ? "heart.fill" : "heart")
-                            .foregroundColor(isSaved ? JourneyVisual.lime : .white)
-                            .frame(width: 42, height: 42)
-                            .background(Color.black.opacity(0.56))
-                            .clipShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                }
-                Spacer()
-                Button(action: open) {
                     VStack(alignment: .leading, spacing: 8) {
+                        HStack(spacing: 8) {
+                            if event.isPromoted {
+                                PromotedEventBadge(onDark: false)
+                            } else {
+                                EditorialKicker(text: event.category.displayName)
+                            }
+                            Spacer(minLength: 8)
+                            MarketPricePill(event: event)
+                        }
+
                         Text(event.title)
-                            .font(.system(size: 25, weight: .bold, design: .default))
+                            .font(.system(size: 21, weight: .bold))
+                            .tracking(-0.3)
                             .foregroundColor(JourneyVisual.primaryText)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
-                        Label(scheduleAndPlace, systemImage: "mappin.and.ellipse")
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(.white.opacity(0.74))
-                        Label(eventTrustText, systemImage: "checkmark.seal.fill")
-                            .font(.system(size: 10, weight: .semibold))
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        VStack(alignment: .leading, spacing: 5) {
+                            factRow("clock", scheduleText)
+                            factRow("mappin.and.ellipse", event.marketPlace)
+                            factRow("person.crop.circle", event.organizerName)
+                        }
+                        .padding(.top, 2)
+
+                        Label(trustText, systemImage: "checkmark.seal.fill")
+                            .font(.system(size: 12, weight: .semibold))
                             .foregroundColor(JourneyVisual.accentText)
+                            .lineLimit(1)
                     }
+                    .padding(.top, 14)
                 }
-                .buttonStyle(.plain)
-
-                HStack(spacing: 8) {
-                    Button(action: addToCalendar) {
-                        Label("journey.marketplace.add_to_calendar".localized, systemImage: "calendar.badge.plus")
-                            .marketActionButton()
-                    }
-                    .buttonStyle(.plain)
-                    ShareLink(item: shareText) {
-                        Label("common.share".localized, systemImage: "square.and.arrow.up")
-                            .marketActionButton()
-                    }
-                }
+                .contentShape(Rectangle())
             }
-            .padding(15)
+            .buttonStyle(CardPressStyle())
+            .accessibilityElement(children: .combine)
+            .accessibilityHint("marketplace.open".localized)
+            .overlay(alignment: .topTrailing) {
+                MarketSaveButton(isSaved: isSaved, action: save)
+                    .padding(6)
+            }
+
+            HStack(spacing: 10) {
+                Button(action: addToCalendar) {
+                    HStack(spacing: 10) {
+                        Image(systemName: isInCalendar ? "checkmark" : "calendar.badge.plus")
+                            .font(.system(size: 13, weight: .heavy))
+                            .foregroundColor(isInCalendar ? JourneyVisual.lime : .black)
+                            .frame(width: 30, height: 30)
+                            .background(isInCalendar ? Color.black : JourneyVisual.lime, in: Circle())
+                            .contentTransition(.symbolEffect(.replace))
+                        Text(isInCalendar ? "journey.event.in_calendar".localized : "journey.event.calendar_short".localized)
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(isInCalendar ? .black : .white)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.leading, 8)
+                    .padding(.trailing, 14)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(isInCalendar ? JourneyVisual.lime : Color.black, in: Capsule())
+                }
+                .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .medium))
+                .disabled(isInCalendar)
+                .accessibilityLabel(isInCalendar ? "journey.event.in_calendar".localized : "journey.marketplace.add_to_calendar".localized)
+
+                ShareLink(item: shareText) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundColor(JourneyVisual.primaryText)
+                            .frame(width: 30, height: 30)
+                            .background(JourneyVisual.softSurface, in: Circle())
+                        Text("common.share".localized)
+                            .font(.system(size: 15, weight: .bold))
+                            .foregroundColor(JourneyVisual.primaryText)
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.leading, 8)
+                    .padding(.trailing, 14)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .overlay(Capsule().strokeBorder(JourneyVisual.softBorder, lineWidth: 1))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
+            }
+            .padding(.top, 16)
         }
-        .frame(height: 270)
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(.white.opacity(0.25), lineWidth: 1))
     }
 
-    private var date: Date { event.startsAt ?? Date() }
-    private var dayText: String { date.formatted(.dateTime.day().locale(locale)) }
-    private var monthText: String { date.formatted(.dateTime.month(.abbreviated).locale(locale)).uppercased() }
-    private var scheduleAndPlace: String {
-        let schedule = date.formatted(.dateTime.weekday(.abbreviated).hour().minute().locale(locale))
-        let place = event.city.isEmpty == false ? event.city : "Zürich"
-        return "\(schedule) · \(place)"
-    }
-    private var eventTrustText: String {
-        event.isVerified ? "journey.marketplace.verified_organizer".localized(with: event.freshnessText) : "journey.marketplace.moderated_by_sweezy".localized(with: event.freshnessText)
-    }
-    private var shareText: String { "\(event.title) — \(scheduleAndPlace)" }
-    private var eventImageName: String {
-        switch event.category {
-        case .community, .career: return "cityhub-zurich-viadukt"
-        case .kids, .sports: return "cityhub-zurich-lake"
-        case .education, .language: return "cityhub-zurich-landesmuseum"
-        case .legal, .health: return "cityhub-zurich-oldtown"
-        case .culture: return "cityhub-zurich-opernhaus"
-        case .other: return "cityhub-zurich-sechselaeutenplatz"
+    private func factRow(_ icon: String, _ text: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(JourneyVisual.secondaryText)
+                .frame(width: 16)
+            Text(text)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(JourneyVisual.secondaryText)
+                .lineLimit(1)
         }
+    }
+
+    private var scheduleText: String {
+        if let schedule = event.multiDaySchedule(locale: locale) { return schedule }
+        let start = event.startsAt ?? Date()
+        let day = start.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(locale))
+        return "\(day) · \(event.marketTime(locale: locale))"
+    }
+
+    private var trustText: String {
+        event.isVerified
+            ? "journey.marketplace.verified_organizer".localized(with: event.freshnessText)
+            : "journey.marketplace.moderated_by_sweezy".localized(with: event.freshnessText)
+    }
+
+    private var shareText: String {
+        let start = event.startsAt ?? Date()
+        let when = start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute().locale(locale))
+        return "\(event.title) — \(when) · \(event.marketPlace)"
     }
 }
 
-private struct JourneyUpcomingEventRow: View {
+/// List row: calendar leaf, title, time and place, price; hairline between rows.
+private struct MarketEventRow: View {
     @Environment(\.locale) private var locale
     let event: EventListing
     let isSaved: Bool
+    var showsDivider = true
+    let open: () -> Void
     let save: () -> Void
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(spacing: -2) {
-                Text((event.startsAt ?? Date()).formatted(.dateTime.day().locale(locale)))
-                    .font(.system(size: 20, weight: .bold, design: .default))
-                Text((event.startsAt ?? Date()).formatted(.dateTime.month(.abbreviated).locale(locale)).uppercased())
-                    .font(.system(size: 9, weight: .bold))
-            }
-            .foregroundColor(.black)
-            .frame(width: 50, height: 55)
-            .background(JourneyVisual.lime)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        VStack(spacing: 0) {
+            HStack(alignment: .top, spacing: 4) {
+                Button(action: open) {
+                    HStack(alignment: .top, spacing: 14) {
+                        MarketDateBlock(date: event.leafDate())
 
-            VStack(alignment: .leading, spacing: 5) {
-                Text(event.title)
-                    .font(.system(size: 15, weight: .bold, design: .default))
-                    .foregroundColor(JourneyVisual.primaryText)
-                    .lineLimit(2)
-                Text("\(event.city) · \(event.organizerName)")
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundColor(JourneyVisual.secondaryText)
-                    .lineLimit(1)
-                Text(event.isVerified ? "journey.marketplace.organizer_verified".localized : "journey.marketplace.moderated_by_sweezy_short".localized)
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(JourneyVisual.accentText)
+                        VStack(alignment: .leading, spacing: 4) {
+                            if event.isPromoted {
+                                PromotedEventBadge(onDark: false)
+                                    .padding(.bottom, 2)
+                            }
+                            Text(event.title)
+                                .font(.system(size: 16, weight: .semibold))
+                                .foregroundColor(JourneyVisual.primaryText)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text(timeAndPlace)
+                                .font(.system(size: 13, weight: .medium))
+                                .foregroundColor(JourneyVisual.secondaryText)
+                                .lineLimit(1)
+                            HStack(spacing: 8) {
+                                MarketPricePill(event: event)
+                                HStack(spacing: 4) {
+                                    Text(event.organizerName)
+                                        .lineLimit(1)
+                                    if event.isVerified {
+                                        Image(systemName: "checkmark.seal.fill")
+                                            .foregroundColor(JourneyVisual.accentStrong)
+                                            .accessibilityLabel("journey.marketplace.organizer_verified".localized)
+                                    }
+                                }
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(JourneyVisual.secondaryText)
+                            }
+                            .padding(.top, 4)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(CardPressStyle())
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("marketplace.open".localized)
+
+                MarketSaveButton(isSaved: isSaved, onPhoto: false, action: save)
+                    .padding(.top, 6)
+                    .padding(.trailing, -8)
             }
-            Spacer()
-            Button(action: save) {
-                Image(systemName: isSaved ? "heart.fill" : "heart")
-                    .foregroundColor(isSaved ? JourneyVisual.accentStrong : JourneyVisual.secondaryText)
-                    .frame(width: 44, height: 44)
+            .padding(.vertical, 16)
+
+            if showsDivider {
+                Rectangle()
+                    .fill(JourneyVisual.hairline)
+                    .frame(height: 1)
+                    .padding(.leading, 70)
             }
-            .buttonStyle(.plain)
         }
-        .padding(12)
-        .background(Theme.Colors.card)
-        .clipShape(RoundedRectangle(cornerRadius: 21, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 21, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
+    }
+
+    private var timeAndPlace: String {
+        if event.isMultiDay { return "\(event.marketTime(locale: locale)) · \(event.marketPlace)" }
+        let weekday = (event.startsAt ?? Date()).formatted(.dateTime.weekday(.abbreviated).locale(locale))
+        return "\(weekday.capitalized(with: locale)) \(event.marketTime(locale: locale)) · \(event.marketPlace)"
+    }
+}
+
+/// What most people see today: the community picture, a warm headline, one clear way to start,
+/// and a few ideas that also open the create flow.
+private struct MarketEventsEmptyState: View {
+    let isFiltered: Bool
+    let create: () -> Void
+    let resetFilters: () -> Void
+
+    private let ideas: [(icon: String, key: String)] = [
+        ("character.bubble", "market.events.idea.language"),
+        ("leaf", "market.events.idea.picnic"),
+        ("paintpalette", "market.events.idea.kids")
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // An empty, dressed-up venue: the invitation to fill it.
+            Color.clear
+                .frame(height: 196)
+                .overlay {
+                    Image("business-cover-events")
+                        .resizable()
+                        .scaledToFill()
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .overlay(alignment: .bottomLeading) {
+                    Label("market.events.empty.slot".localized, systemImage: "calendar.badge.plus")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(.black)
+                        .padding(.horizontal, 12)
+                        .frame(height: 34)
+                        .background(JourneyVisual.lime, in: Capsule())
+                        .padding(12)
+                }
+                .accessibilityHidden(true)
+
+            EditorialKicker(text: (isFiltered ? "market.events.empty.filtered" : "journey.marketplace.events.empty_title").localized)
+                .padding(.top, 20)
+
+            let lines = "market.events.empty.headline".localized.components(separatedBy: "\n")
+            VStack(alignment: .leading, spacing: 2) {
+                if lines.count > 1 {
+                    Text(lines.dropLast().joined(separator: " ").uppercased())
+                }
+                LimeMark(text: (lines.last ?? "").uppercased())
+            }
+            .font(Editorial.display(26))
+            .tracking(-0.6)
+            .foregroundColor(JourneyVisual.primaryText)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.top, 8)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+
+            Text("journey.marketplace.events.empty_subtitle".localized)
+                .font(.system(size: 15, weight: .regular))
+                .foregroundColor(JourneyVisual.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
+
+            Button(action: create) {
+                HStack(spacing: 8) {
+                    Image(systemName: "plus")
+                    Text("journey.marketplace.events.add_action".localized)
+                }
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(JourneyVisual.pageBackground)
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background(JourneyVisual.primaryText, in: Capsule())
+                .festiveSnow(cornerRadius: 26)
+            }
+            .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .medium))
+            .accessibilityIdentifier("events.empty.create")
+            .padding(.top, 20)
+
+            if isFiltered {
+                Button(action: resetFilters) {
+                    Text("market.filters.reset".localized)
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(JourneyVisual.primaryText)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .overlay(Capsule().strokeBorder(JourneyVisual.softBorder, lineWidth: 1))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
+                .accessibilityIdentifier("events.empty.reset")
+                .padding(.top, 10)
+            }
+
+            EditorialSectionHeader(title: "market.events.ideas.title".localized)
+                .padding(.top, 30)
+                .id("market.ideas")
+                .padding(.bottom, 2)
+
+            VStack(spacing: 0) {
+                ForEach(Array(ideas.enumerated()), id: \.offset) { index, idea in
+                    Button(action: create) {
+                        VStack(spacing: 0) {
+                            HStack(spacing: 12) {
+                                Image(systemName: idea.icon)
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundColor(JourneyVisual.primaryText)
+                                    .frame(width: 36, height: 36)
+                                    .background(JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                Text(idea.key.localized)
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .foregroundColor(JourneyVisual.primaryText)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
+                                Spacer(minLength: 8)
+                                Image(systemName: "plus")
+                                    .font(.system(size: 13, weight: .bold))
+                                    .foregroundColor(JourneyVisual.secondaryText)
+                            }
+                            .padding(.vertical, 11)
+                            if index < ideas.count - 1 {
+                                Rectangle().fill(JourneyVisual.hairline).frame(height: 1)
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("journey.marketplace.events.add_action".localized)
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+    }
+}
+
+private struct MarketOfflineNote: View {
+    var body: some View {
+        Label("journey.marketplace.offline_data".localized, systemImage: "wifi.slash")
+            .font(.system(size: 12, weight: .semibold))
+            .foregroundColor(JourneyVisual.secondaryText)
+            .padding(.horizontal, 12)
+            .frame(height: 30)
+            .background(JourneyVisual.softSurface, in: Capsule())
     }
 }
 
@@ -1605,26 +1581,69 @@ private struct MarketEmptyCard: View {
     }
 }
 
-private extension View {
-    func marketPill(foreground: Color = .white, background: Color) -> some View {
-        self
-            .font(.system(size: 10, weight: .bold))
-            .foregroundColor(foreground)
-            .padding(.horizontal, 9)
-            .frame(height: 27)
-            .background(background)
-            .clipShape(Capsule())
-            .overlay(Capsule().stroke(.white.opacity(0.16), lineWidth: 1))
-    }
+/// "Recommended · Ad" label on events whose organiser paid for the top slot.
+struct PromotedEventBadge: View {
+    var onDark: Bool
 
-    func marketActionButton() -> some View {
-        self
-            .font(.system(size: 10, weight: .semibold))
-            .foregroundColor(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: 38)
-            .background(Color.black.opacity(0.64))
-            .clipShape(Capsule())
-            .overlay(Capsule().stroke(.white.opacity(0.2), lineWidth: 1))
+    var body: some View {
+        HStack(spacing: 6) {
+            Text("events.promoted".localized.uppercased())
+                .font(.system(size: 10, weight: .heavy))
+                .tracking(0.6)
+                .foregroundColor(.black)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(JourneyVisual.lime, in: Capsule())
+            Text("events.ad".localized)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundColor(onDark ? .white.opacity(0.7) : JourneyVisual.secondaryText)
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("events.promoted")
     }
 }
+
+#if DEBUG
+/// Sample events for checking the events layout on a simulator while production has none.
+/// Only with the `--market-sample-events` launch argument, never in release builds.
+private enum MarketDebugSamples {
+    static var isEnabled: Bool { ProcessInfo.processInfo.arguments.contains("--market-sample-events") }
+
+    static func events() -> [EventListing] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let iso = ISO8601DateFormatter()
+        func at(_ days: Int, _ hour: Int, _ minute: Int = 0) -> String {
+            let day = calendar.date(byAdding: .day, value: days, to: today) ?? today
+            return iso.string(from: calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day) ?? day)
+        }
+        func event(_ id: String, _ title: String, _ category: String, venue: String, starts: String, ends: String? = nil,
+                   free: Bool, price: String? = nil, organizer: String, verified: Bool, promoted: Bool = false) -> [String: Any] {
+            var raw: [String: Any] = [
+                "id": id, "title": title, "description": "", "category": category, "canton": "ZH",
+                "city": "Zürich", "venue_name": venue, "starts_at": starts, "is_free": free,
+                "organizer_name": organizer, "status": "approved", "is_verified": verified,
+                "is_promoted": promoted, "view_count": 0, "created_at": at(-2, 9)
+            ]
+            if let ends { raw["ends_at"] = ends }
+            if let price { raw["price_info"] = price }
+            return raw
+        }
+        let raw: [[String: Any]] = [
+            event("debug-1", "Різдвяний ярмарок української громади", "culture", venue: "Kulturhaus Helferei",
+                  starts: at(2, 14), ends: at(2, 19), free: true, organizer: "Громада Цюриха", verified: true, promoted: true),
+            event("debug-2", "Розмовний клуб німецької: рівень A2–B1", "language", venue: "Pestalozzi-Bibliothek",
+                  starts: at(1, 18, 30), ends: at(1, 20), free: true, organizer: "Sprachtreff", verified: true),
+            event("debug-3", "Дитячий майстер-клас: ялинкові прикраси", "kids", venue: "GZ Wipkingen",
+                  starts: at(2, 10), free: false, price: "CHF 10", organizer: "Мамина школа", verified: false),
+            event("debug-4", "Податкова декларація 2026: відповіді на питання", "legal", venue: "Online",
+                  starts: at(6, 19), free: true, organizer: "Swiss Help UA", verified: true),
+            event("debug-5", "Ранкова пробіжка вздовж Limmat", "sports", venue: "Platzspitz",
+                  starts: at(10, 8), free: true, organizer: "Run Club UA", verified: false)
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: raw) else { return [] }
+        return (try? JSONDecoder().decode([EventListing].self, from: data)) ?? []
+    }
+}
+#endif

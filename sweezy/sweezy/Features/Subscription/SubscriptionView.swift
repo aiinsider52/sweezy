@@ -38,28 +38,43 @@ struct SubscriptionView: View {
         GeometryReader { geometry in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
-                    heroStage
-                    headline.padding(.top, 22)
-                    benefits.padding(.top, 26)
-                    plans.padding(.top, 28)
-                    if hasSelectedFreeTrial {
-                        trialTimeline
-                            .padding(.top, 14)
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    if isFestive {
+                        FestiveGarland(scallops: 4, sag: 18)
+                            .padding(.bottom, 4)
                     }
-                    purchaseDetails.padding(.top, 16)
-                    legalLinks.padding(.top, 10).padding(.bottom, 20)
+                    if showsMemberView {
+                        memberHeader.padding(.top, 18)
+                        if let issue = manager.serverSyncIssue {
+                            syncNotice(issue).padding(.top, 20)
+                        }
+                        benefits.padding(.top, 26)
+                        manageSection.padding(.top, 24)
+                        legalLinks.padding(.top, 10).padding(.bottom, 20)
+                    } else {
+                        heroStage
+                        headline.padding(.top, 22)
+                        benefits.padding(.top, 26)
+                        plans.padding(.top, 28)
+                        if hasSelectedFreeTrial {
+                            trialTimeline
+                                .padding(.top, 14)
+                                .transition(.opacity.combined(with: .move(edge: .top)))
+                        }
+                        purchaseDetails.padding(.top, 16)
+                        legalLinks.padding(.top, 10).padding(.bottom, 20)
+                    }
                 }
                 .frame(width: geometry.size.width)
                 .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.86), value: selectedProductID)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
             .accessibilityIdentifier("subscription.paywall")
-            .background(pageBackground)
         }
         .safeAreaInset(edge: .top, spacing: 0) { topBar.background(pageBackground) }
-        .safeAreaInset(edge: .bottom, spacing: 0) { stickyPurchaseButton }
-        .background(pageBackground.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !showsMemberView { stickyPurchaseButton }
+        }
+        .background(JourneyPageBackground(garland: false))
         .sensoryFeedback(.selection, trigger: selectedProductID)
         .task {
             APIClient.logPaywall(eventType: "view", context: source.rawValue)
@@ -71,9 +86,12 @@ struct SubscriptionView: View {
             }
         }
         .alert("Sweezy Plus", isPresented: $purchaseSucceeded) {
-            Button("Готово".localized) { dismiss() }
+            // Not confirmed yet: stay on the member screen, which explains why and offers a retry.
+            Button("Готово".localized) { if manager.serverSyncIssue == nil { dismiss() } }
         } message: {
-            Text("Підписку активовано на всіх ваших пристроях Apple.".localized)
+            Text(manager.serverSyncIssue == nil
+                 ? "Підписку активовано на всіх ваших пристроях Apple.".localized
+                 : "paywall.member.purchase_pending".localized)
         }
     }
 
@@ -139,8 +157,41 @@ struct SubscriptionView: View {
         .padding(.horizontal, 18)
     }
 
+    /// 1 December – 7 January: string of lights, a New Year chip and, on the general paywall, a New Year title.
+    private var isFestive: Bool { festiveDecor && FestiveSeason.isSeasonNow }
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
+
+    private var festiveChip: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "snowflake")
+            Text("festive.paywall.chip".localized.uppercased())
+        }
+        .font(.system(size: 10, weight: .black))
+        .foregroundColor(JourneyVisual.lime)
+        .padding(.horizontal, 11)
+        .frame(height: 28)
+        .background(Theme.Colors.ink)
+        .clipShape(Capsule())
+        .accessibilityIdentifier("subscription.festive")
+    }
+
+    private var festiveTitle: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Sweezy+")
+                .foregroundColor(primaryText)
+            LimeMark(text: "festive.paywall.title".localized(with: "\(FestiveSeason.newYear(for: Date()))"))
+        }
+        .font(.largeTitle.bold())
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+
     private var headline: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if isFestive {
+                festiveChip
+            }
             HStack(spacing: 8) {
                 Label("PLUS", systemImage: "sparkles")
                 if let days = selectedTrialDays {
@@ -172,14 +223,18 @@ struct SubscriptionView: View {
                     }
                 }
             } else {
-                VStack(alignment: .leading, spacing: -2) {
-                    Text("\(selectedCountry.name).")
-                        .foregroundColor(primaryText)
-                    Text("Твій маршрут.".localized)
-                        .foregroundColor(readableAccent)
+                if isFestive {
+                    festiveTitle
+                } else {
+                    VStack(alignment: .leading, spacing: -2) {
+                        Text("\(selectedCountry.name).")
+                            .foregroundColor(primaryText)
+                        Text("Твій маршрут.".localized)
+                            .foregroundColor(readableAccent)
+                    }
+                    .font(.largeTitle.bold())
+                    .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.largeTitle.bold())
-                .fixedSize(horizontal: false, vertical: true)
 
                 // Honest about what stays free: trust is what converts this audience.
                 Text("paywall.default.subtitle".localized)
@@ -188,6 +243,141 @@ struct SubscriptionView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .padding(.horizontal, 22)
+    }
+
+    // MARK: - Plus member
+
+    /// Someone who already has Plus sees what it unlocks and how to manage it, never a sales pitch.
+    private var showsMemberView: Bool { manager.isPremium && !purchaseSucceeded }
+
+    private var memberHeader: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label("paywall.member.badge".localized, systemImage: "sparkles")
+                .font(.system(size: 10, weight: .black))
+                .foregroundColor(.black)
+                .padding(.horizontal, 11)
+                .frame(height: 28)
+                .background(JourneyVisual.lime)
+                .clipShape(Capsule())
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Sweezy Plus")
+                    .foregroundColor(primaryText)
+                LimeMark(text: "paywall.member.title".localized)
+            }
+            .font(.largeTitle.bold())
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+
+            Text(manager.planDetails)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundColor(secondaryText)
+                .accessibilityIdentifier("subscription.member.plan")
+        }
+        .padding(.horizontal, 22)
+        .accessibilityIdentifier("subscription.member")
+    }
+
+    /// Apple took the payment but the server has not unlocked letters, CV and career tools yet.
+    private func syncNotice(_ issue: SubscriptionManager.ServerSyncIssue) -> some View {
+        let copy: (icon: String, title: String, text: String) = {
+            switch issue {
+            case .signInRequired:
+                return ("person.crop.circle.badge.exclamationmark", "paywall.member.sync.signin.title".localized, "paywall.member.sync.signin.text".localized)
+            case .otherAccount:
+                return ("person.2.slash", "paywall.member.sync.other.title".localized, "paywall.member.sync.other.text".localized)
+            case .unavailable:
+                return ("arrow.triangle.2.circlepath", "paywall.member.sync.pending.title".localized, "paywall.member.sync.pending.text".localized)
+            }
+        }()
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: copy.icon)
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundColor(.black)
+                    .frame(width: 38, height: 38)
+                    .background(JourneyVisual.lime)
+                    .clipShape(Circle())
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(copy.title)
+                        .font(.subheadline.bold())
+                        .foregroundColor(primaryText)
+                    Text(copy.text)
+                        .font(.footnote)
+                        .foregroundColor(secondaryText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if issue != .signInRequired {
+                Button {
+                    Task { await manager.retryServerConfirmation() }
+                } label: {
+                    HStack(spacing: 8) {
+                        if manager.isConfirmingPurchase {
+                            ProgressView().tint(.white)
+                        } else {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                        Text("paywall.member.sync.retry".localized)
+                    }
+                    .font(.subheadline.bold())
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .background(Theme.Colors.ink)
+                    .clipShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(manager.isConfirmingPurchase)
+                .accessibilityIdentifier("subscription.member.retry")
+            }
+        }
+        .padding(16)
+        .background(Theme.Colors.card)
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(softBorder, lineWidth: 1))
+        .padding(.horizontal, 22)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("subscription.member.sync")
+    }
+
+    private var manageSection: some View {
+        VStack(spacing: 10) {
+            if manager.canManageInAppStore {
+                Button {
+                    Task { await manager.showManageSubscriptions() }
+                } label: {
+                    HStack {
+                        Text("paywall.member.manage".localized)
+                            .font(.headline)
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .font(.system(size: 15, weight: .bold))
+                    }
+                    .foregroundColor(.white)
+                    .padding(.horizontal, 20)
+                    .frame(maxWidth: .infinity, minHeight: 58)
+                    .background(Theme.Colors.ink)
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                }
+                .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .light))
+                .accessibilityIdentifier("subscription.member.manage")
+
+                Text("paywall.member.manage.note".localized)
+                    .font(.system(size: 11))
+                    .foregroundColor(secondaryText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("paywall.member.granted".localized)
+                    .font(.footnote)
+                    .foregroundColor(secondaryText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, 22)
     }
 
@@ -248,7 +438,7 @@ struct SubscriptionView: View {
 
     private var benefits: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Що відкриває Plus".localized)
+            Text(showsMemberView ? "paywall.member.unlocked".localized : "Що відкриває Plus".localized)
                 .font(.title3.bold())
                 .foregroundColor(primaryText)
 
@@ -327,10 +517,11 @@ struct SubscriptionView: View {
                 planCard(
                     id: SubscriptionManager.ProductID.yearly,
                     title: "Щорічно".localized,
-                    price: yearlyPrice,
-                    period: "на рік".localized,
-                    badge: yearlyBadge,
-                    note: trialDays(for: SubscriptionManager.ProductID.yearly).map { "paywall.trial.days_free".localized(with: "\($0)") }
+                    price: yearlyIntroPrice ?? yearlyPrice,
+                    period: yearlyIntroPrice == nil ? "на рік".localized : "paywall.intro.first_year".localized,
+                    badge: yearlyIntroBadge ?? yearlyBadge,
+                    note: yearlyIntroPrice.map { _ in "paywall.intro.then_year".localized(with: "\(yearlyPrice)") }
+                        ?? trialDays(for: SubscriptionManager.ProductID.yearly).map { "paywall.trial.days_free".localized(with: "\($0)") }
                         ?? "≈ %@ / міс".localized(with: "\(yearlyPerMonth)")
                 )
                 planCard(
@@ -599,6 +790,30 @@ struct SubscriptionView: View {
 
     private var hasSelectedFreeTrial: Bool { selectedTrialDays != nil }
 
+    /// The first-year price of a paid intro offer this person can still get ("19.95 CHF"), else nil.
+    /// Shown instead of the regular price so the paywall matches what Apple charges.
+    private var yearlyIntroPrice: String? {
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-screenshotIntro") { return "19.95 CHF" }
+#endif
+        guard let offer = manager.yearlyIntroOffer, offer.paymentMode == .payUpFront else { return nil }
+        return offer.displayPrice
+    }
+
+    /// "−61%": how much the intro offer takes off the regular yearly price.
+    private var yearlyIntroBadge: String? {
+#if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-screenshotIntro") { return "paywall.yearly.save".localized(with: "59") }
+#endif
+        guard yearlyIntroPrice != nil,
+              let offer = manager.yearlyIntroOffer,
+              let yearly = manager.yearlyProduct, yearly.price > 0 else { return nil }
+        let saving = (yearly.price - offer.price) / yearly.price * 100
+        // NSDecimalNumber.intValue is unreliable for fractional decimals; go through Double.
+        let percent = Int(NSDecimalNumber(decimal: saving).doubleValue.rounded(.down))
+        return percent > 0 ? "paywall.yearly.save".localized(with: "\(percent)") : nil
+    }
+
     private var yearlyBadge: String {
         if let percent = manager.yearlySavingsPercent {
             return "paywall.yearly.save".localized(with: "\(percent)")
@@ -611,9 +826,13 @@ struct SubscriptionView: View {
     }
 
     private var selectedPrice: String {
-        selectedProductID == SubscriptionManager.ProductID.monthly
-            ? "%@ / місяць".localized(with: "\(monthlyPrice)")
-            : "%@ / рік".localized(with: "\(yearlyPrice)")
+        if selectedProductID == SubscriptionManager.ProductID.monthly {
+            return "%@ / місяць".localized(with: "\(monthlyPrice)")
+        }
+        if let intro = yearlyIntroPrice {
+            return "paywall.intro.cta_price".localized(with: "\(intro)", "\(yearlyPrice)")
+        }
+        return "%@ / рік".localized(with: "\(yearlyPrice)")
     }
 
     /// "49.90 CHF / рік" or "6.90 CHF / місяць" for the selected plan.

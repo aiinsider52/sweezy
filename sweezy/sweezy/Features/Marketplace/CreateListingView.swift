@@ -28,6 +28,7 @@ struct CreateListingView: View {
     @State private var showMyListings = false
     @State private var showCantonPicker = false
     @State private var errorMessage: String?
+    @State private var showPlusPaywall = false
     @State private var selectedPhotoItems: [PhotosPickerItem] = []
     @State private var selectedImages: [SelectedListingImage] = []
 
@@ -103,7 +104,7 @@ struct CreateListingView: View {
     var body: some View {
         NavigationStack {
             ZStack(alignment: .bottom) {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground(isCalm: true)
 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 20) {
@@ -136,6 +137,7 @@ struct CreateListingView: View {
             .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: $showSuccess) { successSheet }
             .sheet(isPresented: $showMyListings) { MyListingsView() }
+            .fullScreenCover(isPresented: $showPlusPaywall) { SubscriptionView(source: .marketplace) }
             .sheet(isPresented: $showCantonPicker) {
                 CantonPickerSheet(selectedCanton: $canton, country: country)
             }
@@ -624,7 +626,7 @@ struct CreateListingView: View {
             rowDivider
 
             segmentTrack {
-                ForEach(ContactType.allCases) { type in
+                ForEach(ContactType.userSelectable) { type in
                     segment(type.displayName, icon: type.icon, selected: contactType == type) { contactType = type }
                 }
             }
@@ -745,6 +747,7 @@ struct CreateListingView: View {
                     .frame(maxWidth: .infinity)
                     .frame(height: 54)
                     .background(JourneyVisual.lime, in: Capsule())
+                    .festiveSnow(cornerRadius: 27)
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 28)
@@ -882,6 +885,10 @@ struct CreateListingView: View {
         } catch {
             if (error as NSError).code == 401 {
                 errorMessage = "auth.session_expired".localized
+            } else if (error as NSError).code == 402 {
+                // Free accounts keep 3 live listings; Plus raises it to 20.
+                await SubscriptionManager.shared.refreshEntitlements()
+                showPlusPaywall = true
             } else {
                 errorMessage = error.localizedDescription
             }

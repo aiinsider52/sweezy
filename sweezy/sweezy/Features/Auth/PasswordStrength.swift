@@ -65,12 +65,11 @@ struct PasswordChecklist: View {
     private func row(for rule: ChecklistRule) -> some View {
         HStack(spacing: 6) {
             Image(systemName: rule.isOk ? "checkmark.circle.fill" : "circle")
-                .foregroundColor(rule.isOk ? .green : Theme.Colors.textTertiary)
-                .font(.system(size: 12))
+                .foregroundColor(rule.isOk ? JourneyVisual.accentStrong : JourneyVisual.secondaryText.opacity(0.6))
+                .font(.system(size: 13, weight: .semibold))
             Text(rule.text)
-                .font(Theme.Typography.caption)
-                .foregroundColor(rule.isOk ? Theme.Colors.textSecondary : Theme.Colors.textTertiary)
-                .strikethrough(rule.isOk)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(rule.isOk ? JourneyVisual.secondaryText : JourneyVisual.primaryText)
         }
     }
 }

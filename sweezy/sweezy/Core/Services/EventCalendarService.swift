@@ -35,4 +35,33 @@ final class EventCalendarService: ObservableObject {
         calendarEvent.addAlarm(EKAlarm(relativeOffset: -60 * 60))
         try store.save(calendarEvent, span: .thisEvent)
     }
+
+    /// All-day entries (holidays, short days); a day that already has an entry with the same title is skipped.
+    /// Returns how many entries were added.
+    func addAllDay(_ items: [(title: String, notes: String, date: Date)]) async throws -> Int {
+        let granted = try await store.requestFullAccessToEvents()
+        guard granted else { throw CalendarError.denied }
+        guard let calendar = store.defaultCalendarForNewEvents else { throw CalendarError.noCalendar }
+
+        var added = 0
+        for item in items {
+            let dayStart = Calendar.current.startOfDay(for: item.date)
+            let dayEnd = Calendar.current.date(byAdding: .day, value: 1, to: dayStart) ?? dayStart
+            let existing = store.events(matching: store.predicateForEvents(withStart: dayStart, end: dayEnd, calendars: [calendar]))
+            guard !existing.contains(where: { $0.title == item.title }) else { continue }
+
+            let entry = EKEvent(eventStore: store)
+            entry.title = item.title
+            entry.notes = item.notes
+            entry.isAllDay = true
+            entry.startDate = dayStart
+            entry.endDate = dayStart
+            entry.availability = .free
+            entry.calendar = calendar
+            try store.save(entry, span: .thisEvent, commit: false)
+            added += 1
+        }
+        try store.commit()
+        return added
+    }
 }

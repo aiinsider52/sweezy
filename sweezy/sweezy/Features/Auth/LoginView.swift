@@ -26,7 +26,8 @@ struct LoginView: View {
             AuthScaffold(
                 scene: "login",
                 eyebrow: "auth.login.eyebrow".localized,
-                title: "auth.login.title".localized,
+                headline: "auth.login.headline.line1".localized,
+                headlineMark: "auth.login.headline.line2".localized,
                 subtitle: "auth.login.subtitle".localized,
                 closeIdentifier: "auth.login.close",
                 onClose: { dismiss() }
@@ -98,7 +99,8 @@ struct LoginView: View {
                 Button { showReset = true } label: {
                     Text("auth.login.forgot_password".localized)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(JourneyVisual.accentText)
+                        .foregroundColor(JourneyVisual.primaryText)
+                        .underline(color: JourneyVisual.lime)
                         .frame(minHeight: 32)
                 }
                 .buttonStyle(.plain)
@@ -280,36 +282,31 @@ struct AuthAuroraBackground: View {
     }
 }
 
-// MARK: - Password reset sheet (Redesigned)
+// MARK: - Password reset sheet
+/// Three steps on the same page: the email, the code from the email, the new password.
 struct PasswordResetSheet: View {
     @Environment(\.dismiss) private var dismiss
-    
-    // Step tracking
+
     enum ResetStep: Int, CaseIterable {
         case email = 0
         case code = 1
         case newPassword = 2
         case success = 3
-        
-        var title: String {
+
+        var headline: (String, String) {
             switch self {
-            case .email: return "auth.reset.step.email".localized
-            case .code: return "auth.reset.step.code".localized
-            case .newPassword: return "auth.reset.step.password".localized
-            case .success: return "auth.reset.step.done".localized
-            }
-        }
-        
-        var icon: String {
-            switch self {
-            case .email: return "envelope.fill"
-            case .code: return "key.fill"
-            case .newPassword: return "lock.rotation"
-            case .success: return "checkmark.circle.fill"
+            case .email: return ("auth.reset.headline.email.line1".localized, "auth.reset.headline.email.line2".localized)
+            case .code: return ("auth.reset.headline.code.line1".localized, "auth.reset.headline.code.line2".localized)
+            case .newPassword: return ("auth.reset.headline.password.line1".localized, "auth.reset.headline.password.line2".localized)
+            case .success: return ("auth.reset.headline.done.line1".localized, "auth.reset.headline.done.line2".localized)
             }
         }
     }
-    
+
+    private enum Field: Hashable {
+        case email, newPassword, confirmPassword
+    }
+
     @State private var currentStep: ResetStep = .email
     @State private var email: String
     @State private var code: String = ""
@@ -317,9 +314,10 @@ struct PasswordResetSheet: View {
     @State private var confirmPassword: String = ""
     @State private var isLoading: Bool = false
     @State private var errorMessage: String?
-    @State private var emailSent: Bool = false
-    @State private var showSuccessAnimation: Bool = false
-    
+    @State private var infoMessage: String?
+    @FocusState private var focusedField: Field?
+    @FocusState private var codeIsFocused: Bool
+
     init(initialEmail: String, initialToken: String? = nil) {
         _email = State(initialValue: initialEmail)
         if let token = initialToken, !token.isEmpty {
@@ -330,7 +328,7 @@ struct PasswordResetSheet: View {
             }
         }
     }
-    
+
     private var passwordStrength: PasswordStrength { PasswordStrength(password: newPassword) }
     private var passwordsMatch: Bool { newPassword == confirmPassword && !confirmPassword.isEmpty }
     private var canProceedToPassword: Bool { code.count == 6 && code.allSatisfy(\.isNumber) }
@@ -338,560 +336,270 @@ struct PasswordResetSheet: View {
     private var normalizedEmail: String {
         email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
     }
-    
+    private var emailLooksValid: Bool {
+        let value = normalizedEmail
+        guard let at = value.firstIndex(of: "@") else { return false }
+        return value[value.index(after: at)...].contains(".")
+    }
+
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyPhotoBackground(imageName: JourneyBackdrop.lake.rawValue, blurRadius: 6, darkness: 0.66)
-                
-                VStack(spacing: 0) {
-                    // Progress indicator
-                    progressIndicator
-                        .padding(.top, 20)
-                        .padding(.bottom, 24)
-                    
-                    // Content
-                    ScrollView(showsIndicators: false) {
-                        VStack(spacing: 24) {
-                            // Step content with animation
-                            stepContent
-                                .transition(.asymmetric(
-                                    insertion: .move(edge: .trailing).combined(with: .opacity),
-                                    removal: .move(edge: .leading).combined(with: .opacity)
-                                ))
-                                .id(currentStep)
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 40)
-                    }
-                }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
-                    if currentStep != .email && currentStep != .success {
-                        Button {
-                            withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-                                goBack()
-                            }
-                        } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: "chevron.left")
-                                Text("common.back".localized)
-                            }
-                            .foregroundColor(JourneyVisual.accentText)
-                        }
-                    }
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.title3)
-                            .foregroundStyle(JourneyVisual.secondaryText)
-                    }
-                }
-            }
-            .onChange(of: code) { _, newValue in
-                let filtered = String(newValue.filter(\.isNumber).prefix(6))
-                if filtered != newValue {
-                    code = filtered
-                }
-            }
-        }
-        .journeyScreen(.lake, darkness: 0.66)
-    }
-    
-    // MARK: - Progress Indicator
-    private var progressIndicator: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(ResetStep.allCases.enumerated()), id: \.element) { index, step in
-                if index > 0 {
-                    // Connector line
-                    Rectangle()
-                        .fill(
-                            LinearGradient(
-                                colors: currentStep.rawValue >= step.rawValue
-                                    ? [Theme.Colors.primary, Theme.Colors.primaryDark]
-                                    : [Color.white.opacity(0.2), Color.white.opacity(0.2)],
-                                startPoint: .leading,
-                                endPoint: .trailing
-                            )
-                        )
-                        .frame(height: 2)
-                        .frame(maxWidth: .infinity)
-                }
-                
-                // Step circle
-                ZStack {
-                    Circle()
-                        .fill(
-                            LinearGradient(
-                                colors: currentStep.rawValue >= step.rawValue
-                                    ? [Theme.Colors.primary, Theme.Colors.primaryDark]
-                                    : [Color.white.opacity(0.15), Color.white.opacity(0.15)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                        .frame(width: 36, height: 36)
-                        .shadow(color: currentStep == step ? Theme.Colors.primary.opacity(0.5) : .clear, radius: 8)
-                    
-                    if currentStep.rawValue > step.rawValue {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundColor(JourneyVisual.primaryText)
-                    } else {
-                        Image(systemName: step.icon)
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundColor(currentStep.rawValue >= step.rawValue ? JourneyVisual.primaryText : JourneyVisual.primaryText)
-                    }
-                }
-                .scaleEffect(currentStep == step ? 1.1 : 1.0)
-                .animation(.spring(response: 0.3, dampingFraction: 0.7), value: currentStep)
-            }
-        }
-        .padding(.horizontal, 32)
-    }
-    
-    // MARK: - Step Content
-    @ViewBuilder
-    private var stepContent: some View {
-        switch currentStep {
-        case .email:
-            emailStepView
-        case .code:
-            codeStepView
-        case .newPassword:
-            passwordStepView
-        case .success:
-            successView
-        }
-    }
-    
-    // MARK: - Email Step
-    private var emailStepView: some View {
-        VStack(spacing: 20) {
-            // Sweezy with a spare key by the mailbox: calm, "we'll get you back in".
-            StoryScene(name: "password", height: 170)
+                JourneyPageBackground()
 
-            VStack(spacing: 8) {
-                Text("auth.reset.title")
-                    .font(.title2.bold())
-                    .foregroundColor(JourneyVisual.primaryText)
-                
-                Text("auth.reset.subtitle")
-                    .font(.subheadline)
-                    .foregroundColor(JourneyVisual.secondaryText)
-                    .multilineTextAlignment(.center)
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        AuthTopBar(
+                            eyebrow: stepKicker,
+                            closeIdentifier: "auth.reset.close",
+                            onClose: { dismiss() }
+                        ) {
+                            if currentStep == .code || currentStep == .newPassword {
+                                Button {
+                                    withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) { goBack() }
+                                } label: {
+                                    Image(systemName: "chevron.left")
+                                        .font(.system(size: 14, weight: .bold))
+                                        .foregroundColor(JourneyVisual.primaryText)
+                                        .frame(width: 40, height: 40)
+                                        .overlay(Circle().strokeBorder(JourneyVisual.softBorder, lineWidth: 1))
+                                        .contentShape(Circle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("common.back".localized)
+                            }
+                        }
+
+                        if currentStep != .success {
+                            EditorialProgressBar(value: Double(currentStep.rawValue + 1) / 3)
+                                .frame(height: 4)
+                                .padding(.top, 12)
+                                .animation(.spring(response: 0.45, dampingFraction: 0.85), value: currentStep)
+                        }
+
+                        Group {
+                            switch currentStep {
+                            case .email: emailStep
+                            case .code: codeStep
+                            case .newPassword: passwordStep
+                            case .success: successStep
+                            }
+                        }
+                        .transition(.asymmetric(
+                            insertion: .move(edge: .trailing).combined(with: .opacity),
+                            removal: .move(edge: .leading).combined(with: .opacity)
+                        ))
+                        .id(currentStep)
+                    }
+                    .padding(.horizontal, Editorial.pagePadding)
+                    .padding(.top, 10)
+                    .padding(.bottom, 40)
+                }
+                .scrollDismissesKeyboard(.interactively)
             }
-            
-            // Email input card
-            VStack(spacing: 16) {
-                AccentTextField(
-                    "auth.login.email",
-                    text: $email,
+            .toolbar(.hidden, for: .navigationBar)
+        }
+        .interactiveDismissDisabled(isLoading)
+        .onChange(of: code) { _, _ in errorMessage = nil }
+    }
+
+    private var stepKicker: String {
+        guard currentStep != .success else { return "auth.reset.step.done".localized }
+        return String(format: "auth.reset.step_counter".localized, currentStep.rawValue + 1, 3)
+    }
+
+    private func headline(subtitle: String) -> some View {
+        AuthHeadline(line: currentStep.headline.0, mark: currentStep.headline.1, subtitle: subtitle)
+            .padding(.top, 20)
+    }
+
+    private var messages: some View {
+        VStack(spacing: 10) {
+            if let infoMessage {
+                AuthNotice(text: infoMessage, icon: "checkmark.circle.fill", tint: JourneyVisual.accentStrong)
+            }
+            if let errorMessage {
+                AuthNotice(text: errorMessage)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: errorMessage)
+    }
+
+    // MARK: Email
+
+    private var emailStep: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            AuthSceneCard(scene: "password", height: 140)
+                .padding(.top, 18)
+
+            headline(subtitle: "auth.reset.subtitle".localized)
+
+            VStack(spacing: 14) {
+                AuthField(
+                    label: "auth.login.email".localized,
+                    placeholder: "name@email.com",
                     icon: "envelope.fill",
-                    keyboardType: .emailAddress
-                )
-                .autocapitalization(.none)
-                .textContentType(.emailAddress)
-                
-                if let error = errorMessage {
-                    HStack(spacing: 6) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(.orange)
-                        Text(error)
-                            .font(.caption)
-                            .foregroundColor(.orange)
-                    }
-                    .transition(.opacity.combined(with: .scale))
+                    text: $email,
+                    focus: $focusedField,
+                    field: .email,
+                    contentType: .emailAddress,
+                    keyboardType: .emailAddress,
+                    submitLabel: .send,
+                    identifier: "auth.reset.email"
+                ) {
+                    if emailLooksValid { Task { await sendResetEmail() } }
                 }
-                
-                if emailSent {
-                    HStack(spacing: 6) {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundColor(.green)
-                        Text("auth.reset.email_sent")
-                            .font(.caption)
-                            .foregroundColor(.green)
-                    }
-                    .transition(.opacity.combined(with: .scale))
+
+                messages
+
+                AuthPrimaryButton(
+                    title: "auth.reset.send_code".localized,
+                    isLoading: isLoading,
+                    isEnabled: emailLooksValid,
+                    identifier: "auth.reset.send"
+                ) {
+                    focusedField = nil
+                    Task { await sendResetEmail() }
                 }
             }
-            .padding(20)
-            .background(
-                RoundedRectangle(cornerRadius: 20)
-                    .fill(.ultraThinMaterial.opacity(0.5))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20)
-                            .stroke(
-                                LinearGradient(colors: [Theme.Colors.primary.opacity(0.4), .white.opacity(0.1)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                lineWidth: 1
-                            )
-                    )
-            )
-            
-            // Action button
-            Button {
-                Task { await sendResetEmail() }
-            } label: {
-                HStack(spacing: 10) {
-                    if isLoading {
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                    } else {
-                        Image(systemName: emailSent ? "arrow.right" : "paperplane.fill")
-                        Text(emailSent ? "auth.reset.continue".localized : "auth.reset.send_code".localized)
-                            .fontWeight(.semibold)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .background(
-                    LinearGradient(colors: [Theme.Colors.primary, Theme.Colors.primaryDark], startPoint: .leading, endPoint: .trailing)
-                )
-                .foregroundColor(JourneyVisual.primaryText)
-                .cornerRadius(14)
-                .shadow(color: Theme.Colors.primary.opacity(0.4), radius: 10, y: 5)
-            }
-            .disabled(email.isEmpty || isLoading)
-            .opacity(email.isEmpty ? 0.6 : 1)
+            .padding(.top, 24)
         }
     }
-    
-    // MARK: - Code Step
-    private var codeStepView: some View {
-        VStack(spacing: 20) {
-            // Icon
-            ZStack {
-                Circle()
-                    .fill(LinearGradient(colors: [Theme.Colors.accent.opacity(0.3), Theme.Colors.accentCoral.opacity(0.2)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 80, height: 80)
-                
-                Image(systemName: "key.viewfinder")
-                    .font(.system(size: 36))
-                    .foregroundStyle(
-                        LinearGradient(colors: [Theme.Colors.accent, Theme.Colors.accentCoral], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    )
-            }
-            .padding(.top, 10)
-            
-            VStack(spacing: 8) {
-                Text("auth.reset.enter_code.title")
-                    .font(.title2.bold())
-                    .foregroundColor(JourneyVisual.primaryText)
-                
-                Text("auth.reset.enter_code.subtitle_format".localized(with: email))
-                    .font(.subheadline)
-                    .foregroundColor(JourneyVisual.secondaryText)
-                    .multilineTextAlignment(.center)
-            }
-            
-            // Code input
-            VStack(spacing: 16) {
-                HStack {
-                    Image(systemName: "key.fill")
-                        .foregroundColor(JourneyVisual.accentStrong)
-                    
-                    TextField("auth.reset.enter_code.placeholder".localized, text: $code)
-                        .font(.system(.body, design: .monospaced))
-                        .foregroundColor(JourneyVisual.primaryText)
-                        .keyboardType(.numberPad)
-                        .textContentType(.oneTimeCode)
-                        .autocorrectionDisabled()
-                    
-                    if !code.isEmpty {
-                        Button {
-                            code = ""
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                                .foregroundColor(JourneyVisual.secondaryText)
-                        }
-                    }
-                    
-                    // Paste button
-                    Button {
-                        if let clipboardString = UIPasteboard.general.string {
-                            code = String(clipboardString.filter(\.isNumber).prefix(6))
-                        }
-                    } label: {
-                        Image(systemName: "doc.on.clipboard")
-                            .foregroundColor(JourneyVisual.accentStrong)
-                            .padding(8)
-                            .background(Circle().fill(Theme.Colors.primary.opacity(0.2)))
-                    }
-                }
-                .padding()
-                .background(
-                    RoundedRectangle(cornerRadius: 12)
-                        .fill(JourneyVisual.softBorder)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(canProceedToPassword ? .green.opacity(0.5) : .white.opacity(0.2), lineWidth: 1)
-                        )
-                )
-                
-                if let error = errorMessage {
-                    HStack(spacing: 6) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(.orange)
-                        Text(error)
-                            .font(.caption)
-                            .foregroundColor(.orange)
-                    }
-                }
-                
-                // Hint
-                HStack(spacing: 6) {
-                    Image(systemName: "lightbulb.fill")
-                        .foregroundColor(JourneyVisual.accentStrong.opacity(0.8))
-                    Text("auth.reset.enter_code.hint")
-                        .font(.caption)
-                        .foregroundColor(JourneyVisual.secondaryText)
-                }
-            }
-            .padding(20)
-            .background(
-                RoundedRectangle(cornerRadius: 20)
-                    .fill(.ultraThinMaterial.opacity(0.5))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20)
-                            .stroke(
-                                LinearGradient(colors: [Theme.Colors.accent.opacity(0.4), .white.opacity(0.1)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                lineWidth: 1
-                            )
-                    )
+
+    // MARK: Code
+
+    private var codeStep: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            headline(subtitle: String(format: "auth.reset.code.subtitle_format".localized, normalizedEmail))
+
+            AuthCodeField(
+                code: $code,
+                focus: $codeIsFocused,
+                label: "auth.reset.step.code".localized,
+                identifier: "auth.reset.code"
             )
-            
-            // Action button
-            Button {
-                withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-                    errorMessage = nil
-                    currentStep = .newPassword
+            .padding(.top, 24)
+
+            VStack(spacing: 14) {
+                messages
+
+                AuthPrimaryButton(
+                    title: "common.next".localized,
+                    isEnabled: canProceedToPassword,
+                    identifier: "auth.reset.next"
+                ) {
+                    codeIsFocused = false
+                    withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) {
+                        errorMessage = nil
+                        infoMessage = nil
+                        currentStep = .newPassword
+                    }
                 }
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "arrow.right")
-                    Text("common.next".localized)
-                        .fontWeight(.semibold)
+
+                AuthTextButton(
+                    title: "auth.reset.resend_code".localized,
+                    icon: "arrow.clockwise",
+                    isEnabled: !isLoading,
+                    identifier: "auth.reset.resend"
+                ) {
+                    Task { await sendResetEmail() }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .background(
-                    LinearGradient(colors: [Theme.Colors.accent, Theme.Colors.accentCoral], startPoint: .leading, endPoint: .trailing)
-                )
-                .foregroundColor(JourneyVisual.primaryText)
-                .cornerRadius(14)
-                .shadow(color: Theme.Colors.accent.opacity(0.4), radius: 10, y: 5)
             }
-            .disabled(!canProceedToPassword)
-            .opacity(canProceedToPassword ? 1 : 0.6)
-            
-            // Resend link
-            Button {
-                Task { await sendResetEmail() }
-            } label: {
-                Text("auth.reset.resend_code")
-                    .font(.subheadline)
-                    .foregroundColor(JourneyVisual.accentText)
-            }
-            .disabled(isLoading)
+            .padding(.top, 18)
+        }
+        .onAppear {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { codeIsFocused = true }
         }
     }
-    
-    // MARK: - Password Step
-    private var passwordStepView: some View {
-        VStack(spacing: 20) {
-            // Icon
-            ZStack {
-                Circle()
-                    .fill(LinearGradient(colors: [Theme.Colors.success.opacity(0.3), Theme.Colors.primary.opacity(0.2)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 80, height: 80)
-                
-                Image(systemName: "lock.shield.fill")
-                    .font(.system(size: 36))
-                    .foregroundStyle(
-                        LinearGradient(colors: [Theme.Colors.success, Theme.Colors.primary], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    )
-            }
-            .padding(.top, 10)
-            
-            VStack(spacing: 8) {
-                Text("auth.reset.new_password.title")
-                    .font(.title2.bold())
-                    .foregroundColor(JourneyVisual.primaryText)
-                
-                Text("auth.reset.new_password.subtitle")
-                    .font(.subheadline)
-                    .foregroundColor(JourneyVisual.secondaryText)
-                    .multilineTextAlignment(.center)
-            }
-            
-            // Password inputs
-            VStack(spacing: 16) {
-                AccentSecureField(
-                    "auth.reset.new_password.field",
+
+    // MARK: New password
+
+    private var passwordStep: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            headline(subtitle: "auth.reset.new_password.subtitle".localized)
+
+            VStack(spacing: 14) {
+                AuthField(
+                    label: "auth.reset.new_password.field".localized,
+                    placeholder: "auth.registration.password_placeholder".localized,
+                    icon: "lock.fill",
                     text: $newPassword,
-                    icon: "lock.fill"
-                )
-                
-                AccentSecureField(
-                    "auth.reset.confirm_password.field",
+                    focus: $focusedField,
+                    field: .newPassword,
+                    isSecure: true,
+                    contentType: .newPassword,
+                    identifier: "auth.reset.newPassword"
+                ) { focusedField = .confirmPassword }
+
+                AuthField(
+                    label: "auth.reset.confirm_password.field".localized,
+                    placeholder: "auth.reset.confirm_password.field".localized,
+                    icon: "lock.rotation",
                     text: $confirmPassword,
-                    icon: "lock.rotation"
-                )
-                
-                // Password strength indicator
+                    focus: $focusedField,
+                    field: .confirmPassword,
+                    isSecure: true,
+                    contentType: .newPassword,
+                    submitLabel: .done,
+                    identifier: "auth.reset.confirmPassword"
+                ) {
+                    focusedField = nil
+                    if canResetPassword { Task { await resetPassword() } }
+                }
+
                 PasswordChecklist(password: newPassword)
-                
-                // Match indicator
-                if !confirmPassword.isEmpty {
-                    HStack(spacing: 6) {
-                        Image(systemName: passwordsMatch ? "checkmark.circle.fill" : "xmark.circle.fill")
-                            .foregroundColor(passwordsMatch ? .green : .red)
-                        Text(passwordsMatch ? "auth.reset.passwords_match".localized : "auth.reset.passwords_not_match".localized)
-                            .font(.caption)
-                            .foregroundColor(passwordsMatch ? .green : .red)
-                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                if !confirmPassword.isEmpty && !passwordsMatch {
+                    AuthNotice(text: "auth.reset.passwords_not_match".localized, icon: "xmark.circle.fill", tint: .orange)
                 }
-                
-                if let error = errorMessage {
-                    HStack(spacing: 6) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundColor(.orange)
-                        Text(error)
-                            .font(.caption)
-                            .foregroundColor(.orange)
-                    }
+
+                messages
+
+                AuthPrimaryButton(
+                    title: "auth.reset.change_password".localized,
+                    isLoading: isLoading,
+                    isEnabled: canResetPassword,
+                    identifier: "auth.reset.submit"
+                ) {
+                    focusedField = nil
+                    Task { await resetPassword() }
                 }
             }
-            .padding(20)
-            .background(
-                RoundedRectangle(cornerRadius: 20)
-                    .fill(.ultraThinMaterial.opacity(0.5))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 20)
-                            .stroke(
-                                LinearGradient(colors: [Theme.Colors.success.opacity(0.4), .white.opacity(0.1)], startPoint: .topLeading, endPoint: .bottomTrailing),
-                                lineWidth: 1
-                            )
-                    )
-            )
-            
-            // Action button
-            Button {
-                Task { await resetPassword() }
-            } label: {
-                HStack(spacing: 10) {
-                    if isLoading {
-                        ProgressView()
-                            .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                    } else {
-                        Image(systemName: "checkmark.shield.fill")
-                        Text("auth.reset.change_password")
-                            .fontWeight(.semibold)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .background(
-                    LinearGradient(colors: [Theme.Colors.success, Theme.Colors.primary], startPoint: .leading, endPoint: .trailing)
-                )
-                .foregroundColor(JourneyVisual.primaryText)
-                .cornerRadius(14)
-                .shadow(color: Theme.Colors.success.opacity(0.4), radius: 10, y: 5)
-            }
-            .disabled(!canResetPassword || isLoading)
-            .opacity(canResetPassword ? 1 : 0.6)
+            .padding(.top, 24)
+            .animation(.easeOut(duration: 0.2), value: passwordsMatch)
         }
     }
-    
-    // MARK: - Success View
-    private var successView: some View {
-        VStack(spacing: 24) {
-            Spacer()
-            
-            // Animated checkmark
-            ZStack {
-                // Outer glow
-                Circle()
-                    .fill(
-                        RadialGradient(
-                            colors: [Theme.Colors.success.opacity(0.3), .clear],
-                            center: .center,
-                            startRadius: 0,
-                            endRadius: 80
-                        )
-                    )
-                    .frame(width: 160, height: 160)
-                    .scaleEffect(showSuccessAnimation ? 1.2 : 0.8)
-                    .opacity(showSuccessAnimation ? 1 : 0)
-                
-                // Inner circle
-                Circle()
-                    .fill(LinearGradient(colors: [Theme.Colors.success, Theme.Colors.primary], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 100, height: 100)
-                    .shadow(color: Theme.Colors.success.opacity(0.5), radius: 20)
-                    .scaleEffect(showSuccessAnimation ? 1 : 0)
-                
-                // Checkmark
-                Image(systemName: "checkmark")
-                    .font(.system(size: 50, weight: .bold))
-                    .foregroundColor(JourneyVisual.primaryText)
-                    .scaleEffect(showSuccessAnimation ? 1 : 0)
-                    .rotationEffect(.degrees(showSuccessAnimation ? 0 : -90))
-            }
-            .onAppear {
-                withAnimation(.spring(response: 0.6, dampingFraction: 0.6).delay(0.1)) {
-                    showSuccessAnimation = true
-                }
-            }
-            
-            VStack(spacing: 12) {
-                Text("auth.reset.success.title")
-                    .font(.title.bold())
-                    .foregroundColor(JourneyVisual.primaryText)
-                
-                Text("auth.reset.success.subtitle")
-                    .font(.subheadline)
-                    .foregroundColor(JourneyVisual.secondaryText)
-                    .multilineTextAlignment(.center)
-            }
-            .opacity(showSuccessAnimation ? 1 : 0)
-            .offset(y: showSuccessAnimation ? 0 : 20)
-            .animation(.easeOut.delay(0.3), value: showSuccessAnimation)
-            
-            Spacer()
-            
-            // Close button
-            Button {
+
+    // MARK: Done
+
+    private var successStep: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 30, weight: .heavy))
+                .foregroundStyle(.black)
+                .frame(width: 72, height: 72)
+                .background(JourneyVisual.lime, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .padding(.top, 28)
+
+            headline(subtitle: "auth.reset.success.subtitle".localized)
+
+            AuthPrimaryButton(
+                title: "auth.reset.success.login".localized,
+                identifier: "auth.reset.done"
+            ) {
                 dismiss()
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "arrow.right.circle.fill")
-                    Text("auth.reset.success.login")
-                        .fontWeight(.semibold)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .background(
-                    LinearGradient(colors: [Theme.Colors.success, Theme.Colors.primary], startPoint: .leading, endPoint: .trailing)
-                )
-                .foregroundColor(JourneyVisual.primaryText)
-                .cornerRadius(14)
-                .shadow(color: Theme.Colors.success.opacity(0.4), radius: 10, y: 5)
             }
-            .opacity(showSuccessAnimation ? 1 : 0)
-            .animation(.easeOut.delay(0.5), value: showSuccessAnimation)
+            .padding(.top, 28)
         }
-        .padding(.vertical, 40)
+        .onAppear { UINotificationFeedbackGenerator().notificationOccurred(.success) }
     }
-    
+
     // MARK: - Actions
     private func sendResetEmail() async {
+        guard !isLoading else { return }
         errorMessage = nil
+        infoMessage = nil
         isLoading = true
 
         do {
@@ -899,12 +607,10 @@ struct PasswordResetSheet: View {
             _ = try await APIClient.requestPasswordReset(email: normalizedEmail)
             await MainActor.run {
                 isLoading = false
-                emailSent = true
-                // Auto-advance to code step after a short delay
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-                        currentStep = .code
-                    }
+                code = ""
+                infoMessage = "auth.reset.email_sent".localized
+                withAnimation(.spring(response: 0.4, dampingFraction: 0.86)) {
+                    currentStep = .code
                 }
             }
         } catch let error {
@@ -919,7 +625,9 @@ struct PasswordResetSheet: View {
     }
     
     private func resetPassword() async {
+        guard !isLoading else { return }
         errorMessage = nil
+        infoMessage = nil
         isLoading = true
 
         do {

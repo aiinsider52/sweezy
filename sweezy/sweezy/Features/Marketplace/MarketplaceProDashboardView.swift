@@ -60,11 +60,11 @@ struct MarketplaceProDashboardView: View {
                             .navigationBarTitleDisplayMode(.inline)
                             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("common.close".localized) { editor = nil } } }
                     }
-                case .service: BusinessServiceEditor(model: model, listings: listings)
-                case .booking: BusinessBookingEditor(model: model)
+                case .service: BusinessServiceEditor(model: model, growth: growth, listings: listings)
+                case .booking: BusinessBookingEditor(model: model, bookings: model.bookings, day: nil)
                 case .client: BusinessClientEditor(model: model)
-                case .quickReply: BusinessQuickReplyEditor(model: model)
-                case .team: BusinessTeamEditor(model: model)
+                case .quickReply: BusinessQuickReplyEditor(model: model, growth: growth)
+                case .team: BusinessTeamEditor(model: model, growth: growth)
                 case .availability: BusinessAvailabilityEditor(model: model)
                 case .document: BusinessDocumentEditor(model: model)
                 }
@@ -105,7 +105,7 @@ struct MarketplaceProDashboardView: View {
                             )
                             BusinessMyClubsCard(memberships: growth.myClubs)
                         }
-                    case .offers: BusinessOffersPanel(growth: growth) { showPlans = true }
+                    case .offers: BusinessOffersPanel(growth: growth, profile: model.profile) { showPlans = true }
                     case .reviews:
                         if let profile = model.profile { BusinessReviewsPanel(growth: growth, profile: profile) }
                     case .club: BusinessClubPanel(growth: growth)
@@ -374,8 +374,26 @@ struct MarketplaceProDashboardView: View {
         } catch { if (error as NSError).code == 404 { profile = nil; dashboard = nil } else { self.error = error.localizedDescription } }
     }
     func saveProfile(_ payload: BusinessProfilePayload, submit: Bool) async -> Bool { do { profile = try await BusinessProAPI.saveProfile(payload); if submit { profile = try await BusinessProAPI.submitProfile() }; await load(); return true } catch { self.error = error.localizedDescription; return false } }
-    func saveAI() async { do { aiSettings = try await BusinessProAPI.saveAISettings(aiSettings) } catch { self.error = error.localizedDescription } }
+    @discardableResult func saveAI(_ settings: BusinessAISettings? = nil) async -> Bool {
+        do {
+            aiSettings = try await BusinessProAPI.saveAISettings(settings ?? aiSettings)
+            return true
+        } catch {
+            self.error = error.localizedDescription
+            return false
+        }
+    }
     func addService(_ payload: BusinessServicePayload) async -> Bool { do { services.insert(try await BusinessProAPI.createService(payload), at: 0); return true } catch { self.error = error.localizedDescription; return false } }
+    func updateService(id: String, _ changes: BusinessServiceChanges) async -> Bool {
+        do {
+            let updated = try await BusinessProAPI.updateService(id: id, payload: changes)
+            if let index = services.firstIndex(where: { $0.id == id }) { services[index] = updated }
+            return true
+        } catch {
+            self.error = error.localizedDescription
+            return false
+        }
+    }
     func addBooking(_ payload: BusinessBookingPayload) async -> Bool { do { bookings.append(try await BusinessProAPI.createBooking(payload)); await load(); return true } catch { self.error = error.localizedDescription; return false } }
     func addClient(_ payload: BusinessClientPayload) async -> Bool { do { clients.insert(try await BusinessProAPI.createClient(payload), at: 0); return true } catch { self.error = error.localizedDescription; return false } }
     func addQuickReply(_ payload: BusinessQuickReplyPayload) async -> Bool { do { quickReplies.append(try await BusinessProAPI.createQuickReply(payload)); return true } catch { self.error = error.localizedDescription; return false } }

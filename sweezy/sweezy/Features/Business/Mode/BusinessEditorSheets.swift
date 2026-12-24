@@ -2,9 +2,20 @@ import SwiftUI
 import PhotosUI
 
 /// Every form the business screens can open. Most are the forms of the business workspace.
-enum BusinessEditor: String, Identifiable {
-    case profile, photos, service, booking, client, quickReply, team, availability, document, plans, listing
-    var id: String { rawValue }
+enum BusinessEditor: Identifiable {
+    case profile, photos, client, quickReply, team, availability, document, plans, listing
+    /// A new service, or the one to change.
+    case service(BusinessServiceItem? = nil)
+    /// The day the owner is looking at.
+    case booking(day: Date? = nil)
+
+    var id: String {
+        switch self {
+        case .service(let item): return "service-\(item?.id ?? "new")"
+        case .booking: return "booking"
+        default: return "\(self)"
+        }
+    }
 }
 
 private struct BusinessEditorSheets: ViewModifier {
@@ -22,11 +33,11 @@ private struct BusinessEditorSheets: ViewModifier {
                         .toolbar { ToolbarItem(placement: .cancellationAction) { Button("common.close".localized) { editor = nil } } }
                 }
             case .photos: BusinessPhotoSheet().presentationDetents([.medium, .large])
-            case .service: BusinessServiceEditor(model: store.model, listings: store.listings)
-            case .booking: BusinessBookingEditor(model: store.model)
+            case .service(let item): BusinessServiceEditor(model: store.model, growth: store.growth, listings: store.listings, editing: item)
+            case .booking(let day): BusinessBookingEditor(model: store.model, bookings: store.bookings, day: day)
             case .client: BusinessClientEditor(model: store.model)
-            case .quickReply: BusinessQuickReplyEditor(model: store.model)
-            case .team: BusinessTeamEditor(model: store.model)
+            case .quickReply: BusinessQuickReplyEditor(model: store.model, growth: store.growth)
+            case .team: BusinessTeamEditor(model: store.model, growth: store.growth)
             case .availability: BusinessAvailabilityEditor(model: store.model)
             case .document: BusinessDocumentEditor(model: store.model)
             case .plans: BusinessPlansView(growth: store.growth)

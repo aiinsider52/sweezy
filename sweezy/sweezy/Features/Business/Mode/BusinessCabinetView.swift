@@ -127,7 +127,7 @@ struct BusinessListPage: View {
 
     private var addForm: BusinessEditor? {
         switch page {
-        case .services: return .service
+        case .services: return .service()
         case .clients: return .client
         case .replies: return .quickReply
         case .documents: return .document
@@ -162,7 +162,16 @@ struct BusinessListPage: View {
         SweezyCompanionPicture(pose: pose).frame(height: 290).frame(maxWidth: .infinity).padding(.top, 40).businessRise(2).accessibilityHidden(true)
     }
 
-    var body: some View {
+    @ViewBuilder var body: some View {
+        // The receptionist is a form of its own, with its own header and button.
+        if page == .receptionist && !isLocked {
+            AIReceptionistSettingsView(model: store.model).interactiveSwipeBackEnabled()
+        } else {
+            listPage
+        }
+    }
+
+    private var listPage: some View {
         BusinessPage {
             HStack(spacing: 12) {
                 BusinessRoundButton(icon: "arrow.left", label: "common.back".localized) { dismiss() }
@@ -197,19 +206,19 @@ struct BusinessListPage: View {
     @ViewBuilder private var list: some View {
         switch page {
         case .services:
-            rows(store.model.services, id: \.id) { item in
+            rows(store.model.services, id: \.id, open: { editor = .service($0) }) { item in
                 (item.title, [BusinessText.duration(item.durationMinutes), BusinessText.price(item)].filter { !$0.isEmpty }.joined(separator: ", "))
             }
         case .clients:
             rows(store.model.clients, id: \.id, canDelete: false) { item in
                 (item.displayName, item.bookingCount > 0 ? BusinessText.plural("bm.clients.bookings", item.bookingCount) : (item.phone ?? item.email ?? ""))
             }
-        case .replies: rows(store.model.quickReplies, id: \.id) { ($0.title, $0.body) }
+        case .replies: rows(store.model.quickReplies, id: \.id) { ($0.title, BusinessReplyTemplate.shown($0.body)) }
         case .documents: rows(store.model.documents, id: \.id, canDelete: false) { ("\($0.title)", "\($0.number), \(String(format: "%.2f", Double($0.totalCents) / 100)) \($0.currency)") }
         case .team: rows(store.model.team, id: \.id) { ($0.displayName, $0.email) }
         case .reviews: if let profile = store.profile { BusinessReviewsPanel(growth: store.growth, profile: profile) }
-        case .receptionist: AIReceptionistSettingsView(model: store.model)
-        case .offers: BusinessOffersPanel(growth: store.growth) { editor = .plans }
+        case .receptionist: EmptyView()
+        case .offers: BusinessOffersPanel(growth: store.growth, profile: store.profile) { editor = .plans }
         case .club: BusinessClubPanel(growth: store.growth)
         case .promotion:
             if let profile = store.profile {
@@ -218,7 +227,7 @@ struct BusinessListPage: View {
         }
     }
 
-    @ViewBuilder private func rows<Item>(_ items: [Item], id: KeyPath<Item, String>, canDelete: Bool = true, text: @escaping (Item) -> (title: String, note: String)) -> some View {
+    @ViewBuilder private func rows<Item>(_ items: [Item], id: KeyPath<Item, String>, canDelete: Bool = true, open: ((Item) -> Void)? = nil, text: @escaping (Item) -> (title: String, note: String)) -> some View {
         if items.isEmpty {
             VStack(alignment: .leading, spacing: 20) {
                 Text("bm.list.empty.\(page.rawValue)".localized).font(.system(size: 17)).foregroundStyle(JourneyVisual.secondaryText).fixedSize(horizontal: false, vertical: true)
@@ -229,12 +238,24 @@ struct BusinessListPage: View {
             VStack(spacing: 0) {
                 ForEach(items, id: id) { item in
                     let words = text(item)
+                    let number = items.firstIndex { $0[keyPath: id] == item[keyPath: id] } ?? 0
                     HStack(spacing: 12) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(words.title).font(.system(size: 17, weight: .heavy)).foregroundStyle(JourneyVisual.primaryText)
-                            if !words.note.isEmpty { Text(words.note).font(.system(size: 15)).foregroundStyle(JourneyVisual.secondaryText).lineLimit(2) }
+                        Button { open?(item) } label: {
+                            HStack(spacing: 10) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(words.title).font(.system(size: 17, weight: .heavy)).foregroundStyle(JourneyVisual.primaryText)
+                                    if !words.note.isEmpty { Text(words.note).font(.system(size: 15)).foregroundStyle(JourneyVisual.secondaryText).lineLimit(2) }
+                                }
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                if open != nil { Image(systemName: "pencil").font(.system(size: 16, weight: .semibold)).foregroundStyle(JourneyVisual.secondaryText) }
+                            }
+                            .contentShape(Rectangle())
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .buttonStyle(.plain)
+                        .allowsHitTesting(open != nil)
+                        .accessibilityRemoveTraits(open == nil ? .isButton : [])
+                        .accessibilityIdentifier("business.list.row.\(number)")
                         if canDelete {
                             Button { deleting = (item[keyPath: id], words.title) } label: {
                                 Image(systemName: "trash").font(.system(size: 16, weight: .semibold)).foregroundStyle(JourneyVisual.secondaryText).frame(width: 44, height: 44).contentShape(Rectangle())

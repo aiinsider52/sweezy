@@ -418,8 +418,10 @@ struct BusinessLeadView: View {
                     }
                 }
                 BusinessChip(title: "bm.quick.later".localized, isOn: false) { quick(BusinessReply.text("bm.say.later", in: language)) }
-                ForEach(store.model.quickReplies.filter(\.isActive)) { reply in
-                    BusinessChip(title: reply.title, isOn: false) { quick(reply.body) }
+                // Those in the customer's own language come first.
+                let ready = store.model.quickReplies.filter(\.isActive)
+                ForEach(ready.filter { $0.language == language.rawValue } + ready.filter { $0.language != language.rawValue }) { reply in
+                    BusinessChip(title: reply.title, isOn: false) { quick(filled(reply.body, lead: lead, service: service, language: AppLanguage(rawValue: reply.language) ?? language)) }
                 }
             }
             .padding(.horizontal, 16)
@@ -449,6 +451,17 @@ struct BusinessLeadView: View {
         }
         let first = lead.customerName.split(separator: " ").first.map(String.init) ?? lead.customerName
         write(BusinessReply.text("bm.say.slot", in: language, first, time))
+    }
+
+    private func filled(_ text: String, lead: BusinessLead, service: BusinessServiceItem?, language: AppLanguage) -> String {
+        BusinessReplyTemplate.filled(text) { word in
+            switch word {
+            case .client: return lead.customerName.split(separator: " ").first.map(String.init)
+            case .service: return service?.title ?? lead.subject
+            case .date: return (chosen ?? store.offers[lead.id]).map { BusinessText.slot($0.startsAt, language: language) }
+            case .price: return BusinessText.price(service)
+            }
+        }
     }
 
     private func quick(_ text: String) {

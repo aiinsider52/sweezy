@@ -30,12 +30,14 @@ struct PostingCircleButton: View {
 /// Close on the left, the name of the page, and one more action on the right.
 struct PostingHeader<Trailing: View>: View {
     let title: String
+    let closeIcon: String
     let closeLabel: String
     let onClose: () -> Void
     let trailing: Trailing
 
-    init(_ title: String, closeLabel: String, onClose: @escaping () -> Void, @ViewBuilder trailing: () -> Trailing) {
+    init(_ title: String, closeIcon: String = "xmark", closeLabel: String, onClose: @escaping () -> Void, @ViewBuilder trailing: () -> Trailing) {
         self.title = title
+        self.closeIcon = closeIcon
         self.closeLabel = closeLabel
         self.onClose = onClose
         self.trailing = trailing()
@@ -43,7 +45,7 @@ struct PostingHeader<Trailing: View>: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            PostingCircleButton("xmark", label: closeLabel, action: onClose)
+            PostingCircleButton(closeIcon, label: closeLabel, action: onClose)
             Spacer(minLength: 8)
             Text(title)
                 .font(.system(size: 17, weight: .bold))
@@ -64,6 +66,8 @@ struct PostingBarButton: View {
     enum Look {
         /// Everything is there: this sends it.
         case ready
+        /// It is sent.
+        case done
         /// Leads to what is missing.
         case next
         /// Nothing to do yet.
@@ -80,22 +84,31 @@ struct PostingBarButton: View {
             HStack(spacing: 10) {
                 if isBusy { ProgressView().tint(.black) }
                 Text(title).contentTransition(.opacity)
-                if !isBusy, look != .idle { Image(systemName: look == .ready ? "arrow.up.right" : "arrow.down") }
+                if !isBusy, let icon { Image(systemName: icon).contentTransition(.symbolEffect(.replace)) }
             }
             .font(.system(size: 16, weight: .bold))
             .foregroundColor(ink)
             .frame(maxWidth: .infinity)
             .frame(height: 52)
             .background(fill, in: Capsule())
-            .festiveSnow(cornerRadius: 26, when: look == .ready)
+            .festiveSnow(cornerRadius: 26, when: look == .ready || look == .done)
         }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
         .disabled(isBusy || look == .idle)
     }
 
+    private var icon: String? {
+        switch look {
+        case .ready: return "arrow.up.right"
+        case .done: return "checkmark"
+        case .next: return "arrow.down"
+        case .idle: return nil
+        }
+    }
+
     private var ink: Color {
         switch look {
-        case .ready: return .black
+        case .ready, .done: return .black
         case .next: return JourneyVisual.pageBackground
         case .idle: return JourneyVisual.secondaryText
         }
@@ -103,7 +116,7 @@ struct PostingBarButton: View {
 
     private var fill: Color {
         switch look {
-        case .ready: return JourneyVisual.lime
+        case .ready, .done: return JourneyVisual.lime
         case .next: return JourneyVisual.primaryText
         case .idle: return JourneyVisual.softSurface
         }
@@ -261,6 +274,41 @@ struct PostingCategoryChip: View {
     }
 }
 
+/// One of a few big answers with a coloured sign, lime once it is chosen.
+struct PostingTile: View {
+    let title: String
+    let icon: String
+    let swatch: JourneyCategorySwatch
+    let isOn: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundColor(isOn ? JourneyVisual.lime : swatch.ink)
+                    .frame(width: 40, height: 40)
+                    .background(isOn ? Color.black : swatch.fill, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                Text(title)
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(isOn ? .black : JourneyVisual.primaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity, minHeight: 88)
+            .background(isOn ? JourneyVisual.lime : Theme.Colors.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(isOn ? .clear : JourneyVisual.softBorder))
+            .festiveSnow(cornerRadius: 20, when: isOn)
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.94, hapticStyle: .light))
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
 /// The page fading out under the button at the bottom of a form.
 struct PostingBarBackground: View {
     /// How far the fade reaches above the bar. Forms leave this much room, so a field being typed in stays clear of it.
@@ -288,6 +336,7 @@ struct PostingTicket<Field: Hashable, Cover: View, Stub: View>: View {
     let limit: Int
     let category: String
     let place: String
+    var placeIcon = "mappin"
     /// Set for something that was sent already.
     var status: ListingStatus?
     /// Only to look at: no pencil that promises a change.
@@ -365,7 +414,7 @@ struct PostingTicket<Field: Hashable, Cover: View, Stub: View>: View {
             }
             .clipShape(TicketPart(edge: .top))
             .contentShape(TicketPart(edge: .top))
-            .onTapGesture { focus.wrappedValue = field }
+            .onTapGesture { if !isFixed { focus.wrappedValue = field } }
             .animation(.easeOut(duration: 0.2), value: isNaming)
             .animation(.easeOut(duration: 0.2), value: title.isEmpty)
     }
@@ -382,7 +431,7 @@ struct PostingTicket<Field: Hashable, Cover: View, Stub: View>: View {
                 .frame(height: 26)
                 .background(JourneyVisual.lime, in: Capsule())
             if !place.isEmpty {
-                Label(place, systemImage: "mappin")
+                Label(place, systemImage: placeIcon)
                     .font(.system(size: 12, weight: .bold))
                     .foregroundColor(.white)
                     .lineLimit(1)
@@ -390,6 +439,7 @@ struct PostingTicket<Field: Hashable, Cover: View, Stub: View>: View {
                     .frame(height: 26)
                     .background(.black.opacity(0.35), in: Capsule())
                     .overlay(Capsule().strokeBorder(.white.opacity(0.25), lineWidth: 1))
+                    .contentTransition(.opacity)
                     .transition(.opacity)
             }
         }
@@ -399,28 +449,30 @@ struct PostingTicket<Field: Hashable, Cover: View, Stub: View>: View {
     /// While it is typed the name looks the way it is written; after that it turns into the headline of the poster.
     private var name: some View {
         ZStack(alignment: .bottomLeading) {
-            TextField(
-                "",
-                text: $title,
-                prompt: Text(prompt).foregroundStyle(.white.opacity(0.6)),
-                axis: .vertical
-            )
-            .focused(focus, equals: field)
-            .submitLabel(.next)
-            .font(Editorial.display(26))
-            .foregroundColor(.white)
-            .tint(JourneyVisual.lime)
-            .lineLimit(1...3)
-            .opacity(isNaming ? 1 : 0.011)
-            .accessibilityLabel("marketplace.field.title".localized)
-            .accessibilityIdentifier("\(identifier).title")
-            .onChange(of: title) { _, value in
-                // A name is one line, so the return key means "next" here.
-                if value.contains(where: \.isNewline) {
-                    title = value.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
-                    onTitleSubmit()
-                } else if value.count > limit {
-                    title = String(value.prefix(limit))
+            if !isFixed {
+                TextField(
+                    "",
+                    text: $title,
+                    prompt: Text(prompt).foregroundStyle(.white.opacity(0.6)),
+                    axis: .vertical
+                )
+                .focused(focus, equals: field)
+                .submitLabel(.next)
+                .font(Editorial.display(26))
+                .foregroundColor(.white)
+                .tint(JourneyVisual.lime)
+                .lineLimit(1...3)
+                .opacity(isNaming ? 1 : 0.011)
+                .accessibilityLabel("marketplace.field.title".localized)
+                .accessibilityIdentifier("\(identifier).title")
+                .onChange(of: title) { _, value in
+                    // A name is one line, so the return key means "next" here.
+                    if value.contains(where: \.isNewline) {
+                        title = value.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+                        onTitleSubmit()
+                    } else if value.count > limit {
+                        title = String(value.prefix(limit))
+                    }
                 }
             }
 
@@ -433,7 +485,7 @@ struct PostingTicket<Field: Hashable, Cover: View, Stub: View>: View {
                     .minimumScaleFactor(0.55)
                     .shadow(color: .black.opacity(0.3), radius: 8, y: 2)
                     .allowsHitTesting(false)
-                    .accessibilityHidden(true)
+                    .accessibilityHidden(!isFixed)
                     .transition(.opacity)
             }
         }

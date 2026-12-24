@@ -270,6 +270,10 @@ private struct BusinessShopDecor: UIViewRepresentable {
         func setGarland(_ count: Int?, moves: Bool) {
             garland.isHidden = count == nil
             guard count != lit || moves != twinkles else { return }
+            if lit == nil || moves != twinkles {
+                sway(blade, moves: moves)
+                sway(clock, moves: moves)
+            }
             lit = count
             twinkles = moves
             CATransaction.begin()
@@ -278,7 +282,11 @@ private struct BusinessShopDecor: UIViewRepresentable {
                 let isOn = index < (count ?? 0)
                 group.opacity = isOn ? 1 : 0.2
                 group.removeAnimation(forKey: "twinkle")
-                guard isOn, count == 3, moves else { continue }
+            }
+            CATransaction.commit()
+            // Outside the transaction: with something endless in it, it would never be over.
+            guard count == 3, moves else { return }
+            for (index, group) in bulbs.enumerated() {
                 let twinkle = CABasicAnimation(keyPath: "opacity")
                 twinkle.fromValue = 1
                 twinkle.toValue = 0.4
@@ -290,9 +298,6 @@ private struct BusinessShopDecor: UIViewRepresentable {
                 twinkle.isRemovedOnCompletion = false
                 group.add(twinkle, forKey: "twinkle")
             }
-            CATransaction.commit()
-            sway(blade, moves: moves)
-            sway(clock, moves: moves)
         }
 
         func setDoor(_ door: BusinessShopDoor, hasWreath: Bool, moves: Bool) {

@@ -203,30 +203,8 @@ struct SuggestedPlaceTile: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: category.icon)
-                    .font(.system(size: 18, weight: .semibold))
-                    .foregroundColor(isOn ? JourneyVisual.lime : category.swatch.ink)
-                    .frame(width: 40, height: 40)
-                    .background(isOn ? Color.black : category.swatch.fill, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                Text(category.title)
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(isOn ? .black : JourneyVisual.primaryText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .padding(.horizontal, 6)
-            .frame(maxWidth: .infinity, minHeight: 88)
-            .background(isOn ? JourneyVisual.lime : Theme.Colors.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(isOn ? .clear : JourneyVisual.softBorder))
-            .festiveSnow(cornerRadius: 20, when: isOn)
-            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        }
-        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.94, hapticStyle: .light))
-        .accessibilityLabel(category.title)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-        .accessibilityIdentifier("place.suggest.category.\(category.rawValue)")
+        PostingTile(title: category.title, icon: category.icon, swatch: category.swatch, isOn: isOn, action: action)
+            .accessibilityIdentifier("place.suggest.category.\(category.rawValue)")
     }
 }
 

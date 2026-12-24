@@ -59,11 +59,15 @@ final class BusinessGrowthModel: ObservableObject {
         } catch { self.error = error.localizedDescription }
     }
 
-    func reply(to review: BusinessReview, text: String) async {
+    func reply(to review: BusinessReview, text: String) async -> Bool {
         do {
             let updated = try await BusinessProAPI.replyToReview(id: review.id, text: text)
             if let index = reviews.firstIndex(where: { $0.id == review.id }) { reviews[index] = updated }
-        } catch { self.error = error.localizedDescription }
+            return true
+        } catch {
+            self.error = error.localizedDescription
+            return false
+        }
     }
 
     func decide(_ member: BusinessClubMember, approve: Bool) async {
@@ -453,6 +457,7 @@ struct BusinessPlansView: View {
 
 struct BusinessOffersPanel: View {
     @ObservedObject var growth: BusinessGrowthModel
+    let profile: BusinessProfile?
     let openPlans: () -> Void
     @State private var editing: BusinessOffer?
     @State private var creating = false
@@ -494,8 +499,8 @@ struct BusinessOffersPanel: View {
                 }
             }
         }
-        .sheet(isPresented: $creating) { BusinessOfferEditor(growth: growth, editing: nil) }
-        .sheet(item: $editing) { BusinessOfferEditor(growth: growth, editing: $0) }
+        .sheet(isPresented: $creating) { BusinessOfferEditor(growth: growth, editing: nil, profile: profile) }
+        .sheet(item: $editing) { BusinessOfferEditor(growth: growth, editing: $0, profile: profile) }
     }
 
     private var lockedCard: some View {
@@ -516,60 +521,12 @@ struct BusinessOffersPanel: View {
     }
 }
 
-struct BusinessOfferEditor: View {
-    @Environment(\.dismiss) private var dismiss
-    @ObservedObject var growth: BusinessGrowthModel
-    let editing: BusinessOffer?
-    @State private var payload = BusinessOfferPayload()
-    @State private var hasEnd = false
-    @State private var endDate = Calendar.current.date(byAdding: .day, value: 14, to: Date()) ?? Date()
-    @State private var working = false
-
-    var body: some View {
-        ProFormShell(title: editing == nil ? "business.offers.add".localized : "business.offers.edit".localized) {
-            ProField("business.offers.field.label".localized, text: $payload.discountLabel)
-            Text("business.offers.field.label_hint".localized).font(.system(size: 11)).foregroundStyle(JourneyVisual.secondaryText)
-            ProField("business.offers.field.title".localized, text: $payload.title)
-            ProTextArea("business.offers.field.description".localized, text: $payload.description, hint: "business.offers.field.description_hint".localized)
-            ProField("business.offers.field.code".localized, text: Binding(get: { payload.promoCode ?? "" }, set: { payload.promoCode = $0.isEmpty ? nil : $0.uppercased() }))
-            Toggle("business.offers.field.has_end".localized, isOn: $hasEnd).tint(JourneyVisual.lime).foregroundStyle(JourneyVisual.primaryText)
-            if hasEnd {
-                DatePicker("business.offers.field.ends".localized, selection: $endDate, in: Date()..., displayedComponents: .date)
-                    .foregroundStyle(JourneyVisual.primaryText)
-            }
-            BusinessOfferTicket(offer: preview)
-            if let error = growth.error { Text(error).font(.system(size: 13)).foregroundStyle(JourneyVisual.coral) }
-            Button {
-                working = true
-                payload.endsAt = hasEnd ? endDate : nil
-                Task {
-                    if await growth.saveOffer(payload, editing: editing) { dismiss() }
-                    working = false
-                }
-            } label: { ProSubmitLabel(title: "common.save".localized, working: working) }
-                .disabled(payload.title.count < 2 || payload.discountLabel.isEmpty || working)
-        }
-        .onAppear {
-            growth.error = nil
-            if let editing {
-                payload = BusinessOfferPayload(title: editing.title, description: editing.description, discountLabel: editing.discountLabel, promoCode: editing.promoCode, endsAt: editing.endsAt, isActive: editing.isActive)
-                if let ends = editing.endsAt { hasEnd = true; endDate = ends }
-            }
-        }
-    }
-
-    private var preview: BusinessOffer {
-        BusinessOffer(id: "preview", businessUserID: "", title: payload.title.isEmpty ? "business.offers.field.title".localized : payload.title, description: payload.description, discountLabel: payload.discountLabel.isEmpty ? "−10%" : payload.discountLabel, promoCode: payload.promoCode, endsAt: hasEnd ? endDate : nil, isActive: true, createdAt: Date(), business: nil)
-    }
-}
-
 // MARK: - Reviews tab
 
 struct BusinessReviewsPanel: View {
     @ObservedObject var growth: BusinessGrowthModel
     let profile: BusinessProfile
     @State private var replying: BusinessReview?
-    @State private var replyText = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -585,26 +542,14 @@ struct BusinessReviewsPanel: View {
                 VStack(alignment: .leading, spacing: 8) {
                     BusinessReviewRow(review: review)
                     if review.ownerReply == nil {
-                        Button("business.reviews.reply".localized) { replying = review; replyText = "" }
+                        Button("business.reviews.reply".localized) { replying = review }
                             .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(JourneyVisual.accentText)
                     }
                 }
             }
         }
-        .sheet(item: $replying) { review in
-            ProFormShell(title: "business.reviews.reply".localized) {
-                BusinessReviewRow(review: review)
-                ProTextArea("business.reviews.reply".localized, text: $replyText, hint: "business.reviews.reply_hint".localized)
-                Button {
-                    Task {
-                        await growth.reply(to: review, text: replyText)
-                        replying = nil
-                    }
-                } label: { ProSubmitLabel(title: "business.reviews.reply_send".localized, working: false) }
-                    .disabled(replyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            }
-        }
+        .sheet(item: $replying) { BusinessReviewReplyEditor(growth: growth, review: $0) }
     }
 }
 

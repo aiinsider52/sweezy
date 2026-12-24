@@ -425,20 +425,25 @@ enum BusinessText {
     }
 
     static func duration(_ minutes: Int) -> String {
-        if minutes < 60 || minutes % 60 != 0 && minutes < 120 { return "bm.duration.minutes".localized(with: "\(minutes)") }
-        let hours = Double(minutes) / 60
-        let text = hours.rounded() == hours ? "\(Int(hours))" : hours.formatted(.number.precision(.fractionLength(1)).locale(AppLanguage.current.locale))
-        return "bm.duration.hours".localized(with: text)
+        let (hours, rest) = minutes.quotientAndRemainder(dividingBy: 60)
+        return [
+            hours > 0 ? "bm.duration.hours".localized(with: "\(hours)") : nil,
+            rest > 0 || hours == 0 ? "bm.duration.minutes".localized(with: "\(rest)") : nil
+        ].compactMap(\.self).joined(separator: " ")
     }
 
     /// "75 CHF", "49,50 EUR", or nothing when the price is agreed in person.
     static func price(_ service: BusinessServiceItem?) -> String {
         guard let service, let cents = service.priceCents else { return "" }
+        return price(cents, upTo: service.priceToCents, currency: service.currency)
+    }
+
+    static func price(_ cents: Int, upTo upperCents: Int?, currency: String) -> String {
         func money(_ cents: Int) -> String {
             (Double(cents) / 100).formatted(.number.precision(.fractionLength(cents % 100 == 0 ? 0 : 2)).locale(AppLanguage.current.locale))
         }
-        let upper = service.priceToCents.map { "–" + money($0) } ?? ""
-        return "\(money(cents))\(upper) \(service.currency)"
+        let upper = upperCents.map { "–" + money($0) } ?? ""
+        return "\(money(cents))\(upper) \(currency)"
     }
 
     private static func format(_ date: Date, _ template: String, _ locale: Locale) -> String {

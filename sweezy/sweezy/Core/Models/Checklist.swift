@@ -240,6 +240,7 @@ struct ChecklistStep: Codable, Identifiable, Hashable {
     let order: Int
     
     init(
+        id: UUID = UUID(),
         title: String,
         description: String,
         estimatedTime: String? = nil,
@@ -249,7 +250,7 @@ struct ChecklistStep: Codable, Identifiable, Hashable {
         tips: [String] = [],
         order: Int
     ) {
-        self.id = UUID()
+        self.id = id
         self.title = title
         self.description = description
         self.estimatedTime = estimatedTime

@@ -62,6 +62,8 @@ class ContentService: ContentServiceProtocol {
     /// Sorted once per language: screens ask for these lists several times each time they are drawn.
     private var guidesByLanguage: [String: [Guide]] = [:]
     private var checklistsByLanguage: [String: [Checklist]] = [:]
+    /// Country and language `checklists` was put together for.
+    private var checklistsScope: String?
     @Published var places: [Place] = []
     var placesPublisher: AnyPublisher<[Place], Never> { $places.eraseToAnyPublisher() }
     @Published var templates: [DocumentTemplate] = []
@@ -97,24 +99,28 @@ class ContentService: ContentServiceProtocol {
         didLoadRemoteGuides = false
         guides = []
         checklists = []
+        checklistsScope = nil
         places = []
         templates = []
         benefitRules = []
         news = []
     }
     
-    private var cacheDirectory: URL {
-        let urls = fileManager.urls(for: .cachesDirectory, in: .userDomainMask)
-        return urls[0].appendingPathComponent("SweezyContent")
-    }
+    private let cacheDirectory: URL
+    private let defaults: UserDefaults
     
     init(
         bundle: Bundle = .main,
         errorHandler: (any ErrorHandlingServiceProtocol)? = nil,
         remoteConfigService: RemoteConfigService? = nil,
+        cacheDirectory: URL? = nil,
+        defaults: UserDefaults = .standard,
         autoLoad: Bool = true
     ) {
         self.bundle = bundle
+        self.cacheDirectory = cacheDirectory
+            ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("SweezyContent")
+        self.defaults = defaults
         self.errorHandler = errorHandler ?? ErrorHandlingService()
         self.remoteConfigService = remoteConfigService ?? RemoteConfigService()
         setupDecoder()
@@ -332,59 +338,69 @@ class ContentService: ContentServiceProtocol {
         if allowed.count != places.count { places = allowed }
     }
     
+    /// The only place that fills `checklists`. The server's list wins; until it answers, its last copy
+    /// for this language is shown, or the lists in the app when there is none.
     private func loadChecklists() async {
-        if checklists.isEmpty, let local = try? loadCountryCacheOrBundle("checklists.json", type: [Checklist].self) {
-            checklists = local
-            if countryCode == "CH" { await loadAdditionalChecklists() }
+        let country = countryCode, language = preferredLanguage
+        let filename = cacheName("checklists_\(language).json")
+        let localized = shippedChecklists("checklists_\(language).json")
+        let base = shippedChecklists("checklists.json")
+        // The server is seeded with the Ukrainian file. Those of the other languages are only in the app.
+        let extras = shippedChecklists("checklists_extra.json") + (language == "uk" ? [] : localized)
+        let shipped = localized + base + extras
+        let assemble = { (server: [Checklist]?) in
+            ChecklistCatalog.assemble(
+                server: server, localized: localized.isEmpty ? base : localized, extras: extras, shipped: shipped
+            )
         }
-        do {
-            do {
-                let remote = try await APIClient.fetchChecklists(language: preferredLanguage)
-                if !remote.isEmpty {
-                    self.checklists = remote.map { c in
-                            let steps: [ChecklistStep] = c.items.enumerated().map { i, s in
-                                ChecklistStep(
-                                    title: s,
-                                    description: s,
-                                    estimatedTime: nil,
-                                    isOptional: false,
-                                    links: [],
-                                    requiredDocuments: [],
-                                    tips: [],
-                                    order: i
-                                )
-                            }
-                            return Checklist(
-                                id: Checklist.stableUUID(from: c.id),
-                                title: c.title,
-                                description: c.description ?? "",
-                                category: .integration,
-                                estimatedDuration: "—",
-                                difficulty: .medium,
-                                steps: steps,
-                                tags: [],
-                                cantonCodes: c.subdivision_codes ?? [],
-                                priority: 0,
-                                isNew: false,
-                                language: c.language ?? "uk",
-                                verifiedAt: Self.parseBackendDate(c.verified_at),
-                                source: c.source_url,
-                                sourceTitle: c.source_title,
-                                heroImage: nil
-                            )
-                    }
-                    try? saveToCache(self.checklists, filename: cacheName("checklists.json"))
-                } else {
-                    checklists = try loadCountryCacheOrBundle("checklists.json", type: [Checklist].self) ?? []
-                }
-            } catch {
-                checklists = try loadCountryCacheOrBundle("checklists.json", type: [Checklist].self) ?? []
-            }
-            if countryCode == "CH" { await loadAdditionalChecklists() }
-        } catch {
-            AppLogger.content("Error loading checklists: \(error)", isError: true)
-            checklists = []
+
+        adoptOldCache(as: filename, language: language, shipped: shipped)
+        let scope = checklistScope
+        if checklistsScope != scope {
+            checklistsScope = scope
+            checklists = assemble((try? loadFromCache(filename, type: [Checklist].self)) ?? nil)
         }
+
+        // An empty answer also stands for a server error. Either way the list on screen stays.
+        guard let remote = try? await APIClient.fetchChecklists(language: language), !remote.isEmpty,
+              country == countryCode, language == preferredLanguage else { return }
+        let server = remote.map { item in
+            Checklist(
+                id: Checklist.stableUUID(from: item.id),
+                title: item.title,
+                description: item.description ?? "",
+                category: .integration,
+                estimatedDuration: "—",
+                steps: item.items.enumerated().map { ChecklistStep(title: $1, description: $1, order: $0) },
+                cantonCodes: item.subdivision_codes ?? [],
+                language: item.language ?? "uk",
+                verifiedAt: Self.parseBackendDate(item.verified_at),
+                source: item.source_url,
+                sourceTitle: item.source_title
+            )
+        }
+        try? saveToCache(server, filename: filename)
+        checklists = assemble(server)
+    }
+
+    private var checklistScope: String { "\(countryCode)-\(preferredLanguage)" }
+
+    /// The lists in the app are about Switzerland. Read from the bundle, so an update is never hidden by a cached copy.
+    private func shippedChecklists(_ filename: String) -> [Checklist] {
+        guard countryCode == "CH" else { return [] }
+        return (try? loadFromBundle(filename, type: [Checklist].self)) ?? []
+    }
+
+    /// Older versions gave the steps from the server new ids on every load, so ticks made on them were
+    /// lost at the next one. The copy they saved still has the last ids: move those ticks, and keep the
+    /// copy for this language until the server answers.
+    private func adoptOldCache(as filename: String, language: String, shipped: [Checklist]) {
+        let oldFilename = cacheName("checklists.json")
+        guard let old = (try? loadFromCache(oldFilename, type: [Checklist].self)) ?? nil else { return }
+        JourneyPlanProgress.moveTicks(from: old, to: ChecklistCatalog.complete(old, from: shipped), defaults: defaults)
+        let sameLanguage = old.filter { ($0.language ?? "uk") == language }
+        if !sameLanguage.isEmpty { try? saveToCache(sameLanguage, filename: filename) }
+        try? fileManager.removeItem(at: cacheDirectory.appendingPathComponent(oldFilename))
     }
     
     private func loadBundledPlaces() async {
@@ -583,16 +599,6 @@ class ContentService: ContentServiceProtocol {
 
         AppLogger.content("Total guides loaded: \(guides.count)")
     }
-    private func loadAdditionalChecklists(language: String? = nil) async {
-        _ = language // reserved for future language-specific extras
-        for filename in ["checklists_extra.json"] {
-            if let extra = try? loadFromCache(filename, type: [Checklist].self) {
-                checklists.append(contentsOf: extra)
-            } else if let bundled = try? loadFromBundle(filename, type: [Checklist].self) {
-                checklists.append(contentsOf: bundled)
-            }
-        }
-    }
     func places(inCountry code: String) -> AsyncStream<[Place]> {
         let country = code.uppercased(), bundle = bundle, policy = safetyPolicy
         return AsyncStream { continuation in
@@ -780,7 +786,8 @@ class ContentService: ContentServiceProtocol {
         if let sorted = checklistsByLanguage[language] { return sorted }
         let sorted = checklists
             .filter { ($0.language ?? "uk") == language }
-            .sorted { $0.priority > $1.priority }
+            // The server sends its rows in no fixed order.
+            .sorted { $0.priority != $1.priority ? $0.priority > $1.priority : $0.title < $1.title }
         checklistsByLanguage[language] = sorted
         return sorted
     }
@@ -910,26 +917,6 @@ class ContentService: ContentServiceProtocol {
         enforceSafetyPolicy()
         self.preferredLanguage = lang
 
-        // Load locale-specific checklists
-        do {
-            if let arr = try self.loadFromCache("checklists_\(lang).json", type: [Checklist].self) {
-                self.checklists = arr
-            } else if let bundled = try self.loadFromBundle("checklists_\(lang).json", type: [Checklist].self) {
-                self.checklists = bundled
-            } else if let cachedFallback = try self.loadFromCache("checklists.json", type: [Checklist].self) {
-                self.checklists = cachedFallback
-            } else if let fallback = try self.loadFromBundle("checklists.json", type: [Checklist].self) {
-                // Fallback to base (Ukrainian) bundle content if locale-specific is missing
-                self.checklists = fallback
-            } else {
-                // Keep existing content as last resort
-                // (prevents empty UI if localized files are absent)
-            }
-        } catch {
-            // Keep existing content on error to avoid blank lists
-        }
-        await self.loadAdditionalChecklists(language: lang)
-
         // Benefit rules (optional per language; missing file is not treated as error)
         if let cached = try? self.loadFromCache("benefit_rules_\(lang).json", type: [BenefitRule].self) {
             self.benefitRules = cached
@@ -939,5 +926,8 @@ class ContentService: ContentServiceProtocol {
             // Keep existing benefitRules loaded from base files to avoid empty state and noisy errors
         }
         await self.loadAdditionalBenefitRules()
+
+        // `loadContent` already did this for the language it ran with.
+        if checklistsScope != checklistScope { await loadChecklists() }
     }
 }

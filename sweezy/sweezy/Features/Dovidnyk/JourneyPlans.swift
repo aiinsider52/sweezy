@@ -24,7 +24,27 @@ enum JourneyPlanProgress {
     static func completed(_ checklist: Checklist, defaults: UserDefaults = .standard) -> Set<UUID> {
         let key = AccountScopedStorage.checklistCompletedKey(for: checklist.id)
         let values = defaults.array(forKey: key) as? [String] ?? []
-        return Set(values.compactMap(UUID.init(uuidString:)))
+        return Set(values.compactMap(UUID.init(uuidString:))).intersection(checklist.steps.map(\.id))
+    }
+
+    /// Moves saved ticks to the new ids of the same steps, for every account on this phone.
+    /// `new` holds the same checklists and steps as `old`, in the same order.
+    static func moveTicks(from old: [Checklist], to new: [Checklist], defaults: UserDefaults = .standard) {
+        let savedKeys = defaults.dictionaryRepresentation().keys.filter { $0.hasSuffix(".completed") }
+        var moved = false
+        for (before, after) in zip(old, new) {
+            let newIDs = Dictionary(zip(before.steps, after.steps).map { ($0.id, $1.id) }, uniquingKeysWith: { first, _ in first })
+            let lasting = Set(after.steps.map(\.id))
+            for key in savedKeys where key.hasSuffix(".checklist.\(before.id.uuidString).completed") {
+                let saved = Set((defaults.stringArray(forKey: key) ?? []).compactMap(UUID.init(uuidString:)))
+                // An id that is neither old nor new belongs to an even earlier load; its step is unknown.
+                let kept = Set(saved.compactMap { lasting.contains($0) ? $0 : newIDs[$0] })
+                guard kept != saved else { continue }
+                defaults.set(kept.map(\.uuidString), forKey: key)
+                moved = true
+            }
+        }
+        if moved { defaults.set(defaults.integer(forKey: versionKey) &+ 1, forKey: versionKey) }
     }
 
     static func nextStep(in checklist: Checklist, completed: Set<UUID>) -> ChecklistStep? {

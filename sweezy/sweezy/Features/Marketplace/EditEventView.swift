@@ -75,6 +75,7 @@ struct EditEventView: View {
                     .animation(.easeOut(duration: 0.2), value: changed)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .clearsTheClock()
                 .safeAreaInset(edge: .bottom, spacing: PostingBarBackground.fade) { bottomBar(page, changed: changed) }
                 .revealsField($focused, on: page, title: .title, poster: Part.poster)
             }

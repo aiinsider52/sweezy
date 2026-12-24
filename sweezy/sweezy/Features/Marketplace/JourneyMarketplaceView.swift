@@ -243,26 +243,13 @@ struct JourneyMarketplaceView: View {
                 }
                 showInbox = true
             } label: {
-                Image(systemName: "bubble.left.and.bubble.right")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(JourneyVisual.primaryText)
-                    .frame(width: 44, height: 44)
-                    .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
-                    .overlay(alignment: .topTrailing) {
-                        if appContainer.chatStore.unreadCount > 0 {
-                            Text("\(min(appContainer.chatStore.unreadCount, 99))")
-                                .font(.system(size: 10, weight: .black).monospacedDigit())
-                                .foregroundColor(.black)
-                                .padding(.horizontal, 5)
-                                .frame(minWidth: 19, minHeight: 19)
-                                .background(JourneyVisual.lime, in: Capsule())
-                                .offset(x: 4, y: -3)
-                        }
-                    }
-                    .contentShape(Circle())
+                ChatMark(unread: appContainer.chatStore.unreadCount)
+                    .frame(width: 48, height: 48)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(CardPressStyle())
             .accessibilityLabel("chat.accessibility.inbox".localized(with: appContainer.chatStore.unreadCount))
+            .accessibilityIdentifier("marketplace.chats")
 
             Button(action: handleCreateTap) {
                 Image(systemName: "plus")

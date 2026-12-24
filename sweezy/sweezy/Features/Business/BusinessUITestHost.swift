@@ -4,6 +4,7 @@ import SwiftUI
 struct BusinessUITestHost: View {
     enum Screen {
         case onboarding
+        case registration
         case plans
         case page(String)
         case dashboard
@@ -12,6 +13,7 @@ struct BusinessUITestHost: View {
     let screen: Screen
     @StateObject private var model = BusinessProViewModel()
     @StateObject private var growth = BusinessGrowthModel()
+    @StateObject private var mode = BusinessModeStore()
 
     init(screen: Screen) {
         self.screen = screen
@@ -28,6 +30,7 @@ struct BusinessUITestHost: View {
     var body: some View {
         switch screen {
         case .onboarding: BusinessOnboardingFlow(model: model)
+        case .registration: BusinessRegistration().environmentObject(mode)
         case .plans: BusinessPlansView(growth: growth)
         case .page(let id): BusinessPageView(businessID: id)
         case .dashboard: MarketplaceProDashboardView(dashboard: nil, listings: []) { _ in }

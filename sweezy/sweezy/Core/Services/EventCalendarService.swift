@@ -37,6 +37,20 @@ final class EventCalendarService: ObservableObject {
         try store.save(calendarEvent, span: .thisEvent)
     }
 
+    /// A meeting agreed in a chat.
+    func add(title: String, startsAt: Date, location: String) async throws {
+        guard try await store.requestFullAccessToEvents() else { throw CalendarError.denied }
+        guard let calendar = store.defaultCalendarForNewEvents else { throw CalendarError.noCalendar }
+        let entry = EKEvent(eventStore: store)
+        entry.title = title
+        entry.startDate = startsAt
+        entry.endDate = startsAt.addingTimeInterval(60 * 60)
+        if !location.isEmpty { entry.location = location }
+        entry.calendar = calendar
+        entry.addAlarm(EKAlarm(relativeOffset: -60 * 60))
+        try store.save(entry, span: .thisEvent)
+    }
+
     /// All-day entries (holidays, short days); a day that already has an entry with the same title is skipped.
     /// Returns how many entries were added.
     func addAllDay(_ items: [(title: String, notes: String, date: Date)]) async throws -> Int {

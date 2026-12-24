@@ -12,6 +12,10 @@ struct BusinessOnboardingFlow: View {
     @State private var step: Step = .intro
     @State private var payload = BusinessProfilePayload()
     @State private var country: ResidenceCountry = ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland
+    @State private var address = PostalAddress()
+    @State private var savedAddress = PostalAddress()
+    @State private var phone = PhoneNumber(nil, home: APIClient.countryCode)
+    @State private var savedPhone = PhoneNumber(nil, home: APIClient.countryCode)
     @State private var telegram = ""
     @State private var instagram = ""
     @State private var working = false
@@ -247,6 +251,8 @@ struct BusinessOnboardingFlow: View {
             .pickerStyle(.segmented)
             .onChange(of: country) { _, value in
                 payload.countryCode = value.rawValue
+                address.postcode = PostalAddress.postcode(address.postcode, in: value)
+                if phone.isEmpty, let dial = DialCountry.find(value.rawValue) { phone.country = dial }
                 payload.subdivisionCode = CountryCatalog.subdivisions(for: value).first?.code ?? payload.subdivisionCode
             }
             VStack(alignment: .leading, spacing: 7) {
@@ -261,8 +267,12 @@ struct BusinessOnboardingFlow: View {
                 .frame(height: 48)
                 .businessCard()
             }
-            ProField("business.field.city".localized, text: $payload.city)
-            ProField("business.field.address".localized, text: optional($payload.address))
+            HStack(alignment: .top, spacing: 10) {
+                ProField("bm.reg.postcode".localized, text: Binding(get: { address.postcode }, set: { address.postcode = PostalAddress.postcode($0, in: country) }), keyboard: .numberPad)
+                    .frame(width: 116)
+                ProField("business.field.city".localized, text: $address.town)
+            }
+            ProField("bm.reg.street".localized, text: $address.street)
             Text("business.field.address_hint".localized)
                 .font(.system(size: 11))
                 .foregroundStyle(JourneyVisual.secondaryText)
@@ -281,7 +291,11 @@ struct BusinessOnboardingFlow: View {
                 imagePicker(.logo, title: "business.field.logo".localized, url: payload.logoURL, selection: $logoItem)
                 imagePicker(.cover, title: "business.field.cover".localized, url: payload.coverURL, selection: $coverItem)
             }
-            ProField("business.field.phone".localized, text: optional($payload.phone), keyboard: .phonePad)
+            HStack(alignment: .bottom, spacing: 10) {
+                DialCodeButton(country: $phone.country, height: 50, fill: Theme.Colors.card)
+                ProField("business.field.phone".localized, text: Binding(get: { phone.national }, set: { if $0 != phone.national { phone.enter($0) } }), keyboard: .phonePad)
+            }
+            PhoneDigitsHint(phone: phone, isTyping: true)
             ProField("Email", text: optional($payload.email), keyboard: .emailAddress)
             ProField("business.field.website".localized, text: optional($payload.website), keyboard: .URL)
             HStack(spacing: 10) {
@@ -316,7 +330,7 @@ struct BusinessOnboardingFlow: View {
                 }
                 HStack(spacing: 6) {
                     BusinessPill(title: (BusinessKind(rawValue: payload.kind) ?? .business).title, icon: (BusinessKind(rawValue: payload.kind) ?? .business).icon)
-                    BusinessPill(title: payload.city, icon: "mappin")
+                    BusinessPill(title: address.town, icon: "mappin")
                     if payload.languages.contains("uk") { BusinessPill(title: "business.speaks_ukrainian".localized, icon: "bubble.left.fill", highlighted: true) }
                 }
                 Text(payload.description)
@@ -393,8 +407,11 @@ struct BusinessOnboardingFlow: View {
         case .intro: return true
         case .identity: return !payload.kind.isEmpty && !payload.category.isEmpty
         case .story: return payload.displayName.trimmingCharacters(in: .whitespaces).count >= 2 && payload.description.trimmingCharacters(in: .whitespacesAndNewlines).count >= 30
-        case .place: return payload.city.trimmingCharacters(in: .whitespaces).count >= 2 && !payload.languages.isEmpty && (payload.kind == BusinessKind.club.rawValue || !payload.deliveryModes.isEmpty)
-        case .contacts: return [payload.phone, payload.email, payload.website].contains { !($0 ?? "").isEmpty } || !telegram.isEmpty || !instagram.isEmpty
+        case .place: return address.town.trimmed.count >= 2 && !payload.languages.isEmpty && (payload.kind == BusinessKind.club.rawValue || !payload.deliveryModes.isEmpty)
+        case .contacts:
+            // A number saved before may stay as it was; a new one has to be complete.
+            guard phone.isEmpty || phone.isValid || phone == savedPhone else { return false }
+            return !phone.isEmpty || [payload.email, payload.website].contains { !($0 ?? "").isEmpty } || !telegram.isEmpty || !instagram.isEmpty
         case .review: return true
         }
     }
@@ -420,6 +437,10 @@ struct BusinessOnboardingFlow: View {
             payload.deliveryModes = ["onsite"]
             payload.serviceArea = [payload.subdivisionCode]
         }
+        address = PostalAddress(line: payload.address, town: payload.city)
+        savedAddress = address
+        phone = PhoneNumber(payload.phone, home: payload.countryCode)
+        savedPhone = phone
         if !startsAtIntro { step = .identity }
     }
 
@@ -429,6 +450,12 @@ struct BusinessOnboardingFlow: View {
         payload.socialLinks["telegram"] = telegram.trimmingCharacters(in: .whitespaces).isEmpty ? nil : telegram.trimmingCharacters(in: .whitespaces)
         payload.socialLinks["instagram"] = instagram.trimmingCharacters(in: .whitespaces).isEmpty ? nil : instagram.trimmingCharacters(in: .whitespaces)
         payload.canton = payload.subdivisionCode
+        // What nobody touched is sent the way it was saved.
+        if address != savedAddress {
+            payload.address = address.line
+            payload.city = address.town.trimmed
+        }
+        if phone != savedPhone { payload.phone = phone.line }
         if payload.serviceArea.isEmpty { payload.serviceArea = [payload.subdivisionCode] }
         if payload.kind == BusinessKind.club.rawValue && payload.deliveryModes.isEmpty { payload.deliveryModes = ["onsite"] }
         Task {
@@ -450,7 +477,8 @@ struct BusinessOnboardingFlow: View {
 
     /// Map pin for the directory; the address stays the source of truth if geocoding fails.
     private func geocodeAddress() async {
-        let parts = [payload.address, payload.city, country.nativeName].compactMap { $0 }.filter { !$0.isEmpty }
+        let place = "\(address.postcode) \(address.town.trimmed)".trimmed
+        let parts = [address.street.trimmed, place, country.nativeName].filter { !$0.isEmpty }
         guard !parts.isEmpty else { return }
         if let placemark = try? await CLGeocoder().geocodeAddressString(parts.joined(separator: ", ")).first,
            let location = placemark.location {

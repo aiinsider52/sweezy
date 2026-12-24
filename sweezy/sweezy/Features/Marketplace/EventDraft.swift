@@ -208,10 +208,6 @@ extension EventDraft {
     }
 }
 
-private extension String {
-    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
-}
-
 extension String {
     var nilIfBlank: String? { trimmed.isEmpty ? nil : trimmed }
 }

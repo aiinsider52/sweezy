@@ -8,6 +8,10 @@ final class ChatStore: ObservableObject {
     @Published private(set) var unreadCount = 0
     @Published private(set) var isConnected = false
     @Published private(set) var isLoading = false
+    /// The server has answered at least once, so an empty list really is empty.
+    @Published private(set) var hasLoaded = false
+    /// Words that were typed but not sent. They stay on this phone and go with the session.
+    @Published private(set) var drafts: [String: String] = [:]
     @Published private(set) var loadingOlderConversationIDs: Set<String> = []
     @Published private(set) var olderMessageConversationIDs: Set<String> = []
     @Published private(set) var hasMoreActiveConversations = false
@@ -27,6 +31,51 @@ final class ChatStore: ObservableObject {
     private var nextConversationCursor: [Bool: String] = [:]
     private var typingExpiryTasks: [String: Task<Void, Never>] = [:]
     private var fallbackPollingTask: Task<Void, Never>?
+    /// The last message reported as read, so an open conversation does not repeat it every few seconds.
+    private var reportedRead: [String: String] = [:]
+    private var openedToTheStart: Set<String> = []
+    #if DEBUG
+    /// Conversations for tests and pictures. Nothing leaves the phone.
+    private(set) var isSample = false
+    private var sampleOlder: [String: [ChatMessage]] = [:]
+
+    func loadSample(_ conversations: [ChatConversation], messages: [String: [ChatMessage]], userID: String) {
+        isSample = true
+        activeUserID = userID
+        started = true
+        isConnected = true
+        hasLoaded = true
+        self.conversations = conversations
+        // In pages of 50, as from the server.
+        self.messages = messages.mapValues { Array($0.suffix(50)) }
+        sampleOlder = messages.filter { $0.value.count > 50 }.mapValues { Array($0.dropLast(50)) }
+        olderMessageConversationIDs = Set(sampleOlder.keys)
+        unreadCount = conversations.reduce(0) { $0 + $1.unreadCount }
+    }
+
+    private func loadOlderSample(_ conversationID: String) async {
+        guard let rest = sampleOlder[conversationID], loadingOlderConversationIDs.insert(conversationID).inserted else { return }
+        try? await Task.sleep(for: .seconds(6))
+        messages[conversationID] = mergedMessages(Array(rest.suffix(50)) + messages[conversationID, default: []])
+        sampleOlder[conversationID] = rest.count > 50 ? Array(rest.dropLast(50)) : nil
+        if sampleOlder[conversationID] == nil { olderMessageConversationIDs.remove(conversationID) }
+        loadingOlderConversationIDs.remove(conversationID)
+    }
+
+    func receiveSample(_ message: ChatMessage) {
+        replaceMessage(message, matchingClientID: message.clientMessageID)
+        updateConversationPreview(with: message)
+    }
+
+    func typeSample(_ isTyping: Bool, in conversationID: String) {
+        if isTyping { typingConversationIDs.insert(conversationID) } else { typingConversationIDs.remove(conversationID) }
+    }
+    #else
+    private let isSample = false
+    #endif
+
+    /// Whose messages stand on the right.
+    var userID: String { activeUserID ?? KeychainStore.get("user_id") ?? "" }
 
     init() {
         socket.onConnectionChange = { [weak self] connected in self?.isConnected = connected }
@@ -34,6 +83,7 @@ final class ChatStore: ObservableObject {
     }
 
     func start() async {
+        if isSample { return }
         guard let userID = KeychainStore.get("user_id"), !userID.isEmpty else {
             stop()
             return
@@ -43,6 +93,7 @@ final class ChatStore: ObservableObject {
             let snapshot = await cache.load(userID: userID)
             conversations = snapshot.conversations
             messages = snapshot.messages
+            unreadCount = conversations.reduce(0) { $0 + $1.unreadCount }
         }
         if !started {
             started = true
@@ -52,8 +103,13 @@ final class ChatStore: ObservableObject {
     }
 
     func stop() {
+        if isSample { return }
         started = false
         activeUserID = nil
+        hasLoaded = false
+        drafts = [:]
+        reportedRead = [:]
+        openedToTheStart = []
         socket.disconnect()
         conversations = []
         messages = [:]
@@ -79,24 +135,28 @@ final class ChatStore: ObservableObject {
     }
 
     func refresh() async {
-        guard activeUserID != nil else { return }
+        guard let userID = activeUserID, !isSample else { return }
         isLoading = conversations.isEmpty
         defer { isLoading = false }
         var failed = false
-        do {
-            let active = try await ChatAPI.conversations()
+        async let activePage = try? ChatAPI.conversations()
+        async let archivedPage = try? ChatAPI.conversations(archived: true)
+        let (active, archived) = await (activePage, archivedPage)
+        // Somebody else may have signed in while the server was answering.
+        guard activeUserID == userID else { return }
+        if let active {
             setNextConversationCursor(active.nextCursor, archived: false)
             replaceConversations(with: active.items, archived: false)
-        } catch {
+        } else {
             failed = true
         }
-        do {
-            let archived = try await ChatAPI.conversations(archived: true)
+        if let archived {
             setNextConversationCursor(archived.nextCursor, archived: true)
             replaceConversations(with: archived.items, archived: true)
-        } catch {
+        } else {
             failed = true
         }
+        hasLoaded = hasLoaded || active != nil
         conversations.sort { ($0.lastMessageAt ?? $0.createdAt) > ($1.lastMessageAt ?? $1.createdAt) }
         unreadCount = conversations.reduce(0) { $0 + $1.unreadCount }
         conversationLoadError = failed ? "chat.error.partial_load".localized : nil
@@ -139,6 +199,13 @@ final class ChatStore: ObservableObject {
         return conversation
     }
 
+    /// A conversation that was opened from somewhere else (a business page, a profile) joins the list at once.
+    func keep(_ conversation: ChatConversation) {
+        guard !conversations.contains(where: { $0.id == conversation.id }) else { return }
+        upsert(conversation)
+        persist()
+    }
+
     func conversation(id: String) async -> ChatConversation? {
         if let cached = conversations.first(where: { $0.id == id }) { return cached }
         do {
@@ -166,28 +233,44 @@ final class ChatStore: ObservableObject {
         }
     }
 
-    func loadMessages(conversationID: String, force: Bool = false) async {
-        if !force, messages[conversationID]?.isEmpty == false { return }
+    /// False when the server no longer has this conversation.
+    @discardableResult
+    func loadMessages(conversationID: String, force: Bool = false) async -> Bool {
+        if isSample { return true }
+        if !force, messages[conversationID]?.isEmpty == false { return true }
         do {
             let page = try await ChatAPI.messages(conversationID: conversationID)
             let pending = messages[conversationID, default: []].filter {
                 $0.deliveryState == .sending || $0.deliveryState == .failed
             }
-            messages[conversationID] = mergedMessages(page.items + pending)
-            setNextMessageCursor(page.nextCursor, conversationID: conversationID)
+            // The older pages that were already opened stay.
+            let oldest = page.items.map(\.createdAt).min()
+            let opened = messages[conversationID, default: []].filter { message in
+                page.nextCursor != nil && oldest.map { message.createdAt < $0 } ?? false
+            }
+            let merged = mergedMessages(opened + page.items + pending)
+            if messages[conversationID] != merged { messages[conversationID] = merged }
+            if opened.isEmpty || (nextMessageCursor[conversationID] == nil && !openedToTheStart.contains(conversationID)) {
+                setNextMessageCursor(page.nextCursor, conversationID: conversationID)
+            }
             errorMessage = nil
             persist()
             await markLatestRead(conversationID: conversationID)
         } catch {
             if ChatAPI.isNotFound(error) {
                 removeStaleConversation(conversationID)
+                return false
             } else {
                 errorMessage = error.localizedDescription
             }
         }
+        return true
     }
 
     func loadOlderMessages(conversationID: String) async {
+        #if DEBUG
+        if isSample { return await loadOlderSample(conversationID) }
+        #endif
         guard let cursor = nextMessageCursor[conversationID],
               !loadingOlderConversationIDs.contains(conversationID) else { return }
         loadingOlderConversationIDs.insert(conversationID)
@@ -195,6 +278,7 @@ final class ChatStore: ObservableObject {
         do {
             let page = try await ChatAPI.messages(conversationID: conversationID, before: cursor)
             messages[conversationID] = mergedMessages(page.items + messages[conversationID, default: []])
+            if page.nextCursor == nil { openedToTheStart.insert(conversationID) }
             setNextMessageCursor(page.nextCursor, conversationID: conversationID)
             errorMessage = nil
             persist()
@@ -217,6 +301,15 @@ final class ChatStore: ObservableObject {
             deliveryState: .sending
         )
         replaceMessage(optimistic, matchingClientID: clientMessageID)
+        #if DEBUG
+        if isSample {
+            var sent = optimistic
+            sent.deliveryState = .delivered
+            replaceMessage(sent, matchingClientID: clientMessageID)
+            updateConversationPreview(with: sent)
+            return
+        }
+        #endif
         do {
             let sent = try await ChatAPI.send(conversationID: conversationID, clientMessageID: clientMessageID, body: trimmed)
             replaceMessage(sent, matchingClientID: clientMessageID)
@@ -225,8 +318,8 @@ final class ChatStore: ObservableObject {
         } catch {
             var failed = optimistic
             failed.deliveryState = .failed
+            // The message itself says that it was not sent and offers to try again.
             replaceMessage(failed, matchingClientID: clientMessageID)
-            errorMessage = error.localizedDescription
         }
         persist()
     }
@@ -237,9 +330,12 @@ final class ChatStore: ObservableObject {
 
     func markLatestRead(conversationID: String) async {
         guard let userID = activeUserID,
-              let latest = messages[conversationID]?.last(where: { $0.senderID != userID }) else { return }
+              let latest = messages[conversationID]?.last(where: { $0.senderID != userID }),
+              reportedRead[conversationID] != latest.id || conversations.contains(where: { $0.id == conversationID && $0.unreadCount > 0 })
+        else { return }
         do {
-            try await ChatAPI.markRead(conversationID: conversationID, messageID: latest.id)
+            if !isSample { try await ChatAPI.markRead(conversationID: conversationID, messageID: latest.id) }
+            reportedRead[conversationID] = latest.id
             if let index = conversations.firstIndex(where: { $0.id == conversationID }) {
                 unreadCount = max(0, unreadCount - conversations[index].unreadCount)
                 conversations[index].unreadCount = 0
@@ -250,7 +346,23 @@ final class ChatStore: ObservableObject {
         }
     }
 
+    func setDraft(_ text: String, conversationID: String) {
+        let text = text.trimmed
+        guard drafts[conversationID] ?? "" != text else { return }
+        drafts[conversationID] = text.isEmpty ? nil : text
+    }
+
+    /// The address or number this person sent last, so it need not be typed twice.
+    func lastCard(where matches: (ChatCard) -> Bool) -> ChatCard? {
+        messages.values.joined()
+            .filter { $0.senderID == userID }
+            .sorted { $0.createdAt > $1.createdAt }
+            .lazy.compactMap { ChatCard($0.body) }
+            .first(where: matches)
+    }
+
     func setTyping(_ value: Bool, conversationID: String) {
+        if isSample { return }
         socket.sendTyping(conversationID: conversationID, isTyping: value)
     }
 
@@ -259,6 +371,7 @@ final class ChatStore: ObservableObject {
         let previousValue = conversations[index].archived
         conversations[index].archived = archived
         errorMessage = nil
+        if isSample { return }
         persist()
 
         do {
@@ -280,6 +393,10 @@ final class ChatStore: ObservableObject {
     }
 
     func setMuted(_ muted: Bool, conversationID: String) async {
+        if isSample {
+            if let index = conversations.firstIndex(where: { $0.id == conversationID }) { conversations[index].muted = muted }
+            return
+        }
         do {
             let updated = try await ChatAPI.update(conversationID: conversationID, muted: muted)
             upsert(updated)
@@ -463,7 +580,7 @@ final class ChatStore: ObservableObject {
     }
 
     private func persist() {
-        guard let userID = activeUserID else { return }
+        guard let userID = activeUserID, !isSample else { return }
         let conversations = conversations
         let messages = messages
         Task { await cache.save(userID: userID, conversations: conversations, messages: messages) }

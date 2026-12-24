@@ -59,7 +59,7 @@ struct SettingsView: View {
                     VStack(spacing: 12) {
                         editorialSettingsHero
                         settingsProfileHero
-                        BusinessModeCard { showingAuthEntry = true }
+                        BusinessModeCard()
                         editorialPlanCard
                         editorialSettingsSections
                             .padding(.top, 10)

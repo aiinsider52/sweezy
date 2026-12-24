@@ -46,6 +46,7 @@ struct CreateEventView: View {
                     .padding(.bottom, 28)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .clearsTheClock()
                 .safeAreaInset(edge: .bottom, spacing: PostingBarBackground.fade) { bottomBar(page) }
                 .revealsField($focused, on: page, title: .title, poster: Part.poster)
             }

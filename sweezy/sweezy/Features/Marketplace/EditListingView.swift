@@ -87,6 +87,7 @@ struct EditListingView: View {
                     .disabled(isSaving)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .clearsTheClock()
                 .safeAreaInset(edge: .bottom, spacing: PostingBarBackground.fade) { bottomBar(page, changed: changed) }
                 .revealsField($focused, on: page, title: .title, poster: Part.poster)
             }

@@ -223,7 +223,6 @@ struct PaginatedTextPDFExporter {
 }
 
 private extension String {
-    var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
     var normalizedLines: [String] {
         components(separatedBy: .newlines).map(\.trimmed).filter { !$0.isEmpty }
     }

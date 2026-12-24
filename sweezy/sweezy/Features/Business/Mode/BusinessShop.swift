@@ -17,6 +17,30 @@ enum BusinessShopDoor {
     case plain, checking, open
 }
 
+/// How the building looks for a trade. All pictures share one grid, so the sign, the garland and the door
+/// decorations sit in the same place on each of them.
+enum BusinessShopLook: String, CaseIterable {
+    case store, salon, cafe, workshop, office
+
+    init(_ category: BusinessCategory) {
+        switch category {
+        case .beauty: self = .salon
+        case .food: self = .cafe
+        case .repair, .auto, .moving, .cleaning: self = .workshop
+        case .health, .legal, .translation, .finance, .education, .it: self = .office
+        case .retail, .events, .community, .other: self = .store
+        }
+    }
+
+    private var asset: String { self == .store ? "business-shop" : "business-shop-\(rawValue)" }
+    /// In the snow with the windows lit.
+    var lit: String { "\(asset)-on" }
+    /// In the snow with the windows dark.
+    var dark: String { "\(asset)-off" }
+    /// Without snow, for the rest of the year.
+    var plain: String { "\(asset)-plain" }
+}
+
 /// The owner's business as a little shop: their name on the sign, their trade on the blade sign,
 /// their house number by the door. Everything is drawn on the picture's own 900 × 619 grid.
 struct BusinessShop: View {
@@ -39,6 +63,7 @@ struct BusinessShop: View {
     @State private var igniting: BusinessShopLights?
 
     private var isWinter: Bool { festiveDecor && FestiveSeason.isSeasonNow }
+    private var look: BusinessShopLook { BusinessShopLook(category) }
     private var scale: CGFloat { width / 900 }
     private var shown: BusinessShopLights { igniting ?? lights }
     private var windowGlow: Double { shown.windows ? glow : 0 }
@@ -48,14 +73,9 @@ struct BusinessShop: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
-            if isWinter {
-                Image("business-shop-off").resizable()
-                Image("business-shop-on").resizable().opacity(windowGlow)
-            } else {
-                Image("business-shop-plain").resizable()
-                    .saturation(shown.windows ? 1 : 0.25)
-                    .brightness(shown.windows ? 0 : -0.08)
-            }
+            building
+                .id(look)
+                .transition(.opacity)
             Ellipse()
                 .fill(RadialGradient(
                     colors: [Color(red: 1, green: 0.72, blue: 0.27).opacity(0.42), .clear],
@@ -88,11 +108,25 @@ struct BusinessShop: View {
         }
         .frame(width: width, height: width * Self.ratio, alignment: .topLeading)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.6), value: lights)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.45), value: look)
         .animation(reduceMotion ? nil : .spring(response: 0.45, dampingFraction: 0.6), value: Self.houseNumber(in: address))
         .task(id: ignites) { if ignites { await ignite() } }
         .environment(\.colorScheme, .light)
         .accessibilityHidden(true)
         .allowsHitTesting(false)
+    }
+
+    private var building: some View {
+        ZStack {
+            if isWinter {
+                Image(look.dark).resizable()
+                Image(look.lit).resizable().opacity(windowGlow)
+            } else {
+                Image(look.plain).resizable()
+                    .saturation(shown.windows ? 1 : 0.25)
+                    .brightness(shown.windows ? 0 : -0.08)
+            }
+        }
     }
 
     private var sign: some View {

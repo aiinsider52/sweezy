@@ -133,6 +133,7 @@ struct CreateListingView: View {
                     .padding(.bottom, 28)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .clearsTheClock()
                 // Part of the safe area, so the field being typed in stops above the bar, not behind it.
                 .safeAreaInset(edge: .bottom, spacing: PostingBarBackground.fade) { publishBar }
             }

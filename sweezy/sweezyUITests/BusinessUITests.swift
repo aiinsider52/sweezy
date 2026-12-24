@@ -38,6 +38,134 @@ final class BusinessUITests: XCTestCase {
         XCTAssertTrue(next.isEnabled)
     }
 
+    /// The little shop turns into a salon, a café, a workshop or an office with the trade that is picked.
+    @MainActor
+    func testShopFollowsTheTrade() throws {
+        for (theme, season) in [("light", "on"), ("dark", "off")] {
+            let app = launch(["--ui-test-business-registration", "-festiveSeason", season], theme: theme)
+            let start = app.buttons["business.welcome.start"]
+            XCTAssertTrue(start.waitForExistence(timeout: 20))
+            Thread.sleep(forTimeInterval: 2)
+            keepScreenshot(app, name: "shop-welcome-\(theme)")
+            start.tap()
+            for trade in ["beauty", "food", "repair", "legal", "retail"] {
+                let tile = app.buttons["business.category.\(trade)"]
+                XCTAssertTrue(tile.waitForExistence(timeout: 5), trade)
+                tile.tap()
+                XCTAssertTrue(tile.isSelected, trade)
+                Thread.sleep(forTimeInterval: 0.9)
+                keepScreenshot(app, name: "shop-\(trade)-\(theme)")
+            }
+            app.terminate()
+        }
+    }
+
+    /// Address in parts and a phone with a calling code. Nothing is sent.
+    @MainActor
+    func testRegistrationAsksForAddressAndPhoneInParts() throws {
+        for theme in ["light", "dark"] {
+            let app = launch(["--ui-test-business-registration"], theme: theme)
+            let start = app.buttons["business.welcome.start"]
+            XCTAssertTrue(start.waitForExistence(timeout: 20))
+            start.tap()
+            let next = app.buttons["business.reg.next"]
+            XCTAssertTrue(next.waitForExistence(timeout: 5))
+            next.tap()
+            XCTAssertTrue(app.textFields["business.reg.name"].waitForExistence(timeout: 5))
+            XCTAssertEqual(next.label, "Далі: назва")
+            next.tap()
+            app.typeText("Salon Olena")
+            XCTAssertEqual(next.label, "Далі: опис")
+            next.tap()
+            app.typeText("Haarschnitt, Farbe und Styling direkt am See.")
+            next.tap()
+
+            let postcode = app.textFields["business.reg.postcode"]
+            XCTAssertTrue(postcode.waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 1.2)
+            keepScreenshot(app, name: "reg-place-empty-\(theme)")
+            XCTAssertEqual(next.label, "Далі: індекс")
+            next.tap()
+            app.typeText("93207")
+            XCTAssertEqual(postcode.value as? String, "9320", "a Swiss postcode has four digits")
+            // The map names the town; without a connection it is typed.
+            let town = app.textFields["business.reg.town"]
+            let found = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Arbon'"), object: town)
+            if XCTWaiter.wait(for: [found], timeout: 8) != .completed {
+                town.tap()
+                app.typeText("Arbon")
+            }
+            XCTAssertEqual(next.label, "Далі: вулиця")
+            next.tap()
+            app.typeText("Teststrasse 3")
+            Thread.sleep(forTimeInterval: 1)
+            keepScreenshot(app, name: "reg-place-address-\(theme)")
+            XCTAssertLessThanOrEqual(app.textFields["business.reg.street"].frame.maxY, next.frame.minY, "the street stays above the button")
+            XCTAssertEqual(next.label, "Далі: ім’я та прізвище")
+            next.tap()
+            app.typeText("Olena")
+            XCTAssertEqual(next.label, "Далі: ім’я та прізвище", "one name is not enough")
+            app.typeText(" Test")
+            XCTAssertEqual(next.label, "Далі: телефон")
+            next.tap()
+            app.typeText("087777777")
+            XCTAssertTrue(app.staticTexts["phone.hint"].waitForExistence(timeout: 3))
+            Thread.sleep(forTimeInterval: 1.2)
+            keepScreenshot(app, name: "reg-place-phone-\(theme)")
+            XCTAssertLessThanOrEqual(app.staticTexts["phone.hint"].frame.maxY, next.frame.minY, "the hint stays above the button")
+            XCTAssertEqual(next.label, "Далі: телефон")
+            app.typeText("7")
+            XCTAssertFalse(app.staticTexts["phone.hint"].exists)
+            XCTAssertEqual(next.label, "Надіслати на перевірку")
+
+            let code = app.buttons["phone.code"]
+            code.tap()
+            XCTAssertTrue(app.staticTexts["Код країни"].waitForExistence(timeout: 5))
+            Thread.sleep(forTimeInterval: 0.6)
+            keepScreenshot(app, name: "reg-codes-\(theme)")
+            app.buttons.matching(NSPredicate(format: "label CONTAINS '+380'")).firstMatch.tap()
+            XCTAssertTrue((code.value as? String ?? "").contains("+380"))
+            Thread.sleep(forTimeInterval: 0.8)
+            keepScreenshot(app, name: "reg-place-ready-\(theme)")
+
+            app.buttons["business.reg.contact_kind"].tap()
+            XCTAssertTrue(app.textFields["business.reg.email"].waitForExistence(timeout: 3))
+            XCTAssertEqual(next.label, "Далі: пошта")
+            app.terminate()
+        }
+    }
+
+    /// Without an account the business side explains what is missing instead of failing.
+    @MainActor
+    func testGuestIsAskedForAnAccountFirst() throws {
+        let app = launch(["-screenshotTab", "5"])
+        let business = app.buttons["business.mode.business"]
+        XCTAssertTrue(business.waitForExistence(timeout: 20))
+        for _ in 0..<6 where !business.isHittable { app.swipeUp(velocity: .slow) }
+        business.tap()
+
+        let register = app.buttons["business.guest.register"]
+        XCTAssertTrue(register.waitForExistence(timeout: 8), "a guest sees the way in")
+        XCTAssertFalse(app.staticTexts["Не вдалося завантажити. Перевір інтернет."].exists)
+        Thread.sleep(forTimeInterval: 2)
+        keepScreenshot(app, name: "guest-business")
+        register.tap()
+        XCTAssertTrue(app.buttons["auth.entry.createAccount"].waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.6)
+        keepScreenshot(app, name: "guest-register")
+        app.buttons["auth.entry.close"].tap()
+        XCTAssertTrue(register.waitForExistence(timeout: 5))
+        app.buttons["business.guest.sign_in"].tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        keepScreenshot(app, name: "guest-sign-in")
+        app.swipeDown(velocity: .fast)
+        let later = app.buttons["business.welcome.later"]
+        XCTAssertTrue(later.waitForExistence(timeout: 5))
+        for _ in 0..<3 where !later.isHittable { app.swipeDown(velocity: .fast) }
+        later.tap()
+        XCTAssertTrue(business.waitForExistence(timeout: 8), "back in the usual app")
+    }
+
     @MainActor
     func testBusinessPlansShowBothPaidTiers() throws {
         let app = launch(["--ui-test-business-plans"])
@@ -110,12 +238,12 @@ final class BusinessUITests: XCTestCase {
     }
 
     @MainActor
-    private func launch(_ arguments: [String], environment: [String: String] = [:]) -> XCUIApplication {
+    private func launch(_ arguments: [String], environment: [String: String] = [:], theme: String = "light") -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = arguments + [
             "-onboarding_completed", "YES", "-initial_auth_choice_completed", "YES",
             "--skip-feature-onboarding", "-selected_locale", "uk", "-AppleLanguages", "(uk)",
-            "-selectedTheme", "light", "-pending_initial_auth_entry", "NO"
+            "-selectedTheme", theme, "-pending_initial_auth_entry", "NO"
         ]
         app.launchEnvironment["UITESTS"] = "1"
         app.launchEnvironment.merge(environment) { _, new in new }

@@ -46,7 +46,6 @@ struct AppModeShell: View {
     }
 
     private func openBusiness(section: String?) {
-        guard sessionManager.isAuthenticated else { return }
         Task {
             if !store.isBusiness {
                 store.switchMode(toBusiness: true, from: .zero, animated: false)
@@ -109,7 +108,7 @@ private struct BusinessModeWipe: View {
             // The shop travels to its place on the home page.
             .scaleEffect(isHome ? 297.0 / 360 : 1, anchor: .topLeading)
             .offset(x: isHome ? 4 * scale : 2 * scale, y: isHome ? top + 36 * scale : 112 * scale)
-            words("bm.switch.business".localized, "bm.switch.business_note".localized, isLight: true)
+            words("bm.switch.business".localized, (store.isGuest ? "bm.invite.note" : "bm.switch.business_note").localized, isLight: true)
                 .offset(x: 20, y: 398 * scale)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -184,7 +183,6 @@ private struct BusinessCircleReveal: Shape {
 
 /// "Особистий | Бізнес" with the shop above it. Without a business it is a calm invitation, not an advert.
 struct BusinessModeCard: View {
-    let signIn: () -> Void
     @EnvironmentObject private var store: BusinessModeStore
     @EnvironmentObject private var sessionManager: SessionManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -218,7 +216,7 @@ struct BusinessModeCard: View {
                 .offset(y: -4)
             }
             .frame(height: 104, alignment: .top)
-            BusinessModeSwitch(isBusiness: false, signIn: signIn)
+            BusinessModeSwitch(isBusiness: false)
         }
         .padding(.horizontal, 14)
         .padding(.top, 16)
@@ -258,12 +256,8 @@ struct BusinessModeCard: View {
 
 struct BusinessModeSwitch: View {
     let isBusiness: Bool
-    var signIn: () -> Void = {}
     @EnvironmentObject private var store: BusinessModeStore
-    @EnvironmentObject private var sessionManager: SessionManager
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Where a signed-out person tapped "business": signing in carries on from there.
-    @State private var wanted: CGPoint?
 
     var body: some View {
         BusinessSegments(
@@ -273,19 +267,7 @@ struct BusinessModeSwitch: View {
             identifiers: ["business.mode.personal", "business.mode.business"]
         ) { index, point in
             guard (index == 1) != isBusiness else { return }
-            guard sessionManager.isAuthenticated else {
-                wanted = point
-                return signIn()
-            }
             store.switchMode(toBusiness: index == 1, from: point, animated: !reduceMotion)
-        }
-        .task(id: sessionManager.isAuthenticated) {
-            guard sessionManager.isAuthenticated, let point = wanted else { return }
-            wanted = nil
-            // The sign-in sheet goes down first.
-            try? await Task.sleep(for: .seconds(0.9))
-            guard !Task.isCancelled else { return }
-            store.switchMode(toBusiness: true, from: point, animated: !reduceMotion)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("bm.switch.label".localized)

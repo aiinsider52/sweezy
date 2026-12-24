@@ -96,6 +96,8 @@ struct MainAppContent: View {
                 SwissTripPlannerView()
             } else if isSuggestPlaceUITest {
                 SuggestPlaceView()
+            } else if let chatUITest {
+                chatUITest
             } else if let businessScreen = businessUITestScreen {
                 BusinessUITestHost(screen: businessScreen)
             } else if isCareerHubUITest || isJobsGateUITest {
@@ -305,12 +307,21 @@ struct MainAppContent: View {
         #endif
     }
 
+    private var chatUITest: AnyView? {
+        #if DEBUG
+        ChatUITestHost.requested.map { AnyView(ChatUITestHost(screen: $0)) }
+        #else
+        nil
+        #endif
+    }
+
     private var businessUITestScreen: BusinessUITestHost.Screen? {
         #if DEBUG
         let environment = ProcessInfo.processInfo.environment
         let arguments = ProcessInfo.processInfo.arguments
         guard environment["UITESTS"] == "1" else { return nil }
         if arguments.contains("--ui-test-business-onboarding") { return .onboarding }
+        if arguments.contains("--ui-test-business-registration") { return .registration }
         if arguments.contains("--ui-test-business-plans") { return .plans }
         if arguments.contains("--ui-test-business-dashboard") { return .dashboard }
         if arguments.contains("--ui-test-business-page"), let id = environment["UITEST_BUSINESS_ID"] { return .page(id) }

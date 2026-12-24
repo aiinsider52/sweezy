@@ -67,7 +67,7 @@ struct ListingDetailView: View {
                 .environmentObject(sessionManager)
         }
         .fullScreenCover(item: $selectedConversation) { conversation in
-            ChatConversationView(conversation: conversation)
+            ChatConversationView(conversation: conversation, isListingBehind: true)
                 .environmentObject(appContainer)
         }
         .fullScreenCover(isPresented: $showPublicProfile) {

@@ -8,7 +8,7 @@ enum ChatDeliveryState: String, Codable {
     case failed
 }
 
-struct ChatConversation: Codable, Identifiable, Equatable {
+struct ChatConversation: Codable, Identifiable, Hashable {
     let id: String
     let listingID: String?
     let jobID: String?
@@ -51,6 +51,8 @@ struct ChatConversation: Codable, Identifiable, Equatable {
         case unreadCount = "unread_count"
         case createdAt = "created_at"
     }
+
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 
     var isClosed: Bool { status == "closed" }
     var isListingUnavailable: Bool { ["removed", "sold", "completed"].contains(listingStatus) }

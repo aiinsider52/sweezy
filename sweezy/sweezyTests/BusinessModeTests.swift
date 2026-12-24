@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import sweezy
 
 /// The parts of the business mode that decide something: whose turn it is, which days are offered to close, how an address is read.
@@ -24,26 +25,86 @@ struct BusinessModeTests {
         #expect(BusinessLeadState(try lead(status: "booked", mine: true, desiredAt: date), booking: nil).text?.contains(BusinessText.time(date)) == true)
     }
 
-    @Test func oneLineOfAddressIsSplit() {
-        let full = BusinessRegistration.split("Musterstrasse 14, 8004 Zürich")
-        #expect(full.street == "Musterstrasse 14")
-        #expect(full.city == "Zürich")
-        let townOnly = BusinessRegistration.split("8004 Zürich")
-        #expect(townOnly.street == nil)
-        #expect(townOnly.city == "Zürich")
-        #expect(BusinessRegistration.split("Zürich").city == "Zürich")
-        #expect(BusinessRegistration.split("Hof 3, Musterstrasse 1, 10115 Berlin Mitte").street == "Hof 3, Musterstrasse 1")
-        #expect(BusinessRegistration.split("Hof 3, Musterstrasse 1, 10115 Berlin Mitte").city == "Berlin Mitte")
+    @Test func savedAddressComesBackInParts() {
+        let full = PostalAddress(line: "Musterstrasse 14, 8004 Zürich", town: "Zürich")
+        #expect(full == PostalAddress(street: "Musterstrasse 14", postcode: "8004", town: "Zürich"))
+        #expect(full.line == "Musterstrasse 14, 8004 Zürich")
+        let townOnly = PostalAddress(line: "8004 Zürich", town: "Zürich")
+        #expect(townOnly == PostalAddress(postcode: "8004", town: "Zürich"))
+        #expect(townOnly.line == "8004 Zürich")
+        let yard = PostalAddress(line: "Hof 3, Musterstrasse 1, 10115 Berlin", town: "Berlin")
+        #expect(yard.street == "Hof 3, Musterstrasse 1" && yard.postcode == "10115")
+        // Pages saved before the postcode had a field of its own keep their line.
+        let old = PostalAddress(line: "Musterstrasse 14", town: "Zürich")
+        #expect(old.line == "Musterstrasse 14")
+        #expect(old.full == "Musterstrasse 14, Zürich")
+        #expect(full.full == "Musterstrasse 14, 8004 Zürich")
+        #expect(PostalAddress(line: nil, town: "").line == nil)
     }
 
-    @Test func contactIsAPhoneOrAnAddress() {
-        #expect(BusinessRegistration.contact(" 044 555 01 23 ").phone == "044 555 01 23")
-        #expect(BusinessRegistration.contact("+41 (0)44 555-01-23").phone != nil)
-        #expect(BusinessRegistration.contact("salon@example.com").email == "salon@example.com")
-        for wrong in ["", "12", "salon", "salon@", "salon@example", "a b@example.com", "@example.com"] {
-            let found = BusinessRegistration.contact(wrong)
-            #expect(found.phone == nil && found.email == nil)
+    @Test func addressNamesWhatIsMissing() {
+        var address = PostalAddress()
+        #expect(address.missing(in: .switzerland, needsStreet: true) == .postcode)
+        address.postcode = PostalAddress.postcode("CH-9320 7", in: .switzerland)
+        #expect(address.postcode == "9320")
+        #expect(address.missing(in: .germany, needsStreet: true) == .postcode, "a German postcode has five digits")
+        #expect(address.missing(in: .switzerland, needsStreet: true) == .town)
+        address.town = "Arbon"
+        #expect(address.missing(in: .switzerland, needsStreet: true) == .street)
+        #expect(address.missing(in: .switzerland, needsStreet: false) == nil)
+        address.street = "Teststrasse 3"
+        #expect(address.missing(in: .switzerland, needsStreet: true) == nil)
+        #expect(address.line == "Teststrasse 3, 9320 Arbon")
+        #expect(BusinessShop.houseNumber(in: address.line) == "3")
+    }
+
+    @Test func savedNumbersAreUnderstood() {
+        for text in ["044 555 01 23", "+41 (0)44 555-01-23", "0041 44 555 01 23", "+41445550123"] {
+            let phone = PhoneNumber(text, home: "CH")
+            #expect(phone.country.region == "CH")
+            #expect(phone.isValid)
+            #expect(phone.line == "+41 44 555 01 23")
         }
+        #expect(PhoneNumber("+380 67 123 45 67", home: "CH").country.region == "UA")
+        #expect(PhoneNumber("+423 660 12 34", home: "CH").country.region == "LI")
+        #expect(PhoneNumber("0664 1234567", home: "AT").line == "+43 664 1234567")
+        #expect(PhoneNumber("+39 06 1234567", home: "CH").line == "+39 06 1234567", "in Italy the zero stays")
+        #expect(PhoneNumber(nil, home: "DE").line == nil)
+        #expect(PhoneNumber("", home: "DE").country.region == "DE")
+    }
+
+    @Test func numberIsCheckedForItsCountry() throws {
+        var phone = PhoneNumber(nil, home: "CH")
+        phone.enter("0877 777 77")
+        #expect(!phone.isValid)
+        #expect(phone.digits.count == 8 && phone.digitsNeeded == "9")
+        phone.enter("079 123 45 67")
+        #expect(phone.isValid)
+        phone.tidy()
+        #expect(phone.national == "79 123 45 67")
+        // Typing a calling code moves the flag as soon as the code is complete.
+        phone.enter("+38")
+        #expect(phone.country.region == "CH" && !phone.isValid)
+        phone.enter("+380")
+        #expect(phone.country.region == "UA" && phone.national.isEmpty)
+        phone.country = try #require(DialCountry.find("DE"))
+        phone.enter("1512 3456789")
+        #expect(phone.line == "+49 1512 3456789")
+    }
+
+    @Test func callingCodesAreComplete() {
+        #expect(DialCountry.common.map(\.code) == ["41", "49", "43", "423", "380"])
+        #expect(Set(DialCountry.all.map(\.region)).count == DialCountry.all.count)
+        for country in DialCountry.all {
+            #expect(country.region.count == 2 && !country.code.isEmpty && country.code.allSatisfy(\.isASCIIDigit))
+            // Otherwise the first match while typing would be the wrong country.
+            #expect(!DialCountry.all.contains { $0.code != country.code && $0.code.hasPrefix(country.code) })
+        }
+    }
+
+    @Test func emailNeedsBothSides() {
+        #expect(BusinessRegistration.isEmail(" salon@example.com "))
+        for wrong in ["", "salon", "salon@", "salon@example", "a b@example.com", "@example.com"] { #expect(!BusinessRegistration.isEmail(wrong)) }
     }
 
     @Test func houseNumberHangsByTheDoor() {
@@ -123,6 +184,41 @@ struct BusinessModeTests {
         store.follow(account: id)
         #expect(store.isBusiness)
         store.follow(account: nil)
+        #expect(store.isBusiness == false)
+    }
+
+    /// Every trade has its building in all three states, and the four drawn trades really differ.
+    @Test func everyTradeHasItsShop() {
+        for look in BusinessShopLook.allCases {
+            for name in [look.lit, look.dark, look.plain] {
+                let picture = UIImage(named: name)
+                #expect(picture?.cgImage.map { "\($0.width)x\($0.height)" } == "900x619", "\(name)")
+            }
+        }
+        #expect(Set(BusinessCategory.allCases.map(BusinessShopLook.init)) == Set(BusinessShopLook.allCases))
+        #expect(BusinessShopLook(.beauty) == .salon)
+        #expect(BusinessShopLook(.food) == .cafe)
+        #expect(BusinessShopLook(.auto) == .workshop)
+        #expect(BusinessShopLook(.legal) == .office)
+        #expect(BusinessShopLook(.retail) == .store)
+    }
+
+    /// A guest may look at the invitation, and after signing in goes on from there.
+    @Test func aGuestGoesOnAfterSigningIn() {
+        let store = BusinessModeStore()
+        let id = "test-\(UUID().uuidString)"
+        defer { UserDefaults.standard.removeObject(forKey: "business.mode.\(id)") }
+        store.follow(account: nil)
+        #expect(store.isGuest)
+        store.switchMode(toBusiness: true, from: .zero, animated: false)
+        #expect(store.isBusiness)
+        #expect(store.isOffline == false)
+        store.follow(account: id)
+        #expect(store.isBusiness)
+        #expect(store.isGuest == false)
+        #expect(store.isOffline == false, "no word about the internet before the first answer")
+        store.follow(account: nil)
+        store.follow(account: "test-other")
         #expect(store.isBusiness == false)
     }
 }

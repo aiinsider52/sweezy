@@ -290,6 +290,8 @@ struct PostingTicket<Field: Hashable, Cover: View, Stub: View>: View {
     let place: String
     /// Set for something that was sent already.
     var status: ListingStatus?
+    /// Only to look at: no pencil that promises a change.
+    var isFixed = false
     var focus: FocusState<Field?>.Binding
     let field: Field
     let identifier: String
@@ -350,7 +352,7 @@ struct PostingTicket<Field: Hashable, Cover: View, Stub: View>: View {
                     .frame(width: 34, height: 34)
                     .background(JourneyVisual.lime, in: Circle())
                     .padding(16)
-                    .opacity(isNaming ? 0 : 1)
+                    .opacity(isNaming || isFixed ? 0 : 1)
                     .accessibilityHidden(true)
             }
             .overlay(alignment: .topLeading) {
@@ -444,6 +446,8 @@ struct PostingAboutEditor<Field: Hashable>: View {
     let prompt: String
     @Binding var text: String
     let shortest: Int
+    /// Said while the text is still too short.
+    var shortHint = "marketplace.field.description_min".localized
     let limit: Int
     var focused: FocusState<Field?>.Binding
     let field: Field
@@ -477,7 +481,7 @@ struct PostingAboutEditor<Field: Hashable>: View {
             if !text.isEmpty {
                 HStack {
                     if text.trimmingCharacters(in: .whitespacesAndNewlines).count < shortest {
-                        Label("marketplace.field.description_min".localized, systemImage: "exclamationmark.circle")
+                        Label(shortHint, systemImage: "exclamationmark.circle")
                             .foregroundColor(Theme.Colors.warning)
                     }
                     Spacer()
@@ -539,5 +543,33 @@ extension View {
                 if field == title { page.scrollTo(poster, anchor: .center) } else { page.scrollTo(field, anchor: .center) }
             }
         }
+    }
+}
+
+extension View {
+    /// The forms have no bar at the top, so what is scrolled away fades out below the clock instead of running through it.
+    func clearsTheClock() -> some View { modifier(ClockCover()) }
+}
+
+private struct ClockCover: ViewModifier {
+    @State private var isScrolled = false
+
+    func body(content: Content) -> some View {
+        content
+            // A sheet starts below the clock and needs no cover.
+            .onScrollGeometryChange(for: Bool.self) { $0.contentInsets.top > 20 && $0.contentOffset.y + $0.contentInsets.top > 6 } action: { _, now in isScrolled = now }
+            .overlay(alignment: .top) {
+                VStack(spacing: 0) {
+                    Color.clear
+                        .frame(height: 1)
+                        .background(JourneyVisual.pageBackground, ignoresSafeAreaEdges: .top)
+                    LinearGradient(colors: [JourneyVisual.pageBackground, JourneyVisual.pageBackground.opacity(0)], startPoint: .top, endPoint: .bottom)
+                        .frame(height: 14)
+                }
+                .opacity(isScrolled ? 1 : 0)
+                .animation(.easeOut(duration: 0.2), value: isScrolled)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
     }
 }

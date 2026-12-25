@@ -197,6 +197,17 @@ struct BusinessOfferPayload: Encodable {
         case title, description
         case discountLabel = "discount_label", promoCode = "promo_code", endsAt = "ends_at", isActive = "is_active"
     }
+
+    /// A code or an end date that was taken away goes out as null: left out, the server would keep the old one.
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(title, forKey: .title)
+        try container.encode(description, forKey: .description)
+        try container.encode(discountLabel, forKey: .discountLabel)
+        try container.encode(promoCode, forKey: .promoCode)
+        try container.encode(endsAt, forKey: .endsAt)
+        try container.encode(isActive, forKey: .isActive)
+    }
 }
 
 struct BusinessImpressum: Codable, Hashable {

@@ -25,7 +25,7 @@ struct BusinessCalendarView: View {
                     .foregroundStyle(JourneyVisual.secondaryText)
                     .contentTransition(.opacity)
                     .animation(.easeOut(duration: 0.2), value: month)
-                BusinessRoundButton(icon: "plus", label: "bm.cal.add".localized, isFilled: true) { editor = .booking }
+                BusinessRoundButton(icon: "plus", label: "bm.cal.add".localized, isFilled: true) { editor = .booking(day: day) }
                     .accessibilityIdentifier("business.calendar.add")
             }
             .padding(.top, 14)

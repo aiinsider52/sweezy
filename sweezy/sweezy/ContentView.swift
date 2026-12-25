@@ -323,6 +323,8 @@ struct MainAppContent: View {
         if arguments.contains("--ui-test-business-onboarding") { return .onboarding }
         if arguments.contains("--ui-test-business-registration") { return .registration }
         if arguments.contains("--ui-test-business-plans") { return .plans }
+        if arguments.contains("--ui-test-business-service") { return .service }
+        if arguments.contains("--ui-test-business-form"), let name = environment["UITEST_FORM"] { return .form(name) }
         if arguments.contains("--ui-test-business-dashboard") { return .dashboard }
         if arguments.contains("--ui-test-business-page"), let id = environment["UITEST_BUSINESS_ID"] { return .page(id) }
         return nil

@@ -178,7 +178,7 @@ struct BusinessTodayView: View {
             .padding(.top, 28)
             .businessRise(3)
             VStack(spacing: 0) {
-                todo("bm.todo.services", minutes: 2, isDone: store.hasServices) { editor = .service }
+                todo("bm.todo.services", minutes: 2, isDone: store.hasServices) { editor = .service() }
                 todo("bm.todo.hours", minutes: 1, isDone: store.hasHours) { editor = .availability }
                 todo("bm.todo.photo", minutes: 1, isDone: store.hasPhoto) { editor = .photos }
             }
@@ -275,7 +275,7 @@ struct BusinessTodayView: View {
             VStack(spacing: 0) {
                 // Customers write from a listing: without one the page can only be called or booked.
                 if store.listings.isEmpty { BusinessRow(icon: "megaphone", swatch: JourneyCategoryPalette.lilac, title: "bm.place.row.listing".localized) { editor = .listing } }
-                if !store.hasServices { BusinessRow(icon: "tag", swatch: JourneyCategoryPalette.sand, title: "bm.todo.services".localized) { editor = .service } }
+                if !store.hasServices { BusinessRow(icon: "tag", swatch: JourneyCategoryPalette.sand, title: "bm.todo.services".localized) { editor = .service() } }
                 if !store.hasHours { BusinessRow(icon: "clock", swatch: JourneyCategoryPalette.teal, title: "bm.todo.hours".localized) { editor = .availability } }
                 if !store.hasPhoto { BusinessRow(icon: "camera", swatch: JourneyCategoryPalette.sky, title: "bm.todo.photo".localized) { editor = .photos } }
                 BusinessRow(icon: "text.bubble", swatch: JourneyCategoryPalette.lime, title: "bm.cabinet.replies".localized, value: "\(store.model.quickReplies.count)") { editor = .quickReply }

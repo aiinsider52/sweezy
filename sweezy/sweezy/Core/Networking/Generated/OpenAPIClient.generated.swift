@@ -2,7 +2,7 @@
 import Foundation
 
 enum GeneratedOpenAPIContract {
-    static let sha256 = "e93c2fb2d7915db76828d3b767c94af269727243a7e60d17d971945cd436331f"
+    static let sha256 = "7ef2ab70e43f35f77344fd4337d0e29270f754aa6aac5011850240dcb55e2385"
 
     struct Operation: Sendable {
         let method: String

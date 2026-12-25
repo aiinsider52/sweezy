@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from fastapi.testclient import TestClient
 
@@ -100,8 +101,9 @@ def test_free_slots_skip_closed_days_and_work_before_the_page_is_approved() -> N
     assert starts == sorted(starts)
     assert all(start > datetime.now(timezone.utc) for start in starts)
 
-    tomorrow = (datetime.now(timezone.utc) + timedelta(days=1)).date()
-    week = [(tomorrow + timedelta(days=offset)).isoformat() for offset in range(-1, 6)]
+    # The server counts days in the business's own time zone, which is a day ahead of UTC around midnight.
+    today = datetime.now(ZoneInfo("Europe/Zurich")).date()
+    week = [(today + timedelta(days=offset)).isoformat() for offset in range(7)]
     assert client.put("/api/v1/business/closed-days", headers=headers, json={"days": week}).status_code == 200
     later = client.get("/api/v1/business/free-slots", headers=headers, params={"service_id": service_id}).json()
     assert len(later) == 3

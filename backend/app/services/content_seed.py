@@ -56,6 +56,11 @@ def _load_json_lists(seed_dir: Path, names: list[str]) -> list[dict[str, Any]]:
     return rows
 
 
+def _seed_language(raw: dict[str, Any]) -> str:
+    """Seeds without a language are the original Ukrainian set."""
+    return str(raw.get("language") or "uk").strip().lower()
+
+
 def _seed_guides(db: Session, seed_dir: Path) -> int:
     if db.query(Guide.id).first() is not None:
         return 0
@@ -111,6 +116,7 @@ def _seed_guides(db: Session, seed_dir: Path) -> int:
                 description=description,
                 content=content,
                 category=str(category),
+                language=_seed_language(raw),
                 image_url=raw.get("heroImage") or raw.get("image_url"),
                 source_url=source_url,
                 source_title=source_title,
@@ -152,6 +158,7 @@ def _seed_checklists(db: Session, seed_dir: Path) -> int:
                 title=str(title),
                 description=description,
                 items=items,
+                language=_seed_language(raw),
                 is_published=True,
                 status="published",
             )

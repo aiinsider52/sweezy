@@ -502,6 +502,7 @@ def import_guides(payload: Dict[str, Any], db: DBSession, _: CurrentAdmin) -> Di
                 description = data.description
                 content = data.content
                 category = data.category
+                language = data.language
                 image_url = getattr(data, "image_url", None)
                 is_published = data.is_published
                 version = data.version
@@ -518,6 +519,7 @@ def import_guides(payload: Dict[str, Any], db: DBSession, _: CurrentAdmin) -> Di
                 description = raw.get("subtitle") or raw.get("description")
                 content = raw.get("bodyMarkdown") or raw.get("content")
                 category = (raw.get("category") or "documents")
+                language = str(raw.get("language") or "uk")
                 image_url = raw.get("heroImage") or raw.get("image_url")
                 is_published = bool(raw.get("is_published", True))
                 version = int(raw.get("version", 1))
@@ -528,6 +530,7 @@ def import_guides(payload: Dict[str, Any], db: DBSession, _: CurrentAdmin) -> Di
                 description=description,
                 content=content,
                 category=category,
+                language=language,
                 image_url=image_url,
                 is_published=is_published,
                 version=version,
@@ -1230,6 +1233,7 @@ def import_checklists(payload: Dict[str, Any], db: DBSession, _: CurrentAdmin) -
                 title = data.title
                 description = data.description
                 items_list = data.items
+                language = data.language
                 is_published = data.is_published
             except Exception:
                 title = raw.get("title") or "Checklist"
@@ -1239,8 +1243,9 @@ def import_checklists(payload: Dict[str, Any], db: DBSession, _: CurrentAdmin) -
                     items_list = [str(step.get("title") or step.get("description") or "Step") for step in raw.get("steps", [])]
                 else:
                     items_list = raw.get("items") or []
+                language = str(raw.get("language") or "uk")
                 is_published = bool(raw.get("is_published", True))
-            obj = Checklist(title=title, description=description, items=items_list, is_published=is_published)
+            obj = Checklist(title=title, description=description, items=items_list, language=language, is_published=is_published)
             db.add(obj)
             created += 1
         except Exception:

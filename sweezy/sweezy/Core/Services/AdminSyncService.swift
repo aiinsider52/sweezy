@@ -34,6 +34,7 @@ enum AdminSyncService {
                 "description": g.subtitle ?? "",
                 "content": g.bodyMarkdown,
                 "category": g.category.rawValue,
+                "language": g.language ?? "uk",
                 "image_url": g.heroImage as Any,
                 "is_published": true,
                 "version": 1
@@ -95,6 +96,7 @@ enum AdminSyncService {
                 "title": c.title,
                 "description": c.description,
                 "items": c.steps.map { $0.title },
+                "language": c.language ?? "uk",
                 "is_published": true
             ].compactMapValues { $0 }
         }

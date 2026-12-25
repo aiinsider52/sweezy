@@ -410,15 +410,18 @@ def _fallback_translation(payload: CVResumePayload) -> CVTranslationResponse:
 def cv_improve(
     request: Request,
     payload: CVImproveRequest,
-    _user: CurrentUser,
+    user: CurrentUser,
     country_code: str = Query("CH", min_length=2, max_length=2),
+    db: Session = Depends(get_db),
 ) -> CVImproveResponse:
     country = normalize_country(country_code)
     source = _target_source(payload)
     if not source:
+        _refund_free_use(db, user, "cv_tools")
         return CVImproveResponse(text="", generated_by_ai=False)
     settings = get_settings()
     if not settings.OPENAI_API_KEY:
+        _refund_free_use(db, user, "cv_tools")
         return CVImproveResponse(text=_fallback_improve(payload), generated_by_ai=False)
 
     try:
@@ -439,9 +442,12 @@ def cv_improve(
             input=f"TARGET: {payload.target}\nSOURCE:\n{source}",
         )
         text = response.output_text.strip()
-        return CVImproveResponse(text=text or _fallback_improve(payload), generated_by_ai=bool(text))
     except Exception:
+        text = ""
+    if not text:
+        _refund_free_use(db, user, "cv_tools")
         return CVImproveResponse(text=_fallback_improve(payload), generated_by_ai=False)
+    return CVImproveResponse(text=text, generated_by_ai=True)
 
 
 @router.post(
@@ -453,12 +459,14 @@ def cv_improve(
 def cv_translate(
     request: Request,
     payload: CVResumePayload,
-    _user: CurrentUser,
+    user: CurrentUser,
     country_code: str = Query("CH", min_length=2, max_length=2),
+    db: Session = Depends(get_db),
 ) -> CVTranslationResponse:
     country = normalize_country(country_code)
     settings = get_settings()
     if not settings.OPENAI_API_KEY:
+        _refund_free_use(db, user, "cv_tools")
         return _fallback_translation(payload)
     try:
         from openai import OpenAI
@@ -488,9 +496,10 @@ def cv_translate(
             },
         )
         translated = CVResumePayload.model_validate(json.loads(response.output_text))
-        return CVTranslationResponse(**translated.model_dump(), generated_by_ai=True)
     except Exception:
+        _refund_free_use(db, user, "cv_tools")
         return _fallback_translation(payload)
+    return CVTranslationResponse(**translated.model_dump(), generated_by_ai=True)
 
 
 # --- Job application helper ---

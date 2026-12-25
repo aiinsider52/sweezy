@@ -5,9 +5,7 @@
 
 import SwiftUI
 import StoreKit
-import UniformTypeIdentifiers
 import Combine
-import CryptoKit
 
 struct SettingsView: View {
     @EnvironmentObject private var appContainer: AppContainer
@@ -26,22 +24,11 @@ struct SettingsView: View {
     /// Bumped when the icon picker closes, so the row shows the icon that is now set.
     @State private var appIconRevision = 0
     
-    @State private var regName: String = ""
-    @State private var regEmail: String = ""
-    @State private var regPassword: String = ""
-    @State private var showingRegistration = false
-    @State private var showingLogin = false
     @State private var showingAuthEntry = false
     @State private var showingPrivacy = false
     @State private var showingAbout = false
     @State private var showingDataManagement = false
-    @State private var showingExporter = false
-    @State private var showingImporter = false
-    @State private var showingDeleteAlert = false
-    @State private var showingDeleteAccountAlert = false
-    @State private var deleteAccountError: String? = nil
     @State private var biometricsMessage: String? = nil
-    @State private var exportDocument = SweezyBackupDocument(data: Data())
     @State private var analyticsEnabled = AnalyticsConsentStore.isGranted
     @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
     
@@ -59,7 +46,9 @@ struct SettingsView: View {
                     VStack(spacing: 12) {
                         editorialSettingsHero
                         settingsProfileHero
+                        // It takes nothing from this page, so it would keep the old language after a change.
                         BusinessModeCard()
+                            .id(appContainer.currentLocale.identifier)
                         editorialPlanCard
                         editorialSettingsSections
                             .padding(.top, 10)
@@ -112,42 +101,6 @@ struct SettingsView: View {
             guard !Task.isCancelled else { return }
             lockManager.loadBiometryType()
         }
-        // Export JSON file
-        .fileExporter(isPresented: $showingExporter, document: exportDocument, contentType: .json, defaultFilename: defaultBackupFilename) { _ in }
-        // Import JSON file
-        .fileImporter(isPresented: $showingImporter, allowedContentTypes: [.json]) { result in
-            switch result {
-            case .success(let url):
-                importBackup(from: url)
-            case .failure:
-                break
-            }
-        }
-        // Delete confirmation
-        .alert("settings.delete_all_data".localized, isPresented: $showingDeleteAlert) {
-            Button("common.cancel".localized, role: .cancel) { }
-            Button("common.delete".localized, role: .destructive) {
-                Task { await deleteAllData() }
-            }
-        } message: {
-            Text("Are you sure you want to remove cached content and local profile? This cannot be undone.")
-        }
-        .alert("settings.delete_account".localized, isPresented: $showingDeleteAccountAlert) {
-            Button("common.cancel".localized, role: .cancel) { }
-            Button("common.delete".localized, role: .destructive) {
-                Task { await deleteAccount() }
-            }
-        } message: {
-            Text("settings.delete_account.confirm_message".localized)
-        }
-        .alert("errors.title".localized, isPresented: Binding(
-            get: { deleteAccountError != nil },
-            set: { newValue in if !newValue { deleteAccountError = nil } }
-        )) {
-            Button("common.ok".localized) { deleteAccountError = nil }
-        } message: {
-            Text(deleteAccountError ?? "")
-        }
         .sheet(isPresented: $showingLanguageSelection) {
             LanguageSelectionSheet()
                 .environmentObject(appContainer)
@@ -155,11 +108,6 @@ struct SettingsView: View {
         .sheet(isPresented: $showingProfileEdit) {
             ProfileEditView()
                 .environmentObject(appContainer)
-        }
-        .sheet(isPresented: $showingRegistration) {
-            RegistrationView()
-                .environmentObject(appContainer)
-                .environmentObject(lockManager)
         }
         .sheet(isPresented: $showingAuthEntry) {
             AuthEntryView()
@@ -174,75 +122,15 @@ struct SettingsView: View {
             AppIconPickerView()
         }
         .sheet(isPresented: $showingNotificationSettings) {
-            NavigationStack {
-                NotificationSettingsView()
-            }
+            NotificationSettingsView()
+                .environmentObject(appContainer)
         }
         .sheet(isPresented: $showingChatInbox) {
             ChatInboxView()
                 .environmentObject(appContainer)
         }
-        .sheet(isPresented: $showingLogin) {
-            LoginView()
-                .environmentObject(appContainer)
-                .environmentObject(lockManager)
-        }
         .sheet(isPresented: $showingDataManagement) {
-            NavigationStack {
-                ZStack {
-                    Color(.systemGroupedBackground)
-                        .ignoresSafeArea()
-                    
-                    ScrollView {
-                        VStack(spacing: Theme.Spacing.lg) {
-                            // Single top-level title stays in navigation bar,
-                            // starts directly with the account block
-                            SectionHeader("settings.account".localized)
-                            accountBlock
-                            
-                            settingsRow(
-                                icon: "square.and.arrow.up",
-                                title: "settings.export_data".localized
-                            ) {
-                                prepareExport()
-                            }
-                            
-                            settingsRow(
-                                icon: "square.and.arrow.down",
-                                title: "settings.import_data".localized
-                            ) {
-                                showingImporter = true
-                            }
-                            
-                            settingsRow(
-                                icon: "trash",
-                                title: "settings.delete_all_data".localized,
-                                tinted: .red
-                            ) {
-                                showingDeleteAlert = true
-                            }
-                            
-                            if lockManager.isRegistered {
-                                settingsRow(
-                                    icon: "person.fill.xmark",
-                                    title: "settings.delete_account".localized,
-                                    tinted: .red
-                                ) {
-                                    showingDeleteAccountAlert = true
-                                }
-                            }
-                        }
-                        .padding(Theme.Spacing.lg)
-                    }
-                }
-                .navigationTitle("settings.data_management".localized)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .navigationBarLeading) {
-                        Button("common.close".localized) { showingDataManagement = false }
-                    }
-                }
-            }
+            DataManagementView()
         }
     }
 }
@@ -519,7 +407,7 @@ private extension SettingsView {
 
             editorialSectionTitle("settings.section.support".localized)
             VStack(spacing: 0) {
-                if let supportURL = supportEmailURL {
+                if let supportURL = SupportContact.mailURL {
                     Link(destination: supportURL) {
                         editorialSettingsRowLabel(icon: "envelope", title: "settings.email_support".localized)
                     }
@@ -934,128 +822,6 @@ private extension SettingsView {
             }
         }
     }
-    
-    func settingsRow(icon: String, title: String, value: String? = nil, tinted: Color? = nil, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            GlassCard(innerGlow: false) {
-                HStack(spacing: Theme.Spacing.md) {
-                    Image(systemName: icon)
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundColor(tinted ?? Theme.Colors.accentTurquoise)
-                        .frame(width: 24)
-                    Text(title)
-                        .font(Theme.Typography.body)
-                        .foregroundColor(tinted == .red ? .red : Theme.Colors.textPrimary)
-                    Spacer()
-                    if let value = value {
-                        Text(value)
-                            .font(Theme.Typography.subheadline)
-                            .foregroundColor(Theme.Colors.textSecondary)
-                    }
-                    Image(systemName: "chevron.right")
-                        .foregroundColor(Theme.Colors.textTertiary)
-                }
-            }
-        }
-        .buttonStyle(CardPressStyle())
-    }
-    
-    // MARK: - Winter Settings Row
-    func winterSettingsRow(icon: String, title: String, value: String? = nil, tinted: Color? = nil, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            WinterSettingsCard {
-                HStack(spacing: Theme.Spacing.md) {
-                    Image(systemName: icon)
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundColor(tinted ?? Theme.Colors.primary)
-                        .frame(width: 24)
-                    Text(title)
-                        .font(Theme.Typography.body)
-                        .foregroundColor(tinted == .red ? .red : Theme.Colors.textPrimary)
-                    Spacer()
-                    if let value = value {
-                        Text(value)
-                            .font(Theme.Typography.subheadline)
-                            .foregroundColor(Theme.Colors.textSecondary)
-                    }
-                    Image(systemName: "chevron.right")
-                        .foregroundColor(Theme.Colors.textTertiary)
-                }
-            }
-        }
-        .buttonStyle(CardPressStyle())
-    }
-
-    func winterSettingsLinkRow(icon: String, title: String, value: String? = nil, tinted: Color? = nil, destination: URL) -> some View {
-        Link(destination: destination) {
-            WinterSettingsCard {
-                HStack(spacing: Theme.Spacing.md) {
-                    Image(systemName: icon)
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundColor(tinted ?? Theme.Colors.primary)
-                        .frame(width: 24)
-                    Text(title)
-                        .font(Theme.Typography.body)
-                        .foregroundColor(tinted == .red ? .red : Theme.Colors.textPrimary)
-                    Spacer()
-                    if let value = value {
-                        Text(value)
-                            .font(Theme.Typography.subheadline)
-                            .foregroundColor(Theme.Colors.textSecondary)
-                    }
-                    Image(systemName: "chevron.right")
-                        .foregroundColor(Theme.Colors.textTertiary)
-                }
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(CardPressStyle())
-    }
-    
-    var accountBlock: some View {
-        Group {
-            if lockManager.isRegistered {
-                GlassCard(innerGlow: false) {
-                    HStack(spacing: Theme.Spacing.md) {
-                        Image(systemName: "person.crop.circle.fill")
-                            .foregroundColor(Theme.Colors.accentTurquoise)
-                            .font(.system(size: 24))
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("settings.welcome".localized(with: lockManager.userName.isEmpty ? "User" : lockManager.userName))
-                                .foregroundColor(Theme.Colors.textPrimary)
-                            Text(lockManager.userEmail)
-                                .font(Theme.Typography.caption)
-                                .foregroundColor(Theme.Colors.textSecondary)
-                        }
-                        Spacer()
-                        PrimaryButton("settings.logout".localized, style: .outline) {
-                            withAnimation(Theme.Animation.smooth) {
-                                sessionManager.signOut()
-                            }
-                        }
-                        .frame(maxWidth: 120)
-                    }
-                }
-            } else {
-                GlassCard(innerGlow: false) {
-                    VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-                        Text("settings.register_prompt".localized)
-                            .font(Theme.Typography.subheadline)
-                            .foregroundColor(Theme.Colors.textSecondary)
-                        PrimaryButton("settings.register".localized) {
-                            showingRegistration = true
-                        }
-                        PrimaryButton("auth.login.button".localized, style: .outline) { showingLogin = true }
-                        .frame(maxWidth: 220)
-                    }
-                }
-            }
-        }
-    }
-    
-    var dataManagementSection: some View { EmptyView() }
-    
-    var aboutSection: some View { EmptyView() }
 }
 
 // MARK: - Computed
@@ -1138,12 +904,6 @@ private extension SettingsView {
 // MARK: - Support & Feedback helpers
 
 private extension SettingsView {
-    var supportEmailURL: URL? {
-        let subject = "Sweezy Support v\(Bundle.main.appVersion)"
-        let encodedSubject = subject.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-        return URL(string: "mailto:support@sweezy.world?subject=\(encodedSubject)")
-    }
-
     var appStoreWriteReviewURL: URL? {
         URL(string: "itms-apps://itunes.apple.com/app/id1633413795?action=write-review")
     }
@@ -1152,232 +912,6 @@ private extension SettingsView {
         if let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
             AppStore.requestReview(in: scene)
         }
-    }
-}
-
-// MARK: - Backup/Import helpers
-
-private extension SettingsView {
-    var defaultBackupFilename: String {
-        let fmt = DateFormatter()
-        fmt.locale = AppLanguage.current.locale
-        fmt.dateFormat = "yyyy-MM-dd_HH-mm"
-        return "SweezyBackup_\(fmt.string(from: Date())).json"
-    }
-    
-    struct SweezyBackup: Codable {
-        let version: String
-        let createdAt: Date
-        let locale: String
-        let userProfile: UserProfile?
-        let guides: [Guide]
-        let templates: [DocumentTemplate]
-        let checklists: [Checklist]
-        let places: [Place]
-        let benefitRules: [BenefitRule]
-        let news: [NewsItem]
-        var integrity: String?
-    }
-    
-    func prepareExport() {
-        let locale = appContainer.currentLocale.identifier
-        let backup = SweezyBackup(
-            version: "2",
-            createdAt: Date(),
-            locale: locale,
-            userProfile: appContainer.userProfile,
-            guides: (appContainer.contentService as? ContentService)?.guides ?? [],
-            templates: (appContainer.contentService as? ContentService)?.templates ?? [],
-            checklists: (appContainer.contentService as? ContentService)?.checklists ?? [],
-            places: (appContainer.contentService as? ContentService)?.places ?? [],
-            benefitRules: (appContainer.contentService as? ContentService)?.benefitRules ?? [],
-            news: (appContainer.contentService as? ContentService)?.news ?? [],
-            integrity: nil
-        )
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        var signedBackup = backup
-        signedBackup.integrity = backupDigest(backup)
-        if let data = try? encoder.encode(signedBackup) {
-            exportDocument = SweezyBackupDocument(data: data)
-            showingExporter = true
-        }
-    }
-    
-    func importBackup(from url: URL) {
-        guard url.startAccessingSecurityScopedResource() else { return }
-        defer { url.stopAccessingSecurityScopedResource() }
-        do {
-            let resourceValues = try url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
-            guard resourceValues.isRegularFile == true,
-                  let size = resourceValues.fileSize, size > 0, size <= 10_000_000 else {
-                throw CocoaError(.fileReadTooLarge)
-            }
-            let data = try Data(contentsOf: url, options: [.mappedIfSafe])
-            let decoder = JSONDecoder()
-            let backup = try decoder.decode(SweezyBackup.self, from: data)
-            guard ["1", "2"].contains(backup.version),
-                  Locale.availableIdentifiers.contains(backup.locale),
-                  backup.guides.count <= 10_000,
-                  backup.templates.count <= 10_000,
-                  backup.checklists.count <= 10_000,
-                  backup.places.count <= 10_000,
-                  backup.benefitRules.count <= 10_000,
-                  backup.news.count <= 10_000 else {
-                throw CocoaError(.fileReadCorruptFile)
-            }
-            if backup.version == "2" {
-                guard let integrity = backup.integrity,
-                      let expected = backupDigest(backup),
-                      integrity == expected else {
-                    throw CocoaError(.fileReadCorruptFile)
-                }
-            }
-            if let service = appContainer.contentService as? ContentService {
-                service.guides = backup.guides
-                service.templates = backup.templates
-                service.checklists = backup.checklists
-                service.places = backup.places
-                service.benefitRules = backup.benefitRules
-                service.news = backup.news
-                service.lastUpdated = Date()
-                // Persist minimal caches so data survives relaunch
-                persistToCache(service: service)
-            }
-            if let profile = backup.userProfile {
-                appContainer.userProfile = profile
-            }
-            appContainer.updateLocale(Locale(identifier: backup.locale))
-        } catch {
-            AppLogger.error("Import failed: \(error)")
-        }
-    }
-
-    func backupDigest(_ backup: SweezyBackup) -> String? {
-        var unsigned = backup
-        unsigned.integrity = nil
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        guard let data = try? encoder.encode(unsigned) else { return nil }
-        return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-    }
-    
-    func persistToCache(service: ContentService) {
-        let fm = FileManager.default
-        let cacheDir = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("SweezyContent")
-        try? fm.createDirectory(at: cacheDir, withIntermediateDirectories: true)
-        let encoder = JSONEncoder()
-        func write<T: Codable>(_ value: T, name: String) {
-            if let data = try? encoder.encode(value) {
-                try? data.write(to: cacheDir.appendingPathComponent(name), options: .atomic)
-            }
-        }
-        write(service.guides, name: "guides.json")
-        write(service.templates, name: "templates.json")
-        write(service.checklists, name: "checklists.json")
-        write(service.places, name: "places.json")
-        write(service.benefitRules, name: "benefit_rules.json")
-        write(service.news, name: "news.json")
-    }
-    
-    func deleteAllData() async {
-        // Clear cached content and reload from bundle
-        if let service = appContainer.contentService as? ContentService {
-            await service.resetContent()
-        }
-        // Personal documents kept on the phone for this account
-        LetterStore.shared.removeAll()
-        JobSearchLogStore.shared.removeAll()
-        WidgetBridge.clear()
-        // Reset local stats and gamification
-        appContainer.userStats.reset()
-        appContainer.gamification.resetForNewUser()
-        // Clear profile and auth
-        appContainer.userProfile = nil
-        withAnimation(Theme.Animation.smooth) {
-            sessionManager.signOut()
-        }
-    }
-
-    func deleteAccount() async {
-        do {
-            try await APIClient.deleteAccount()
-            await deleteAllData()
-        } catch {
-            await MainActor.run {
-                deleteAccountError = error.localizedDescription
-            }
-        }
-    }
-}
-
-// MARK: - FileDocument for exporter
-
-struct SweezyBackupDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.json] }
-    var data: Data
-    
-    init(data: Data) { self.data = data }
-    
-    init(configuration: ReadConfiguration) throws {
-        guard let data = configuration.file.regularFileContents else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        self.data = data
-    }
-    
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        FileWrapper(regularFileWithContents: data)
-    }
-}
-// MARK: - Language Sheet
-
-struct LanguageSelectionSheet: View {
-    @EnvironmentObject private var appContainer: AppContainer
-    @Environment(\.dismiss) private var dismiss
-    
-    private var languages: [Language] { appContainer.localizationService.availableLanguages }
-    
-    var body: some View {
-        NavigationStack {
-            List {
-                ForEach(languages) { language in
-                    Button(action: {
-                        appContainer.updateLocale(language.locale)
-                        dismiss()
-                    }) {
-                        HStack(spacing: Theme.Spacing.md) {
-                            Text(language.flag)
-                                .font(.title2)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(language.nativeName)
-                                    .font(Theme.Typography.subheadline)
-                                    .fontWeight(.medium)
-                                    .foregroundColor(Theme.Colors.textPrimary)
-                                Text(language.name)
-                                    .font(Theme.Typography.caption)
-                                    .foregroundColor(Theme.Colors.textSecondary)
-                            }
-                            Spacer()
-                            if appContainer.currentLocale.identifier == language.code {
-                                Image(systemName: "checkmark")
-                                    .foregroundColor(Theme.Colors.ukrainianBlue)
-                            }
-                        }
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                }
-            }
-            .journeyForm()
-            .navigationTitle("settings.language".localized)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button("common.done".localized) { dismiss() }
-                }
-            }
-        }
-        .journeyScreen(.city, darkness: 0.7)
     }
 }
 
@@ -2666,138 +2200,6 @@ private extension Canton {
         case .basel: return "🏛️"
         case .vaud: return "🍇"
         default: return "🇨🇭"
-        }
-    }
-}
-
-// MARK: - About
-
-struct AboutView: View {
-    var body: some View {
-        ZStack {
-            JourneyPhotoBackground(imageName: JourneyBackdrop.city.rawValue, blurRadius: 7, darkness: 0.72)
-            
-            ScrollView {
-                VStack(alignment: .leading, spacing: Theme.Spacing.lg) {
-                    // Hero
-                    VStack(spacing: Theme.Spacing.md) {
-                        ZStack {
-                            Circle()
-                                .fill(
-                                    LinearGradient(
-                                        colors: [
-                                            Color.cyan.opacity(0.35),
-                                            Color.blue.opacity(0.25)
-                                        ],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                                .frame(width: 84, height: 84)
-                                .shadow(color: Color.cyan.opacity(0.35), radius: 12, y: 4)
-                            
-                            Image(systemName: "heart.fill")
-                                .font(.system(size: 44))
-                                .foregroundStyle(
-                                    LinearGradient(
-                                        colors: [Color.cyan, Color.blue],
-                                        startPoint: .topLeading,
-                                        endPoint: .bottomTrailing
-                                    )
-                                )
-                        }
-                        
-                        Text("Sweezy")
-                            .font(.system(size: 32, weight: .bold))
-                            .foregroundColor(Theme.Colors.textPrimary)
-                        
-                        Text("Your guide to life in Switzerland")
-                            .font(Theme.Typography.body)
-                            .foregroundColor(Theme.Colors.textSecondary)
-                            .multilineTextAlignment(.center)
-                    }
-                    .frame(maxWidth: .infinity)
-                    
-                    // About block
-                    VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-                        Text("About Sweezy")
-                            .font(Theme.Typography.headline)
-                            .foregroundColor(Theme.Colors.textPrimary)
-                        Text("Sweezy is designed to help Ukrainian refugees and other newcomers navigate life in Switzerland. We provide essential information, step-by-step guides, and useful tools to make your integration journey smoother.")
-                            .font(Theme.Typography.body)
-                            .foregroundColor(Theme.Colors.textSecondary)
-                    }
-                    .padding(16)
-                    .background(
-                        RoundedRectangle(cornerRadius: 20)
-                            .fill(Theme.Colors.adaptiveCard.opacity(0.7))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 20)
-                                    .stroke(
-                                        LinearGradient(
-                                            colors: [Color.cyan.opacity(0.4), Theme.Colors.adaptiveBorder.opacity(0.65)],
-                                            startPoint: .topLeading,
-                                            endPoint: .bottomTrailing
-                                        ),
-                                        lineWidth: 1
-                                    )
-                            )
-                    )
-                    
-                    // Features
-                    VStack(alignment: .leading, spacing: Theme.Spacing.md) {
-                        Text("Features")
-                            .font(Theme.Typography.headline)
-                            .foregroundColor(Theme.Colors.textPrimary)
-                        VStack(alignment: .leading, spacing: Theme.Spacing.sm) {
-                            FeatureRow(icon: "book", title: "Comprehensive Guides", description: "Step-by-step information on housing, healthcare, work, and more")
-                            FeatureRow(icon: "checklist", title: "Interactive Checklists", description: "Track your progress through important tasks")
-                            FeatureRow(icon: "calculator", title: "Benefits Calculator", description: "Estimate your eligibility for subsidies and support")
-                            FeatureRow(icon: "map", title: "Service Locator", description: "Find nearby offices, healthcare, and services")
-                            FeatureRow(icon: "doc.text", title: "Document Templates", description: "Generate letters and forms with ease")
-                        }
-                        .padding(16)
-                        .background(
-                            RoundedRectangle(cornerRadius: 20)
-                                .fill(Theme.Colors.adaptiveCard.opacity(0.5))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 20)
-                                        .stroke(Theme.Colors.adaptiveBorder.opacity(0.65), lineWidth: 1)
-                                )
-                        )
-                    }
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 24)
-                .padding(.bottom, 32)
-            }
-        }
-        .navigationTitle("settings.about".localized)
-        .navigationBarTitleDisplayMode(.inline)
-        .journeyScreen(.city, darkness: 0.72)
-    }
-}
-
-struct FeatureRow: View {
-    let icon: String
-    let title: String
-    let description: String
-    
-    var body: some View {
-        HStack(alignment: .top, spacing: Theme.Spacing.md) {
-            Image(systemName: icon)
-                .font(.title2)
-                .foregroundColor(Theme.Colors.ukrainianBlue)
-                .frame(width: 24)
-            VStack(alignment: .leading, spacing: Theme.Spacing.xs) {
-                Text(title)
-                    .font(Theme.Typography.subheadline)
-                    .fontWeight(.medium)
-                    .foregroundColor(Theme.Colors.textPrimary)
-                Text(description)
-                    .font(Theme.Typography.caption)
-                    .foregroundColor(Theme.Colors.textSecondary)
-            }
         }
     }
 }

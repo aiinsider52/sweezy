@@ -109,6 +109,22 @@ struct CVLink: Codable, Identifiable, Equatable {
     }
 }
 
+extension CVResume {
+    /// Without these an employer cannot answer, so there is nothing to send yet.
+    var hasNameAndContact: Bool {
+        !personal.fullName.trimmed.isEmpty && !(personal.email.trimmed.isEmpty && personal.phone.trimmed.isEmpty)
+    }
+
+    /// LinkedIn or a page of one's own. The model can hold several, the builder asks for one.
+    var link: String {
+        get { links.first?.url ?? "" }
+        set {
+            if links.isEmpty { links.append(CVLink()) }
+            links[0].url = newValue
+        }
+    }
+}
+
 enum CVTranslationCachePolicy {
     static func shouldInvalidate(cachedSource: CVResume?, currentSource: CVResume) -> Bool {
         guard let cachedSource else { return false }

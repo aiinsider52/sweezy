@@ -441,6 +441,7 @@ struct JourneyDirectoryView: View {
 
     private func scheduleTaskReminders() {
         isSchedulingReminders = true
+        PlanReminderPreference.isEnabled = true
         Task { @MainActor in
             let scheduled = await appContainer.firstWeekService.scheduleReminders(
                 using: appContainer.notificationService

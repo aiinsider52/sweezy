@@ -8,12 +8,13 @@ enum CVDocumentLanguage: String {
 
 struct CVDocumentFormatter {
     func text(from resume: CVResume, language: CVDocumentLanguage) -> String {
-        let labels = Labels(language: language)
+        let labels = CVDocumentLabels(language)
         var lines = nonEmpty([resume.personal.fullName, resume.personal.title])
 
         appendLabeled(resume.personal.email, label: labels.email, to: &lines)
         appendLabeled(resume.personal.phone, label: labels.phone, to: &lines)
         appendLabeled(resume.personal.location, label: labels.location, to: &lines)
+        appendLabeled(resume.link, label: "Web", to: &lines)
 
         appendSection(labels.profile, lines: nonEmpty([resume.personal.summary]), to: &lines)
 
@@ -22,8 +23,8 @@ struct CVDocumentFormatter {
         }.flatMap { item -> [String] in
             var result = nonEmpty([
                 [item.role.trimmed, item.company.trimmed].filter { !$0.isEmpty }.joined(separator: " — "),
-                labels.periodLine(item.period.trimmed),
-                labels.locationLine(item.location.trimmed)
+                labels.periodLine(CVPeriod.text(item.period.trimmed, in: language)),
+                labels.placeLine(item.location.trimmed)
             ])
             result.append(contentsOf: item.achievements.normalizedLines)
             return result
@@ -35,7 +36,7 @@ struct CVDocumentFormatter {
         }.flatMap { item in
             nonEmpty([
                 [item.degree.trimmed, item.school.trimmed].filter { !$0.isEmpty }.joined(separator: " — "),
-                labels.periodLine(item.period.trimmed),
+                labels.periodLine(CVPeriod.text(item.period.trimmed, in: language)),
                 item.details.trimmed
             ])
         }
@@ -55,7 +56,7 @@ struct CVDocumentFormatter {
 
     /// Excludes direct identifiers and contact details before CV context leaves the device.
     func candidateSummary(from resume: CVResume, language: CVDocumentLanguage) -> String? {
-        let labels = Labels(language: language)
+        let labels = CVDocumentLabels(language)
         var sections: [String] = []
         appendSection(labels.profile, lines: nonEmpty([resume.personal.summary]), to: &sections)
         appendSection(
@@ -128,46 +129,56 @@ struct CVDocumentFormatter {
             CharacterSet.alphanumerics.contains($0) ? String($0) : "_"
         }.joined().trimmingCharacters(in: CharacterSet(charactersIn: "_"))
     }
+}
 
-    private struct Labels {
-        let email: String
-        let phone: String
-        let location: String
-        let profile: String
-        let experience: String
-        let education: String
-        let skills: String
-        let languages: String
-        let period: String
+/// Words printed on the CV itself. They follow the language of the document, not of the app.
+struct CVDocumentLabels {
+    let email: String
+    let phone: String
+    let location: String
+    /// Where a job was, as opposed to where the person lives.
+    let place: String
+    let contact: String
+    let profile: String
+    let experience: String
+    let education: String
+    let skills: String
+    let languages: String
+    let period: String
 
-        init(language: CVDocumentLanguage) {
-            switch language {
-            case .ukrainian:
-                email = "Email"
-                phone = "Телефон"
-                location = "Місце проживання"
-                profile = "ПРОФІЛЬ"
-                experience = "ДОСВІД РОБОТИ"
-                education = "ОСВІТА"
-                skills = "НАВИЧКИ"
-                languages = "МОВИ"
-                period = "Період"
-            case .german:
-                email = "E-Mail"
-                phone = "Telefon"
-                location = "Wohnort"
-                profile = "PROFIL"
-                experience = "BERUFSERFAHRUNG"
-                education = "AUSBILDUNG"
-                skills = "FÄHIGKEITEN"
-                languages = "SPRACHEN"
-                period = "Zeitraum"
-            }
+    init(_ language: CVDocumentLanguage) {
+        switch language {
+        case .ukrainian:
+            email = "Email"
+            phone = "Телефон"
+            location = "Місце проживання"
+            place = "Місто"
+            contact = "КОНТАКТИ"
+            profile = "ПРОФІЛЬ"
+            experience = "ДОСВІД РОБОТИ"
+            education = "ОСВІТА"
+            skills = "НАВИЧКИ"
+            languages = "МОВИ"
+            period = "Період"
+        case .german:
+            email = "E-Mail"
+            phone = "Telefon"
+            location = "Wohnort"
+            place = "Ort"
+            contact = "KONTAKT"
+            profile = "PROFIL"
+            experience = "BERUFSERFAHRUNG"
+            education = "AUSBILDUNG"
+            skills = "FÄHIGKEITEN"
+            languages = "SPRACHEN"
+            period = "Zeitraum"
         }
-
-        func periodLine(_ value: String) -> String { value.isEmpty ? "" : "\(period): \(value)" }
-        func locationLine(_ value: String) -> String { value.isEmpty ? "" : "\(location): \(value)" }
     }
+
+    var sections: Set<String> { [profile, experience, education, skills, languages] }
+
+    func periodLine(_ value: String) -> String { value.isEmpty ? "" : "\(period): \(value)" }
+    func placeLine(_ value: String) -> String { value.isEmpty ? "" : "\(place): \(value)" }
 }
 
 struct PaginatedTextPDFExporter {

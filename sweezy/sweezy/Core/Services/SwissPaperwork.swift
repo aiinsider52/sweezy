@@ -52,6 +52,7 @@ struct SwissPaperwork: Decodable {
         let url: URL
         let source: URL
         let text: LocalizedText
+        let limits: IncomeLimits?
     }
 
     struct CantonRules: Decodable {
@@ -79,6 +80,11 @@ struct SwissPaperwork: Decodable {
     let voluntaryDeadline: String
     let links: Links
     let cantons: [CantonRules]
+    let premiumOffices: [PremiumOffice]?
+
+    func premiumOffice(for canton: Canton) -> PremiumOffice? {
+        premiumOffices?.first { $0.code == canton.rawValue }
+    }
 
     func rules(for canton: Canton) -> CantonRules? {
         cantons.first { $0.code == canton.rawValue }
@@ -349,6 +355,15 @@ final class PaperworkStore: ObservableObject {
         for country in ResidenceCountry.allCases where country != .switzerland {
             countryAnswers[country] = defaults.data(forKey: Key.answers(country)).flatMap { try? JSONDecoder().decode(CountryTaxAnswers.self, from: $0) }
         }
+    }
+
+    func removeAll() {
+        cantonOverride = nil
+        savedAnswers = nil
+        countryAnswers = [:]
+        defaults.removeObject(forKey: Key.canton)
+        defaults.removeObject(forKey: Key.answers)
+        ResidenceCountry.allCases.forEach { defaults.removeObject(forKey: Key.answers($0)) }
     }
 
     func canton(for profile: UserProfile?) -> Canton {

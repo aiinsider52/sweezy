@@ -388,13 +388,15 @@ private struct YearLine: View {
 
 // MARK: - Premium reduction in one canton
 
-private struct PremiumReductionSheet: View {
+struct PremiumReductionSheet: View {
     let canton: Canton
     let paperwork: SwissPaperwork
     let permit: TaxAnswers.Permit
     @EnvironmentObject private var appContainer: AppContainer
 
     private var premium: SwissPaperwork.Premium? { paperwork.rules(for: canton)?.premium }
+    /// Cantons without checked dates still have an office to turn to.
+    private var office: SwissPaperwork.PremiumOffice? { paperwork.premiumOffice(for: canton) }
 
     var body: some View {
         PaperworkSheet(icon: "gift.fill", title: "kk.subsidy.sheet_title".localized(with: canton.localizedName)) {
@@ -404,13 +406,16 @@ private struct PremiumReductionSheet: View {
                 }
                 PaperworkFact(icon: "info", text: premium.text.current)
                 PaperworkFact(icon: "building.columns.fill", text: premium.office)
+            } else if let office {
+                PaperworkFact(icon: "info", text: (office.isList == true ? "kk.subsidy.other_canton" : "kk.subsidy.canton_decides").localized)
+                PaperworkFact(icon: "building.columns.fill", text: office.office)
             } else {
                 PaperworkFact(icon: "info", text: "kk.subsidy.other_canton".localized)
             }
             if permit == .s {
                 PaperworkFact(icon: "pause.fill", text: "kk.subsidy.status_s".localized)
             }
-            Link(destination: premium?.url ?? paperwork.links.premiumReduction) {
+            Link(destination: premium?.url ?? office?.url ?? paperwork.links.premiumReduction) {
                 PaperworkButtonLabel(title: "kk.subsidy.apply".localized, icon: "arrow.up.right")
             }
             .accessibilityIdentifier("kk.subsidy.apply")
@@ -418,7 +423,7 @@ private struct PremiumReductionSheet: View {
                 PaperworkReminderButton(kind: .other, title: "kk.deadline.subsidy".localized(with: canton.localizedName), date: deadline)
             }
             PaperworkSources(
-                urls: [premium?.source ?? paperwork.links.premiumReduction] + (permit == .s ? [paperwork.links.protectionStatus] : []),
+                urls: [premium?.source ?? office?.url ?? paperwork.links.premiumReduction] + (permit == .s ? [paperwork.links.protectionStatus] : []),
                 checkedOn: paperwork.checkedOn,
                 note: "kk.disclaimer".localized
             )

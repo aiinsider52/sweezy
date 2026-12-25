@@ -533,6 +533,8 @@ struct MainAppContent: View {
         await cancelReengagementNotifications(using: notificationService)
 
         guard notificationService.isAuthorized else { return }
+        // Steps ticked off just now must not be in tomorrow's reminder.
+        _ = await appContainer.firstWeekService.scheduleReminders(using: notificationService)
 
         for day in await configuredReengagementDays() {
             _ = await notificationService.scheduleReengageReminder(afterDays: day)

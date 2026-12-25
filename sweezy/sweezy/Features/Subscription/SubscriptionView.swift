@@ -961,7 +961,7 @@ struct CVPlusGateSheet: View {
                 .foregroundColor(Theme.Colors.textSecondary)
 
             gateBenefit("sparkles", "AI-покращення тексту".localized)
-            gateBenefit("globe", "Переклад DE / FR / IT".localized)
+            gateBenefit("globe", "cv.gate.translation".localized)
             gateBenefit("doc.richtext", "PDF без обмежень".localized)
 
             Label("%@ безкоштовні дії використано".localized(with: "\(freeActionsUsed)"), systemImage: "info.circle")

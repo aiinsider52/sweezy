@@ -29,6 +29,11 @@ final class OfficeChecklistStore: ObservableObject {
         persist()
     }
 
+    func removeAll() {
+        checked = [:]
+        persist()
+    }
+
     func count(_ office: String) -> Int { checked[office]?.count ?? 0 }
 
     private func persist() {

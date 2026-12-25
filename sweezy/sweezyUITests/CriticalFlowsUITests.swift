@@ -277,7 +277,7 @@ final class CriticalFlowsUITests: XCTestCase {
     @MainActor
     func testCVKeyboardDismissalAndPreviewRemainUsable() throws {
         let app = launchCVBuilder()
-        let phone = app.textFields["cv.field.Телефон"]
+        let phone = app.textFields["cv.field.phone"]
         XCTAssertTrue(phone.waitForExistence(timeout: 10))
         phone.tap()
         phone.typeText("+41791234567")
@@ -286,19 +286,88 @@ final class CriticalFlowsUITests: XCTestCase {
 
         let next = app.buttons["cv.navigation.next"]
         XCTAssertTrue(next.isHittable)
-        next.tap()
-        let summary = app.textViews["cv.textarea.Про мене"]
+        for _ in 0..<4 { next.tap() }
+        let summary = app.descendants(matching: .any)["cv.textarea.summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 10))
         summary.tap()
         summary.typeText("Керувала 4 проєктами.")
         app.swipeDown()
         XCTAssertTrue(next.isHittable)
 
-        for _ in 0..<4 {
-            next.tap()
-        }
+        next.tap()
         XCTAssertTrue(app.descendants(matching: .any)["cv.preview.card"].waitForExistence(timeout: 10))
         XCTAssertTrue(next.isHittable)
+    }
+
+    /// From an empty form to a CV with a job, a skill and a language, mostly by tapping.
+    @MainActor
+    func testCVIsBuiltStepByStep() throws {
+        let app = launchCVBuilder()
+        let any = app.descendants(matching: .any)
+        let next = app.buttons["cv.navigation.next"]
+        let name = app.textFields["cv.field.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        name.tap()
+        name.typeText("Олена Коваленко")
+        app.buttons["cv.keyboard.done"].tap()
+        let latin = app.buttons["cv.name.latin"]
+        XCTAssertTrue(latin.waitForExistence(timeout: 5))
+        latin.tap()
+        XCTAssertEqual(name.value as? String, "Olena Kovalenko")
+        keepScreenshot(app, name: "cv-1-person")
+
+        next.tap()
+        let addJob = any["cv.jobs.add"]
+        XCTAssertTrue(addJob.waitForExistence(timeout: 5))
+        addJob.tap()
+        let role = app.textFields["cv.field.role"]
+        XCTAssertTrue(role.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["cv.entry.done"].isEnabled, "an empty job cannot be saved")
+        role.tap()
+        role.typeText("Koch")
+        app.buttons["cv.keyboard.done"].firstMatch.tap()
+        app.buttons["cv.period.start"].tap()
+        XCTAssertTrue(app.pickerWheels.firstMatch.waitForExistence(timeout: 5))
+        keepScreenshot(app, name: "cv-2-job")
+        app.buttons["cv.entry.done"].tap()
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Koch'")).firstMatch.waitForExistence(timeout: 5))
+
+        next.tap()
+        XCTAssertTrue(any["cv.education.add"].waitForExistence(timeout: 5))
+        next.tap()
+        let offer = app.buttons["cv.skill.offer"].firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 5))
+        let skill = offer.label
+        offer.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@ AND selected == true", skill)).firstMatch.waitForExistence(timeout: 5))
+        keepScreenshot(app, name: "cv-4-skills")
+
+        next.tap()
+        let draft = any["cv.profile.draft"]
+        XCTAssertTrue(draft.waitForExistence(timeout: 5))
+        draft.tap()
+        let summary = any["cv.textarea.summary"]
+        XCTAssertTrue((summary.value as? String)?.contains("Koch") == true)
+        keepScreenshot(app, name: "cv-5-profile")
+
+        next.tap()
+        XCTAssertTrue(any["cv.preview.card"].waitForExistence(timeout: 5))
+        // A name alone is not enough to send: the button leads back to the contacts.
+        next.tap()
+        let phone = app.textFields["cv.field.phone"]
+        XCTAssertTrue(phone.waitForExistence(timeout: 5))
+        phone.tap()
+        phone.typeText("+41790000000")
+        app.buttons["cv.keyboard.done"].tap()
+        app.buttons["cv.step.6"].tap()
+        XCTAssertTrue(any["cv.preview.card"].waitForExistence(timeout: 5))
+        XCTAssertEqual(next.label, "Завантажити PDF")
+        let classic = app.buttons["cv.template.classic"]
+        XCTAssertTrue(classic.waitForExistence(timeout: 5))
+        classic.tap()
+        XCTAssertTrue(classic.isSelected)
+        app.buttons["cv.template.modern"].tap()
+        keepScreenshot(app, name: "cv-6-finish")
     }
 
     @MainActor
@@ -449,8 +518,8 @@ final class CriticalFlowsUITests: XCTestCase {
             "-screenshotTab", "1",
             "-screenshotDirectoryWorkspace", "tools",
             "--skip-feature-onboarding",
-            // Nobody's own CV: the builder saves what is typed under the e-mail of the last person signed in here.
-            "-userEmail", "",
+            // Nobody's own CV, and nothing left over from an earlier run.
+            "-userEmail", "", "-cvFresh", "YES",
             "--ui-test-cv-builder"
         ]
         // Earlier flows can persist a pending auth sheet that would cover this screen.

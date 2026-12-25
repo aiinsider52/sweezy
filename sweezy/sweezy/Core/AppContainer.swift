@@ -68,14 +68,6 @@ class AppContainer: ObservableObject {
         return _appointmentRepository!
     }
     
-    private var _calculatorService: CalculatorService?
-    var calculatorService: any CalculatorServiceProtocol {
-        if _calculatorService == nil {
-            _calculatorService = CalculatorService()
-        }
-        return _calculatorService!
-    }
-    
     private var _remoteConfigService: RemoteConfigService?
     var remoteConfigService: any RemoteConfigServiceProtocol {
         if _remoteConfigService == nil {

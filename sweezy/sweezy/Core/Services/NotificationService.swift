@@ -47,6 +47,7 @@ class NotificationService: NotificationServiceProtocol {
         guard NotificationPreference.isEnabled && isAuthorized else { return false }
         // Skip past
         guard date > Date() else { return false }
+        let date = QuietHours.awake(date)
         
         let content = UNMutableNotificationContent()
         content.title = title
@@ -122,7 +123,10 @@ class NotificationService: NotificationServiceProtocol {
         content.categoryIdentifier = "REENGAGE"
         content.userInfo = ["type": "reengage"]
         
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, Double(days * 24 * 3600)), repeats: false)
+        let date = QuietHours.awake(Date().addingTimeInterval(max(1, Double(days * 24 * 3600))))
+        let trigger = UNCalendarNotificationTrigger(
+            dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date), repeats: false
+        )
         let request = UNNotificationRequest(identifier: "reengage_\(days)d", content: content, trigger: trigger)
         do {
             try await notificationCenter.add(request)
@@ -167,7 +171,7 @@ class NotificationService: NotificationServiceProtocol {
             
             let content = UNMutableNotificationContent()
             content.title = appointment.reminderSettings.notificationTitle ?? "notifications.appointment_reminder".localized
-            content.body = appointment.reminderSettings.notificationBody ?? "You have an appointment: \(appointment.title)"
+            content.body = appointment.reminderSettings.notificationBody ?? appointment.title
             content.sound = .default
             content.badge = 1
             

@@ -97,6 +97,19 @@ final class AppointmentRepository: ObservableObject {
         notificationService.cancelAppointmentNotifications(for: id)
     }
 
+    /// After the reminders were switched off and on again.
+    func restoreReminders() {
+        appointments.forEach { rescheduleNotifications(for: $0) }
+    }
+
+    /// Deletes them here and in iCloud, so they do not come back with the next sync.
+    func removeAll() {
+        appointments.forEach { notificationService.cancelAppointmentNotifications(for: $0.id) }
+        appointments = []
+        try? fileManager.removeItem(at: localURL)
+        iCloudStore.removeObject(forKey: iCloudKey)
+    }
+
     private func saveToLocal() {
         do {
             let directoryURL = localURL.deletingLastPathComponent()

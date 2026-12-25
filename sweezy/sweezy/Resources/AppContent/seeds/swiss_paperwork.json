@@ -50,6 +50,35 @@
      "uk": "SVA Zürich надсилає форму не всім. Якщо вона не прийшла, заявку можна подати й без неї.",
      "en": "SVA Zürich does not send the form to everyone. If you did not get one, you can still apply.",
      "de": "Die SVA Zürich schickt das Formular nicht allen. Ohne Formular kannst du den Antrag selbst stellen."
+    },
+    "limits": {
+     "year": 2027,
+     "single": [
+      50570,
+      71200,
+      74860,
+      86990
+     ],
+     "couple": [
+      80575,
+      90240,
+      99920,
+      109600
+     ],
+     "singleTop": [
+      59420,
+      73700,
+      88000,
+      102300
+     ],
+     "coupleTop": [
+      94670,
+      106040,
+      117420,
+      128820
+     ],
+     "source": "https://svazurich.ch/ihr-anliegen/privatpersonen/praemienverbilligung/praemienverbilligung_2027/einkommensgrenzen-2027.html",
+     "how": "Read from the table for adults over 25. Low row: region 3, top row: region 1."
     }
    }
   },
@@ -81,6 +110,23 @@
      "uk": "Багатьом рахують автоматично. Якщо податок утримує роботодавець, заявку зазвичай треба подати самостійно, протягом поточного року.",
      "en": "For many people it is automatic. If tax is taken from your salary, you usually have to apply yourself, within the current year.",
      "de": "Für viele läuft es automatisch. Wer an der Quelle besteuert wird, muss den Antrag meist selbst stellen, im laufenden Kalenderjahr."
+    },
+    "limits": {
+     "year": 2027,
+     "single": [
+      38200,
+      74750,
+      87250,
+      97250
+     ],
+     "couple": [
+      49000,
+      78000,
+      90500,
+      100500
+     ],
+     "source": "https://www.asv.dij.be.ch/content/dam/asv_dij/dokumente/de/pr%C3%A4mienverbilligung--informationen/Berechnungsschema%202027_de.pdf",
+     "how": "Limit 36'000 without and 50'000 with children, plus the social deductions of the same form: 2'200 single, 9'750 single parent, 13'000 couple, children 15'000, 12'500, 10'000."
     }
    }
   },
@@ -107,6 +153,23 @@
      "uk": "Заявку треба подавати щороку, онлайн і з кодом. Код замовляють на сайті SVA Aargau.",
      "en": "You have to apply again every year, online and with a code. Order the code on the SVA Aargau website.",
      "de": "Der Antrag ist jedes Jahr neu nötig, online und mit einem Code. Den Code bestellst du bei der SVA Aargau."
+    },
+    "limits": {
+     "year": 2027,
+     "single": [
+      40000,
+      53700,
+      63700,
+      73800
+     ],
+     "couple": [
+      63000,
+      81000,
+      91100,
+      101100
+     ],
+     "source": "https://gesetzessammlungen.ag.ch/api/de/versions/4051/pdf_file_with_annexes",
+     "how": "Reference premiums (adult 6'070, child 1'450) / 0.1925 plus the income deduction of annex 1, rounded down to hundreds."
     }
    }
   },
@@ -132,6 +195,35 @@
      "uk": "Це строк для виплат за весь рік. Якщо подати пізніше, гроші рахують лише з місяця заявки.",
      "en": "This is the deadline for the full year. If you apply later, it only counts from the month you apply.",
      "de": "Diese Frist gilt für das ganze Jahr. Bei einem späteren Antrag zählt es erst ab dem Monat der Anmeldung."
+    },
+    "limits": {
+     "year": 2027,
+     "single": [
+      32300,
+      67200,
+      67200,
+      72200
+     ],
+     "couple": [
+      51800,
+      88600,
+      88600,
+      93600
+     ],
+     "singleTop": [
+      36200,
+      67200,
+      67200,
+      72200
+     ],
+     "coupleTop": [
+      56800,
+      88600,
+      88600,
+      93600
+     ],
+     "source": "https://www.gesetzessammlung.sg.ch/api/de/versions/3990/pdf_file_with_annexes",
+     "how": "With children: read from Art. 2 (80% of the children's premium). Without: own share equals the reference premium, region 3 and region 1, rounded down to hundreds; claims under 100 are not paid."
     }
    }
   },
@@ -163,6 +255,35 @@
      "uk": "Заявку ще можна подати, але гроші рахують лише з місяця після неї.",
      "en": "You can still apply, but it only counts from the month after you apply.",
      "de": "Du kannst dich noch anmelden. Der Anspruch beginnt dann erst im Monat nach der Anmeldung."
+    },
+    "limits": {
+     "year": 2027,
+     "single": [
+      41400,
+      79093,
+      79093,
+      79093
+     ],
+     "couple": [
+      71300,
+      98867,
+      98867,
+      98867
+     ],
+     "singleTop": [
+      44600,
+      79093,
+      79093,
+      79093
+     ],
+     "coupleTop": [
+      76400,
+      98867,
+      98867,
+      98867
+     ],
+     "source": "https://www.was-luzern.ch/sites/default/files/documents/IPV_Merkblatt_Berechnungsbeispiel_2027.pdf",
+     "how": "With children: read from the leaflet (80% of the children's premium). Without: own share (10% + 0.00007 points per franc) equals the reference premium, region 3 and region 1, rounded down to hundreds."
     }
    }
   },
@@ -192,6 +313,23 @@
      "uk": "Гроші рахують з місяця після заявки. Якщо ти з-за кордону й подаєш протягом 3 місяців після переїзду, рахують від початку страховки.",
      "en": "It counts from the month after you apply. If you moved from abroad and apply within 3 months, it counts from the start of your insurance.",
      "de": "Der Anspruch beginnt im Monat nach dem Antrag. Wer aus dem Ausland zuzieht und innert 3 Monaten beantragt, erhält ihn ab Versicherungsbeginn."
+    },
+    "limits": {
+     "year": 2027,
+     "single": [
+      49375,
+      79000,
+      89000,
+      97000
+     ],
+     "couple": [
+      79000,
+      89000,
+      97000,
+      103000
+     ],
+     "source": "https://media.bs.ch/original_file/76833565c8a5354a120f59538e2a9ec4226b731a/pv-beitragstabelle-berechnungsbeispiel-2027.pdf",
+     "how": "Read from the table, group 22, by number of people in the household."
     }
    }
   },
@@ -217,6 +355,35 @@
      "uk": "Гроші рахують з першого числа другого місяця після заявки. Наприклад, заявка у травні, гроші з липня.",
      "en": "It counts from the first day of the second month after you apply. For example, apply in May and it starts in July.",
      "de": "Der Anspruch beginnt am ersten Tag des zweiten Monats nach dem Antrag. Beispiel: Antrag im Mai, Beginn im Juli."
+    },
+    "limits": {
+     "year": 2027,
+     "single": [
+      50000,
+      82000,
+      89000,
+      96000
+     ],
+     "couple": [
+      72500,
+      82000,
+      89000,
+      96000
+     ],
+     "singleTop": [
+      66600,
+      86400,
+      100200,
+      120000
+     ],
+     "coupleTop": [
+      121200,
+      141000,
+      160800,
+      180600
+     ],
+     "source": "https://www.vd.ch/fileadmin/user_upload/themes/sante_social/assurances_sociales/fichiers_pdf/Arr%C3%AAt%C3%A9_subsides_2027.pdf",
+     "how": "Low row: ordinary subsidy of art. 2 plus the child deduction of art. 4. Top row: income at which the reference premiums of art. 10, region 1, are 10% of it (specific subsidy)."
     }
    }
   },
@@ -242,7 +409,134 @@
      "uk": "Зазвичай рахують автоматично. Якщо у 2025 році податок утримував роботодавець, подай заявку до SAM раніше 30 листопада 2027.",
      "en": "Usually automatic. If tax was taken from your salary in 2025, apply to SAM before 30 November 2027.",
      "de": "Meist automatisch. Wer 2025 an der Quelle besteuert wurde, stellt den Antrag beim SAM vor dem 30. November 2027."
+    },
+    "limits": {
+     "year": 2027,
+     "single": [
+      50000,
+      151000,
+      157000,
+      163000
+     ],
+     "couple": [
+      115000,
+      151000,
+      157000,
+      163000
+     ],
+     "source": "https://www.ge.ch/document/45327/telecharger",
+     "how": "Read from the scale. With children: the last group, where only the children's part is paid."
     }
+   }
+  }
+ ],
+ "premiumOffices": [
+  {
+   "code": "BL",
+   "office": "SVA Basel-Landschaft",
+   "url": "https://www.sva-bl.ch/de/ausgleichskasse/individuelle-praemienverbilligung-ipv"
+  },
+  {
+   "code": "FR",
+   "office": "Ausgleichskasse des Kantons Freiburg (ECAS)",
+   "url": "https://www.ecasfr.ch/fr/Assurances/Reduction-des-primes-d-assurance-maladie/Reduction-des-primes-d-assurance-maladie.html"
+  },
+  {
+   "code": "SO",
+   "office": "Ausgleichskasse des Kantons Solothurn",
+   "url": "https://www.akso.ch/dienstleistungen/praemienverbilligung-ipv"
+  },
+  {
+   "code": "SZ",
+   "office": "SVA Schwyz",
+   "url": "https://www.sva-sz.ch/dienstleistungen/pr%C3%A4mienverbilligung-ipv"
+  },
+  {
+   "code": "ZG",
+   "office": "Ausgleichskasse Zug",
+   "url": "https://www.akzug.ch/dienstleistungen/praemienverbilligung"
+  },
+  {
+   "code": "SH",
+   "office": "SVA Schaffhausen",
+   "url": "https://www.svash.ch/ipv/"
+  },
+  {
+   "code": "TG",
+   "office": "Krankenkassenkontrollstelle der Wohngemeinde",
+   "url": "https://www.ahv-iv.ch/de/Kontakte/Kantonale-Stellen-zur-Pr%C3%A4mienverbilligung",
+   "isList": true
+  },
+  {
+   "code": "GR",
+   "office": "SVA Graubünden",
+   "url": "https://www.sva.gr.ch/praemienverbilligung.html"
+  },
+  {
+   "code": "AR",
+   "office": "Sozialversicherungen Appenzell Ausserrhoden",
+   "url": "https://www.sovar.ch/dienstleistungen/pr%C3%A4mienverbilligung-ipv"
+  },
+  {
+   "code": "AI",
+   "office": "Gesundheitsamt Appenzell Innerrhoden",
+   "url": "https://www.ai.ch/themen/gesundheit-alter-und-soziales/individuelle-praemienverbilligung"
+  },
+  {
+   "code": "GL",
+   "office": "Steuerverwaltung Glarus, Fachstelle IPV",
+   "url": "https://www.gl.ch/verwaltung/finanzen-und-gesundheit/steuern/individuelle-praemienverbilligung-ipv.html/502"
+  },
+  {
+   "code": "NW",
+   "office": "Ausgleichskasse Nidwalden",
+   "url": "https://www.aknw.ch/dienstleistungen/praemienverbilligung-ipv"
+  },
+  {
+   "code": "OW",
+   "office": "Ausgleichskasse Obwalden",
+   "url": "https://www.akow.ch/dienstleistungen/praemienverbilligung"
+  },
+  {
+   "code": "UR",
+   "office": "Sozialversicherungsstelle Uri",
+   "url": "https://www.svsuri.ch/dienstleistungen/pr%C3%A4mienverbilligung-ipv"
+  },
+  {
+   "code": "VS",
+   "office": "Ausgleichskasse des Kantons Wallis",
+   "url": "https://www.ahvwallis.ch/de/Versicherungen/IPV-Pramienverbilligungen-in-der-Krankenversicherung/Pramienverbilligung/Praemienverbilligung.html"
+  },
+  {
+   "code": "NE",
+   "office": "Office cantonal de l’assurance-maladie et des bourses d’études",
+   "url": "https://www.ne.ch/themes/social/assurance-maladie/subsides-assurance-maladie-lamal"
+  },
+  {
+   "code": "JU",
+   "office": "Caisse de compensation du Jura (ECAS Jura)",
+   "url": "https://www.ecasjura.ch/fr/Assurances/Assurance-maladie/Primes-et-reduction-des-primes-2027/Primes-et-reduction-des-primes-2027.html"
+  },
+  {
+   "code": "TI",
+   "office": "Istituto delle assicurazioni sociali",
+   "url": "https://www.ti.ch/ripam",
+   "limits": {
+    "year": 2027,
+    "single": [
+     49000,
+     80000,
+     99000,
+     112000
+    ],
+    "couple": [
+     73000,
+     100000,
+     114000,
+     126000
+    ],
+    "source": "https://www3.ti.ch/COMUNICAZIONI/258982/M8673.pdf",
+    "how": "Message 8673 and LCAMal art. 32a: 49'579, 80'980, 73'999, 100'900, 114'131; the others with the same formula. Rounded down to thousands, small claims are not paid."
    }
   }
  ]

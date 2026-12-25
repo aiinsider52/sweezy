@@ -131,6 +131,11 @@ final class VocabularyStore: ObservableObject {
         UserDefaults.standard.set(savedIDs, forKey: key)
     }
 
+    func removeAll() {
+        savedIDs = []
+        UserDefaults.standard.removeObject(forKey: key)
+    }
+
     var savedTerms: [GlossaryTerm] { savedIDs.compactMap(GlossaryCatalog.term(id:)) }
 }
 

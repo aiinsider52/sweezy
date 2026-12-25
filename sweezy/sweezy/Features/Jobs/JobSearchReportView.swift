@@ -88,6 +88,7 @@ final class JobSearchLogStore: ObservableObject {
     func removeAll() {
         manual = []
         details = [:]
+        monthlyGoal = 8
         try? FileManager.default.removeItem(at: fileURL)
     }
 

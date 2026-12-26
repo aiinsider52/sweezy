@@ -44,6 +44,7 @@ from .media_upload import MediaUpload
 from .notification import MarketplaceFollow, MarketplaceWatch, NotificationPreference
 from .incident import Incident
 from .moderation import ModerationAction, ModerationCase, ModerationNotification, UserSanction
+from .trainer import TrainerSession
 from .business import (
     BusinessAIUsage,
     BusinessAvailabilityRule,
@@ -127,6 +128,7 @@ __all__ = [
     "ModerationCase",
     "ModerationNotification",
     "UserSanction",
+    "TrainerSession",
     "BusinessProfile",
     "BusinessService",
     "BusinessAIUsage",

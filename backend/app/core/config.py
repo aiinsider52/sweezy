@@ -151,6 +151,12 @@ class Settings(BaseSettings):
     OPENAI_MODEL: str = Field(default="gpt-5.4-mini")
     ASK_SWEEZY_MAX_SOURCES: int = Field(default=8, ge=1, le=12)
 
+    # Speaking trainer. Off until backend/scripts/trainer_eval.py has shown that the model corrects well enough.
+    TRAINER_ENABLED: bool = Field(default=False)
+    OPENAI_TRAINER_MODEL: str = Field(default="gpt-6-luna")
+    TRAINER_FREE_WEEKLY: int = Field(default=2, ge=0, le=50)
+    TRAINER_PLUS_DAILY: int = Field(default=3, ge=0, le=50)
+
     # Social auth
     GOOGLE_CLIENT_IDS: str | None = Field(default=None, description="Comma-separated Google OAuth client IDs")
     APPLE_CLIENT_IDS: str | None = Field(default=None, description="Comma-separated Apple Sign-In audience values")

@@ -17,7 +17,8 @@ Fill ASC **App Privacy** to match `sweezy/sweezy/Resources/PrivacyInfo.xcprivacy
 | Contact Info | Physical Address | App Functionality | Address of a business or an event |
 | Location | Coarse Location | App Functionality | Country, canton and city from the profile, listings and events |
 | User Content | Emails or Text Messages | App Functionality | Chat messages. With the AI receptionist on, recent messages also go to OpenAI |
-| User Content | Photos or Videos | App Functionality | Photos of listings, avatar, logo and cover of a business. Not the photo of a letter |
+| User Content | Photos or Videos | App Functionality | Photos of listings and photos sent in a chat, avatar, logo and cover of a business. Not the photo of a letter |
+| User Content | Audio Data | App Functionality | Voice messages sent in a chat |
 | User Content | Other User Content | App Functionality | Listings, events, bookings, reviews, reports, job applications, suggested places, questions to experts, texts sent to AI |
 | Search History | Search History | App Functionality | Keywords of saved job alerts |
 | Identifiers | User ID | App Functionality, Analytics | Account ID, Apple or Google sign-in ID |
@@ -33,6 +34,8 @@ Notes:
 
 - **Texts sent to AI** (letter, CV, application kit, interview answers) are not stored by our server. They are declared
   because they leave the phone and we do not control how long OpenAI keeps them.
+- **Photos and voice messages of a chat** are kept with the message. Deleted ones leave the server after 7 days, or when an
+  open report about them is closed. They are not sent to OpenAI. The microphone is used only while a voice message is recorded.
 - **Crash Data:** the Sentry package is not linked in the project now, so no crash report leaves the phone. The type stays
   declared because the code sends the user ID as soon as the package is added.
 - **Residence status:** Apple's list has no exact type for it. It is declared as Other Data. Decide with a lawyer whether it
@@ -44,7 +47,7 @@ Notes:
 - Contacts: the address book is never read
 - Payment Info: Apple handles payments, we never see a card
 - Financial Info: tax and Krankenkasse answers stay on the phone
-- Health, Browsing History, Audio Data
+- Health, Browsing History
 
 CV, letters, deadlines and documents stay on the phone. Appointments are also copied to the user's own iCloud.
 

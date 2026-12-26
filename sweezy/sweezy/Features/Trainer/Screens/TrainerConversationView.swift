@@ -84,6 +84,7 @@ struct TrainerConversationView: View {
             }
             if let flight {
                 TrainerGiftFlight(set: stageSet, lit: lit, from: flight.from, turn: flight.turn, to: circle, landed: land).ignoresSafeArea()
+                    .transition(.identity)
             }
         }
         .animation(reduceMotion ? nil : conversation.earnsGift ? .easeInOut(duration: 0.35) : .spring(response: 0.5, dampingFraction: 0.86),
@@ -250,13 +251,22 @@ struct TrainerConversationView: View {
 
     /// From five answers on the object goes along.
     private func finish() {
+        guard flight == nil else { return }
         let from = layout.gift, turn = mood == .done && conversation.saved.isDone && conversation.earnsGift ? 8.0 : 0
-        conversation.finish()
-        guard conversation.earnsGift else { return }
+        guard conversation.earnsGift else { return conversation.finish() }
         if conversation.isVoiceOn, !UIAccessibility.isVoiceOverRunning, conversation.notice == .none {
             chime.playTune(conversation.saved.answers.map { $0.correction == nil ? 0.55 : 0.3 })
         }
-        if motion != .still, stageSize != .strip || showsFace { flight = Flight(from: from, turn: turn) }
+        if motion != .still, stageSize != .strip || showsFace {
+            // It leaves the desk before the page changes. A page on its way out would keep a second one.
+            flight = Flight(from: from, turn: turn)
+            Task {
+                try? await Task.sleep(nanoseconds: 35_000_000)
+                conversation.finish()
+            }
+        } else {
+            conversation.finish()
+        }
     }
 
     private func land() {

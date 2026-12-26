@@ -9,7 +9,7 @@ from sqlalchemy import delete, select
 from backend.app.core.database import SessionLocal
 from backend.app.main import app
 from backend.app.models.event_listing import EventListing
-from backend.app.services.events_seed import build_event, load_public_events, seed_public_events
+from backend.app.services.events_seed import PHOTO_BASE_URL, build_event, load_public_events, seed_public_events
 
 client = TestClient(app)
 
@@ -142,8 +142,16 @@ def test_cover_photo_is_set_and_backfilled_once():
             assert seed_public_events(db, now=now, entries=[with_photo]) == 1
             assert seed_public_events(db, now=now, entries=[with_photo]) == 0
             db.refresh(row)
-            assert row.image_url == "https://www.sweezy.world/event-photos/zurich-polarzauber.webp"
+            photo = f"{PHOTO_BASE_URL}/zurich-polarzauber.webp"
+            assert row.image_url == photo
             assert row.image_credit.startswith("A. Author")
+            # A row with the address that Sunrise blocks moves to the new one, once.
+            row.image_url = "https://www.sweezy.world/event-photos/zurich-polarzauber.webp"
+            db.commit()
+            assert seed_public_events(db, now=now, entries=[with_photo]) == 1
+            assert seed_public_events(db, now=now, entries=[with_photo]) == 0
+            db.refresh(row)
+            assert row.image_url == photo
             # An admin's own photo is not replaced.
             row.image_url = "https://example.org/own.jpg"
             db.commit()

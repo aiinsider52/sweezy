@@ -32,6 +32,10 @@ def init_sentry() -> None:
         profiles_sample_rate=settings.SENTRY_PROFILES_SAMPLE_RATE,
         before_send=hide_provider_keys,
         before_send_transaction=hide_provider_keys,
+        # Requests hold letters, CVs, interviews and chats. An error report needs none of that.
+        send_default_pii=False,
+        max_request_body_size="never",
+        include_local_variables=False,
     )
 
 

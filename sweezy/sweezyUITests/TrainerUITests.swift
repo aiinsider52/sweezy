@@ -370,26 +370,6 @@ final class TrainerUITests: XCTestCase {
         }
     }
 
-    /// The pictures of the partner do not exist yet. Drawn shapes take their places here.
-    @MainActor
-    func testTheRigWithDrawnPictures() throws {
-        for (name, size) in [("art", TextSize.normal), ("art-largest", .largest)] {
-            let app = launch("art", script: "talk", size: size, more: ["--trainer-agreed"])
-            let main = app.buttons["trainer.main"]
-            XCTAssertTrue(main.waitForExistence(timeout: 20))
-            pause(2.2)
-            keep(app, "\(name)-ready")
-            main.tap()
-            pause(2)
-            main.tap()
-            XCTAssertTrue(app.buttons["trainer.heard"].waitForExistence(timeout: 5))
-            main.tap()
-            pause(4)
-            keep(app, "\(name)-correction")
-            app.terminate()
-        }
-    }
-
     // MARK: Pictures
 
     @MainActor

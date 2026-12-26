@@ -18,6 +18,8 @@ struct TrainerStageInput: Equatable {
     var phase = TrainerConversation.Phase.ready
     /// A photo has nobody in it who needs the height.
     var hasArt = true
+    /// Where the middle of the head is in the picture of the partner, 0 to 1.
+    var headX: CGFloat = 0.5
     var isLargeText = false
     var answersByKeyboard = false
     /// The last answer had a correction.
@@ -37,6 +39,8 @@ struct TrainerStageLayout: Equatable {
     static let gap: CGFloat = 10
     /// The desk picture is 500 x 120 beside a partner of 267 points. Its far edge is at 30 percent of its height.
     static let deskPicture: CGFloat = 0.3
+    /// The rim of the cup in the oak desk picture, 0 to 1. The steam begins there.
+    static let cup = CGPoint(x: 0.313, y: 0.40)
     /// A photo is at most this high below the clock.
     static let highestPhoto: CGFloat = 180
 
@@ -48,6 +52,11 @@ struct TrainerStageLayout: Equatable {
     /// Without room for the desk only head and shoulders are there.
     let showsDesk: Bool
     var deskEdge: CGFloat { partner.minY + 0.715 * partner.height }
+    /// 48 x 44 points above the cup beside a partner of 267.
+    var steam: CGRect {
+        let scale = desk.width / 500, size = CGSize(width: 48 * scale, height: 44 * scale)
+        return CGRect(x: desk.minX + Self.cup.x * desk.width - size.width / 2, y: desk.minY + Self.cup.y * desk.height - size.height, width: size.width, height: size.height)
+    }
     /// The object with its ring. In the strip the round face.
     let gift: CGRect
     let close: CGRect
@@ -73,7 +82,7 @@ struct TrainerStageLayout: Equatable {
         let side = isLow ? 200 : max((height - input.safeTop - 6) / 0.95, 0)
         let middle = width / 2 - 10
         let top = isLow ? input.safeTop - 4 : height - side
-        partner = CGRect(x: middle - side / 2, y: top, width: side, height: side)
+        partner = CGRect(x: middle - input.headX * side, y: top, width: side, height: side)
         showsDesk = !isLow
         let scale = max(side / 267, (width + 16) / 500)
         desk = CGRect(x: width / 2 - 250 * scale, y: top + 0.715 * side - Self.deskPicture * 120 * scale, width: 500 * scale, height: 120 * scale)

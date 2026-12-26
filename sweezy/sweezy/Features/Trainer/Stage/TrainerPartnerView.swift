@@ -91,3 +91,27 @@ struct TrainerLivingPartner: View {
         }
     }
 }
+
+/// Three soft wisps above the cup. They stop with the partner.
+struct TrainerSteam: View {
+    let isRunning: Bool
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !isRunning)) { moment in
+            let time = moment.date.timeIntervalSinceReferenceDate
+            Canvas { context, size in
+                context.addFilter(.blur(radius: size.width * 0.05))
+                for wisp in 0..<3 {
+                    let part = (time / 3.6 + Double(wisp) / 3).truncatingRemainder(dividingBy: 1)
+                    let width = size.width * (0.14 + 0.16 * part), height = size.height * 0.34
+                    let x = size.width * (0.5 + 0.09 * Double(wisp - 1) + 0.09 * sin(part * 2 * .pi + Double(wisp) * 2))
+                    let y = (size.height - height) * (1 - part)
+                    context.opacity = 0.42 * sin(part * .pi)
+                    context.fill(Path(ellipseIn: CGRect(x: x - width / 2, y: y, width: width, height: height)), with: .color(.white))
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Single pages of the trainer for UI tests and pictures (`UITESTS=1`, `--ui-test-trainer-<screen>`). Nothing leaves the phone.
 struct TrainerUITestHost: View {
-    enum Screen: String { case home, resume, new, scenes, brief, interview, vacancy, talk, tasks, words, last, stage, art }
+    enum Screen: String { case home, resume, new, scenes, brief, interview, vacancy, talk, tasks, words, last, stage }
 
     let screen: Screen
     @EnvironmentObject private var appContainer: AppContainer
@@ -30,7 +30,7 @@ struct TrainerUITestHost: View {
 
     @ViewBuilder private var page: some View {
         switch screen {
-        case .stage, .art: TrainerStageHost(scene: Self.scene, hasDrawnArt: screen == .art)
+        case .stage: TrainerStageHost(scene: Self.scene)
         case .vacancy: VacancyInterviewView(vacancy: .init(item: Self.job, cvSummary: "Drei Jahre Verkauf in Kyjiw, Kasse und Beratung.", language: "de"))
         case .tasks: TrainerTasksView(session: TrainerTaskSession(tasks: Self.tasks, store: .shared))
         default:
@@ -71,14 +71,12 @@ struct TrainerUITestHost: View {
 /// Opens the conversation of one scene at once.
 private struct TrainerStageHost: View {
     let scene: TrainerScene
-    let hasDrawnArt: Bool
     @StateObject private var launcher = TrainerLauncher()
 
     var body: some View {
         Color.clear
             .trainerLauncher(launcher)
             .task {
-                if hasDrawnArt { TrainerDrawnArt.install(for: scene) }
                 try? await Task.sleep(nanoseconds: 300_000_000)
                 let job = scene == .interview ? TrainerJob(TrainerUITestHost.job) : nil
                 launcher.start(TrainerTopic(scene: scene, level: .a2, job: job))

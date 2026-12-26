@@ -23,6 +23,13 @@ struct TrainerRig: Codable, Equatable {
     /// Patches that could not be made, for example `mouth-round`.
     var missing: Set<String> = []
 
+    /// The square around the head for the round picture in the strip. The eyes are its middle, the distance to the mouth gives its size.
+    var head: Box {
+        let middle = CGPoint(x: eyes.x + eyes.width / 2, y: eyes.y + eyes.height / 2)
+        let side = 4.255 * (mouth.y + mouth.height / 2 - middle.y)
+        return Box(x: middle.x - side / 2, y: middle.y - side / 2, width: side, height: side)
+    }
+
     /// Only what can really be shown. Mouth and eyes smile together or not at all.
     func shown(_ pose: TrainerPose) -> (mouth: TrainerMouthShape, eyes: TrainerEyes, extraTilt: Double) {
         func has(_ part: String) -> Bool { !missing.contains(part) }
@@ -40,7 +47,7 @@ struct TrainerRig: Codable, Equatable {
         return (mouth, eyes, tilt)
     }
 
-    /// `nil` until the pictures are there.
+    /// The measured places of everybody whose pictures are in the app.
     static let all: [String: TrainerRig] = {
         guard let url = Bundle.main.url(forResource: "trainer_rig", withExtension: "json"), let data = try? Data(contentsOf: url) else { return [:] }
         return (try? JSONDecoder().decode([String: TrainerRig].self, from: data)) ?? [:]
@@ -50,8 +57,6 @@ struct TrainerRig: Codable, Equatable {
 /// Where the pictures of the stage come from. A test can bring its own.
 enum TrainerArt {
     static var own: [String: UIImage] = [:]
-    static var ownRigs: [String: TrainerRig] = [:]
-    static var rigs: [String: TrainerRig] { ownRigs.isEmpty ? TrainerRig.all : ownRigs }
     static func image(_ name: String) -> UIImage? { own[name] ?? UIImage(named: name) }
 }
 
@@ -75,7 +80,7 @@ struct TrainerSet: Equatable {
     let gift: String?
     let art: Art?
 
-    init(scene: TrainerScene, gender: SpeechVoice.Gender = .unspecified, rigs: [String: TrainerRig] = TrainerArt.rigs,
+    init(scene: TrainerScene, gender: SpeechVoice.Gender = .unspecified, rigs: [String: TrainerRig] = TrainerRig.all,
          has: (String) -> Bool = { TrainerArt.image($0) != nil }) {
         self.scene = scene
         symbol = Self.symbol(scene)

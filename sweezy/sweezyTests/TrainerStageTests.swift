@@ -387,7 +387,7 @@ private func spoken(_ word: String, in text: String) -> SpokenWord { SpokenWord(
         }
         #expect(TrainerSet(scene: .office, gender: .male, rigs: rigs, has: { !$0.contains("jonas") }).art?.person == .klara)
         // What is in the app today.
-        #expect(TrainerScene.allCases.allSatisfy { TrainerSet(scene: $0, rigs: TrainerRig.all, has: { UIImage(named: $0) != nil }).art == nil })
+        for scene in TrainerScene.allCases { #expect((TrainerSet(scene: scene).art != nil) == (scene == .interview), "\(scene)") }
     }
 
     @Test func missingPatchesHaveAnAnswer() {
@@ -407,7 +407,43 @@ private func spoken(_ word: String, in text: String) -> SpokenWord { SpokenWord(
         #expect(try JSONDecoder().decode([String: TrainerRig].self, from: data) == ["klara": TrainerRig()])
     }
 
-    /// The pictures of the person come later. Drawn ones show today that the view puts them in the right places.
+    /// The real pictures: every patch is there and has the shape of its box, so that no face is stretched.
+    @Test func klaraFitsHerRig() throws {
+        let rig = try #require(TrainerRig.all["klara"])
+        let base = try #require(UIImage(named: "trainer-klara-base")).size
+        #expect(base.width == base.height && rig != TrainerRig())
+        for (part, box) in TrainerMouthShape.allCases.filter({ $0 != .rest }).map({ ("mouth-\($0.rawValue)", $0 == .smile ? rig.smile : rig.mouth) })
+            + TrainerEyes.allCases.filter({ $0 != .open }).map({ ("eyes-\($0.rawValue)", rig.eyes) }) where !rig.missing.contains(part) {
+            let patch = try #require(UIImage(named: "trainer-klara-\(part)"), "\(part)").size
+            #expect(abs(patch.width - box.width * base.width) <= 1.5 && abs(patch.height - box.height * base.height) <= 1.5, "\(part) \(patch)")
+        }
+    }
+
+    @Test func theRoundFaceAndTheSeatFollowTheRig() throws {
+        // The numbers of the design: around (0.50, 0.28), half of the picture.
+        let usual = TrainerRig().head
+        #expect(abs(usual.x + usual.width / 2 - 0.5) < 0.001 && abs(usual.y + usual.height / 2 - 0.28) < 0.001 && abs(usual.width - 0.5) < 0.001)
+        let klara = try #require(TrainerRig.all["klara"]).head
+        #expect(klara.x >= 0 && klara.y >= 0 && klara.y + klara.height < 0.6 && klara.width == klara.height)
+        var input = TrainerStageInput(screen: CGSize(width: 402, height: 874), safeTop: 62, safeBottom: 34)
+        let middle = TrainerStageLayout(input, size: .full)
+        input.headX = 0.6
+        let moved = TrainerStageLayout(input, size: .full)
+        #expect(abs(moved.partner.minX + 0.6 * moved.partner.width - middle.partner.midX) < 0.001 && moved.gift == middle.gift)
+    }
+
+    @Test func theSteamIsAboveTheCupAndTheGiftBesideIt() {
+        for screen in [CGSize(width: 375, height: 812), CGSize(width: 402, height: 874), CGSize(width: 834, height: 1194)] {
+            for size in [TrainerStageSize.full, .compact] {
+                let layout = TrainerStageLayout(TrainerStageInput(screen: screen, safeTop: 50, safeBottom: 34), size: size)
+                let rim = CGPoint(x: layout.desk.minX + 0.313 * layout.desk.width, y: layout.desk.minY + 0.4 * layout.desk.height)
+                #expect(abs(layout.steam.midX - rim.x) < 0.001 && abs(layout.steam.maxY - rim.y) < 0.001)
+                #expect(rim.x > 20 && layout.gift.minX > rim.x + 0.05 * layout.desk.width, "\(screen) \(size)")
+            }
+        }
+    }
+
+    /// Drawn pictures show that the view puts the patches in the right places: every pixel of them is known.
     @Test func theViewPutsThePatchesOnTheFace() throws {
         let scene = TrainerScene.interview
         let old = TrainerArt.own

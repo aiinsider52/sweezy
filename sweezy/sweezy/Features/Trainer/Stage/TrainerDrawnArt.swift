@@ -1,17 +1,10 @@
 #if DEBUG
 import SwiftUI
 
-/// Simple shapes in the places of the pictures that do not exist yet: a face, its patches, a room, a desk and an object.
-/// Only for tests of the rig. The app never shows it.
+/// Simple shapes in the places of the pictures: a face, its patches, a room, a desk and an object.
+/// Only for unit tests of the rig, where every pixel is known. No screen shows it.
 @MainActor
 enum TrainerDrawnArt {
-    static let rig = TrainerRig()
-
-    static func install(for scene: TrainerScene) {
-        for (name, image) in images(for: scene) { TrainerArt.own[name] = image }
-        TrainerArt.ownRigs = ["klara": rig]
-    }
-
     static func images(for scene: TrainerScene) -> [String: UIImage] {
         let skin = UIColor(red: 0.95, green: 0.78, blue: 0.66, alpha: 1), lip = UIColor(red: 0.75, green: 0.30, blue: 0.30, alpha: 1)
         var images: [String: UIImage] = [:]

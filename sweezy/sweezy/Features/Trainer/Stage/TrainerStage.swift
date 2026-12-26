@@ -9,6 +9,8 @@ struct TrainerStage: View {
     let actor: TrainerActor
     /// The partner moves.
     let isRunning: Bool
+    /// The tea is hot.
+    let steams: Bool
     let mood: TrainerStageMood
     let isFirstInScene: Bool
     let title: String
@@ -42,7 +44,7 @@ struct TrainerStage: View {
                     .onTapGesture { skip?() }
                     .accessibilityHidden(true)
                 if isStrip { strip(page.size.width).transition(.opacity) }
-                gift
+                if isStrip, showsFace, let art = set.art { face(art).transition(.opacity) } else { gift }
             }
         }
         .frame(height: layout.height)
@@ -78,6 +80,11 @@ struct TrainerStage: View {
                         Ellipse().fill(Color.black.opacity(0.18)).blur(radius: 8)
                             .place(CGRect(x: layout.partner.minX + layout.partner.width * 0.12, y: layout.deskEdge - 7, width: layout.partner.width * 0.76, height: 16))
                         if let desk = TrainerArt.image(art.desk) { Image(uiImage: desk).resizable().place(layout.desk) }
+                        if art.hasSteam {
+                            TrainerSteam(isRunning: steams).place(layout.steam)
+                                .opacity(steams ? 1 : 0)
+                                .animation(.easeInOut(duration: 1), value: steams)
+                        }
                     }
                     .offset(y: hasMoved ? 0 : 18)
                     .animation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.85), value: hasMoved)
@@ -110,6 +117,21 @@ struct TrainerStage: View {
     }
 
     // MARK: The strip
+
+    /// The partner stays alive beside the keyboard.
+    private func face(_ art: TrainerSet.Art) -> some View {
+        let head = art.rig.head, side = layout.gift.width / head.width
+        return TrainerLivingPartner(actor: actor, art: art, size: side, isRunning: isRunning, mood: mood)
+            .offset(x: -head.x * side, y: -head.y * side)
+            .frame(width: layout.gift.width, height: layout.gift.height, alignment: .topLeading)
+            .background(JourneyVisual.lime)
+            .clipShape(Circle())
+            .scaleEffect(swells ? 1.06 : 1)
+            .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.6), value: swells)
+            .place(layout.gift)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
 
     private func strip(_ width: CGFloat) -> some View {
         let left = showsFace ? layout.gift.maxX + TrainerStageLayout.gap : layout.close.maxX + TrainerStageLayout.gap

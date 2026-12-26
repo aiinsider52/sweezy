@@ -161,6 +161,7 @@ struct TrainerConversationView: View {
     private var input: TrainerStageInput {
         TrainerStageInput(
             screen: screen.size, safeTop: screen.top, safeBottom: screen.bottom, panel: panelHeight, phase: conversation.phase, hasArt: stageSet.art != nil,
+            headX: stageSet.art.map { $0.rig.head.x + $0.rig.head.width / 2 } ?? 0.5,
             isLargeText: textSize.isAccessibilitySize, answersByKeyboard: conversation.answersByKeyboard,
             hasCorrection: conversation.saved.answers.last.map { $0.correction != nil && !$0.isFlagged } ?? false,
             hasNotice: conversation.notice != .none, isPractising: practising != nil, hasScrolledUp: hasScrolledUp
@@ -175,7 +176,8 @@ struct TrainerConversationView: View {
         let isOffered: Bool = mood == .done && conversation.saved.isDone && conversation.earnsGift
         let skip: (() -> Void)? = conversation.heldID == nil ? nil : { conversation.skipBeat() }
         return TrainerStage(
-            set: stageSet, layout: layout, safeTop: screen.top, actor: actor, isRunning: isRunning, mood: mood, isFirstInScene: isFirstInScene,
+            set: stageSet, layout: layout, safeTop: screen.top, actor: actor, isRunning: isRunning, steams: isRunning && motion == .full && !actor.isStill,
+            mood: mood, isFirstInScene: isFirstInScene,
             title: title, answersDone: conversation.answersDone, lit: lit, swells: swells, isOffered: isOffered, showsGift: flight == nil,
             showsFace: showsFace, skip: skip
         )
@@ -322,7 +324,8 @@ struct TrainerConversationView: View {
             }
             .onChange(of: panelHeight) { _, _ in follow(proxy) }
             .onChange(of: stageSize) { _, _ in follow(proxy) }
-            .onChange(of: conversation.notice) { _, _ in follow(proxy) }
+            // A notice above the list grows step by step and takes room from it.
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in follow(proxy) }
             .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in follow(proxy) }
         }
     }

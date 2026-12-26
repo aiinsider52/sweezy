@@ -39,7 +39,7 @@ final class TrainerActor {
     private let scene: TrainerScene
     private let random: () -> Double
     /// For pictures: one quiet face that never moves.
-    private let isStill: Bool
+    let isStill: Bool
     private let lookUpAfter: TimeInterval
 
     private var mood = TrainerStageMood.waiting

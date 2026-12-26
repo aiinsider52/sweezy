@@ -79,6 +79,7 @@ struct ChatGuardView: View {
     var show: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var step = 0
     @State private var isHelpOpen = false
 
@@ -104,27 +105,36 @@ struct ChatGuardView: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(spacing: 18) {
-                    SweezyCompanionPicture(pose: .help)
-                        .frame(height: 190)
-                        .padding(.top, 34)
-                        .accessibilityHidden(true)
+                    // Words and phone numbers need the room more than the picture does.
+                    if !isHelpOpen, !textSize.isAccessibilitySize {
+                        SweezyCompanionPicture(pose: .help)
+                            .frame(height: 190)
+                            .accessibilityHidden(true)
+                    }
                     Text(title.localized)
                         .font(.title.weight(.black))
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("chat.guard.title")
-                    Text(words.localized)
-                        .font(.title3)
-                        .foregroundStyle(JourneyVisual.secondaryText)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if isHelpOpen { help }
+                    // The numbers take the place of the sentence, so all of them are in sight on a small phone too.
+                    if isHelpOpen {
+                        help
+                    } else {
+                        Text(words.localized)
+                            .font(.title3)
+                            .foregroundStyle(JourneyVisual.secondaryText)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .foregroundStyle(JourneyVisual.primaryText)
                 .padding(.horizontal, 26)
+                .padding(.top, 34)
                 .padding(.bottom, 20)
                 .frame(maxWidth: .infinity)
+                // Larger than this, long words break in the middle.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
                 .id(step)
             }
             .scrollBounceBehavior(.basedOnSize)
@@ -176,6 +186,8 @@ struct ChatGuardView: View {
                 }
             }
         }
+        // The quiet ways must not outgrow the safe one, whose size is fixed.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
         .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 12)

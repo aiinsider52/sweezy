@@ -214,13 +214,16 @@ def test_the_country_comes_from_the_place_in_the_answer(jooble, monkeypatch) -> 
 def test_a_shared_key_shares_one_limit(jooble, monkeypatch) -> None:
     for country in ("CH", "AT"):
         monkeypatch.delenv(f"JOOBLE_API_KEY_{country}")
+    monkeypatch.setenv("JOOBLE_SHARED_KEY", "0")
     jooble.sync_at(DAY)
     assert {body["location"] for _, _, body in jooble.asked} == {"Germany"}
-    monkeypatch.setenv("JOOBLE_SHARED_KEY", "1")
+    # Without the setting, as on the server before the deploy, one key goes on serving all three.
+    monkeypatch.delenv("JOOBLE_SHARED_KEY")
     jooble.asked.clear()
     for tick in range(48):
         jooble.sync_at(DAY + timedelta(days=1, minutes=30 * tick))
     assert jooble.per_host() == {"de.jooble.org": 96}
+    assert {body["location"] for _, _, body in jooble.asked} == {"Switzerland", "Germany", "Austria"}
 
 
 def test_the_key_never_reaches_logs_the_database_or_the_admin(jooble, caplog) -> None:

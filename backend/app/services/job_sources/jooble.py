@@ -54,7 +54,9 @@ def scopes() -> list[Scope]:
     daily = max(RUNS_PER_DAY, int_env("JOOBLE_DAILY_REQUESTS", 96))
     keys = {code: (os.getenv(f"JOOBLE_API_KEY_{code}") or "").strip() for code in COUNTRIES}
     keys["DE"] = keys["DE"] or (os.getenv("JOOBLE_API_KEY") or "").strip()
-    shared = keys["DE"] if switched_on("JOOBLE_SHARED_KEY") else ""
+    # On unless switched off: one key served all three countries before there was one per country,
+    # and without this a deploy with the old settings would lose Switzerland and Austria.
+    shared = keys["DE"] if switched_on("JOOBLE_SHARED_KEY", default="1") else ""
     borrowers = [code for code in wanted if code in COUNTRIES and shared and not keys[code]]
     output = []
     for code in wanted:

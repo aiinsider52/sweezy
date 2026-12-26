@@ -85,8 +85,8 @@ def rank(source: str) -> int:
 # ---------------------------------------------------------------- settings
 
 
-def switched_on(name: str) -> bool:
-    return (os.getenv(name) or "0").strip().lower() in {"1", "true", "yes", "on"}
+def switched_on(name: str, default: str = "0") -> bool:
+    return (os.getenv(name) or default).strip().lower() in {"1", "true", "yes", "on"}
 
 
 def in_app_countries() -> list[str]:

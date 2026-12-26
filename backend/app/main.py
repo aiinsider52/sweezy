@@ -40,6 +40,7 @@ from .routers.live import router as live_router
 from .routers.translations import router as translations_router
 from .routers.subscriptions import router as subscriptions_router
 from .routers.telemetry import router as telemetry_router
+from .routers.trainer import router as trainer_router
 from .routers.legal import router as legal_router
 from .routers.country_context import router as country_context_router
 from .routers.marketplace import router as marketplace_router
@@ -484,6 +485,7 @@ app.include_router(media_router, prefix=f"{API_PREFIX}/media", tags=["media"])
 app.include_router(news_router, prefix=f"{API_PREFIX}/news", tags=["news"])
 app.include_router(ai_router, prefix=f"{API_PREFIX}/ai", tags=["ai"])
 app.include_router(career_ai_router, prefix=f"{API_PREFIX}/ai", tags=["ai", "career"])
+app.include_router(trainer_router, prefix=f"{API_PREFIX}/ai/trainer", tags=["ai", "trainer"])
 app.include_router(jobs_router, prefix=f"{API_PREFIX}/jobs", tags=["jobs"])
 app.include_router(jobs_admin_router, prefix=f"{API_PREFIX}/admin/jobs", tags=["admin-jobs"])
 app.include_router(live_router, prefix=f"{API_PREFIX}/live", tags=["live"])

@@ -22,7 +22,9 @@ final class FeatureOnboardingUITests: XCTestCase {
     @MainActor
     private func open(tab: String) -> XCUIApplication {
         let app = XCUIApplication()
+        // The introduction counts as not seen, also on a device where somebody has seen it. Nothing is stored.
         app.launchArguments = ["-onboarding_completed", "YES", "-initial_auth_choice_completed", "YES",
+                               "-acct.guest.onboarding.version.feature.dovidnyk", "0",
                                "-pending_initial_auth_entry", "NO", "-map.start.seen", "NO", "-selected_locale", "uk", "-AppleLanguages", "(uk)"]
         app.launchEnvironment["UITESTS"] = "1"
         app.launch()

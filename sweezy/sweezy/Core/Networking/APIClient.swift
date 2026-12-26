@@ -464,8 +464,12 @@ enum APIClient {
             throw makeAPIError(data: data, response: resp as? HTTPURLResponse, fallback: "CV improvement unavailable")
         }
         let decoded = try JSONDecoder().decode(CVAIResponse.self, from: data)
+        guard decoded.generated_by_ai else { throw cvAssistantAway }
         return decoded.text
     }
+
+    /// The server hands the person's own text back when the model did not answer. That is not an improvement or a translation.
+    private static var cvAssistantAway: NSError { NSError(domain: "API", code: 503) }
 
     private struct LetterExplainRequest: Encodable {
         let text: String
@@ -523,6 +527,7 @@ enum APIClient {
             throw makeAPIError(data: data, response: response as? HTTPURLResponse, fallback: "CV translation unavailable")
         }
         let translated = try JSONDecoder().decode(CVTranslationResponse.self, from: data)
+        guard translated.generated_by_ai else { throw cvAssistantAway }
         guard translated.education.count == resume.education.count,
               translated.experience.count == resume.experience.count,
               translated.languages.count == resume.languages.count else {

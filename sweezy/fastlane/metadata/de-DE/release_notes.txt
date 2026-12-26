@@ -1,8 +1,17 @@
-Sweezy 2.5 – heller, einfacher und im Alltag nützlicher.
+Sweezy 2.5 bringt ein helles Design und viele neue Werkzeuge.
 
-• Neues helles Design der Startseite: nächster Schritt, Werkzeuge und neue Guides auf einen Blick.
-• Briefe auf Deutsch für die Schweiz, Deutschland und Österreich: Kündigung von Job und Wohnung, Krankenkasse, Jobcenter, Vollmacht und mehr.
-• Feiertage für jeden Kanton und jedes Bundesland, 2026–2028.
-• Deutsche Begriffe in Guides: unterstrichenes Wort antippen – Übersetzung, Aussprache und „Meine Wörter“.
-• Meine Situationen: Pläne für neuen Job, Baby, Umzug, Schulstart, Führerschein und mehr.
-• Veranstaltungen: Filter „Kostenlos“ und empfohlene Events.
+• Brief erklären: Scanne einen Brief und sieh, worum es geht, was zu tun ist und bis wann.
+• Briefe auf Deutsch für die Schweiz, Deutschland und Österreich als PDF: Kündigung von Stelle und Wohnung, Krankenkasse, Jobcenter, Vollmacht und mehr.
+• Hilfe bei der Steuererklärung für alle drei Länder, für die Schweiz auch bei Krankenkasse und Prämienverbilligung.
+• Neuer Lebenslauf-Editor, Bewerbungspaket zu jeder Stelle und Interview-Training.
+• Meine Situationen: Pläne für neue Stelle, Baby, Umzug, Schule, Führerschein und mehr.
+• Feiertage für jeden Kanton und jedes Bundesland in Deutschland und Österreich, 2026 bis 2028.
+• Amtsdeutsch in den Ratgebern: Tippe auf ein unterstrichenes Wort, lies die Erklärung, hör die Aussprache und speichere es in «Meine Wörter».
+• Neue Karte: Wähle, was du brauchst, und sieh nur diese Orte.
+• Business-Modus: deine Seite, Anfragen, Termine und Kunden im selben Konto.
+• Überarbeiteter Chat und neue Formulare für Inserate und Events.
+• Widget für den Home-Bildschirm: nächster Schritt und nächste Frist.
+
+Sweezy Plus und die Pläne für Betriebe sind freiwillige Abos. Sie verlängern sich automatisch, bis du kündigst. Ratgeber, dein Plan und deine Fristen bleiben kostenlos.
+Nutzungsbedingungen: https://www.sweezy.world/terms
+Datenschutz: https://www.sweezy.world/privacy

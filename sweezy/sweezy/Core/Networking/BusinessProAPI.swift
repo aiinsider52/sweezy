@@ -40,7 +40,7 @@ enum BusinessProAPI {
 
     static func services() async throws -> [BusinessServiceItem] { try await request("services") }
     static func createService(_ payload: BusinessServicePayload) async throws -> BusinessServiceItem { try await request("services", method: "POST", body: try encoded(payload)) }
-    static func updateService(id: String, payload: BusinessServicePayload) async throws -> BusinessServiceItem { try await request("services/\(id)", method: "PATCH", body: try encoded(payload)) }
+    static func updateService(id: String, payload: BusinessServiceChanges) async throws -> BusinessServiceItem { try await request("services/\(id)", method: "PATCH", body: try encoded(payload)) }
     static func deleteService(id: String) async throws { let _: Empty = try await request("services/\(id)", method: "DELETE") }
 
     static func availability() async throws -> [BusinessAvailabilityRule] { try await request("availability") }

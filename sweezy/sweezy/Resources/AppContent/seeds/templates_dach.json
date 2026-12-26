@@ -4261,5 +4261,758 @@
     "lastUpdated": "2026-12-22T10:00:00Z",
     "createdAt": "2026-12-22T10:00:00Z",
     "source": "Art. 7 KVG (Wechsel des Versicherers)"
+  },
+  {
+    "id": "b1d4c6a2-7e35-4f18-9c0a-5d2e8f7b3a11",
+    "title": "Більше часу на податкову декларацію (Німеччина)",
+    "description": "Antrag auf Fristverlängerung: прохання до Finanzamt продовжити строк. Надішли, поки він не минув. Лист німецькою.",
+    "category": "government",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nAntrag auf Fristverlängerung für die Einkommensteuererklärung {{TAX_YEAR}}\nSteuernummer oder Identifikationsnummer: {{TAX_NUMBER}}\n\nSehr geehrte Damen und Herren,\n\nich kann die Einkommensteuererklärung {{TAX_YEAR}} nicht rechtzeitig abgeben, weil {{REASON}}.\n\nIch bitte Sie deshalb, die Frist nach § 109 AO bis zum {{NEW_DATE}} zu verlängern und mir dies zu bestätigen.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Твоє ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Твоя адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Finanzamt",
+        "description": "Назва твоєї податкової, наприклад Finanzamt Leipzig I",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса Finanzamt",
+        "description": "Поштова адреса з листа або сайту",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "TAX_YEAR",
+        "label": "Податковий рік",
+        "description": "Рік, за який подається декларація",
+        "type": "text",
+        "isRequired": true,
+        "order": 5,
+        "defaultValue": "2026"
+      },
+      {
+        "id": "TAX_NUMBER",
+        "label": "Податковий номер",
+        "description": "Steuernummer з листа Finanzamt або Steuer-ID, 11 цифр",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "REASON",
+        "label": "Причина",
+        "description": "Варіанти німецькою, бо їх вставляють у лист: бракує паперів, розбираюся з бланками, хвороба, потрібна консультація",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 7,
+        "defaultValue": "mir noch Unterlagen fehlen",
+        "options": [
+          "mir noch Unterlagen fehlen",
+          "ich mich noch in die Formulare einarbeiten muss",
+          "ich wegen Krankheit verhindert bin",
+          "ich eine Beratungsstelle hinzuziehen möchte"
+        ]
+      },
+      {
+        "id": "NEW_DATE",
+        "label": "Новий строк",
+        "description": "Дата, до якої ти точно встигнеш",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ти пишеш лист, наприклад Leipzig",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 10
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "TAX_YEAR",
+      "TAX_NUMBER",
+      "REASON",
+      "NEW_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "tax",
+      "steuern",
+      "steuererklaerung",
+      "fristverlaengerung",
+      "group:tax_extension_de",
+      "lang:uk",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-23T10:00:00Z",
+    "createdAt": "2026-12-23T10:00:00Z",
+    "source": "§ 109 AO, https://www.gesetze-im-internet.de/ao_1977/__109.html"
+  },
+  {
+    "id": "b1d4c6a2-7e35-4f18-9c0a-5d2e8f7b3a12",
+    "title": "More time for the tax return (Germany)",
+    "description": "Antrag auf Fristverlängerung: asks the Finanzamt for a longer deadline. Send it before the deadline passes. The letter is in German.",
+    "category": "government",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nAntrag auf Fristverlängerung für die Einkommensteuererklärung {{TAX_YEAR}}\nSteuernummer oder Identifikationsnummer: {{TAX_NUMBER}}\n\nSehr geehrte Damen und Herren,\n\nich kann die Einkommensteuererklärung {{TAX_YEAR}} nicht rechtzeitig abgeben, weil {{REASON}}.\n\nIch bitte Sie deshalb, die Frist nach § 109 AO bis zum {{NEW_DATE}} zu verlängern und mir dies zu bestätigen.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Your name",
+        "description": "First and last name as in your documents",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Your address",
+        "description": "Street and number, postcode and town",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Finanzamt",
+        "description": "Name of your tax office, for example Finanzamt Leipzig I",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Address of the Finanzamt",
+        "description": "Postal address from its letter or website",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "TAX_YEAR",
+        "label": "Tax year",
+        "description": "The year the tax return is for",
+        "type": "text",
+        "isRequired": true,
+        "order": 5,
+        "defaultValue": "2026"
+      },
+      {
+        "id": "TAX_NUMBER",
+        "label": "Tax number",
+        "description": "Steuernummer from a Finanzamt letter, or your 11-digit Steuer-ID",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "REASON",
+        "label": "Reason",
+        "description": "The options are in German because they go into the letter: papers missing, learning the forms, illness, need advice",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 7,
+        "defaultValue": "mir noch Unterlagen fehlen",
+        "options": [
+          "mir noch Unterlagen fehlen",
+          "ich mich noch in die Formulare einarbeiten muss",
+          "ich wegen Krankheit verhindert bin",
+          "ich eine Beratungsstelle hinzuziehen möchte"
+        ]
+      },
+      {
+        "id": "NEW_DATE",
+        "label": "New deadline",
+        "description": "A date you can keep",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "PLACE",
+        "label": "Town",
+        "description": "Town where you write the letter, for example Leipzig",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "DATE",
+        "label": "Date",
+        "description": "Date of the letter",
+        "type": "date",
+        "isRequired": true,
+        "order": 10
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "TAX_YEAR",
+      "TAX_NUMBER",
+      "REASON",
+      "NEW_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "tax",
+      "steuern",
+      "steuererklaerung",
+      "fristverlaengerung",
+      "group:tax_extension_de",
+      "lang:en",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "en",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-23T10:00:00Z",
+    "createdAt": "2026-12-23T10:00:00Z",
+    "source": "§ 109 AO, https://www.gesetze-im-internet.de/ao_1977/__109.html"
+  },
+  {
+    "id": "b1d4c6a2-7e35-4f18-9c0a-5d2e8f7b3a13",
+    "title": "Fristverlängerung für die Steuererklärung (Deutschland)",
+    "description": "Bitte an das Finanzamt um eine längere Frist. Sende den Brief, bevor die Frist abläuft.",
+    "category": "government",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nAntrag auf Fristverlängerung für die Einkommensteuererklärung {{TAX_YEAR}}\nSteuernummer oder Identifikationsnummer: {{TAX_NUMBER}}\n\nSehr geehrte Damen und Herren,\n\nich kann die Einkommensteuererklärung {{TAX_YEAR}} nicht rechtzeitig abgeben, weil {{REASON}}.\n\nIch bitte Sie deshalb, die Frist nach § 109 AO bis zum {{NEW_DATE}} zu verlängern und mir dies zu bestätigen.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Dein Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Deine Adresse",
+        "description": "Straße und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Finanzamt",
+        "description": "Name deines Finanzamts, z. B. Finanzamt Leipzig I",
+        "type": "text",
+        "isRequired": true,
+        "order": 3
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse des Finanzamts",
+        "description": "Postadresse aus dem Schreiben oder von der Website",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "TAX_YEAR",
+        "label": "Steuerjahr",
+        "description": "Jahr, für das die Steuererklärung gilt",
+        "type": "text",
+        "isRequired": true,
+        "order": 5,
+        "defaultValue": "2026"
+      },
+      {
+        "id": "TAX_NUMBER",
+        "label": "Steuernummer",
+        "description": "Steuernummer aus einem Schreiben des Finanzamts oder deine elfstellige Steuer-ID",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "REASON",
+        "label": "Grund",
+        "description": "Wird in den Brief übernommen",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 7,
+        "defaultValue": "mir noch Unterlagen fehlen",
+        "options": [
+          "mir noch Unterlagen fehlen",
+          "ich mich noch in die Formulare einarbeiten muss",
+          "ich wegen Krankheit verhindert bin",
+          "ich eine Beratungsstelle hinzuziehen möchte"
+        ]
+      },
+      {
+        "id": "NEW_DATE",
+        "label": "Neue Frist",
+        "description": "Datum, das du sicher einhalten kannst",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem du den Brief schreibst, z. B. Leipzig",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 10
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "TAX_YEAR",
+      "TAX_NUMBER",
+      "REASON",
+      "NEW_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "tax",
+      "steuern",
+      "steuererklaerung",
+      "fristverlaengerung",
+      "group:tax_extension_de",
+      "lang:de",
+      "country:DE"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-23T10:00:00Z",
+    "createdAt": "2026-12-23T10:00:00Z",
+    "source": "§ 109 AO, https://www.gesetze-im-internet.de/ao_1977/__109.html"
+  },
+  {
+    "id": "c2e5d7b3-8f46-4a29-8d1b-6e3f908c4b21",
+    "title": "Більше часу на податкову декларацію (Австрія)",
+    "description": "Ansuchen um Fristverlängerung: прохання до Finanzamt продовжити строк. Надішли, поки він не минув. Можна й онлайн у FinanzOnline. Лист німецькою.",
+    "category": "government",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nAnsuchen um Fristverlängerung für die Steuererklärung {{TAX_YEAR}}\nSteuernummer oder Sozialversicherungsnummer: {{TAX_NUMBER}}\n\nSehr geehrte Damen und Herren,\n\nich kann die Steuererklärung {{TAX_YEAR}} nicht rechtzeitig abgeben, weil {{REASON}}.\n\nIch ersuche Sie deshalb, die Frist nach § 134 Abs. 2 BAO bis zum {{NEW_DATE}} zu verlängern und mir dies zu bestätigen.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Твоє ім'я",
+        "description": "Ім'я та прізвище латиницею, як у документах",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Твоя адреса",
+        "description": "Вулиця й номер будинку, поштовий індекс і місто",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Finanzamt",
+        "description": "Назва податкової з її листа або сайту",
+        "type": "text",
+        "isRequired": true,
+        "order": 3,
+        "defaultValue": "Finanzamt Österreich"
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Адреса Finanzamt",
+        "description": "Поштова адреса з листа або сайту",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "TAX_YEAR",
+        "label": "Податковий рік",
+        "description": "Рік, за який подається декларація",
+        "type": "text",
+        "isRequired": true,
+        "order": 5,
+        "defaultValue": "2026"
+      },
+      {
+        "id": "TAX_NUMBER",
+        "label": "Податковий номер",
+        "description": "Steuernummer з листа Finanzamt або SV-номер з e-card",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "REASON",
+        "label": "Причина",
+        "description": "Варіанти німецькою, бо їх вставляють у лист: бракує паперів, розбираюся з бланками, хвороба, потрібна консультація",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 7,
+        "defaultValue": "mir noch Unterlagen fehlen",
+        "options": [
+          "mir noch Unterlagen fehlen",
+          "ich mich noch in die Formulare einarbeiten muss",
+          "ich wegen Krankheit verhindert bin",
+          "ich eine Beratungsstelle hinzuziehen möchte"
+        ]
+      },
+      {
+        "id": "NEW_DATE",
+        "label": "Новий строк",
+        "description": "Дата, до якої ти точно встигнеш",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "PLACE",
+        "label": "Місто",
+        "description": "Місто, де ти пишеш лист, наприклад Graz",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "DATE",
+        "label": "Дата",
+        "description": "Дата написання листа",
+        "type": "date",
+        "isRequired": true,
+        "order": 10
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "TAX_YEAR",
+      "TAX_NUMBER",
+      "REASON",
+      "NEW_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "tax",
+      "steuern",
+      "steuererklaerung",
+      "fristverlaengerung",
+      "group:tax_extension_at",
+      "lang:uk",
+      "country:AT"
+    ],
+    "cantonCodes": [],
+    "language": "uk",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-23T10:00:00Z",
+    "createdAt": "2026-12-23T10:00:00Z",
+    "source": "§ 134 Abs. 2 BAO, https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10003940&Paragraf=134"
+  },
+  {
+    "id": "c2e5d7b3-8f46-4a29-8d1b-6e3f908c4b22",
+    "title": "More time for the tax return (Austria)",
+    "description": "Ansuchen um Fristverlängerung: asks the Finanzamt for a longer deadline. Send it before the deadline passes, or ask in FinanzOnline. The letter is in German.",
+    "category": "government",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nAnsuchen um Fristverlängerung für die Steuererklärung {{TAX_YEAR}}\nSteuernummer oder Sozialversicherungsnummer: {{TAX_NUMBER}}\n\nSehr geehrte Damen und Herren,\n\nich kann die Steuererklärung {{TAX_YEAR}} nicht rechtzeitig abgeben, weil {{REASON}}.\n\nIch ersuche Sie deshalb, die Frist nach § 134 Abs. 2 BAO bis zum {{NEW_DATE}} zu verlängern und mir dies zu bestätigen.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Your name",
+        "description": "First and last name as in your documents",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Your address",
+        "description": "Street and number, postcode and town",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Finanzamt",
+        "description": "Name of the tax office from its letter or website",
+        "type": "text",
+        "isRequired": true,
+        "order": 3,
+        "defaultValue": "Finanzamt Österreich"
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Address of the Finanzamt",
+        "description": "Postal address from its letter or website",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "TAX_YEAR",
+        "label": "Tax year",
+        "description": "The year the tax return is for",
+        "type": "text",
+        "isRequired": true,
+        "order": 5,
+        "defaultValue": "2026"
+      },
+      {
+        "id": "TAX_NUMBER",
+        "label": "Tax number",
+        "description": "Steuernummer from a Finanzamt letter, or the SV number on your e-card",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "REASON",
+        "label": "Reason",
+        "description": "The options are in German because they go into the letter: papers missing, learning the forms, illness, need advice",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 7,
+        "defaultValue": "mir noch Unterlagen fehlen",
+        "options": [
+          "mir noch Unterlagen fehlen",
+          "ich mich noch in die Formulare einarbeiten muss",
+          "ich wegen Krankheit verhindert bin",
+          "ich eine Beratungsstelle hinzuziehen möchte"
+        ]
+      },
+      {
+        "id": "NEW_DATE",
+        "label": "New deadline",
+        "description": "A date you can keep",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "PLACE",
+        "label": "Town",
+        "description": "Town where you write the letter, for example Graz",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "DATE",
+        "label": "Date",
+        "description": "Date of the letter",
+        "type": "date",
+        "isRequired": true,
+        "order": 10
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "TAX_YEAR",
+      "TAX_NUMBER",
+      "REASON",
+      "NEW_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "tax",
+      "steuern",
+      "steuererklaerung",
+      "fristverlaengerung",
+      "group:tax_extension_at",
+      "lang:en",
+      "country:AT"
+    ],
+    "cantonCodes": [],
+    "language": "en",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-23T10:00:00Z",
+    "createdAt": "2026-12-23T10:00:00Z",
+    "source": "§ 134 Abs. 2 BAO, https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10003940&Paragraf=134"
+  },
+  {
+    "id": "c2e5d7b3-8f46-4a29-8d1b-6e3f908c4b23",
+    "title": "Fristverlängerung für die Steuererklärung (Österreich)",
+    "description": "Bitte an das Finanzamt um eine längere Frist. Sende den Brief, bevor die Frist abläuft. In FinanzOnline geht es auch.",
+    "category": "government",
+    "templateType": "letter",
+    "content": "{{YOUR_NAME}}\n{{YOUR_ADDRESS}}\n\n{{RECIPIENT_NAME}}\n{{RECIPIENT_ADDRESS}}\n\n{{PLACE}}, {{DATE}}\n\nAnsuchen um Fristverlängerung für die Steuererklärung {{TAX_YEAR}}\nSteuernummer oder Sozialversicherungsnummer: {{TAX_NUMBER}}\n\nSehr geehrte Damen und Herren,\n\nich kann die Steuererklärung {{TAX_YEAR}} nicht rechtzeitig abgeben, weil {{REASON}}.\n\nIch ersuche Sie deshalb, die Frist nach § 134 Abs. 2 BAO bis zum {{NEW_DATE}} zu verlängern und mir dies zu bestätigen.\n\nMit freundlichen Grüßen\n\n\n________________________\n{{YOUR_NAME}}",
+    "placeholders": [
+      {
+        "id": "YOUR_NAME",
+        "label": "Dein Name",
+        "description": "Vor- und Nachname",
+        "type": "text",
+        "isRequired": true,
+        "order": 1
+      },
+      {
+        "id": "YOUR_ADDRESS",
+        "label": "Deine Adresse",
+        "description": "Straße und Hausnummer, PLZ und Ort",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 2
+      },
+      {
+        "id": "RECIPIENT_NAME",
+        "label": "Finanzamt",
+        "description": "Name des Finanzamts aus einem Schreiben oder von der Website",
+        "type": "text",
+        "isRequired": true,
+        "order": 3,
+        "defaultValue": "Finanzamt Österreich"
+      },
+      {
+        "id": "RECIPIENT_ADDRESS",
+        "label": "Adresse des Finanzamts",
+        "description": "Postadresse aus dem Schreiben oder von der Website",
+        "type": "multiline_text",
+        "isRequired": true,
+        "order": 4
+      },
+      {
+        "id": "TAX_YEAR",
+        "label": "Steuerjahr",
+        "description": "Jahr, für das die Steuererklärung gilt",
+        "type": "text",
+        "isRequired": true,
+        "order": 5,
+        "defaultValue": "2026"
+      },
+      {
+        "id": "TAX_NUMBER",
+        "label": "Steuernummer",
+        "description": "Steuernummer aus einem Schreiben des Finanzamts oder SV-Nummer von der e-card",
+        "type": "text",
+        "isRequired": true,
+        "order": 6
+      },
+      {
+        "id": "REASON",
+        "label": "Grund",
+        "description": "Wird in den Brief übernommen",
+        "type": "dropdown",
+        "isRequired": true,
+        "order": 7,
+        "defaultValue": "mir noch Unterlagen fehlen",
+        "options": [
+          "mir noch Unterlagen fehlen",
+          "ich mich noch in die Formulare einarbeiten muss",
+          "ich wegen Krankheit verhindert bin",
+          "ich eine Beratungsstelle hinzuziehen möchte"
+        ]
+      },
+      {
+        "id": "NEW_DATE",
+        "label": "Neue Frist",
+        "description": "Datum, das du sicher einhalten kannst",
+        "type": "date",
+        "isRequired": true,
+        "order": 8
+      },
+      {
+        "id": "PLACE",
+        "label": "Ort",
+        "description": "Ort, an dem du den Brief schreibst, z. B. Graz",
+        "type": "text",
+        "isRequired": true,
+        "order": 9
+      },
+      {
+        "id": "DATE",
+        "label": "Datum",
+        "description": "Datum des Schreibens",
+        "type": "date",
+        "isRequired": true,
+        "order": 10
+      }
+    ],
+    "requiredFields": [
+      "YOUR_NAME",
+      "YOUR_ADDRESS",
+      "RECIPIENT_NAME",
+      "RECIPIENT_ADDRESS",
+      "TAX_YEAR",
+      "TAX_NUMBER",
+      "REASON",
+      "NEW_DATE",
+      "PLACE",
+      "DATE"
+    ],
+    "tags": [
+      "tax",
+      "steuern",
+      "steuererklaerung",
+      "fristverlaengerung",
+      "group:tax_extension_at",
+      "lang:de",
+      "country:AT"
+    ],
+    "cantonCodes": [],
+    "language": "de",
+    "isOfficial": false,
+    "lastUpdated": "2026-12-23T10:00:00Z",
+    "createdAt": "2026-12-23T10:00:00Z",
+    "source": "§ 134 Abs. 2 BAO, https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10003940&Paragraf=134"
   }
 ]

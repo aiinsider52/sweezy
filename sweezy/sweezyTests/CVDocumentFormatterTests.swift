@@ -20,13 +20,13 @@ final class CVDocumentFormatterTests: XCTestCase {
 
         ДОСВІД РОБОТИ
         Product Manager — Private AG
-        Період: 2022–2025
-        Місце проживання: Zürich
+        Період: 2022 – 2025
+        Місто: Zürich
         Improved activation by 20%.
 
         ОСВІТА
         MSc — Private University
-        Період: 2018–2020
+        Період: 2018 – 2020
         Economics
 
         НАВИЧКИ

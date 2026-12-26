@@ -3,74 +3,66 @@ import SwiftUI
 /// Form for proposing a place for the map. Nothing goes public until a moderator checks it.
 struct SuggestPlaceView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var appContainer: AppContainer
     @EnvironmentObject private var lockManager: AppLockManager
     @EnvironmentObject private var sessionManager: SessionManager
 
-    @State private var name = ""
-    @State private var category: PlaceSuggestionCategory = .community
-    @State private var street = ""
-    @State private var postalCode = ""
-    @State private var city = ""
-    @State private var website = ""
-    @State private var phone = ""
-    @State private var note = ""
+    @State private var draft = SuggestPlaceDraft(country: Self.country)
+    @State private var spot: SuggestedSpot?
+    /// The town is on the map, the street is not.
+    @State private var missedStreet = false
+    @State private var isLooking = false
+    /// The town the map found for the postcode; only what nobody typed may be replaced.
+    @State private var foundTown = ""
+    @State private var foundPostcode = ""
     @State private var isSubmitting = false
     @State private var errorMessage: String?
     @State private var submitted: APIClient.PlaceSuggestion?
     @State private var mySuggestions: [APIClient.PlaceSuggestion] = []
     @State private var showAuth = false
-    @FocusState private var focusedField: Field?
+    @State private var burst = 0
+    @FocusState private var focused: SuggestPlaceField?
 
-    private enum Field: Hashable, CaseIterable {
-        case name, street, postal, city, website, phone, note
-    }
+    private enum Part: Hashable { case top, poster, mine }
 
-    private static let noteLimit = 600
+    private static var country: ResidenceCountry { ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland }
+    private static let phrases = ["free", "ukrainian", "booking", "weekend"].map { "place.suggest.phrase.\($0)" }
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                JourneyPageBackground()
-
+            ScrollViewReader { page in
                 ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 20) {
-                        if let submitted {
-                            successState(submitted)
+                    VStack(alignment: .leading, spacing: 22) {
+                        header(page)
+                        if submitted != nil {
+                            thanks
                         } else if showsForm {
-                            header
-                            form
+                            form(page)
                         } else {
                             guestGate
                         }
-
-                        if sessionManager.isAuthenticated, !mySuggestions.isEmpty {
-                            mySuggestionsSection
-                        }
+                        if sessionManager.isAuthenticated, !mySuggestions.isEmpty { mine.id(Part.mine) }
                     }
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, 16)
                     .padding(.top, 8)
-                    .padding(.bottom, 32)
+                    .padding(.bottom, 28)
+                    .id(Part.top)
                 }
                 .scrollDismissesKeyboard(.interactively)
-            }
-            .navigationTitle("place.suggest.title".localized)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("common.close".localized) { dismiss() }
-                        .foregroundStyle(JourneyVisual.primaryText)
+                .clearsTheClock()
+                .safeAreaInset(edge: .bottom, spacing: PostingBarBackground.fade) {
+                    if showsForm && submitted == nil { bottomBar(page) }
                 }
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button("common.done".localized) { focusedField = nil }
-                        .fontWeight(.bold)
-                        .accessibilityIdentifier("place.suggest.keyboard_done")
-                }
+                .revealsField($focused, on: page, title: .name, poster: Part.poster)
+                .onChange(of: submitted?.id) { page.scrollTo(Part.top, anchor: .top) }
             }
-            .task(id: sessionManager.isAuthenticated) {
-                await loadMySuggestions()
-            }
+            .background(JourneyPageBackground(isCalm: true, hills: false))
+            .toolbar(.hidden, for: .navigationBar)
+            .overlay { ConfettiBurst(trigger: burst).allowsHitTesting(false) }
+            .task(id: sessionManager.isAuthenticated) { await loadMySuggestions() }
+            .task(id: lookUpKey) { await lookUp() }
+            .onChange(of: focused) { old, _ in if old == .phone { draft.phone.tidy() } }
             .onChange(of: sessionManager.isAuthenticated) { _, authenticated in
                 if authenticated { showAuth = false }
             }
@@ -81,284 +73,375 @@ struct SuggestPlaceView: View {
                     .environmentObject(lockManager)
                     .environmentObject(sessionManager)
             }
+            .alert("marketplace.error_title".localized, isPresented: .init(
+                get: { errorMessage != nil },
+                set: { if !$0 { errorMessage = nil } }
+            )) {
+                Button("common.ok".localized) { errorMessage = nil }
+            } message: {
+                Text(errorMessage ?? "")
+            }
         }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("place.suggest.screen")
     }
 
-    // MARK: - Sections
-
-    private var header: some View {
-        HStack(alignment: .center, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("place.suggest.headline".localized)
-                    .font(.system(size: 22, weight: .bold))
-                    .foregroundStyle(JourneyVisual.primaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("place.suggest.subtitle".localized)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(JourneyVisual.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
+    private func header(_ page: ScrollViewProxy) -> some View {
+        PostingHeader("place.suggest.title".localized, closeLabel: "common.close".localized, onClose: { dismiss() }) {
+            if sessionManager.isAuthenticated, !mySuggestions.isEmpty {
+                PostingCircleButton("list.bullet", label: "place.suggest.mine".localized) {
+                    focused = nil
+                    withAnimation(.easeInOut(duration: 0.35)) { page.scrollTo(Part.mine, anchor: .top) }
+                }
             }
+        }
+    }
+
+    // MARK: - Form
+
+    @ViewBuilder private func form(_ page: ScrollViewProxy) -> some View {
+        SuggestedPlaceTicket(
+            name: $draft.name,
+            category: draft.category,
+            address: draft.address,
+            country: draft.country,
+            spot: spot,
+            isLooking: isLooking,
+            focus: $focused,
+            onNameSubmit: { goOn(page) },
+            onStubTap: { focused = draft.missing.first { [.postcode, .town, .street].contains($0) } ?? .street }
+        )
+        .journeyEntrance()
+        .id(Part.poster)
+
+        PostingSection("place.suggest.field.category".localized, done: true, boxed: false) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                ForEach(PlaceSuggestionCategory.allCases) { category in
+                    SuggestedPlaceTile(category: category, isOn: draft.category == category) {
+                        withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { draft.choose(category) }
+                    }
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: draft.category)
+        }
+
+        VStack(alignment: .leading, spacing: 10) {
+            PostingSection("place.suggest.field.address".localized, done: draft.isDone(.address)) { addressRows }
+            if missedStreet {
+                Label("place.suggest.street_missed".localized, systemImage: "mappin.slash")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundColor(Theme.Colors.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("place.suggest.street_missed")
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: missedStreet)
+
+        PostingSection("place.suggest.field.note".localized, done: draft.isDone(.about)) {
+            // Above the text, so the keyboard leaves them in sight.
+            FlowLayout(spacing: 8) {
+                ForEach(Self.phrases, id: \.self) { phrase($0.localized) }
+            }
+            .padding([.horizontal, .top], 12)
+            PostingAboutEditor(
+                prompt: "place.suggest.field.note.prompt".localized,
+                text: $draft.about,
+                shortest: SuggestPlaceDraft.Limit.shortestAbout,
+                shortHint: "place.suggest.note_min".localized,
+                limit: SuggestPlaceDraft.Limit.about,
+                focused: $focused,
+                field: .about,
+                identifier: "place.suggest.note"
+            )
+        }
+
+        PostingSection("place.suggest.field.contacts".localized, done: draft.phone.isValid || !draft.website.trimmed.isEmpty, optional: true) {
+            contactRows
+        }
+
+        HStack(spacing: 14) {
+            SweezyCompanion(pose: .plan, size: 78)
+            Text("place.suggest.moderation_note".localized)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundColor(JourneyVisual.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            SweezyCompanion(pose: .plan, size: 92)
         }
-        .padding(16)
-        .background(Theme.Colors.card)
-        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
+        .padding(14)
+        .background(JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
     }
 
-    private var form: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            field("place.suggest.field.name".localized, text: $name, prompt: "place.suggest.field.name.prompt".localized, focus: .name, identifier: "place.suggest.name")
-
-            VStack(alignment: .leading, spacing: 10) {
-                sectionLabel("place.suggest.field.category".localized)
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 8)], spacing: 8) {
-                    ForEach(PlaceSuggestionCategory.allCases) { option in
-                        categoryChip(option)
+    @ViewBuilder private var addressRows: some View {
+        HStack(spacing: 0) {
+            row("mappin", "place.suggest.field.postal.prompt", text: $draft.address.postcode, field: .postcode, limit: 5, next: .town)
+                .keyboardType(.numberPad)
+                .textContentType(.postalCode)
+                .frame(width: 124)
+                .onChange(of: draft.address.postcode) { _, text in
+                    let clean = PostalAddress.postcode(text, in: draft.country)
+                    if clean != text { draft.address.postcode = clean }
+                    if clean.count == PostalAddress.postcodeLength(in: draft.country), focused == .postcode {
+                        focused = draft.address.town.trimmed.isEmpty ? .town : .street
                     }
                 }
-            }
+            Rectangle().fill(JourneyVisual.softBorder).frame(width: 1, height: 52)
+            row(nil, "place.suggest.field.city.prompt", text: $draft.address.town, field: .town, limit: SuggestPlaceDraft.Limit.town, next: .street)
+                .textContentType(.addressCity)
+        }
+        PostingDivider()
+        row("signpost.right.fill", "place.suggest.field.street.prompt", text: $draft.address.street, field: .street, limit: SuggestPlaceDraft.Limit.street, next: .about)
+            .textContentType(.streetAddressLine1)
+    }
 
-            VStack(alignment: .leading, spacing: 10) {
-                sectionLabel("place.suggest.field.address".localized)
-                input(text: $street, prompt: "place.suggest.field.street.prompt".localized, focus: .street, identifier: "place.suggest.street")
-                    .textContentType(.fullStreetAddress)
-                HStack(spacing: 8) {
-                    input(text: $postalCode, prompt: "place.suggest.field.postal.prompt".localized, focus: .postal, identifier: "place.suggest.postal")
-                        .keyboardType(.numberPad)
-                        .textContentType(.postalCode)
-                        .frame(width: 110)
-                    input(text: $city, prompt: "place.suggest.field.city.prompt".localized, focus: .city, identifier: "place.suggest.city")
-                        .textContentType(.addressCity)
+    @ViewBuilder private var contactRows: some View {
+        row("globe", "place.suggest.field.website.prompt", text: $draft.website, field: .website, limit: SuggestPlaceDraft.Limit.website, next: .phone)
+            .keyboardType(.URL)
+            .textContentType(.URL)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+        PostingDivider()
+        HStack(spacing: 10) {
+            icon("phone.fill")
+            DialCodeButton(country: $draft.phone.country, height: 38)
+            TextField(
+                draft.phone.country.sample.isEmpty ? "place.suggest.field.phone.prompt".localized : draft.phone.country.sample,
+                text: .init(get: { draft.phone.national }, set: { if $0 != draft.phone.national { draft.phone.enter($0) } })
+            )
+            .focused($focused, equals: .phone)
+            .keyboardType(.phonePad)
+            .textContentType(.telephoneNumber)
+            .font(.system(size: 16, weight: .medium))
+            .monospacedDigit()
+            .accessibilityLabel("place.suggest.field.phone.prompt".localized)
+            .accessibilityIdentifier("place.suggest.phone")
+        }
+        .id(SuggestPlaceField.phone)
+        .padding(.horizontal, 14)
+        .frame(height: 56)
+        PhoneDigitsHint(phone: draft.phone, isTyping: focused == .phone)
+            .padding(.horizontal, 14)
+            .padding(.bottom, draft.phone.isEmpty || draft.phone.isValid ? 0 : 12)
+    }
+
+    private func icon(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundColor(JourneyVisual.accentStrong)
+            .frame(width: 20)
+    }
+
+    private func row(
+        _ symbol: String?, _ prompt: String, text: Binding<String>, field: SuggestPlaceField, limit: Int, next: SuggestPlaceField
+    ) -> some View {
+        HStack(spacing: 10) {
+            if let symbol { icon(symbol) }
+            TextField(prompt.localized, text: text)
+                .focused($focused, equals: field)
+                .submitLabel(.next)
+                .onSubmit { focused = next }
+                .font(.system(size: 16, weight: .medium))
+                .accessibilityIdentifier("place.suggest.\(field)")
+                .onChange(of: text.wrappedValue) { _, value in
+                    if value.count > limit { text.wrappedValue = String(value.prefix(limit)) }
+                }
+        }
+        .id(field)
+        .padding(.horizontal, 14)
+        .frame(height: 52)
+        .contentShape(Rectangle())
+        .onTapGesture { focused = field }
+    }
+
+    private func phrase(_ text: String) -> some View {
+        let isOn = draft.has(text)
+        return Button {
+            withAnimation(.easeOut(duration: 0.2)) { draft.toggle(text) }
+        } label: {
+            Label(text, systemImage: isOn ? "checkmark" : "plus")
+                .labelStyle(.titleAndIcon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(isOn ? .black : JourneyVisual.primaryText)
+                .padding(.horizontal, 12)
+                .frame(height: 34)
+                .background(isOn ? JourneyVisual.lime : JourneyVisual.softSurface, in: Capsule())
+        }
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.95, hapticStyle: .light))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    // MARK: - Bottom bar
+
+    /// Names what is still missing, one tap at a time, and sends at the end.
+    private func bottomBar(_ page: ScrollViewProxy) -> some View {
+        let missing = draft.missing
+        let isReady = missing.isEmpty
+        return VStack(spacing: 10) {
+            HStack(spacing: 4) {
+                ForEach(SuggestPlaceDraft.Step.allCases, id: \.self) { step in
+                    Capsule()
+                        .fill(draft.isDone(step) ? JourneyVisual.lime : JourneyVisual.primaryText.opacity(0.12))
+                        .frame(height: 4)
                 }
             }
+            .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 10) {
-                sectionLabel("place.suggest.field.contacts".localized)
-                input(text: $website, prompt: "place.suggest.field.website.prompt".localized, focus: .website, identifier: "place.suggest.website")
-                    .keyboardType(.URL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                input(text: $phone, prompt: "place.suggest.field.phone.prompt".localized, focus: .phone, identifier: "place.suggest.phone")
-                    .keyboardType(.phonePad)
+            PostingBarButton(
+                title: isReady ? "place.suggest.submit".localized : "posting.next".localized(with: title(of: nextField(missing))),
+                look: isReady ? .ready : .next,
+                isBusy: isSubmitting
+            ) {
+                if isReady { submit() } else { goOn(page) }
             }
+            .accessibilityIdentifier(isReady ? "place.suggest.submit" : "place.suggest.next")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .background(alignment: .top) { PostingBarBackground() }
+        .animation(.easeOut(duration: 0.25), value: missing)
+    }
 
-            VStack(alignment: .leading, spacing: 10) {
-                sectionLabel("place.suggest.field.note".localized)
-                ZStack(alignment: .topLeading) {
-                    if note.isEmpty {
-                        Text("place.suggest.field.note.prompt".localized)
-                            .font(.system(size: 15))
-                            .foregroundStyle(JourneyVisual.secondaryText.opacity(0.8))
-                            .padding(.horizontal, 17)
-                            .padding(.vertical, 20)
-                            .allowsHitTesting(false)
-                    }
-                    TextEditor(text: $note)
-                        .font(.system(size: 15))
-                        .foregroundStyle(JourneyVisual.primaryText)
-                        .scrollContentBackground(.hidden)
-                        .padding(12)
-                        .frame(minHeight: 120)
-                        .focused($focusedField, equals: .note)
-                        .accessibilityIdentifier("place.suggest.note")
-                        .onChange(of: note) { _, value in
-                            if value.count > Self.noteLimit { note = String(value.prefix(Self.noteLimit)) }
-                        }
-                }
-                .background(Theme.Colors.card)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
-                Text("\(note.count)/\(Self.noteLimit)")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(JourneyVisual.secondaryText)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-            }
+    /// The first open field, but not the one being filled in right now, unless it is the last.
+    private func nextField(_ missing: [SuggestPlaceField]) -> SuggestPlaceField {
+        missing.first { $0 != focused } ?? missing.first ?? .name
+    }
 
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "checkmark.shield.fill")
-                    .foregroundStyle(JourneyVisual.accentText)
-                Text("place.suggest.moderation_note".localized)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundStyle(JourneyVisual.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(JourneyVisual.softSurface)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-
-            if let errorMessage {
-                Text(errorMessage)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(JourneyVisual.coral)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Button { submit() } label: {
-                HStack(spacing: 8) {
-                    if isSubmitting { ProgressView().tint(.black) }
-                    Text("place.suggest.submit".localized)
-                    Image(systemName: "paperplane.fill")
-                }
-                .font(.system(size: 16, weight: .bold))
-                .foregroundStyle(.black)
-                .frame(maxWidth: .infinity)
-                .frame(height: 56)
-                .background(JourneyVisual.lime.opacity(canSubmit ? 1 : 0.45))
-                .clipShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .disabled(isSubmitting || !canSubmit)
-            .accessibilityIdentifier("place.suggest.submit")
+    private func title(of field: SuggestPlaceField) -> String {
+        switch field {
+        case .name: return "posting.part.title".localized
+        case .postcode: return "bm.reg.missing.postcode".localized
+        case .town: return "bm.reg.missing.town".localized
+        case .street: return "bm.reg.missing.street".localized
+        case .phone: return "bm.reg.missing.phone".localized
+        case .about, .website: return "posting.part.about".localized
         }
     }
+
+    private func goOn(_ page: ScrollViewProxy) {
+        let missing = draft.missing
+        guard !missing.isEmpty else {
+            focused = nil
+            return
+        }
+        let field = nextField(missing)
+        // Already typing there, but the page may have been scrolled away from it.
+        if focused == field {
+            withAnimation(.easeOut(duration: 0.25)) {
+                page.scrollTo(field == .name ? AnyHashable(Part.poster) : AnyHashable(field), anchor: .center)
+            }
+        }
+        focused = field
+    }
+
+    // MARK: - Guest, thanks, earlier ones
 
     private var guestGate: some View {
-        MascotEmptyState(
-            title: "place.suggest.guest.title".localized,
-            subtitle: "place.suggest.guest.subtitle".localized,
-            pose: .plan,
-            actionTitle: "place.suggest.guest.action".localized,
-            actionIdentifier: "place.suggest.sign_in",
-            spot: .locked
-        ) {
-            showAuth = true
-        }
-        .padding(.top, 24)
-    }
-
-    private func successState(_ suggestion: APIClient.PlaceSuggestion) -> some View {
-        VStack(spacing: 18) {
-            MascotEmptyState(
-                title: "place.suggest.success.title".localized,
-                subtitle: "place.suggest.success.subtitle".localized(with: suggestion.name),
-                spot: .sent
+        VStack(spacing: 20) {
+            SuggestedPlaceTicket(
+                name: .constant("place.suggest.sample".localized), category: .school, address: PostalAddress(),
+                country: draft.country, spot: nil, isFixed: true, focus: $focused
             )
-            Button { dismiss() } label: {
-                Text("common.done".localized)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(.black)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 54)
-                    .background(JourneyVisual.lime)
-                    .clipShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            Button("place.suggest.another".localized) { resetForm() }
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(JourneyVisual.accentText)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            words("place.suggest.guest.title", "place.suggest.guest.subtitle".localized)
+            wideButton("place.suggest.guest.action") { showAuth = true }
+                .accessibilityIdentifier("place.suggest.sign_in")
         }
-        .padding(.top, 12)
+        .journeyEntrance()
     }
 
-    private var mySuggestionsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionLabel("place.suggest.mine".localized)
+    private var thanks: some View {
+        VStack(spacing: 24) {
+            SuggestedPlaceTicket(
+                name: $draft.name, category: draft.category, address: draft.address,
+                country: draft.country, spot: spot, status: .pending, isFixed: true, focus: $focused
+            )
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            words("place.suggest.success.title", "place.suggest.success.subtitle".localized(with: submitted?.name ?? draft.name))
+            SuggestedPlaceTrack()
+            VStack(spacing: 6) {
+                wideButton("common.done") { dismiss() }
+                Button("place.suggest.another".localized) { startOver() }
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundColor(JourneyVisual.primaryText)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .accessibilityIdentifier("place.suggest.another")
+            }
+        }
+    }
+
+    private func words(_ title: String, _ text: String) -> some View {
+        VStack(spacing: 8) {
+            Text(title.localized)
+                .font(Editorial.display(28))
+                .tracking(-0.6)
+                .foregroundColor(JourneyVisual.primaryText)
+                .accessibilityAddTraits(.isHeader)
+            Text(text)
+                .font(.system(size: 16))
+                .foregroundColor(JourneyVisual.secondaryText)
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 8)
+    }
+
+    private func wideButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title.localized)
+                .font(.system(size: 16, weight: .bold))
+                .foregroundColor(.black)
+                .frame(maxWidth: .infinity)
+                .frame(height: 54)
+                .background(JourneyVisual.lime, in: Capsule())
+                .festiveSnow(cornerRadius: 27)
+        }
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
+    }
+
+    private var mine: some View {
+        PostingSection("place.suggest.mine".localized, done: false) {
             ForEach(mySuggestions) { suggestion in
-                let option = PlaceSuggestionCategory(rawValue: suggestion.category) ?? .other
+                let category = PlaceSuggestionCategory(rawValue: suggestion.category) ?? .other
+                if suggestion.id != mySuggestions.first?.id { PostingDivider() }
                 HStack(spacing: 12) {
-                    JourneyCategoryIcon(symbol: option.icon, swatch: option.swatch, size: 38)
+                    JourneyCategoryIcon(symbol: category.icon, swatch: category.swatch, size: 40)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(suggestion.name)
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundStyle(JourneyVisual.primaryText)
-                            .lineLimit(1)
-                        Text(suggestion.status == "rejected"
-                             ? (suggestion.rejectionReason ?? suggestion.city)
-                             : suggestion.city)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(JourneyVisual.secondaryText)
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundColor(JourneyVisual.primaryText)
                             .lineLimit(2)
+                        Text(suggestion.status == "rejected" ? suggestion.rejectionReason ?? suggestion.city : suggestion.city)
+                            .font(.system(size: 14))
+                            .foregroundColor(JourneyVisual.secondaryText)
+                            .lineLimit(3)
                     }
                     Spacer(minLength: 6)
                     statusPill(suggestion.status)
                 }
-                .padding(12)
-                .background(Theme.Colors.card)
-                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
+                .padding(14)
+                .accessibilityElement(children: .combine)
             }
         }
-        .padding(.top, 6)
-    }
-
-    // MARK: - Pieces
-
-    private func sectionLabel(_ text: String) -> some View {
-        Text(text)
-            .font(.system(size: 15, weight: .bold))
-            .foregroundStyle(JourneyVisual.primaryText)
-    }
-
-    private func field(_ label: String, text: Binding<String>, prompt: String, focus: Field, identifier: String) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionLabel(label)
-            input(text: text, prompt: prompt, focus: focus, identifier: identifier)
-        }
-    }
-
-    private func input(text: Binding<String>, prompt: String, focus: Field, identifier: String) -> some View {
-        TextField("", text: text, prompt: Text(prompt).foregroundStyle(JourneyVisual.secondaryText.opacity(0.8)))
-            .focused($focusedField, equals: focus)
-            .submitLabel(.next)
-            .onSubmit { focusedField = next(after: focus) }
-            .font(.system(size: 15))
-            .foregroundStyle(JourneyVisual.primaryText)
-            .padding(.horizontal, 15)
-            .frame(height: 50)
-            .background(Theme.Colors.card)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
-            .accessibilityIdentifier(identifier)
-    }
-
-    private func categoryChip(_ option: PlaceSuggestionCategory) -> some View {
-        let selected = category == option
-        return Button {
-            UISelectionFeedbackGenerator().selectionChanged()
-            category = option
-        } label: {
-            HStack(spacing: 7) {
-                JourneyCategoryIcon(symbol: option.icon, swatch: option.swatch, size: 26)
-                Text(option.title)
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundStyle(JourneyVisual.primaryText)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                Spacer(minLength: 0)
-            }
-            .padding(.horizontal, 8)
-            .frame(height: 42)
-            .background(selected ? JourneyVisual.lime.opacity(0.35) : Theme.Colors.card)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(selected ? JourneyVisual.accentStrong : JourneyVisual.softBorder, lineWidth: selected ? 1.6 : 1)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("place.suggest.category.\(option.rawValue)")
     }
 
     private func statusPill(_ status: String) -> some View {
-        let (title, fill, ink): (String, Color, Color) = {
-            switch status {
-            case "approved": return ("place.suggest.status.approved".localized, JourneyVisual.lime, .black)
-            case "rejected": return ("place.suggest.status.rejected".localized, JourneyVisual.coral.opacity(0.18), JourneyVisual.coral)
-            default: return ("place.suggest.status.pending".localized, JourneyVisual.softSurface, JourneyVisual.secondaryText)
-            }
-        }()
-        return Text(title)
-            .font(.system(size: 10, weight: .bold))
-            .foregroundStyle(ink)
-            .padding(.horizontal, 9)
-            .frame(height: 24)
-            .background(fill)
-            .clipShape(Capsule())
+        let (title, fill, ink): (String, Color, Color) = switch status {
+        case "approved": ("place.suggest.status.approved", JourneyVisual.lime, .black)
+        case "rejected": ("place.suggest.status.rejected", JourneyVisual.coral.opacity(0.18), JourneyVisual.coral)
+        default: ("place.suggest.status.pending", JourneyVisual.softSurface, JourneyVisual.secondaryText)
+        }
+        return Text(title.localized)
+            .font(.system(size: 12, weight: .bold))
+            .foregroundColor(ink)
+            .fixedSize()
+            .padding(.horizontal, 10)
+            .frame(height: 28)
+            .background(fill, in: Capsule())
     }
 
     // MARK: - Logic
@@ -373,53 +456,56 @@ struct SuggestPlaceView: View {
         #endif
     }
 
-    private func next(after field: Field) -> Field? {
-        let all = Field.allCases
-        guard let index = all.firstIndex(of: field), index + 1 < all.count else { return nil }
-        return all[index + 1]
+    /// Changes with everything somebody typed, but not when the map fills in the town.
+    private var lookUpKey: String {
+        let address = draft.address
+        return "\(address.postcode)|\(address.street.trimmed)|\(address.town == foundTown ? "" : address.town.trimmed)"
     }
 
-    private func trimmed(_ value: String) -> String {
-        value.trimmingCharacters(in: .whitespacesAndNewlines)
-    }
-
-    private var canSubmit: Bool {
-        trimmed(name).count >= 3
-            && trimmed(street).count >= 2
-            && trimmed(postalCode).count >= 3
-            && trimmed(city).count >= 2
-            && trimmed(note).count >= 10
+    /// Finds the town for the postcode and then the house, after a pause in typing.
+    private func lookUp() async {
+        var asked = draft.address
+        guard submitted == nil, asked.postcode.count == PostalAddress.postcodeLength(in: draft.country) else {
+            if submitted == nil { spot = nil }
+            missedStreet = false
+            isLooking = false
+            return
+        }
+        let hasStreet = asked.street.trimmed.count >= 3
+        guard (try? await Task.sleep(for: .milliseconds(hasStreet ? 700 : 150))) != nil else { return }
+        // A town found for an earlier postcode would only mislead the search.
+        if asked.town == foundTown, asked.postcode != foundPostcode { asked.town = "" }
+        isLooking = true
+        let house = hasStreet ? await SuggestedSpot.find(asked, withStreet: true, in: draft.country) : nil
+        let found: SuggestedSpot? = if let house { house } else { await SuggestedSpot.find(asked, withStreet: false, in: draft.country) }
+        guard !Task.isCancelled else { return }
+        isLooking = false
+        missedStreet = hasStreet && house == nil && found != nil
+        spot = found
+        if let town = found?.town, draft.address.town.trimmed.isEmpty || draft.address.town == foundTown {
+            foundTown = town
+            foundPostcode = asked.postcode
+            draft.address.town = town
+            if focused == .town { focused = .street }
+        }
     }
 
     private func submit() {
-        focusedField = nil
-        guard canSubmit else {
-            errorMessage = "place.suggest.validation".localized
-            return
-        }
+        focused = nil
+        guard draft.missing.isEmpty, !isSubmitting else { return }
         isSubmitting = true
-        errorMessage = nil
-        let payload = APIClient.PlaceSuggestionPayload(
-            name: trimmed(name),
-            category: category.rawValue,
-            street: trimmed(street),
-            postalCode: trimmed(postalCode),
-            city: trimmed(city),
-            countryCode: APIClient.countryCode,
-            subdivisionCode: APIClient.subdivisionCode,
-            website: trimmed(website).isEmpty ? nil : trimmed(website),
-            phone: trimmed(phone).isEmpty ? nil : trimmed(phone),
-            note: trimmed(note)
-        )
+        let payload = draft.payload(subdivision: spot?.subdivision ?? APIClient.subdivisionCode)
         Task {
             do {
                 let created = try await APIClient.submitPlaceSuggestion(payload)
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
-                submitted = created
-                mySuggestions.insert(created, at: 0)
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) {
+                    submitted = created
+                    mySuggestions.insert(created, at: 0)
+                }
+                burst += 1
             } catch {
-                let code = (error as NSError).code
-                errorMessage = code == 429
+                errorMessage = (error as NSError).code == 429
                     ? "place.suggest.error.rate_limited".localized
                     : "place.suggest.error.generic".localized
             }
@@ -427,16 +513,13 @@ struct SuggestPlaceView: View {
         }
     }
 
-    private func resetForm() {
-        name = ""
-        street = ""
-        postalCode = ""
-        city = ""
-        website = ""
-        phone = ""
-        note = ""
-        category = .community
-        submitted = nil
+    private func startOver() {
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) {
+            draft = SuggestPlaceDraft(country: draft.country)
+            foundTown = ""
+            spot = nil
+            submitted = nil
+        }
     }
 
     private func loadMySuggestions() async {

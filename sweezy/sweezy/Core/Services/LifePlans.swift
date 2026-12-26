@@ -123,6 +123,13 @@ final class LifePlanStore: ObservableObject {
         return (steps.filter { doneStepIDs.contains($0.id) }.count, steps.count)
     }
 
+    func removeAll() {
+        activeIDs = []
+        doneStepIDs = []
+        hiddenStepIDs = []
+        save()
+    }
+
     private func save() {
         defaults.set(activeIDs, forKey: Key.active)
         defaults.set(Array(doneStepIDs), forKey: Key.done)

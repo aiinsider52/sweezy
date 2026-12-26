@@ -414,12 +414,14 @@ struct BusinessLeadView: View {
                 }
                 if let address = store.profile?.address, !address.isEmpty {
                     BusinessChip(title: "bm.quick.address".localized, isOn: false) {
-                        quick(BusinessReply.text("bm.say.address", in: language, [address, store.profile?.city ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")))
+                        quick(BusinessReply.text("bm.say.address", in: language, PostalAddress(line: address, town: store.profile?.city ?? "").full))
                     }
                 }
                 BusinessChip(title: "bm.quick.later".localized, isOn: false) { quick(BusinessReply.text("bm.say.later", in: language)) }
-                ForEach(store.model.quickReplies.filter(\.isActive)) { reply in
-                    BusinessChip(title: reply.title, isOn: false) { quick(reply.body) }
+                // Those in the customer's own language come first.
+                let ready = store.model.quickReplies.filter(\.isActive)
+                ForEach(ready.filter { $0.language == language.rawValue } + ready.filter { $0.language != language.rawValue }) { reply in
+                    BusinessChip(title: reply.title, isOn: false) { quick(filled(reply.body, lead: lead, service: service, language: AppLanguage(rawValue: reply.language) ?? language)) }
                 }
             }
             .padding(.horizontal, 16)
@@ -449,6 +451,17 @@ struct BusinessLeadView: View {
         }
         let first = lead.customerName.split(separator: " ").first.map(String.init) ?? lead.customerName
         write(BusinessReply.text("bm.say.slot", in: language, first, time))
+    }
+
+    private func filled(_ text: String, lead: BusinessLead, service: BusinessServiceItem?, language: AppLanguage) -> String {
+        BusinessReplyTemplate.filled(text) { word in
+            switch word {
+            case .client: return lead.customerName.split(separator: " ").first.map(String.init)
+            case .service: return service?.title ?? lead.subject
+            case .date: return (chosen ?? store.offers[lead.id]).map { BusinessText.slot($0.startsAt, language: language) }
+            case .price: return BusinessText.price(service)
+            }
+        }
     }
 
     private func quick(_ text: String) {
@@ -498,40 +511,36 @@ struct BusinessLeadView: View {
 }
 
 /// The messages. A view of its own, because the chat store reports every change and only this part needs them all.
-private struct BusinessThread: View {
+struct BusinessThread: View {
     @ObservedObject var chatStore: ChatStore
     let lead: BusinessLead
     let footer: AnyView
     let footerID: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @StateObject private var calendar = EventCalendarService()
 
     private var messages: [ChatMessage] { lead.conversationID.flatMap { chatStore.messages[$0] } ?? [] }
     private var isTheirTurn: Bool { lead.conversationID.map(chatStore.typingConversationIDs.contains) ?? false }
 
     var body: some View {
-        let mine = KeychainStore.get("user_id")
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(spacing: 10) {
+                VStack(spacing: 0) {
                     if messages.isEmpty, let words = lead.lastMessage ?? (lead.notes.isEmpty ? nil : lead.notes) {
                         bubble(words, isMine: lead.lastMessageMine == true)
                     }
-                    ForEach(messages.filter { $0.deletedAt == nil }) { message in
-                        if message.kind == "text" {
-                            bubble(message.body, isMine: message.senderID == mine)
-                                .opacity(message.deliveryState == .sending ? 0.6 : 1)
-                            if message.deliveryState == .failed {
-                                Button { Task { await chatStore.retry(message) } } label: {
-                                    Label("bm.lead.not_sent".localized, systemImage: "arrow.clockwise").font(.system(size: 14, weight: .bold)).foregroundStyle(JourneyVisual.coral)
-                                }
-                                .frame(maxWidth: .infinity, minHeight: 32, alignment: .trailing)
-                            }
-                        } else {
-                            Text(message.body).font(.system(size: 14)).foregroundStyle(JourneyVisual.secondaryText).multilineTextAlignment(.center).padding(.horizontal, 20)
+                    ForEach(ChatThread.items(messages, me: chatStore.userID)) { item in
+                        switch item.kind {
+                        case .day(let date): ChatDayLabel(date: date)
+                        case .notice: Text("chat.deal.closed.system".localized).font(.system(size: 14)).foregroundStyle(JourneyVisual.secondaryText).multilineTextAlignment(.center).padding(20)
+                        case .bubble(let bubble):
+                            // Another time is chosen from the free hours below.
+                            ChatBubble(bubble: bubble, offersOtherTime: false) { Task { await chatStore.retry(bubble.message) } } act: { act($0) }
+                                .transition(.scale(scale: 0.85, anchor: bubble.isMine ? .bottomTrailing : .bottomLeading).combined(with: .opacity))
                         }
                     }
-                    if isTheirTurn { BusinessTypingDots() }
-                    footer
+                    if isTheirTurn { BusinessTypingDots().padding(.top, 10) }
+                    footer.padding(.top, 10)
                     Color.clear.frame(height: 1).id("end")
                 }
                 .padding(.horizontal, 16)
@@ -546,14 +555,27 @@ private struct BusinessThread: View {
         }
     }
 
+    private func act(_ action: ChatCardAction) {
+        switch action {
+        case .agree(let date):
+            guard let id = lead.conversationID else { return }
+            Task { await chatStore.send(ChatCard.agreed(date).text, in: id) }
+        case .calendar(let date):
+            Task { try? await calendar.add(title: lead.customerName, startsAt: date, location: "") }
+        case .route(let address): ChatCardLink.route(to: address)
+        case .call(let number): ChatCardLink.call(number)
+        case .otherTime: break
+        }
+    }
+
     private func bubble(_ text: String, isMine: Bool) -> some View {
         Text(text)
             .font(.system(size: 17))
-            .foregroundStyle(isMine ? JourneyVisual.pageBackground : JourneyVisual.primaryText)
+            .foregroundStyle(isMine ? BusinessInk.ink : JourneyVisual.primaryText)
             .padding(.horizontal, 16)
             .padding(.vertical, 12)
             .background(
-                isMine ? JourneyVisual.primaryText : JourneyVisual.softSurface,
+                isMine ? JourneyVisual.lime : JourneyVisual.softSurface,
                 in: UnevenRoundedRectangle(topLeadingRadius: 20, bottomLeadingRadius: isMine ? 20 : 6, bottomTrailingRadius: isMine ? 6 : 20, topTrailingRadius: 20, style: .continuous)
             )
             .textSelection(.enabled)

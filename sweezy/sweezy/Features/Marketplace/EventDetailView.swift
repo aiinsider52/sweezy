@@ -3,6 +3,8 @@ import MapKit
 
 struct EventDetailView: View {
     @EnvironmentObject private var appContainer: AppContainer
+    @EnvironmentObject private var lockManager: AppLockManager
+    @EnvironmentObject private var sessionManager: SessionManager
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -15,8 +17,14 @@ struct EventDetailView: View {
     @State private var error: Error?
     @StateObject private var calendarService = EventCalendarService()
     @State private var actionMessage: String?
-    @State private var scrollOffset: CGFloat = 0
+    /// Read only by the cover photo and the top bar, never here: see `ScrollTracker`.
+    @State private var scroll = ScrollTracker(coverHeight: Self.heroHeight)
     @State private var runMeterFilled = false
+    @State private var showAuth = false
+    @State private var showReportReasons = false
+    @State private var isReporting = false
+    @State private var showReportAnswer = false
+    @State private var reportAnswer = (title: "", text: "")
 
     private static let heroHeight: CGFloat = 470
     private static let ticketInk = JourneyVisual.black
@@ -42,7 +50,7 @@ struct EventDetailView: View {
                 errorState
             }
 
-            topBar
+            CollapsingBar(tracker: scroll) { topBar(collapsed: event != nil && $0) }
         }
         .interactiveSwipeBackEnabled()
         .task { await loadDetail() }
@@ -50,6 +58,25 @@ struct EventDetailView: View {
             if let event {
                 bottomActionBar(event: event)
             }
+        }
+        // The reasons wait until the sign-in sheet is gone: two of these cannot be shown at once.
+        .sheet(isPresented: $showAuth, onDismiss: { if sessionManager.isAuthenticated { showReportReasons = true } }) {
+            AuthEntryView(showsCloseButton: true) { showAuth = false }
+                .environment(\.locale, appContainer.currentLocale)
+                .environmentObject(appContainer)
+                .environmentObject(lockManager)
+                .environmentObject(sessionManager)
+        }
+        .confirmationDialog("journey.event.report.title".localized, isPresented: $showReportReasons, titleVisibility: .visible) {
+            ForEach(EventReportReason.allCases) { reason in
+                Button(reason.title) { submitReport(reason) }
+            }
+            Button("common.cancel".localized, role: .cancel) {}
+        }
+        .alert(reportAnswer.title, isPresented: $showReportAnswer) {
+            Button("common.ok".localized, role: .cancel) {}
+        } message: {
+            Text(reportAnswer.text)
         }
     }
 
@@ -76,6 +103,8 @@ struct EventDetailView: View {
                                 .foregroundColor(JourneyVisual.secondaryText.opacity(0.8))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
+                        // Only its author sees an event before it is approved.
+                        if event.status == .approved, event.authorID == nil || event.authorID != sessionManager.currentUser?.id { reportButton }
                     }
                     .padding(.horizontal, Editorial.pagePadding)
                     .padding(.top, 20)
@@ -87,7 +116,7 @@ struct EventDetailView: View {
             .onScrollGeometryChange(for: CGFloat.self) { geometry in
                 geometry.contentOffset.y + geometry.contentInsets.top
             } action: { _, offset in
-                scrollOffset = offset
+                scroll.update(offset: offset, collapsesAt: Self.heroHeight - 110)
             }
         }
     }
@@ -97,27 +126,8 @@ struct EventDetailView: View {
     /// Full-bleed photo that drifts slower than the page and stretches when pulled down,
     /// with the category, the title and a live "open now" line on it.
     private func heroSection(_ event: EventListing, parts: EventDescriptionParts, width: CGFloat) -> some View {
-        let pull = max(0, -scrollOffset)
-        let drift = reduceMotion ? 0 : max(0, scrollOffset) * 0.4
-        return ZStack(alignment: .bottomLeading) {
-            EventCoverImage(event: event, width: width, height: Self.heroHeight + pull)
-                .offset(y: drift)
-                .frame(width: width, height: Self.heroHeight + pull, alignment: .top)
-                .clipped()
-                .overlay {
-                    LinearGradient(
-                        stops: [
-                            .init(color: .black.opacity(0.32), location: 0),
-                            .init(color: .clear, location: 0.2),
-                            .init(color: .clear, location: 0.38),
-                            .init(color: .black.opacity(0.55), location: 0.66),
-                            .init(color: .black.opacity(0.9), location: 1)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                }
-                .offset(y: -pull)
+        ZStack(alignment: .bottomLeading) {
+            EventDetailCover(event: event, width: width, height: Self.heroHeight, scroll: scroll)
 
             VStack(alignment: .leading, spacing: 14) {
                 HStack(spacing: 8) {
@@ -549,12 +559,45 @@ struct EventDetailView: View {
         }
     }
 
+    // MARK: Report
+
+    private var reportButton: some View {
+        Button {
+            guard sessionManager.isAuthenticated else { showAuth = true; return }
+            showReportReasons = true
+        } label: {
+            Label("Поскаржитися".localized, systemImage: "flag")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(JourneyVisual.secondaryText)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isReporting)
+        .frame(maxWidth: .infinity)
+        .accessibilityIdentifier("event.report")
+    }
+
+    private func submitReport(_ reason: EventReportReason) {
+        isReporting = true
+        Task {
+            do {
+                try await APIClient.reportEvent(id: eventId, reason: reason)
+                reportAnswer = ("journey.event.report.sent.title".localized, "journey.event.report.sent.text".localized)
+            } catch {
+                reportAnswer = ("marketplace.error_title".localized, APIClient.eventReportFailure(error))
+            }
+            isReporting = false
+            showReportAnswer = true
+        }
+    }
+
     // MARK: Bars
 
     /// The close button over the photo; once the photo has scrolled away a paper bar with the title fades in.
-    private var topBar: some View {
-        let collapsed = event != nil && scrollOffset > Self.heroHeight - 110
-        return HStack(spacing: 12) {
+    private func topBar(collapsed: Bool) -> some View {
+        HStack(spacing: 12) {
             Text(event?.title ?? "")
                 .font(.system(size: 15, weight: .heavy))
                 .foregroundColor(JourneyVisual.primaryText)
@@ -728,11 +771,13 @@ struct EventDetailView: View {
 
     private func scheduleEventReminder(_ event: EventListing) {
         // A market that is already on: remind the day before it closes.
-        let anchor = event.runningUntil() ?? event.startsAt
-        guard let anchor,
-              let fireDate = Calendar.current.date(byAdding: .day, value: -1, to: anchor),
-              fireDate > Date() else {
+        guard let anchor = event.runningUntil() ?? event.startsAt else {
             actionMessage = "journey.event.date_missing".localized
+            return
+        }
+        let body = event.runningUntil() == nil ? "journey.event.reminder_body_format" : "journey.event.reminder_last_day_format"
+        guard let fireDate = EventReminder.date(for: anchor) else {
+            actionMessage = "journey.event.reminder_too_late".localized
             return
         }
         Task { @MainActor in
@@ -742,7 +787,7 @@ struct EventDetailView: View {
             let success = await appContainer.notificationService.scheduleReminder(
                 id: "event.\(event.id)",
                 title: event.title,
-                body: "journey.event.reminder_body_format".localized(with: fullLocationText(event)),
+                body: body.localized(with: fullLocationText(event)),
                 at: fireDate
             )
             if success {
@@ -755,7 +800,52 @@ struct EventDetailView: View {
     }
 }
 
+/// The reminder says "tomorrow", so quiet hours may move it only within the day before.
+enum EventReminder {
+    /// The same hour the day before: a late one comes at 20:00 that evening, an early one at 9:00. Nothing once that is over.
+    static func date(for moment: Date, now: Date = Date(), calendar: Calendar = .current) -> Date? {
+        guard let dayBefore = calendar.date(byAdding: .day, value: -1, to: moment) else { return nil }
+        let isLate = calendar.component(.hour, from: dayBefore) >= QuietHours.start
+        let date = isLate
+            ? calendar.date(bySettingHour: QuietHours.start - 1, minute: 0, second: 0, of: dayBefore) ?? dayBefore
+            : QuietHours.awake(dayBefore, calendar: calendar)
+        return date > now ? date : nil
+    }
+}
+
 // MARK: - Pieces
+
+/// The cover photo behind the title. A view of its own, so a scroll moves the photo without rebuilding the page.
+private struct EventDetailCover: View {
+    let event: EventListing
+    let width: CGFloat
+    let height: CGFloat
+    let scroll: ScrollTracker
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let pull = scroll.pull
+        EventCoverImage(event: event, width: width, height: height + pull)
+            .offset(y: reduceMotion ? 0 : scroll.travelled * 0.4)
+            .frame(width: width, height: height + pull, alignment: .top)
+            .clipped()
+            .overlay {
+                LinearGradient(
+                    stops: [
+                        .init(color: .black.opacity(0.32), location: 0),
+                        .init(color: .clear, location: 0.2),
+                        .init(color: .clear, location: 0.38),
+                        .init(color: .black.opacity(0.55), location: 0.66),
+                        .init(color: .black.opacity(0.9), location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            .offset(y: -pull)
+    }
+}
 
 /// The event's own photo when the server has one, otherwise the illustrated city picture.
 /// The picture only stands in when there is no photo or it failed, never while the photo loads.
@@ -765,7 +855,7 @@ struct EventCoverImage: View {
     let height: CGFloat
 
     var body: some View {
-        CachedAsyncImage(url: event.imageURL, showsPlaceholderWhileLoading: false) {
+        CachedAsyncImage(url: event.imageURL, size: height > 300 ? .cover : .card, showsPlaceholderWhileLoading: false) {
             FittedAssetImage(name: EventCoverImage.fallbackName(for: event), height: height)
         }
         .frame(width: width, height: height)
@@ -774,14 +864,24 @@ struct EventCoverImage: View {
     }
 
     static func fallbackName(for event: EventListing) -> String {
-        switch event.category {
-        case .community, .career: return "cityhub-zurich-viadukt"
-        case .kids, .sports: return "cityhub-zurich-lake"
-        case .education, .language: return "cityhub-zurich-landesmuseum"
-        case .legal, .health: return "cityhub-zurich-oldtown"
-        case .culture: return "cityhub-zurich-opernhaus"
-        case .other: return "cityhub-zurich-sechselaeutenplatz"
+        pictureName(for: event.category, countryCode: event.countryCode)
+    }
+
+    /// The painted scene for a kind of event, in winter clothes during the season when there is such a version.
+    static func pictureName(for category: EventCategory, countryCode: String = APIClient.countryCode) -> String {
+        let name = switch category {
+        case .community: "story-events"
+        case .kids: "city-scene-people-" + (["AT", "DE"].contains(countryCode) ? countryCode.lowercased() : "ch")
+        case .education: "journey-place-education"
+        case .career: "story-jobs"
+        case .legal: "business-cover-legal"
+        case .health: "business-cover-health"
+        case .language: "story-language"
+        case .culture: "business-cover-events"
+        case .sports: "cityhub-zurich-lake"
+        case .other: "story-find-people"
         }
+        return SeasonalImage.assetName(name, festiveDecor: FestiveSeason.isActiveNow)
     }
 }
 
@@ -854,7 +954,7 @@ private struct EventStatusPill: View {
 }
 
 /// One half of the ticket: rounded on the outer side, with half-circle bites where it tears off.
-private struct TicketPart: Shape {
+struct TicketPart: Shape {
     enum Edge { case top, bottom }
     let edge: Edge
     var radius: CGFloat = 26

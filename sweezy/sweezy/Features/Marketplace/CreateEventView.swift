@@ -4,70 +4,58 @@ struct CreateEventView: View {
     var onCreated: (() -> Void)?
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var sessionManager: SessionManager
 
-    @State private var title = ""
-    @State private var description = ""
-    @State private var category: EventCategory = .community
-    @State private var canton = APIClient.subdivisionCode
-    @State private var city = ""
-    @State private var venueName = ""
-    @State private var address = ""
-    @State private var startsAt = Date().addingTimeInterval(3600 * 24)
-    @State private var endsAt = Date().addingTimeInterval(3600 * 26)
-    @State private var isFree = true
-    @State private var priceInfo = ""
-    @State private var contactType: ContactType = .telegram
-    @State private var contactValue = ""
-    @State private var organizerName = ""
-
+    @State private var draft = EventDraft()
     @State private var isSubmitting = false
     @State private var showSuccess = false
     @State private var showMyEvents = false
+    @State private var showCantonPicker = false
     @State private var errorMessage: String?
+    @FocusState private var focused: EventFormField?
 
-    private var isValid: Bool {
-        !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        !city.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        description.trimmingCharacters(in: .whitespacesAndNewlines).count >= 20 &&
-        !contactValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
-        !organizerName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    private enum Part: Hashable {
+        case poster, when
     }
+
+    private var country: ResidenceCountry { ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland }
 
     var body: some View {
         NavigationStack {
-            ZStack {
-                JourneyPhotoBackground(imageName: JourneyBackdrop.city.rawValue, blurRadius: 7, darkness: 0.72)
-
+            ScrollViewReader { page in
                 ScrollView(showsIndicators: false) {
-                    VStack(spacing: 18) {
-                        infoCard
-                        locationCard
-                        scheduleCard
-                        pricingCard
-                        contactCard
-                        organizerCard
-                        submitButton
+                    VStack(alignment: .leading, spacing: 22) {
+                        header
+                        poster(page).id(Part.poster)
+                        PostingSection("marketplace.field.category".localized, done: true, boxed: false) { categoryChips }
+                        PostingSection("journey.event.when".localized, done: draft.isDone(.when)) {
+                            EventWhenSection(draft: $draft, focused: $focused)
+                        }
+                        .id(Part.when)
+                        PostingSection("events.create.where".localized, done: draft.isDone(.city)) { placeContent }
+                        PostingSection("journey.event.about".localized, done: draft.isDone(.about)) {
+                            EventAboutSection(draft: $draft, focused: $focused)
+                        }
+                        PostingSection("journey.event.entry".localized, done: true) {
+                            EventEntrySection(draft: $draft, focused: $focused, next: .contact)
+                        }
+                        PostingSection("marketplace.field.contact".localized, done: draft.isDone(.contact) && draft.isDone(.organizer)) { contactContent }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .padding(.bottom, 40)
+                    .padding(.top, 8)
+                    .padding(.bottom, 28)
                 }
+                .scrollDismissesKeyboard(.interactively)
+                .clearsTheClock()
+                .safeAreaInset(edge: .bottom, spacing: PostingBarBackground.fade) { bottomBar(page) }
+                .revealsField($focused, on: page, title: .title, poster: Part.poster)
             }
-            .navigationTitle("events.create_title".localized)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("common.cancel".localized) { dismiss() }
-                }
-                ToolbarItem(placement: .primaryAction) {
-                    Button("events.my_events".localized) { showMyEvents = true }
-                        .font(.subheadline)
-                }
-            }
-            .sheet(isPresented: $showSuccess) { successSheet }
-            .sheet(isPresented: $showMyEvents) { MyEventsView() }
+            .background(JourneyPageBackground(isCalm: true))
+            .toolbar(.hidden, for: .navigationBar)
+            // However the thank-you sheet goes away, the form goes with it: the event is sent already.
+            .sheet(isPresented: $showSuccess, onDismiss: { dismiss() }) { EventSentSheet(draft: draft) }
+            .sheet(isPresented: $showMyEvents) { MyEventsView(onCreate: { showMyEvents = false }) }
+            .sheet(isPresented: $showCantonPicker) { CantonPickerSheet(selectedCanton: $draft.canton, country: country) }
             .alert("marketplace.error_title".localized, isPresented: .init(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
@@ -77,311 +65,181 @@ struct CreateEventView: View {
                 Text(errorMessage ?? "")
             }
         }
-        .journeyScreen(.city, darkness: 0.72)
     }
 
-    private var infoCard: some View {
-        formCard {
-            VStack(alignment: .leading, spacing: 12) {
-                formLabel("marketplace.field.title".localized, icon: "sparkles")
-                TextField("events.title_placeholder".localized, text: $title)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(fieldBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+    // MARK: - Header and poster
 
-                formLabel("marketplace.field.category".localized, icon: "tag.fill")
-                categoryScroll
-
-                formLabel("marketplace.field.description".localized, icon: "text.alignleft")
-                TextEditor(text: $description)
-                    .frame(minHeight: 120)
-                    .scrollContentBackground(.hidden)
-                    .padding(12)
-                    .background(fieldBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-            }
+    private var header: some View {
+        PostingHeader("events.create_title".localized, closeLabel: "common.cancel".localized, onClose: { dismiss() }) {
+            PostingCircleButton("list.bullet", label: "events.my_events".localized) { showMyEvents = true }
         }
     }
 
-    private var locationCard: some View {
-        formCard {
-            VStack(alignment: .leading, spacing: 12) {
-                let country = ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland
-                formLabel(country.subdivisionTitle, icon: "mappin.and.ellipse")
-                Menu {
-                    ForEach(CountryCatalog.subdivisions(for: country)) { area in
-                        Button(area.name) { canton = area.code }
-                    }
-                } label: {
-                    pickerRow(title: CountryCatalog.subdivisionName(country: country, code: canton))
-                }
-
-                formLabel("events.city".localized, icon: "building.2.fill")
-                TextField("events.city_placeholder".localized, text: $city)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(fieldBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-
-                formLabel("events.venue".localized, icon: "mappin.circle.fill", optional: true)
-                TextField("events.venue_placeholder".localized, text: $venueName)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(fieldBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-
-                formLabel("events.address".localized, icon: "location.fill", optional: true)
-                TextField("events.address_placeholder".localized, text: $address)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(fieldBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
+    private func poster(_ page: ScrollViewProxy) -> some View {
+        EventPosterTicket(
+            title: $draft.title,
+            category: draft.category,
+            city: draft.city,
+            timing: draft.timing,
+            entry: draft.entryText,
+            isFree: draft.isFree,
+            focus: $focused,
+            onTitleSubmit: { goOn(page) },
+            onStubTap: {
+                focused = nil
+                withAnimation(.easeInOut(duration: 0.35)) { page.scrollTo(Part.when, anchor: .center) }
             }
-        }
+        )
+        .journeyEntrance()
     }
 
-    private var scheduleCard: some View {
-        formCard {
-            VStack(alignment: .leading, spacing: 12) {
-                formLabel("events.date_time".localized, icon: "calendar.badge.clock")
+    // MARK: - Category
 
-                DatePicker("events.starts_at".localized, selection: $startsAt, displayedComponents: [.date, .hourAndMinute])
-                    .datePickerStyle(.compact)
-                    .tint(Theme.Colors.primary)
-
-                DatePicker("events.ends_at".localized, selection: $endsAt, in: startsAt..., displayedComponents: [.date, .hourAndMinute])
-                    .datePickerStyle(.compact)
-                    .tint(Theme.Colors.primary)
-            }
-        }
-    }
-
-    private var pricingCard: some View {
-        formCard {
-            VStack(alignment: .leading, spacing: 12) {
-                Toggle(isOn: $isFree) {
-                    Label("events.free_toggle".localized, systemImage: "ticket.fill")
-                        .foregroundColor(Theme.Colors.textPrimary)
-                }
-                .tint(JourneyVisual.accentText)
-
-                if !isFree {
-                    TextField("events.price_placeholder".localized, text: $priceInfo)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 12)
-                        .background(fieldBackground)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+    private var categoryChips: some View {
+        FlowLayout(spacing: 8) {
+            ForEach(EventCategory.allCases) { item in
+                PostingCategoryChip(title: item.displayName, icon: item.icon, swatch: item.swatch, selected: draft.category == item) {
+                    draft.category = item
                 }
             }
         }
     }
 
-    private var contactCard: some View {
-        formCard {
-            VStack(alignment: .leading, spacing: 12) {
-                formLabel("marketplace.field.contact".localized, icon: "paperplane.fill")
+    // MARK: - Where
 
-                Picker("", selection: $contactType) {
-                    ForEach(ContactType.userSelectable) { type in
-                        Text(type.displayName).tag(type)
-                    }
-                }
-                .pickerStyle(.segmented)
-
-                TextField(contactType.placeholder, text: $contactValue)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(fieldBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-            }
-        }
-    }
-
-    private var organizerCard: some View {
-        formCard {
-            VStack(alignment: .leading, spacing: 12) {
-                formLabel("events.organizer".localized, icon: "person.crop.circle.fill")
-                TextField("events.organizer_placeholder".localized, text: $organizerName)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .background(fieldBackground)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-            }
-        }
-    }
-
-    private var submitButton: some View {
-        Button {
-            Task { await submit() }
-        } label: {
-            HStack(spacing: 10) {
-                if isSubmitting {
-                    ProgressView()
-                        .tint(JourneyVisual.primaryText)
-                } else {
-                    Image(systemName: "calendar.badge.plus")
-                }
-                Text("events.publish".localized)
-                    .font(.headline)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 15)
-            .background(isValid ? Theme.Colors.primary : Theme.Colors.textTertiary.opacity(0.35))
-            .foregroundColor(JourneyVisual.primaryText)
-            .cornerRadius(16)
-        }
-        .disabled(!isValid || isSubmitting)
-    }
-
-    private var successSheet: some View {
-        VStack(spacing: 20) {
-            Spacer()
-
-            Image(systemName: "calendar.badge.checkmark")
-                .font(.system(size: 64))
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [Theme.Colors.primary, Theme.Colors.accentTurquoise],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-
-            Text("events.success_title".localized)
-                .font(.title2.bold())
-                .foregroundColor(Theme.Colors.textPrimary)
-
-            Text("events.success_subtitle".localized)
-                .font(.subheadline)
-                .foregroundColor(Theme.Colors.textSecondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 28)
-
-            Spacer()
-
-            Button {
-                showSuccess = false
-                dismiss()
-            } label: {
-                Text("common.ok".localized)
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 14)
-                    .background(Theme.Colors.primary)
-                    .foregroundColor(Theme.Colors.textOnPrimary)
-                    .cornerRadius(14)
-            }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 32)
-        }
-        .presentationDetents([.medium])
-    }
-
-    private var categoryScroll: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(EventCategory.allCases) { item in
-                    Button {
-                        category = item
-                    } label: {
-                        HStack(spacing: 6) {
-                            Image(systemName: item.icon)
-                            Text(item.displayName)
-                        }
-                        .font(.system(size: 12, weight: .semibold))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 9)
-                        .background(
-                            Capsule()
-                                .fill(category == item ? item.color.opacity(0.18) : Theme.Colors.adaptiveSurface)
-                        )
-                        .overlay(
-                            Capsule()
-                                .stroke(category == item ? item.color.opacity(0.55) : Theme.Colors.adaptiveBorder.opacity(0.3), lineWidth: 1)
-                        )
-                        .foregroundColor(category == item ? item.color : Theme.Colors.textSecondary)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
-    private func pickerRow(title: String) -> some View {
-        HStack {
-            Text(title)
-                .foregroundColor(Theme.Colors.textPrimary)
-            Spacer()
-            Image(systemName: "chevron.down")
-                .foregroundColor(Theme.Colors.textTertiary)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .background(fieldBackground)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-    }
-
-    private var fieldBackground: some View {
-        RoundedRectangle(cornerRadius: 12)
-            .fill(colorScheme == .dark ? Color.white.opacity(0.06) : Color.black.opacity(0.03))
-    }
-
-    private func formCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+    private var placeContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            content()
+            PostingRegionRow(icon: "map.fill", country: country, code: draft.canton) {
+                focused = nil
+                showCantonPicker = true
+            }
+            .accessibilityIdentifier("events.create.canton")
+
+            PostingDivider()
+            EventFormRow("building.2.fill", "events.city", text: $draft.city, field: .city, focused: $focused, limit: EventDraft.Limit.city, next: .venue)
+                .textContentType(.addressCity)
+            PostingDivider()
+            EventVenueRows(draft: $draft, focused: $focused, next: .about)
         }
-        .padding(16)
-        .background(
-            RoundedRectangle(cornerRadius: 16)
-                .fill(Theme.Colors.adaptiveCard)
-        )
-        .overlay(
-            RoundedRectangle(cornerRadius: 16)
-                .stroke(Theme.Colors.adaptiveBorder, lineWidth: 0.5)
-        )
     }
 
-    private func formLabel(_ text: String, icon: String, optional: Bool = false) -> some View {
-        HStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundColor(JourneyVisual.accentStrong)
-            Text(text)
-                .font(.subheadline.bold())
-                .foregroundColor(Theme.Colors.textPrimary)
-            if optional {
-                Text("(\("marketplace.optional".localized))")
-                    .font(.caption)
-                    .foregroundColor(Theme.Colors.textTertiary)
+    // MARK: - Contact
+
+    private var contactContent: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            PostingSegmentTrack {
+                ForEach(ContactType.userSelectable) { type in
+                    PostingSegment(type.displayName, icon: type.icon, selected: draft.contactType == type) { draft.contactType = type }
+                }
             }
+            .padding(10)
+
+            HStack(spacing: 10) {
+                EventRowIcon(draft.contactType.icon)
+                    .contentTransition(.symbolEffect(.replace))
+                EventFormTextField(draft.contactType.placeholder, text: $draft.contactValue, field: .contact, focused: $focused, limit: EventDraft.Limit.contact, next: .organizer)
+                    .keyboardType(contactKeyboard)
+                    .textContentType(draft.contactType == .email ? .emailAddress : draft.contactType == .telegram ? nil : .telephoneNumber)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 50)
+
+            PostingDivider()
+
+            HStack(spacing: 10) {
+                Text(draft.organizerName.nilIfBlank.map { String($0.prefix(1)).uppercased() } ?? "?")
+                    .font(.system(size: 11, weight: .black))
+                    .foregroundColor(.black)
+                    .frame(width: 22, height: 22)
+                    .background(JourneyVisual.lime, in: Circle())
+                EventFormTextField("events.organizer_placeholder".localized, text: $draft.organizerName, field: .organizer, focused: $focused, limit: EventDraft.Limit.organizer, next: nil)
+                    .textContentType(.name)
+            }
+            .padding(.horizontal, 13)
+            .frame(height: 50)
         }
     }
+
+    private var contactKeyboard: UIKeyboardType {
+        switch draft.contactType {
+        case .email: return .emailAddress
+        case .whatsapp, .phone: return .phonePad
+        default: return .default
+        }
+    }
+
+    // MARK: - Bottom bar
+
+    /// Leads through what is still missing, one tap at a time, and turns into "publish" at the end.
+    private func bottomBar(_ page: ScrollViewProxy) -> some View {
+        let missing = draft.missingSteps()
+        let isReady = missing.isEmpty
+        return VStack(spacing: 10) {
+            HStack(spacing: 4) {
+                ForEach(EventDraft.Step.allCases, id: \.self) { step in
+                    Capsule()
+                        .fill(missing.contains(step) ? JourneyVisual.primaryText.opacity(0.12) : JourneyVisual.lime)
+                        .frame(height: 4)
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(isReady ? "marketplace.create.ready".localized : "marketplace.create.steps_left".localized(with: missing.count))
+
+            PostingBarButton(
+                title: isReady ? "events.publish".localized : "posting.next".localized(with: nextStep(missing).title),
+                look: isReady ? .ready : .next,
+                isBusy: isSubmitting
+            ) {
+                if isReady {
+                    focused = nil
+                    Task { await submit() }
+                } else {
+                    goOn(page)
+                }
+            }
+            .accessibilityIdentifier(isReady ? "events.create.publish" : "posting.next")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .background(alignment: .top) { PostingBarBackground() }
+        .animation(.easeOut(duration: 0.25), value: missing)
+    }
+
+    /// The first missing step, but not the one being filled in right now, unless it is the last.
+    private func nextStep(_ missing: [EventDraft.Step]) -> EventDraft.Step {
+        missing.first { $0.field == nil || $0.field != focused } ?? missing.first ?? .title
+    }
+
+    private func goOn(_ page: ScrollViewProxy) {
+        let missing = draft.missingSteps()
+        guard !missing.isEmpty else {
+            focused = nil
+            return
+        }
+        guard let field = nextStep(missing).field else {
+            focused = nil
+            withAnimation(.easeInOut(duration: 0.35)) { page.scrollTo(Part.when, anchor: .center) }
+            return
+        }
+        // Already typing there, but the page may have been scrolled away from it.
+        if focused == field {
+            withAnimation(.easeOut(duration: 0.25)) { page.scrollTo(field == .title ? AnyHashable(Part.poster) : AnyHashable(field), anchor: .center) }
+        }
+        focused = field
+    }
+
+    // MARK: - Submit
 
     private func submit() async {
-        guard isValid else { return }
+        guard draft.missingSteps().isEmpty, !isSubmitting else { return }
         isSubmitting = true
         defer { isSubmitting = false }
 
         do {
-            let payload = EventListingCreate(
-                title: title.trimmingCharacters(in: .whitespacesAndNewlines),
-                description: description.trimmingCharacters(in: .whitespacesAndNewlines),
-                category: category,
-                canton: canton,
-                city: city.trimmingCharacters(in: .whitespacesAndNewlines),
-                venueName: venueName.nilIfBlank,
-                address: address.nilIfBlank,
-                startsAt: startsAt,
-                endsAt: endsAt,
-                isFree: isFree,
-                // Guests are invited from the people search, which is switched off, so every event is public.
-                isPrivate: false,
-                priceInfo: isFree ? nil : priceInfo.nilIfBlank,
-                contactType: contactType,
-                contactValue: contactValue.trimmingCharacters(in: .whitespacesAndNewlines),
-                organizerName: organizerName.trimmingCharacters(in: .whitespacesAndNewlines)
-            )
+            let payload = draft.payload
             _ = try await APIClient.createEvent(payload)
             EventBus.shared.emit(GamEvent(
                 type: .marketplaceContribution,
@@ -403,9 +261,56 @@ struct CreateEventView: View {
     }
 }
 
-extension String {
-    var nilIfBlank: String? {
-        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
+/// "Sent for review": the date of the event on a calendar page, and a handful of confetti.
+struct EventSentSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let draft: EventDraft
+    @State private var burst = 0
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Spacer(minLength: 0)
+            CalendarLeaf(date: draft.timing.start, width: 96, raised: true, highlighted: true)
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 16, weight: .black))
+                        .foregroundColor(JourneyVisual.lime)
+                        .frame(width: 38, height: 38)
+                        .background(Color.black, in: Circle())
+                        .overlay(Circle().stroke(JourneyVisual.pageBackground, lineWidth: 3))
+                        .offset(x: 14, y: 12)
+                }
+                .rotationEffect(.degrees(-4))
+                .journeyEntrance(distance: 24)
+                .padding(.bottom, 12)
+            Text("events.success_title".localized)
+                .font(Editorial.display(24))
+                .tracking(-0.4)
+                .foregroundColor(JourneyVisual.primaryText)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+            Text("events.success_subtitle".localized)
+                .font(.system(size: 15))
+                .foregroundColor(JourneyVisual.secondaryText)
+                .multilineTextAlignment(.center)
+            Spacer(minLength: 0)
+            Button { dismiss() } label: {
+                Text("common.done".localized)
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundColor(.black)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 54)
+                    .background(JourneyVisual.lime, in: Capsule())
+                    .festiveSnow(cornerRadius: 27)
+            }
+            .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .light))
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 28)
+        .frame(maxWidth: .infinity)
+        .overlay { ConfettiBurst(trigger: burst).allowsHitTesting(false) }
+        .presentationDetents([.height(440)])
+        .presentationBackground(JourneyVisual.pageBackground)
+        .onAppear { burst += 1 }
     }
 }

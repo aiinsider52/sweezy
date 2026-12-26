@@ -398,7 +398,7 @@ struct JobsView: View {
             if !didSearchOnce {
                 await performSearch()
                 await refreshFavoritesCount()
-                if !didSeeJobsOnboarding {
+                if !didSeeJobsOnboarding, !FeatureOnboardingManager.skipsIntros {
                     // Показуємо легкий onboarding лише при першому вході
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                         showJobsOnboarding = true
@@ -3636,7 +3636,7 @@ private struct JobEmployerHubSheet: View {
                                     }
                                 } else if candidate.status == "interview" {
                                     HStack(spacing: 9) {
-                                        employerStatusButton("Зробити offer".localized, icon: "checkmark.seal", status: "offer", candidate: candidate)
+                                        employerStatusButton("Запропонувати роботу".localized, icon: "checkmark.seal", status: "offer", candidate: candidate)
                                         employerStatusButton("Відмовити".localized, icon: "xmark", status: "rejected", candidate: candidate)
                                     }
                                 }

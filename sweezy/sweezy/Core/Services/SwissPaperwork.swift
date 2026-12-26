@@ -52,6 +52,7 @@ struct SwissPaperwork: Decodable {
         let url: URL
         let source: URL
         let text: LocalizedText
+        let limits: IncomeLimits?
     }
 
     struct CantonRules: Decodable {
@@ -79,6 +80,11 @@ struct SwissPaperwork: Decodable {
     let voluntaryDeadline: String
     let links: Links
     let cantons: [CantonRules]
+    let premiumOffices: [PremiumOffice]?
+
+    func premiumOffice(for canton: Canton) -> PremiumOffice? {
+        premiumOffices?.first { $0.code == canton.rawValue }
+    }
 
     func rules(for canton: Canton) -> CantonRules? {
         cantons.first { $0.code == canton.rawValue }
@@ -275,6 +281,7 @@ enum TaxPapers {
 /// the app language.
 enum PaperworkLetter {
     case insuranceCancellation, taxExtension, voluntaryTaxRequest
+    case taxExtensionGermany, taxExtensionAustria
 
     var templateID: UUID? {
         let ids: (uk: String, en: String, de: String)
@@ -285,6 +292,10 @@ enum PaperworkLetter {
             ids = ("0c1d6a54-0d3f-4d0b-8d6b-6a2b7a9f1e21", "0c1d6a54-0d3f-4d0b-8d6b-6a2b7a9f1e22", "0c1d6a54-0d3f-4d0b-8d6b-6a2b7a9f1e23")
         case .voluntaryTaxRequest:
             ids = ("7e3b9f42-51c8-4a1e-9d57-2f6c8b0a4d31", "7e3b9f42-51c8-4a1e-9d57-2f6c8b0a4d32", "7e3b9f42-51c8-4a1e-9d57-2f6c8b0a4d33")
+        case .taxExtensionGermany:
+            ids = ("b1d4c6a2-7e35-4f18-9c0a-5d2e8f7b3a11", "b1d4c6a2-7e35-4f18-9c0a-5d2e8f7b3a12", "b1d4c6a2-7e35-4f18-9c0a-5d2e8f7b3a13")
+        case .taxExtensionAustria:
+            ids = ("c2e5d7b3-8f46-4a29-8d1b-6e3f908c4b21", "c2e5d7b3-8f46-4a29-8d1b-6e3f908c4b22", "c2e5d7b3-8f46-4a29-8d1b-6e3f908c4b23")
         }
         switch AppLanguage.current {
         case .uk: return UUID(uuidString: ids.uk)
@@ -327,17 +338,32 @@ final class PaperworkStore: ObservableObject {
     private enum Key {
         static let canton = "paperwork.canton"
         static let answers = "paperwork.tax.answers"
+        /// Germany and Austria keep their own answers, so moving there and back loses nothing.
+        static func answers(_ country: ResidenceCountry) -> String { "paperwork.tax.answers.\(country.rawValue.lowercased())" }
     }
 
     /// Set only when the person looks at another canton than the one in their profile.
     @Published private(set) var cantonOverride: Canton?
     @Published private(set) var savedAnswers: TaxAnswers?
+    @Published private var countryAnswers: [ResidenceCountry: CountryTaxAnswers] = [:]
     private let defaults: UserDefaults
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         cantonOverride = defaults.string(forKey: Key.canton).flatMap(Canton.init(rawValue:))
         savedAnswers = defaults.data(forKey: Key.answers).flatMap { try? JSONDecoder().decode(TaxAnswers.self, from: $0) }
+        for country in ResidenceCountry.allCases where country != .switzerland {
+            countryAnswers[country] = defaults.data(forKey: Key.answers(country)).flatMap { try? JSONDecoder().decode(CountryTaxAnswers.self, from: $0) }
+        }
+    }
+
+    func removeAll() {
+        cantonOverride = nil
+        savedAnswers = nil
+        countryAnswers = [:]
+        defaults.removeObject(forKey: Key.canton)
+        defaults.removeObject(forKey: Key.answers)
+        ResidenceCountry.allCases.forEach { defaults.removeObject(forKey: Key.answers($0)) }
     }
 
     func canton(for profile: UserProfile?) -> Canton {
@@ -360,5 +386,12 @@ final class PaperworkStore: ObservableObject {
     func save(_ answers: TaxAnswers) {
         savedAnswers = answers
         if let data = try? JSONEncoder().encode(answers) { defaults.set(data, forKey: Key.answers) }
+    }
+
+    func savedAnswers(in country: ResidenceCountry) -> CountryTaxAnswers? { countryAnswers[country] }
+
+    func save(_ answers: CountryTaxAnswers, in country: ResidenceCountry) {
+        countryAnswers[country] = answers
+        if let data = try? JSONEncoder().encode(answers) { defaults.set(data, forKey: Key.answers(country)) }
     }
 }

@@ -68,14 +68,6 @@ class AppContainer: ObservableObject {
         return _appointmentRepository!
     }
     
-    private var _calculatorService: CalculatorService?
-    var calculatorService: any CalculatorServiceProtocol {
-        if _calculatorService == nil {
-            _calculatorService = CalculatorService()
-        }
-        return _calculatorService!
-    }
-    
     private var _remoteConfigService: RemoteConfigService?
     var remoteConfigService: any RemoteConfigServiceProtocol {
         if _remoteConfigService == nil {
@@ -195,6 +187,13 @@ class AppContainer: ObservableObject {
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)
 
+        // Screens that show the number of unread messages. Every other change of a chat stays inside the chat.
+        chatStore.$unreadCount
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &cancellables)
         savedItems.objectWillChange
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &cancellables)

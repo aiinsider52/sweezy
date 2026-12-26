@@ -413,6 +413,16 @@ class BusinessDocumentResponse(BusinessDocumentCreate):
     updated_at: datetime
 
 
+class BusinessOpeningHours(BaseModel):
+    """One working interval of the week in the local time of the business; weekday 0 is Monday."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    weekday: int
+    start_time: str
+    end_time: str
+
+
 class BusinessSummary(BaseModel):
     """Compact business card used by the directory, map, offers feed and club lists."""
 
@@ -437,6 +447,9 @@ class BusinessSummary(BaseModel):
     plan: BusinessPlan = "free"
     is_sponsored: bool = False
     top_offer_label: str | None = None
+    # Sent by the directory and the map only; null is "not sent", an empty list "none entered".
+    opening_hours: list[BusinessOpeningHours] | None = None
+    closed_days: list[date] | None = None
 
 
 class BusinessDirectoryResponse(BaseModel):

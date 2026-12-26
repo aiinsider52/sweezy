@@ -10,6 +10,7 @@ struct BusinessModeRoot: View {
         GeometryReader { geometry in
             Group {
                 switch store.stage {
+                case _ where store.isGuest: BusinessGuestPage()
                 case .unknown: waiting
                 case .none, .draft: BusinessRegistration()
                 default: BusinessTabs()
@@ -29,12 +30,14 @@ struct BusinessModeRoot: View {
                 .dropFirst()
                 .debounce(for: .seconds(0.7), scheduler: DispatchQueue.main)
         ) { _ in Task { await store.load() } }
+        // Without its own element the name of the page would replace the names of everything on it.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("business.mode.root")
     }
 
     private var waiting: some View {
         VStack(spacing: 18) {
-            if store.isLoading {
+            if store.isLoading || !store.isOffline {
                 ProgressView().tint(JourneyVisual.primaryText)
             } else {
                 SweezyCompanionPicture(pose: .help).frame(height: 150)

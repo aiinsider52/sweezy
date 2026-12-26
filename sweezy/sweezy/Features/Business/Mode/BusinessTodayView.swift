@@ -178,7 +178,7 @@ struct BusinessTodayView: View {
             .padding(.top, 28)
             .businessRise(3)
             VStack(spacing: 0) {
-                todo("bm.todo.services", minutes: 2, isDone: store.hasServices) { editor = .service }
+                todo("bm.todo.services", minutes: 2, isDone: store.hasServices) { editor = .service() }
                 todo("bm.todo.hours", minutes: 1, isDone: store.hasHours) { editor = .availability }
                 todo("bm.todo.photo", minutes: 1, isDone: store.hasPhoto) { editor = .photos }
             }
@@ -275,7 +275,7 @@ struct BusinessTodayView: View {
             VStack(spacing: 0) {
                 // Customers write from a listing: without one the page can only be called or booked.
                 if store.listings.isEmpty { BusinessRow(icon: "megaphone", swatch: JourneyCategoryPalette.lilac, title: "bm.place.row.listing".localized) { editor = .listing } }
-                if !store.hasServices { BusinessRow(icon: "tag", swatch: JourneyCategoryPalette.sand, title: "bm.todo.services".localized) { editor = .service } }
+                if !store.hasServices { BusinessRow(icon: "tag", swatch: JourneyCategoryPalette.sand, title: "bm.todo.services".localized) { editor = .service() } }
                 if !store.hasHours { BusinessRow(icon: "clock", swatch: JourneyCategoryPalette.teal, title: "bm.todo.hours".localized) { editor = .availability } }
                 if !store.hasPhoto { BusinessRow(icon: "camera", swatch: JourneyCategoryPalette.sky, title: "bm.todo.photo".localized) { editor = .photos } }
                 BusinessRow(icon: "text.bubble", swatch: JourneyCategoryPalette.lime, title: "bm.cabinet.replies".localized, value: "\(store.model.quickReplies.count)") { editor = .quickReply }
@@ -585,7 +585,7 @@ struct BusinessHolidayCard: View {
         let language = AppLanguage.current
         var days = HolidayCatalog.holidays(country: country, region: region, from: now)
             .filter { $0.kind == .public && $0.day < now.addingTimeInterval(31 * 86_400) }
-            .map { Day(date: $0.day, name: $0.displayName(languageCode: language.rawValue)) }
+            .map { Day(date: localDay($0.date) ?? $0.day, name: $0.displayName(languageCode: language.rawValue)) }
         // Christmas Eve is no public holiday, but it is the day people ask about.
         let calendar = Calendar.current, parts = calendar.dateComponents([.year, .month, .day], from: now)
         if parts.month == 12, (parts.day ?? 0) <= 24, let eve = calendar.date(from: DateComponents(year: parts.year, month: 12, day: 24)),
@@ -593,6 +593,14 @@ struct BusinessHolidayCard: View {
             days.append(Day(date: eve, name: "bm.holiday.eve".localized))
         }
         return Array(days.sorted { $0.date < $1.date }.prefix(3))
+    }
+
+    /// "2026-12-25" as that day on this phone. The catalogue's dates start at midnight in Zurich,
+    /// which is still the day before on a phone further west.
+    private static func localDay(_ text: String) -> Date? {
+        let parts = text.split(separator: "-").compactMap { Int($0) }
+        guard parts.count == 3 else { return nil }
+        return Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
 
     private var days: [Day] {

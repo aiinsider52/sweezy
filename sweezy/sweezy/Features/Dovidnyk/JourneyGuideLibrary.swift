@@ -190,7 +190,7 @@ struct JourneyGuideFeatureCard: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
-            .shadow(color: .black.opacity(0.12), radius: 18, y: 10)
+            .stillShadow(RoundedRectangle(cornerRadius: 26, style: .continuous), color: .black.opacity(0.12), radius: 18, y: 10)
         }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.985, hapticStyle: .light))
         .accessibilityIdentifier("directory.featuredGuide")

@@ -190,6 +190,7 @@ def generate_receptionist_draft(
 
         client = OpenAI(api_key=settings.OPENAI_API_KEY)
         response = client.responses.create(
+            store=False,
             model=settings.OPENAI_MODEL,
             instructions=instructions,
             input=payload,

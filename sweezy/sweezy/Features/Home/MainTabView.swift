@@ -7,7 +7,6 @@
 
 import SwiftUI
 import MapKit
-import UserNotifications
 
 struct MainTabView: View {
     @EnvironmentObject private var appContainer: AppContainer
@@ -2681,355 +2680,6 @@ struct LanguageSettingsView: View {
     }
 }
 
-struct NotificationSettingsView: View {
-    @EnvironmentObject private var appContainer: AppContainer
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
-
-    @State private var notificationsEnabled = NotificationPreference.isEnabled
-    @State private var authorizationStatus: UNAuthorizationStatus = .notDetermined
-    @State private var pendingCount = 0
-    @State private var isWorking = false
-    @State private var showSettingsPrompt = false
-    @State private var engagement = EngagementPreferences.default
-    @State private var deadlineReminders = DeadlineReminderPreference.isEnabled
-
-    var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("settings.notifications.eyebrow".localized)
-                        .font(.system(size: 12, weight: .bold))
-                        .tracking(1.5)
-                        .foregroundColor(Theme.Colors.textPrimary)
-
-                    Text("settings.notifications.title".localized)
-                        .font(.system(size: 34, weight: .bold, design: .default))
-                        .foregroundColor(JourneyVisual.primaryText)
-
-                    Text("settings.notifications.subtitle".localized)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundColor(JourneyVisual.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                notificationMasterCard
-                if notificationsEnabled {
-                    notificationTopicsCard
-                }
-                notificationStatusCard
-
-                Text("settings.notifications.privacy".localized)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(JourneyVisual.secondaryText)
-                    .padding(.horizontal, 4)
-            }
-            .padding(.horizontal, 18)
-            .padding(.top, 18)
-            .padding(.bottom, 36)
-        }
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("common.done".localized) { dismiss() }
-                    .foregroundColor(Theme.Colors.textPrimary)
-            }
-        }
-        .journeyScreen(.city, darkness: 0.72)
-        .task { await refreshState() }
-        .alert("settings.notifications.disabled_title".localized, isPresented: $showSettingsPrompt) {
-            Button("common.cancel".localized, role: .cancel) { }
-            Button("settings.notifications.open_settings".localized) {
-                guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-                openURL(url)
-            }
-        } message: {
-            Text("settings.notifications.disabled_message".localized)
-        }
-    }
-
-    private var notificationMasterCard: some View {
-        JourneyGlassPanel(cornerRadius: 26) {
-            VStack(spacing: 15) {
-                HStack(spacing: 14) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(notificationsEnabled ? JourneyVisual.lime : Color.white.opacity(0.08))
-                            .frame(width: 54, height: 54)
-                        Image(systemName: notificationsEnabled ? "bell.badge.fill" : "bell.slash.fill")
-                            .font(.system(size: 22, weight: .bold))
-                            .foregroundColor(notificationsEnabled ? .black : .white.opacity(0.7))
-                    }
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("settings.notifications.master".localized)
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundColor(JourneyVisual.primaryText)
-                        Text(notificationsEnabled
-                             ? "settings.notifications.master_on".localized
-                             : "settings.notifications.master_off".localized)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(JourneyVisual.secondaryText)
-                    }
-
-                    Spacer()
-
-                    if isWorking {
-                        ProgressView().tint(JourneyVisual.lime)
-                    } else {
-                        Toggle("", isOn: Binding(
-                            get: { notificationsEnabled },
-                            set: { newValue in Task { await setNotificationsEnabled(newValue) } }
-                        ))
-                        .labelsHidden()
-                        .tint(JourneyVisual.accentText)
-                        .accessibilityLabel("settings.notifications.master".localized)
-                        .accessibilityIdentifier("settings.notifications.masterToggle")
-                    }
-                }
-
-                Divider().overlay(Color.white.opacity(0.12))
-
-                HStack(spacing: 8) {
-                    notificationBenefit(icon: "calendar.badge.clock", title: "settings.notifications.deadlines".localized)
-                    notificationBenefit(icon: "bubble.left.and.bubble.right.fill", title: "settings.notifications.chat".localized)
-                    notificationBenefit(icon: "person.crop.circle.badge.clock", title: "settings.notifications.appointments".localized)
-                }
-            }
-            .padding(18)
-        }
-    }
-
-    /// One switch per kind of push, so people mute what bores them instead of everything.
-    private var notificationTopicsCard: some View {
-        JourneyGlassPanel(cornerRadius: 24) {
-            VStack(spacing: 0) {
-                topicRow(
-                    icon: "calendar.badge.clock",
-                    title: "settings.notifications.topic.deadlines".localized,
-                    subtitle: "settings.notifications.topic.deadlines_hint".localized,
-                    isOn: Binding(get: { deadlineReminders }, set: { value in
-                        deadlineReminders = value
-                        DeadlineReminderPreference.isEnabled = value
-                        appContainer.lifeAdmin.scheduleReminderSync()
-                    }),
-                    id: "deadlines"
-                )
-                if NotificationsAPI.isSignedIn {
-                    Divider().overlay(Color.white.opacity(0.12))
-                    topicRow(
-                        icon: "party.popper.fill",
-                        title: "settings.notifications.topic.events".localized,
-                        subtitle: "settings.notifications.topic.events_hint".localized,
-                        isOn: engagementBinding(\.eventsEnabled) { try await NotificationsAPI.updatePreferences(events: $0) },
-                        id: "events"
-                    )
-                    Divider().overlay(Color.white.opacity(0.12))
-                    topicRow(
-                        icon: "bag.fill",
-                        title: "settings.notifications.topic.marketplace".localized,
-                        subtitle: "settings.notifications.topic.marketplace_hint".localized,
-                        isOn: engagementBinding(\.marketplaceEnabled) { try await NotificationsAPI.updatePreferences(marketplace: $0) },
-                        id: "marketplace"
-                    )
-                }
-                Divider().overlay(Color.white.opacity(0.12))
-                Label("settings.notifications.quiet_hours".localized, systemImage: "moon.zzz.fill")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(JourneyVisual.secondaryText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(17)
-            }
-        }
-        .task {
-            guard NotificationsAPI.isSignedIn, let loaded = try? await NotificationsAPI.preferences() else { return }
-            engagement = loaded
-        }
-    }
-
-    private func topicRow(icon: String, title: String, subtitle: String, isOn: Binding<Bool>, id: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(Theme.Colors.textPrimary)
-                .frame(width: 36, height: 36)
-                .background(Color.white.opacity(0.08), in: Circle())
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(JourneyVisual.primaryText)
-                Text(subtitle)
-                    .font(.system(size: 12))
-                    .foregroundColor(JourneyVisual.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            Toggle("", isOn: isOn)
-                .labelsHidden()
-                .tint(JourneyVisual.accentText)
-                .accessibilityLabel(title)
-                .accessibilityIdentifier("settings.notifications.topic.\(id)")
-        }
-        .padding(.horizontal, 17)
-        .padding(.vertical, 13)
-    }
-
-    /// Flips the switch at once and rolls it back if the server refuses.
-    private func engagementBinding(
-        _ keyPath: WritableKeyPath<EngagementPreferences, Bool>,
-        save: @escaping (Bool) async throws -> EngagementPreferences
-    ) -> Binding<Bool> {
-        Binding(
-            get: { engagement[keyPath: keyPath] },
-            set: { value in
-                let previous = engagement
-                engagement[keyPath: keyPath] = value
-                Task { @MainActor in
-                    do { engagement = try await save(value) } catch { engagement = previous }
-                }
-            }
-        )
-    }
-
-    private var notificationStatusCard: some View {
-        JourneyGlassPanel(cornerRadius: 24) {
-            VStack(spacing: 0) {
-                HStack(spacing: 12) {
-                    Circle()
-                        .fill(statusColor.opacity(0.16))
-                        .frame(width: 42, height: 42)
-                        .overlay(
-                            Image(systemName: statusIcon)
-                                .font(.system(size: 17, weight: .bold))
-                                .foregroundColor(statusColor)
-                        )
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("settings.notifications.system_status".localized)
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundColor(JourneyVisual.primaryText)
-                        Text(statusTitle)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(statusColor)
-                    }
-                    Spacer()
-                    Text("\(pendingCount)")
-                        .font(.system(size: 19, weight: .bold, design: .default))
-                        .foregroundColor(JourneyVisual.primaryText)
-                    Text("settings.notifications.pending".localized)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(JourneyVisual.secondaryText)
-                }
-                .padding(17)
-
-                if authorizationStatus == .denied {
-                    Divider().overlay(Color.white.opacity(0.12))
-                    Button {
-                        showSettingsPrompt = true
-                    } label: {
-                        HStack {
-                            Text("settings.notifications.open_settings".localized)
-                                .font(.system(size: 14, weight: .bold))
-                            Spacer()
-                            Image(systemName: "arrow.up.right")
-                        }
-                        .foregroundColor(Theme.Colors.textPrimary)
-                        .padding(17)
-                    }
-                    .accessibilityIdentifier("settings.notifications.openSystemSettings")
-                }
-            }
-        }
-    }
-
-    private func notificationBenefit(icon: String, title: String) -> some View {
-        VStack(spacing: 7) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(Theme.Colors.textPrimary)
-            Text(title)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundColor(JourneyVisual.secondaryText)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: 58)
-    }
-
-    private var statusColor: Color {
-        switch authorizationStatus {
-        case .authorized, .provisional, .ephemeral: return JourneyVisual.lime
-        case .denied: return .orange
-        default: return .white.opacity(0.66)
-        }
-    }
-
-    private var statusIcon: String {
-        switch authorizationStatus {
-        case .authorized, .provisional, .ephemeral: return "checkmark.circle.fill"
-        case .denied: return "exclamationmark.triangle.fill"
-        default: return "questionmark.circle.fill"
-        }
-    }
-
-    private var statusTitle: String {
-        switch authorizationStatus {
-        case .authorized: return "settings.notifications.status_allowed".localized
-        case .provisional, .ephemeral: return "settings.notifications.status_quiet".localized
-        case .denied: return "settings.notifications.status_denied".localized
-        case .notDetermined: return "settings.notifications.status_not_asked".localized
-        @unknown default: return "settings.notifications.status_unknown".localized
-        }
-    }
-
-    @MainActor
-    private func refreshState() async {
-        await appContainer.notificationService.refreshAuthorizationStatus()
-        authorizationStatus = appContainer.notificationService.authorizationStatus
-        if UserDefaults.standard.object(forKey: NotificationPreference.enabledKey) == nil,
-           appContainer.notificationService.isAuthorized {
-            NotificationPreference.isEnabled = true
-        }
-        notificationsEnabled = NotificationPreference.isEnabled && appContainer.notificationService.isAuthorized
-        pendingCount = await appContainer.notificationService.getPendingNotifications().count
-    }
-
-    @MainActor
-    private func setNotificationsEnabled(_ enabled: Bool) async {
-        guard !isWorking else { return }
-        isWorking = true
-        defer { isWorking = false }
-
-        if enabled {
-            await appContainer.notificationService.refreshAuthorizationStatus()
-            authorizationStatus = appContainer.notificationService.authorizationStatus
-            if authorizationStatus == .denied {
-                notificationsEnabled = false
-                NotificationPreference.isEnabled = false
-                showSettingsPrompt = true
-                return
-            }
-            var granted = appContainer.notificationService.isAuthorized
-            if !granted {
-                granted = await appContainer.notificationService.requestPermission()
-            }
-            NotificationPreference.isEnabled = granted
-            notificationsEnabled = granted
-            if granted {
-                await SweezyAppDelegate.registerForChatPush()
-            }
-        } else {
-            NotificationPreference.isEnabled = false
-            notificationsEnabled = false
-            appContainer.notificationService.cancelAllNotifications()
-            await SweezyAppDelegate.disableChatPush()
-        }
-        await refreshState()
-    }
-}
-
 struct ThemeSettingsView: View {
     @AppStorage("selectedTheme") private var selectedTheme = "system"
     
@@ -3081,9 +2731,10 @@ extension Notification.Name {
 /// Screens that screenshot automation can open directly (see the `-debugRoute` launch argument).
 enum DebugRoute: String, Identifiable {
     case ask, documents, digest, paywall, plan, letters, deadlines, whatsnew, taxes, taxpapers, health
+    case taxesde, taxesat
     case jobs, templates, holidays, closures, services, office, calculator, appointments, cv, roadmap, discovery, trip
-    case glossary, experts, listings, events, createevent, createlisting, chats, profile, icons, about, privacy
-    case notifications, suggest, bookings, network, friends, language, theme, login, register, entry
+    case glossary, experts, listings, events, createevent, createlisting, chats, profile, icons, about, privacy, terms, data
+    case notifications, suggest, bookings, network, friends, language, languages, theme, login, register, entry
     var id: String { rawValue }
 
     @MainActor @ViewBuilder
@@ -3099,6 +2750,8 @@ enum DebugRoute: String, Identifiable {
         case .whatsnew: WhatsNewView()
         case .taxes: TaxHelperView()
         case .taxpapers: TaxPapersView(taxYear: SwissPaperwork.current?.taxYear ?? 2026)
+        case .taxesde: CountryTaxView(country: .germany, stage: .debugLaunch)
+        case .taxesat: CountryTaxView(country: .austria, stage: .debugLaunch)
         case .health: HealthInsuranceView()
         case .jobs: JobsView()
         case .templates: TemplatesView()
@@ -3123,6 +2776,9 @@ enum DebugRoute: String, Identifiable {
         case .icons: AppIconPickerView()
         case .about: AboutView()
         case .privacy: PrivacyPolicyView()
+        case .terms: TermsOfUseView()
+        case .data: DataManagementView()
+        case .languages: LanguageSelectionSheet()
         case .notifications: NotificationSettingsView()
         case .suggest: SuggestPlaceView()
         case .bookings: MyBusinessBookingsView()
@@ -3133,6 +2789,17 @@ enum DebugRoute: String, Identifiable {
         case .login: LoginView()
         case .register: RegistrationView()
         case .entry: AuthEntryView()
+        }
+    }
+}
+
+private extension PaperworkStage {
+    /// "-debugTaxStage 2|result|plan": the page the German and Austrian tax screens start on.
+    static var debugLaunch: PaperworkStage {
+        switch UserDefaults.standard.string(forKey: "debugTaxStage") {
+        case "result": return .result
+        case "plan": return .plan
+        case let step: return .question(step.flatMap { Int($0) } ?? 0)
         }
     }
 }

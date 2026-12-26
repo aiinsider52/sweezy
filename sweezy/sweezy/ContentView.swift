@@ -96,6 +96,8 @@ struct MainAppContent: View {
                 SwissTripPlannerView()
             } else if isSuggestPlaceUITest {
                 SuggestPlaceView()
+            } else if let chatUITest {
+                chatUITest
             } else if let businessScreen = businessUITestScreen {
                 BusinessUITestHost(screen: businessScreen)
             } else if isCareerHubUITest || isJobsGateUITest {
@@ -260,6 +262,10 @@ struct MainAppContent: View {
             Group {
                 switch page {
                 case "event": CreateEventView()
+                case "myevents": MyEventsView(sample: EventListing.samples())
+                case "noevents": MyEventsView(sample: [])
+                case "mylistings": MyListingsView(sample: ServiceListing.samples())
+                case "nolistings": MyListingsView(sample: [])
                 case "templates": TemplatesView()
                 case "checklists": ChecklistsView()
                 case "roadmap": MountainRoadmapView()
@@ -301,13 +307,24 @@ struct MainAppContent: View {
         #endif
     }
 
+    private var chatUITest: AnyView? {
+        #if DEBUG
+        ChatUITestHost.requested.map { AnyView(ChatUITestHost(screen: $0)) }
+        #else
+        nil
+        #endif
+    }
+
     private var businessUITestScreen: BusinessUITestHost.Screen? {
         #if DEBUG
         let environment = ProcessInfo.processInfo.environment
         let arguments = ProcessInfo.processInfo.arguments
         guard environment["UITESTS"] == "1" else { return nil }
         if arguments.contains("--ui-test-business-onboarding") { return .onboarding }
+        if arguments.contains("--ui-test-business-registration") { return .registration }
         if arguments.contains("--ui-test-business-plans") { return .plans }
+        if arguments.contains("--ui-test-business-service") { return .service }
+        if arguments.contains("--ui-test-business-form"), let name = environment["UITEST_FORM"] { return .form(name) }
         if arguments.contains("--ui-test-business-dashboard") { return .dashboard }
         if arguments.contains("--ui-test-business-page"), let id = environment["UITEST_BUSINESS_ID"] { return .page(id) }
         return nil
@@ -518,6 +535,8 @@ struct MainAppContent: View {
         await cancelReengagementNotifications(using: notificationService)
 
         guard notificationService.isAuthorized else { return }
+        // Steps ticked off just now must not be in tomorrow's reminder.
+        _ = await appContainer.firstWeekService.scheduleReminders(using: notificationService)
 
         for day in await configuredReengagementDays() {
             _ = await notificationService.scheduleReengageReminder(afterDays: day)

@@ -17,7 +17,8 @@ final class EventCalendarService: ObservableObject {
         }
     }
 
-    private let store = EKEventStore()
+    /// Connecting to the calendar takes a moment, and most screens with a calendar button are left without a tap on it.
+    private lazy var store = EKEventStore()
 
     func add(_ event: EventListing) async throws {
         guard let startsAt = event.startsAt else { throw CalendarError.missingDate }
@@ -34,6 +35,20 @@ final class EventCalendarService: ObservableObject {
         calendarEvent.calendar = calendar
         calendarEvent.addAlarm(EKAlarm(relativeOffset: -60 * 60))
         try store.save(calendarEvent, span: .thisEvent)
+    }
+
+    /// A meeting agreed in a chat.
+    func add(title: String, startsAt: Date, location: String) async throws {
+        guard try await store.requestFullAccessToEvents() else { throw CalendarError.denied }
+        guard let calendar = store.defaultCalendarForNewEvents else { throw CalendarError.noCalendar }
+        let entry = EKEvent(eventStore: store)
+        entry.title = title
+        entry.startDate = startsAt
+        entry.endDate = startsAt.addingTimeInterval(60 * 60)
+        if !location.isEmpty { entry.location = location }
+        entry.calendar = calendar
+        entry.addAlarm(EKAlarm(relativeOffset: -60 * 60))
+        try store.save(entry, span: .thisEvent)
     }
 
     /// All-day entries (holidays, short days); a day that already has an entry with the same title is skipped.

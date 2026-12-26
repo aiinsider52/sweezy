@@ -77,9 +77,7 @@ struct EventCardView: View {
         Color.clear
             .frame(width: 104, height: 120)
             .overlay {
-                Image(eventCoverImageName)
-                    .resizable()
-                    .scaledToFill()
+                BundledPicture(name: EventCoverImage.fallbackName(for: event), size: .thumbnail)
             }
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(alignment: .topLeading) {
@@ -114,16 +112,5 @@ struct EventCardView: View {
         if event.isFree { return "journey.marketplace.free".localized }
         if let price = event.priceInfo, !price.isEmpty { return price }
         return "journey.event.ticket".localized
-    }
-
-    private var eventCoverImageName: String {
-        switch event.category {
-        case .community, .career: return "cityhub-zurich-viadukt"
-        case .kids, .sports: return "cityhub-zurich-lake"
-        case .education, .language: return "cityhub-zurich-landesmuseum"
-        case .legal, .health: return "cityhub-zurich-oldtown"
-        case .culture: return "cityhub-zurich-opernhaus"
-        case .other: return "cityhub-zurich-sechselaeutenplatz"
-        }
     }
 }

@@ -10,6 +10,7 @@
 
 import Foundation
 import Combine
+import os
 
 extension Notification.Name {
     static let accountScopeDidChange = Notification.Name("account.scope.didChange")
@@ -33,11 +34,22 @@ enum AccountScopedStorage {
         return scoped
     }
 
+    private static let knownKey = OSAllocatedUnfairLock<(revision: Int, key: String)?>(initialState: nil)
+
+    /// Lists ask for this once per row, so it is worked out once per sign-in or sign-out.
     static func currentAccountKey() -> String {
-        let isRegistered = KeychainStore.get("access_token")?.isEmpty == false
-        let backendID = (KeychainStore.get("user_id") ?? "")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let email = (KeychainStore.get("user_email") ?? "")
+        let revision = KeychainStore.revision
+        if let known = knownKey.withLock({ $0 }), known.revision == revision { return known.key }
+        let answers = ["access_token", "user_id", "user_email"].map { KeychainStore.lookup($0) }
+        let key = accountKey(token: answers[0].value, userID: answers[1].value, email: answers[2].value)
+        if answers.allSatisfy(\.isFinal) { knownKey.withLock { $0 = (revision, key) } }
+        return key
+    }
+
+    private static func accountKey(token: String?, userID: String?, email: String?) -> String {
+        let isRegistered = token?.isEmpty == false
+        let backendID = (userID ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let email = (email ?? "")
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()
 

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from ..core.config import get_settings
 from ..models.business import BusinessProfile, BusinessPurchase, BusinessReview, BusinessStatDaily
 from ..models.user import User
+from .apple_iap_service import account_is_active
 
 
 PLANS = ("free", "pro", "business")
@@ -207,19 +208,31 @@ def apply_business_transaction(db: Session, user: User, decoded: Any) -> Busines
         raise BusinessPurchaseError("Unknown business product")
     if not decoded.transactionId:
         raise BusinessPurchaseError("Apple transaction identifiers are missing")
-    token = decoded.appAccountToken
-    if token and str(uuid.UUID(token)) != str(uuid.UUID(user.id)):
+    kind, plan = product_effect(decoded.productId)
+    token = str(uuid.UUID(decoded.appAccountToken)) if decoded.appAccountToken else None
+    is_buyer = token == str(uuid.UUID(user.id))
+    # A subscription outlives a deleted account and goes to the one its buyer uses now. A boost does not:
+    # the deletion also erased the record that it was used, so it could be started again and again.
+    if token and not is_buyer and (kind == "boost" or account_is_active(db, token)):
         raise BusinessPurchaseError("Apple purchase belongs to another Sweezy account")
     profile = db.get(BusinessProfile, user.id)
     if profile is None:
         raise BusinessPurchaseError("Business profile required")
 
-    kind, plan = product_effect(decoded.productId)
     existing = db.execute(
         select(BusinessPurchase).where(BusinessPurchase.transaction_id == decoded.transactionId)
     ).scalar_one_or_none()
-    if existing and existing.business_user_id != user.id:
+    linked = [existing] if existing else []
+    if not is_buyer and decoded.originalTransactionId:
+        # Every renewal has a new id: the account that has the subscription keeps those too.
+        linked += db.execute(
+            select(BusinessPurchase).where(BusinessPurchase.original_transaction_id == decoded.originalTransactionId)
+        ).scalars().all()
+    others = [purchase for purchase in linked if purchase.business_user_id != user.id]
+    if any(account_is_active(db, purchase.business_user_id) for purchase in others):
         raise BusinessPurchaseError("Apple purchase is already linked to another business")
+    for purchase in others:
+        purchase.business_user_id = user.id
 
     revoked = _from_ms(getattr(decoded, "revocationDate", None)) is not None
     environment = decoded.environment.value if decoded.environment else getattr(decoded, "rawEnvironment", None)
@@ -276,7 +289,8 @@ def resolve_business_purchase_user(db: Session, decoded: Any) -> User | None:
     token = getattr(decoded, "appAccountToken", None)
     if token:
         try:
-            return db.get(User, str(uuid.UUID(token)))
+            user = db.get(User, str(uuid.UUID(token)))
         except ValueError:
             return None
+        return user if user and user.is_active else None
     return None

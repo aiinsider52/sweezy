@@ -26,7 +26,8 @@ struct SwissDiscoveryView: View {
     @State private var ratingSummaries: [String: APIClient.DiscoveryRatingSummary] = [:]
     @State private var showPlanner = false
     @State private var showPaywall = false
-    @State private var scrollOffset: CGFloat = 0
+    /// Read only by the cover and the top bar, never here: see `ScrollTracker`.
+    @State private var scroll = ScrollTracker(coverHeight: SwissDiscoveryHeroCarousel.height)
     @StateObject private var subscription = SubscriptionManager.shared
 
     private var filteredPlaces: [SwissDiscoveryPlace] {
@@ -39,6 +40,7 @@ struct SwissDiscoveryView: View {
     }
 
     var body: some View {
+        let shownPlaces = filteredPlaces
         GeometryReader { proxy in
             ZStack(alignment: .top) {
                 JourneyPageBackground()
@@ -49,7 +51,7 @@ struct SwissDiscoveryView: View {
                             places: Self.heroPlaces,
                             width: proxy.size.width,
                             topInset: proxy.safeAreaInsets.top,
-                            scrollOffset: scrollOffset,
+                            scroll: scroll,
                             savedPlaceIDs: savedPlaceIDs,
                             open: { selectedPlace = $0 },
                             toggleSaved: { toggleSaved($0) }
@@ -60,14 +62,14 @@ struct SwissDiscoveryView: View {
                             moodTiles
                             plusTravelCard
 
-                            if presentation == .map, !filteredPlaces.isEmpty {
-                                SwissDiscoveryMapView(places: filteredPlaces, ratings: ratingSummaries) { selectedPlace = $0 }
-                            } else if filteredPlaces.isEmpty {
+                            if presentation == .map, !shownPlaces.isEmpty {
+                                SwissDiscoveryMapView(places: shownPlaces, ratings: ratingSummaries) { selectedPlace = $0 }
+                            } else if shownPlaces.isEmpty {
                                 emptyState
                             } else {
                                 sectionHeader(
                                     title: showsSavedOnly ? "swiss.discovery.saved_title".localized : "swiss.discovery.all_places".localized,
-                                    count: filteredPlaces.count
+                                    count: shownPlaces.count
                                 )
                                 magazineGrid
                             }
@@ -89,10 +91,10 @@ struct SwissDiscoveryView: View {
                 .onScrollGeometryChange(for: CGFloat.self) { geometry in
                     geometry.contentOffset.y + geometry.contentInsets.top
                 } action: { _, offset in
-                    scrollOffset = offset
+                    scroll.update(offset: offset, collapsesAt: SwissDiscoveryHeroCarousel.height - proxy.safeAreaInsets.top - 70)
                 }
 
-                topBar(collapsed: scrollOffset > SwissDiscoveryHeroCarousel.height - proxy.safeAreaInsets.top - 70)
+                CollapsingBar(tracker: scroll) { topBar(collapsed: $0) }
             }
         }
         .navigationBarHidden(true)
@@ -121,6 +123,8 @@ struct SwissDiscoveryView: View {
             guard let summaries = try? await APIClient.fetchDiscoveryRatings() else { return }
             ratingSummaries = Dictionary(uniqueKeysWithValues: summaries.map { ($0.placeID, $0) })
         }
+        // Keeps the identifiers of the buttons inside; without it every one of them gets this name.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("swiss.discovery.screen")
     }
 
@@ -218,7 +222,7 @@ struct SwissDiscoveryView: View {
     private var magazineGrid: some View {
         let places = filteredPlaces
         let blocks = stride(from: 0, to: places.count, by: 5).map { Array(places[$0..<min($0 + 5, places.count)]) }
-        return VStack(spacing: 12) {
+        return LazyVStack(spacing: 12) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { blockIndex, block in
                 let base = blockIndex * 5
                 if let wide = block.first {
@@ -603,9 +607,7 @@ private struct SwissDiscoveryMapView: View {
                 if let selectedPlace {
                     Button { openPlace(selectedPlace) } label: {
                         HStack(spacing: 12) {
-                            Image(selectedPlace.imageName)
-                                .resizable()
-                                .scaledToFill()
+                            BundledPicture(name: selectedPlace.imageName, size: .thumbnail)
                                 .frame(width: 72, height: 72)
                                 .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
                             VStack(alignment: .leading, spacing: 4) {
@@ -653,22 +655,21 @@ private struct SwissDiscoveryHeroCarousel: View {
     let places: [SwissDiscoveryPlace]
     let width: CGFloat
     let topInset: CGFloat
-    let scrollOffset: CGFloat
+    let scroll: ScrollTracker
     let savedPlaceIDs: Set<String>
     let open: (SwissDiscoveryPlace) -> Void
     let toggleSaved: (SwissDiscoveryPlace) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var index = 0
-    @State private var segmentProgress: Double = 0
-    @State private var drift = false
+    /// The current photo zooms and its bar fills. Core Animation does both, see `SlowZoom`.
+    @State private var isPlaying = false
 
-    private var isOnScreen: Bool { scrollOffset < Self.height * 0.6 }
-    /// Words on the cover fade out as it scrolls under the top bar.
-    private var contentOpacity: Double { max(0, min(1, 1 - Double(scrollOffset) / 280)) }
+    /// Words on the cover are gone after this many points of scrolling.
+    private static let fadeDistance: CGFloat = 280
 
     var body: some View {
-        let pull = max(0, -scrollOffset)
+        let pull = scroll.pull
         ZStack(alignment: .top) {
             TabView(selection: $index) {
                 ForEach(Array(places.enumerated()), id: \.element.id) { position, place in
@@ -684,23 +685,26 @@ private struct SwissDiscoveryHeroCarousel: View {
                 .padding(.horizontal, 20)
                 .padding(.top, topInset + 62)
                 .offset(y: -pull)
-                .opacity(contentOpacity)
+                .fades(with: scroll, over: Self.fadeDistance)
         }
         .frame(width: width, height: Self.height, alignment: .top)
-        .task(id: "\(index)-\(isOnScreen)") { await advance() }
+        .task(id: "\(index)-\(scroll.isCoverVisible)") { await advance() }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("swiss.discovery.hero")
     }
 
     private func page(_ place: SwissDiscoveryPlace, position: Int, height: CGFloat) -> some View {
         ZStack(alignment: .bottomLeading) {
-            Image(place.imageName)
-                .resizable()
-                .scaledToFill()
-                .frame(width: width, height: height)
-                .scaleEffect(position == index && drift ? 1.09 : 1.0)
-                .clipped()
-                .accessibilityHidden(true)
+            SlowZoom(scale: 1.09, duration: Self.dwell + 2, isMoving: position == index && isPlaying) {
+                Image(place.imageName)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                    .clipped()
+            }
+            .frame(width: width, height: height)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
 
             LinearGradient(
                 stops: [
@@ -775,7 +779,7 @@ private struct SwissDiscoveryHeroCarousel: View {
             .padding(.horizontal, 22)
             .padding(.bottom, 58)
             .frame(width: width, alignment: .leading)
-            .opacity(contentOpacity)
+            .fades(with: scroll, over: Self.fadeDistance)
         }
         .frame(width: width, height: height)
         .contentShape(Rectangle())
@@ -786,35 +790,85 @@ private struct SwissDiscoveryHeroCarousel: View {
     private var storyBars: some View {
         HStack(spacing: 5) {
             ForEach(places.indices, id: \.self) { position in
-                GeometryReader { geometry in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Color.white.opacity(0.3))
-                        Capsule()
-                            .fill(Color.white)
-                            .frame(width: geometry.size.width * fill(for: position))
-                    }
-                }
-                .frame(height: 3)
+                StoryBar(fill: fill(for: position))
+                    .frame(height: 3)
             }
         }
         .accessibilityHidden(true)
     }
 
-    private func fill(for position: Int) -> Double {
-        if position < index { return 1 }
-        if position > index { return 0 }
-        return reduceMotion ? 1 : segmentProgress
+    private func fill(for position: Int) -> StoryBar.Fill {
+        if position < index { return .full }
+        if position > index { return .empty }
+        if reduceMotion { return .full }
+        return isPlaying ? .running(seconds: Self.dwell) : .empty
     }
 
     private func advance() async {
-        segmentProgress = 0
-        drift = false
-        guard !reduceMotion, isOnScreen, places.count > 1 else { return }
-        withAnimation(.linear(duration: Self.dwell)) { segmentProgress = 1 }
-        withAnimation(.easeOut(duration: Self.dwell + 2)) { drift = true }
+        isPlaying = false
+        guard !reduceMotion, scroll.isCoverVisible, places.count > 1 else { return }
+        isPlaying = true
         try? await Task.sleep(for: .seconds(Self.dwell))
         guard !Task.isCancelled else { return }
         withAnimation(.easeInOut(duration: 0.7)) { index = (index + 1) % places.count }
+    }
+}
+
+/// One bar over the cover. The running one fills by itself, without waking the app on every frame.
+private struct StoryBar: UIViewRepresentable {
+    enum Fill: Equatable {
+        case empty, full
+        case running(seconds: Double)
+    }
+
+    let fill: Fill
+
+    func makeUIView(context: Context) -> BarView { BarView() }
+    func updateUIView(_ view: BarView, context: Context) { view.fill = fill }
+
+    final class BarView: UIView {
+        private let bar = CALayer()
+        var fill = Fill.empty {
+            didSet { if fill != oldValue { show() } }
+        }
+
+        init() {
+            super.init(frame: .zero)
+            isUserInteractionEnabled = false
+            clipsToBounds = true
+            backgroundColor = UIColor.white.withAlphaComponent(0.3)
+            bar.backgroundColor = UIColor.white.cgColor
+            bar.anchorPoint = CGPoint(x: 0, y: 0)
+            layer.addSublayer(bar)
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            layer.cornerRadius = bounds.height / 2
+            show()
+        }
+
+        private func show() {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            bar.bounds = CGRect(origin: .zero, size: bounds.size)
+            bar.position = .zero
+            bar.isHidden = fill == .empty
+            CATransaction.commit()
+            guard case .running(let seconds) = fill else {
+                bar.removeAnimation(forKey: "fill")
+                return
+            }
+            guard bar.animation(forKey: "fill") == nil else { return }
+            let grow = CABasicAnimation(keyPath: "transform.scale.x")
+            grow.fromValue = 0
+            grow.toValue = 1
+            grow.duration = seconds
+            grow.isRemovedOnCompletion = false
+            bar.add(grow, forKey: "fill")
+        }
     }
 }
 
@@ -834,9 +888,7 @@ private struct SwissDiscoveryMoodTile: View {
                 .frame(height: 156)
                 .frame(maxWidth: .infinity)
                 .overlay {
-                    Image(place.imageNames.count > 1 ? place.imageNames[1] : place.imageName)
-                        .resizable()
-                        .scaledToFill()
+                    BundledPicture(name: place.imageNames.count > 1 ? place.imageNames[1] : place.imageName, size: .tile)
                 }
                 .overlay {
                     LinearGradient(colors: [.clear, .black.opacity(0.78)], startPoint: .center, endPoint: .bottom)
@@ -911,9 +963,7 @@ private struct SwissDiscoveryWideCard: View {
                 .frame(height: 300)
                 .frame(maxWidth: .infinity)
                 .overlay {
-                    Image(place.imageName)
-                        .resizable()
-                        .scaledToFill()
+                    BundledPicture(name: place.imageName, size: .cover)
                 }
                 .overlay {
                     LinearGradient(
@@ -985,9 +1035,7 @@ private struct SwissDiscoveryEditorialCard: View {
                 .frame(height: 250)
                 .frame(maxWidth: .infinity)
                 .overlay {
-                    Image(place.imageName)
-                        .resizable()
-                        .scaledToFill()
+                    BundledPicture(name: place.imageName, size: .tile)
                 }
                 .overlay(alignment: .bottom) {
                     LinearGradient(
@@ -1097,8 +1145,8 @@ struct SwissDiscoveryDetailView: View {
     private var isVisited: Bool { visitedPlaceIDs.contains(place.id) }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var scrollOffset: CGFloat = 0
-    @State private var photoDrift = false
+    /// Read only by the cover and the top bar, never here: see `ScrollTracker`.
+    @State private var scroll = ScrollTracker(coverHeight: Self.heroHeight)
     @State private var similarPlace: SwissDiscoveryPlace?
     @State private var savedRevision = 0
 
@@ -1123,7 +1171,9 @@ struct SwissDiscoveryDetailView: View {
 
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 0) {
-                        hero(width: proxy.size.width, topInset: proxy.safeAreaInsets.top)
+                        PullStretch(tracker: scroll) { pull in
+                            hero(width: proxy.size.width, topInset: proxy.safeAreaInsets.top, pull: pull)
+                        }
                         detailContent
                     }
                     .frame(width: proxy.size.width)
@@ -1132,10 +1182,10 @@ struct SwissDiscoveryDetailView: View {
                 .onScrollGeometryChange(for: CGFloat.self) { geometry in
                     geometry.contentOffset.y + geometry.contentInsets.top
                 } action: { _, offset in
-                    scrollOffset = offset
+                    scroll.update(offset: offset, collapsesAt: Self.heroHeight - proxy.safeAreaInsets.top - 80)
                 }
 
-                stickyHeader(collapsed: scrollOffset > Self.heroHeight - proxy.safeAreaInsets.top - 80)
+                CollapsingBar(tracker: scroll) { stickyHeader(collapsed: $0) }
             }
         }
     }
@@ -1194,6 +1244,7 @@ struct SwissDiscoveryDetailView: View {
         }
         .fullScreenCover(isPresented: $showPaywall) { SubscriptionView(source: .discovery) }
         .alert("Offline route", isPresented: Binding(get: { offlineNotice != nil }, set: { if !$0 { offlineNotice = nil } })) { Button("OK") {} } message: { Text(offlineNotice ?? "") }
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("swiss.discovery.detail.\(place.id)")
     }
 
@@ -1254,20 +1305,21 @@ struct SwissDiscoveryDetailView: View {
     }
 
     /// Full-bleed photos with story bars, a slow drift on the photo and the name set big over it.
-    private func hero(width: CGFloat, topInset: CGFloat) -> some View {
-        let pull = max(0, -scrollOffset)
+    private func hero(width: CGFloat, topInset: CGFloat, pull: CGFloat) -> some View {
         let height = Self.heroHeight + pull
         return ZStack(alignment: .bottomLeading) {
             TabView(selection: $selectedPhotoIndex) {
                 ForEach(Array(place.imageNames.enumerated()), id: \.offset) { index, imageName in
-                    Image(imageName)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: width, height: height)
-                        .scaleEffect(index == selectedPhotoIndex && photoDrift ? 1.1 : 1.0)
-                        .clipped()
-                        .tag(index)
-                        .accessibilityHidden(true)
+                    SlowZoom(scale: 1.1, duration: 14, repeats: true, isMoving: index == selectedPhotoIndex && !reduceMotion) {
+                        Image(imageName)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                            .clipped()
+                    }
+                    .frame(width: width, height: height)
+                    .tag(index)
+                    .accessibilityHidden(true)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
@@ -1311,7 +1363,7 @@ struct SwissDiscoveryDetailView: View {
             }
             .padding(.horizontal, 22)
             .padding(.bottom, 58)
-            .opacity(max(0, min(1, 1 - Double(scrollOffset) / 300)))
+            .fades(with: scroll, over: 300)
             .allowsHitTesting(false)
 
             HStack(spacing: 5) {
@@ -1330,14 +1382,6 @@ struct SwissDiscoveryDetailView: View {
         .frame(width: width, height: height)
         .offset(y: -pull)
         .frame(height: Self.heroHeight, alignment: .top)
-        .onAppear { startDrift() }
-        .onChange(of: selectedPhotoIndex) { _, _ in startDrift() }
-    }
-
-    private func startDrift() {
-        photoDrift = false
-        guard !reduceMotion else { return }
-        withAnimation(.easeInOut(duration: 14).repeatForever(autoreverses: true)) { photoDrift = true }
     }
 
     private var detailContent: some View {
@@ -1574,9 +1618,7 @@ struct SwissDiscoveryDetailView: View {
                             Color.clear
                                 .frame(width: 168, height: 220)
                                 .overlay {
-                                    Image(other.imageName)
-                                        .resizable()
-                                        .scaledToFill()
+                                    BundledPicture(name: other.imageName, size: .tile)
                                 }
                                 .overlay {
                                     LinearGradient(colors: [.clear, .black.opacity(0.82)], startPoint: .center, endPoint: .bottom)
@@ -1965,9 +2007,7 @@ private struct SwissDiscoveryReviewEditor: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 22) {
                         HStack(spacing: 13) {
-                            Image(place.imageName)
-                                .resizable()
-                                .scaledToFill()
+                            BundledPicture(name: place.imageName, size: .thumbnail)
                                 .frame(width: 74, height: 74)
                                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                             VStack(alignment: .leading, spacing: 4) {

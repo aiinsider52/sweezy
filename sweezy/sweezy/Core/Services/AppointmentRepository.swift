@@ -97,6 +97,19 @@ final class AppointmentRepository: ObservableObject {
         notificationService.cancelAppointmentNotifications(for: id)
     }
 
+    /// After the reminders were switched off and on again.
+    func restoreReminders() {
+        appointments.forEach { rescheduleNotifications(for: $0) }
+    }
+
+    /// Deletes them here and in iCloud, so they do not come back with the next sync.
+    func removeAll() {
+        appointments.forEach { notificationService.cancelAppointmentNotifications(for: $0.id) }
+        appointments = []
+        try? fileManager.removeItem(at: localURL)
+        iCloudStore.removeObject(forKey: iCloudKey)
+    }
+
     private func saveToLocal() {
         do {
             let directoryURL = localURL.deletingLastPathComponent()
@@ -185,9 +198,12 @@ final class AppointmentRepository: ObservableObject {
     private func handleAccountScopeChange() {
         let previousAppointments = appointments
         appointments = []
-        previousAppointments.forEach { notificationService.cancelAppointmentNotifications(for: $0.id) }
         loadFromLocal()
         mergeCachedCloudSnapshot()
+        // Cancelling works in the background and would take the reminders that are set below.
+        let current = Set(appointments.map(\.id))
+        previousAppointments.filter { !current.contains($0.id) }
+            .forEach { notificationService.cancelAppointmentNotifications(for: $0.id) }
         appointments.forEach { rescheduleNotifications(for: $0) }
     }
 

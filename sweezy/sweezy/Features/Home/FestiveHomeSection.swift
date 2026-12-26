@@ -1,8 +1,12 @@
 import SwiftUI
 
-/// Christmas markets from the events API for the user's country, loaded once per country.
+/// Christmas markets from the events API for the user's country. Home, the market tab and the map share one list,
+/// so switching between them neither downloads it again nor makes the section pop in late.
 @MainActor
 final class FestiveMarketsModel: ObservableObject {
+    static let shared = FestiveMarketsModel()
+    private static let freshFor: TimeInterval = 15 * 60
+
     @Published private(set) var markets: [EventListing] = []
     /// All markets found, before the carousel keeps the first dozen.
     @Published private(set) var total = 0
@@ -11,25 +15,45 @@ final class FestiveMarketsModel: ObservableObject {
     /// Every event fetched, for the "holidays nearby" collection on the market tab.
     @Published private(set) var events: [EventListing] = []
     private var loadedCountry: String?
+    private var loadedAt: Date?
+    private var running: (country: String, task: Task<Void, Never>)?
 
     func load(countryCode: String) async {
-        guard loadedCountry != countryCode || markets.isEmpty else { return }
+        if loadedCountry == countryCode, !markets.isEmpty, let loadedAt, Date().timeIntervalSince(loadedAt) < Self.freshFor { return }
+        if let running, running.country == countryCode { return await running.task.value }
+        running?.task.cancel()
+        if let loadedCountry, loadedCountry != countryCode {
+            events = []; markets = []; all = []; total = 0
+            self.loadedCountry = nil
+        }
+        // A task of its own: leaving the tab must not cut the list off half way.
+        let task = Task { await fetch(countryCode: countryCode) }
+        running = (countryCode, task)
+        await task.value
+        if running?.task == task { running = nil }
+    }
+
+    private func fetch(countryCode: String) async {
         var events: [EventListing] = []
         var page = 1
+        var isComplete = false
         // The market list is short; a few pages cover every country.
         while page <= 5 {
             guard let result = try? await APIClient.fetchEvents(page: page) else { break }
             events += result.items
-            if page >= result.pages { break }
+            isComplete = page >= result.pages || page == 5
+            if isComplete { break }
             page += 1
         }
-        guard !events.isEmpty else { return }
+        guard !events.isEmpty, !Task.isCancelled else { return }
         self.events = events
         let found = FestiveSeason.christmasMarkets(in: events)
         markets = Array(found.prefix(12))
         all = found
         total = found.count
         loadedCountry = countryCode
+        // A list cut short by the network is shown, but asked for again on the next visit.
+        loadedAt = isComplete ? Date() : nil
     }
 }
 

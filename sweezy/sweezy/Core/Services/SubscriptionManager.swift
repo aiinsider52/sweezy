@@ -41,6 +41,9 @@ final class SubscriptionManager: ObservableObject {
     }
 
     @Published private(set) var products: [Product] = []
+    /// The App Store answered with no plans or did not answer, so there is no price to show and
+    /// nothing to buy. Stays false until the first answer.
+    @Published private(set) var productsUnavailable = false
     @Published private(set) var isPremium = false
     @Published private(set) var isLoading = false
     @Published private(set) var purchasingProductID: String?
@@ -54,6 +57,7 @@ final class SubscriptionManager: ObservableObject {
     @Published private(set) var entitlementPlan: String?
     @Published private(set) var entitlementProvider: String?
     @Published private(set) var entitlementExpiresAt: Date?
+    /// What came of the last purchase or restore, for the screen that started it.
     @Published var lastError: String?
     /// Free uses left per metered feature from the server ("letter_explain", "career_kit",
     /// "interview_turns", "cv_tools"); empty until signed in and loaded.
@@ -67,8 +71,11 @@ final class SubscriptionManager: ObservableObject {
     private var lastLoadedAt: Date?
     /// Who was signed in at the last load, so signing in or out never waits out the throttle.
     private var lastLoadedAccount: String?
+    private let fetchProducts: (Set<String>) async throws -> [Product]
 
-    private init() {
+    /// Tests pass their own App Store answer; the app uses `shared`.
+    init(fetchProducts: @escaping (Set<String>) async throws -> [Product] = { try await Product.products(for: $0) }) {
+        self.fetchProducts = fetchProducts
         updatesTask = observeTransactionUpdates()
     }
 
@@ -102,7 +109,7 @@ final class SubscriptionManager: ObservableObject {
         lastLoadedAccount = account
 
         do {
-            products = try await Product.products(for: ProductID.all)
+            products = try await fetchProducts(ProductID.all)
                 .sorted { $0.price < $1.price }
             if let subscription = monthlyProduct?.subscription,
                subscription.introductoryOffer?.paymentMode == .freeTrial {
@@ -119,14 +126,14 @@ final class SubscriptionManager: ObservableObject {
                 isYearlyTrialEligible = false
                 yearlyIntroOffer = nil
             }
-            lastError = nil
         } catch {
             products = []
             isMonthlyTrialEligible = false
             isYearlyTrialEligible = false
             yearlyIntroOffer = nil
-            lastError = "Не вдалося завантажити тарифи App Store.".localized
         }
+        // An app whose plans are not on sale yet gets an empty list, not an error.
+        productsUnavailable = products.isEmpty
 
         await refreshEntitlements()
     }
@@ -157,6 +164,8 @@ final class SubscriptionManager: ObservableObject {
                 if isPremium {
                     isMonthlyTrialEligible = false
                     TelemetryService.current?.track(.plusPurchased, source: "storekit", meta: ["product": productID])
+                } else {
+                    lastError = PurchaseError.pending.localizedDescription
                 }
                 return isPremium
             case .pending:
@@ -172,7 +181,9 @@ final class SubscriptionManager: ObservableObject {
         return false
     }
 
-    func restorePurchases() async {
+    /// True when Plus is active afterwards. Otherwise `lastError` says why, or is nil when the
+    /// person closed Apple's sign-in themselves.
+    func restorePurchases() async -> Bool {
         lastError = nil
         do {
             try await AppStore.sync()
@@ -180,8 +191,12 @@ final class SubscriptionManager: ObservableObject {
             if !isPremium {
                 lastError = "Активну підписку не знайдено.".localized
             }
+            return isPremium
+        } catch StoreKitError.userCancelled {
+            return false
         } catch {
             lastError = error.localizedDescription
+            return false
         }
     }
 
@@ -303,6 +318,23 @@ final class SubscriptionManager: ObservableObject {
         return (yearly.price / 12).formatted(yearly.priceFormatStyle)
     }
 
+    /// The first-year price of a paid intro offer, e.g. "19.95 CHF". Nil unless the App Store returned
+    /// one and this person can still get it.
+    var yearlyIntroPrice: String? {
+        guard let offer = yearlyIntroOffer, offer.paymentMode == .payUpFront else { return nil }
+        return offer.displayPrice
+    }
+
+    /// "Plus for all of 2027 — 19.95 CHF for the first year" for the plan card in the festive season.
+    /// Nil until the App Store returns a price, so the card never promises one that cannot be bought.
+    func festivePlanLine(on date: Date = Date()) -> String? {
+        let year = "\(FestiveSeason.newYear(for: date))"
+        if let yearlyIntroPrice {
+            return "settings.festive.plan_line.intro".localized(with: year, yearlyIntroPrice)
+        }
+        return displayPrice(for: ProductID.yearly).map { "settings.festive.plan_line.yearly".localized(with: year, $0) }
+    }
+
     /// Apple's sheet for redeeming offer codes (NGO and community promo codes).
     func presentOfferCodeRedemption() {
         guard let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene else { return }
@@ -312,8 +344,9 @@ final class SubscriptionManager: ObservableObject {
         }
     }
 
-    func displayPrice(for productID: String, fallback: String) -> String {
-        product(id: productID)?.displayPrice ?? fallback
+    /// The price from the App Store; nil when there is none, so no screen can show a made-up one.
+    func displayPrice(for productID: String) -> String? {
+        product(id: productID)?.displayPrice
     }
 
     private func product(id: String) -> Product? {

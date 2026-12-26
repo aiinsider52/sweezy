@@ -10,7 +10,6 @@ from backend.app.core.database import SessionLocal
 from backend.app.core.security import create_access_token
 from backend.app.main import app
 from backend.app.models import PremiumUsage
-from backend.app.routers.career_ai import _kit_schema
 from backend.app.services.users import UserService
 
 
@@ -43,13 +42,6 @@ def _usage(user_id: str, feature: str) -> int:
     with SessionLocal() as db:
         row = db.query(PremiumUsage).filter_by(user_id=user_id, feature=feature).one_or_none()
         return row.free_uses if row else 0
-
-
-def test_kit_schema_is_strict_including_nested_gaps():
-    schema = _kit_schema()
-    assert schema["additionalProperties"] is False
-    gap = next(iter(schema["$defs"].values()))
-    assert gap["additionalProperties"] is False and set(gap["required"]) == {"title", "advice"}
 
 
 def test_application_kit_cleans_output_and_spends_one_use(monkeypatch):

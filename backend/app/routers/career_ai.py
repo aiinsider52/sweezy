@@ -123,12 +123,13 @@ def application_kit(
         from openai import OpenAI
 
         response = OpenAI(api_key=settings.OPENAI_API_KEY, timeout=OPENAI_TIMEOUT_SECONDS, max_retries=1).responses.create(
+            store=False,
             model=settings.OPENAI_MODEL,
             max_output_tokens=OPENAI_MAX_OUTPUT_TOKENS,
             instructions=instructions,
             input=f"JOB:\n<<<\n{_job_block(payload.job)}\n>>>\n\nCV:\n<<<\n{_cv_block(payload.cv)}\n>>>",
             text={"format": {"type": "json_schema", "name": "application_kit", "strict": True,
-                             "schema": _kit_schema()}},
+                             "schema": _strict_schema(ApplicationKitModelOutput)}},
         )
         output = ApplicationKitModelOutput.model_validate(json.loads(response.output_text))
     except Exception:
@@ -146,16 +147,6 @@ def application_kit(
         interview_questions=[item.strip()[:300] for item in output.interview_questions if item.strip()][:5],
         letter_language=payload.letter_language,
     )
-
-
-def _kit_schema() -> dict:
-    schema = _strict_schema(ApplicationKitModelOutput)
-    # Nested objects need the same strictness as the top level.
-    for definition in schema.get("$defs", {}).values():
-        definition["required"] = list(definition["properties"].keys())
-        definition["additionalProperties"] = False
-        definition.pop("title", None)
-    return schema
 
 
 # --- Interview coach ---------------------------------------------------------------------------
@@ -235,6 +226,7 @@ def interview_turn(
         from openai import OpenAI
 
         response = OpenAI(api_key=settings.OPENAI_API_KEY, timeout=OPENAI_TIMEOUT_SECONDS, max_retries=1).responses.create(
+            store=False,
             model=settings.OPENAI_MODEL,
             max_output_tokens=OPENAI_MAX_OUTPUT_TOKENS,
             instructions=instructions,

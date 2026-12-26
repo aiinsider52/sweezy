@@ -8,12 +8,12 @@ struct JourneyMarketplaceView: View {
     @EnvironmentObject private var lockManager: AppLockManager
     @EnvironmentObject private var sessionManager: SessionManager
 
-    @StateObject private var servicesVM = MarketplaceViewModel()
-    @StateObject private var itemsVM = MarketplaceViewModel(listingType: .item)
-    @StateObject private var eventsVM = EventsViewModel()
-    @StateObject private var festiveModel = FestiveMarketsModel()
+    @StateObject private var servicesVM = MarketTabData.current.services
+    @StateObject private var itemsVM = MarketTabData.current.items
+    @StateObject private var eventsVM = MarketTabData.current.events
+    @StateObject private var festiveModel = FestiveMarketsModel.shared
     @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
-    @StateObject private var businessVM = BusinessDirectoryModel()
+    @StateObject private var businessVM = MarketTabData.current.businesses
     @StateObject private var calendarService = EventCalendarService()
 
     @State private var selectedMode: JourneyMarketMode = .services
@@ -243,26 +243,13 @@ struct JourneyMarketplaceView: View {
                 }
                 showInbox = true
             } label: {
-                Image(systemName: "bubble.left.and.bubble.right")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(JourneyVisual.primaryText)
-                    .frame(width: 44, height: 44)
-                    .overlay(Circle().stroke(JourneyVisual.softBorder, lineWidth: 1))
-                    .overlay(alignment: .topTrailing) {
-                        if appContainer.chatStore.unreadCount > 0 {
-                            Text("\(min(appContainer.chatStore.unreadCount, 99))")
-                                .font(.system(size: 10, weight: .black).monospacedDigit())
-                                .foregroundColor(.black)
-                                .padding(.horizontal, 5)
-                                .frame(minWidth: 19, minHeight: 19)
-                                .background(JourneyVisual.lime, in: Capsule())
-                                .offset(x: 4, y: -3)
-                        }
-                    }
-                    .contentShape(Circle())
+                ChatMark(unread: appContainer.chatStore.unreadCount)
+                    .frame(width: 48, height: 48)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(CardPressStyle())
             .accessibilityLabel("chat.accessibility.inbox".localized(with: appContainer.chatStore.unreadCount))
+            .accessibilityIdentifier("marketplace.chats")
 
             Button(action: handleCreateTap) {
                 Image(systemName: "plus")
@@ -770,10 +757,10 @@ struct JourneyMarketplaceView: View {
 
     private func loadSelectedMode() async {
         switch selectedMode {
-        case .services where servicesVM.listings.isEmpty: await servicesVM.loadListings(refresh: true)
-        case .businesses: await businessVM.loadIfNeeded()
-        case .items where itemsVM.listings.isEmpty: await itemsVM.loadListings(refresh: true)
-        case .events where eventsVM.events.isEmpty: await eventsVM.loadEvents(refresh: true)
+        case .services where servicesVM.listings.isEmpty || MarketTabData.isOld(servicesVM.loadedAt): await servicesVM.loadListings(refresh: true)
+        case .businesses where MarketTabData.isOld(businessVM.loadedAt): await businessVM.load()
+        case .items where itemsVM.listings.isEmpty || MarketTabData.isOld(itemsVM.loadedAt): await itemsVM.loadListings(refresh: true)
+        case .events where eventsVM.events.isEmpty || MarketTabData.isOld(eventsVM.loadedAt): await eventsVM.loadEvents(refresh: true)
         default: break
         }
     }
@@ -1069,7 +1056,7 @@ private struct MarketServiceCard: View {
                 Color.clear
                     .frame(height: 148)
                     .overlay {
-                        JourneyRemoteImage(url: listing.primaryImageURL, fallbackAsset: listing.marketplaceFallbackAsset)
+                        JourneyRemoteImage(url: listing.primaryImageURL, fallbackAsset: listing.marketplaceFallbackAsset, size: .tile)
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(JourneyVisual.hairline, lineWidth: 1))

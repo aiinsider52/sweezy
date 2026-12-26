@@ -13,10 +13,12 @@ struct JourneyPageBackground: View {
     var garland = true
     /// Pages for reading and writing keep still: nothing falls behind the text.
     var isCalm = false
+    /// Long forms leave out the firs too: they would stand behind the text all the way down.
+    var hills = true
 
     var body: some View {
         JourneyVisual.pageBackground
-            .overlay { FestivePageLayer(garland: garland, isCalm: isCalm) }
+            .overlay { FestivePageLayer(garland: garland, isCalm: isCalm, hills: hills) }
             .ignoresSafeArea()
             .accessibilityHidden(true)
             .allowsHitTesting(false)
@@ -27,13 +29,14 @@ struct JourneyPageBackground: View {
 struct FestivePageLayer: View {
     var garland = true
     var isCalm = false
+    var hills = true
     @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var place = CGRect.zero
 
     var body: some View {
         if festiveDecor && FestiveSeason.isSeasonNow {
-            FestiveScenery(garland: garland, snows: !isCalm, moves: !reduceMotion, place: place)
+            FestiveScenery(garland: garland, snows: !isCalm, hills: hills, moves: !reduceMotion, place: place)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { place = $0 }
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
@@ -54,13 +57,13 @@ struct FestiveStatusGarland: View {
         UIApplication.shared.connectedScenes.lazy.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets.top ?? 59
     }
     @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
-    /// Under a navigation bar the wire runs along the bar's lower edge instead.
+    /// On a sheet the wire runs along the top edge instead. Under a navigation bar it would cross the title, so it goes.
     @State private var isBelowBar = false
 
     var body: some View {
         if festiveDecor && FestiveSeason.isSeasonNow {
             let statusBar = Self.statusBar
-            FestiveGarland(scallops: Self.scallops, sag: Self.sag)
+            FestiveGarland(scallops: Self.scallops, sag: Self.sag, isLow: isBelowBar)
                 .frame(height: Self.height)
                 .onGeometryChange(for: Bool.self) { $0.frame(in: .global).minY > statusBar + 1 } action: { isBelowBar = $0 }
                 .offset(y: isBelowBar ? 0 : -Self.rise)
@@ -75,11 +78,12 @@ struct FestiveStatusGarland: View {
 private struct FestiveScenery: UIViewRepresentable {
     let garland: Bool
     let snows: Bool
+    let hills: Bool
     let moves: Bool
     /// Where the page is. A navigation bar that arrives late moves it without changing its size.
     let place: CGRect
 
-    func makeUIView(context: Context) -> SceneryView { SceneryView(garland: garland, snows: snows) }
+    func makeUIView(context: Context) -> SceneryView { SceneryView(garland: garland, snows: snows, hills: hills) }
     func updateUIView(_ view: SceneryView, context: Context) {
         view.moves = moves
         view.place = place
@@ -90,6 +94,7 @@ private struct FestiveScenery: UIViewRepresentable {
         private let snow = CAEmitterLayer()
         private let garland: FestiveGarlandLayer?
         private let snows: Bool
+        private let hills: Bool
         private var lights: [CALayer] = []
         private var laidOut = CGSize.zero
 
@@ -111,8 +116,9 @@ private struct FestiveScenery: UIViewRepresentable {
             }
         }
 
-        init(garland hasGarland: Bool, snows: Bool) {
+        init(garland hasGarland: Bool, snows: Bool, hills: Bool) {
             self.snows = snows
+            self.hills = hills
             garland = hasGarland ? FestiveGarlandLayer(scallops: FestiveStatusGarland.scallops, sag: FestiveStatusGarland.sag) : nil
             super.init(frame: .zero)
             isUserInteractionEnabled = false
@@ -141,7 +147,7 @@ private struct FestiveScenery: UIViewRepresentable {
             snow.frame = bounds
             snow.emitterPosition = CGPoint(x: bounds.midX, y: -12)
             snow.emitterSize = CGSize(width: bounds.width * 1.2, height: 1)
-            drawHills()
+            if hills { drawHills() }
             CATransaction.commit()
         }
 
@@ -154,8 +160,10 @@ private struct FestiveScenery: UIViewRepresentable {
         private func hangGarland() {
             guard let garland, let window, bounds.width > 0 else { return }
             let start = convert(CGPoint.zero, to: window).y
-            // A page below a navigation bar has no status bar of its own: there the wire runs along its top edge.
-            let y = start > window.safeAreaInsets.top ? 0 : window.safeAreaInsets.top - start - FestiveStatusGarland.rise
+            garland.isHidden = startsAtNavigationBar
+            // A sheet has no status bar of its own: there the wire runs along its top edge.
+            // Some phones let it start exactly where the status bar ends.
+            let y = start > window.safeAreaInsets.top - 8 ? 0 : window.safeAreaInsets.top - start - FestiveStatusGarland.rise
             garland.hang(in: CGRect(x: 0, y: y, width: bounds.width, height: FestiveStatusGarland.height))
         }
 
@@ -205,6 +213,7 @@ private struct FestiveScenery: UIViewRepresentable {
                     glow.repeatCount = .infinity
                     glow.timeOffset = Double(index) * 0.7 + Double(number) * 0.45
                     glow.isRemovedOnCompletion = false
+                    glow.preferredFrameRateRange = CAFrameRateRange(minimum: 10, maximum: 30, preferred: 24)
                     if moves { light.add(glow, forKey: "glow") }
                     layer.insertSublayer(light, above: firs)
                     lights.append(light)

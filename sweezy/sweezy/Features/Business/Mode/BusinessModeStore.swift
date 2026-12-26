@@ -53,6 +53,8 @@ final class BusinessModeStore: ObservableObject {
     @Published private(set) var week: BusinessStats?
     @Published private(set) var listings: [ServiceListing] = []
     @Published private(set) var isLoading = false
+    /// The last question about the page got no answer.
+    @Published private(set) var isOffline = false
     @Published var notice: String?
     /// Times already offered in a chat, so "book it" is one tap when the customer agrees.
     var offers: [String: BusinessBookingSlot] = [:] {
@@ -78,12 +80,15 @@ final class BusinessModeStore: ObservableObject {
     var name: String { profile?.displayName ?? "" }
     var category: BusinessCategory { BusinessCategory(rawValue: profile?.category ?? "") ?? .other }
     var hasBusiness: Bool { ![.none, .unknown].contains(stage) }
+    var isGuest: Bool { userID == nil }
 
     // MARK: Account
 
     /// Called on launch and whenever someone signs in or out.
     func follow(account id: String?) {
         guard id != userID else { return }
+        // A guest who came for the business side and has just signed in goes on there.
+        let goesOn = userID == nil && id != nil && isBusiness
         userID = id
         switching?.cancel()
         wipe = nil
@@ -98,6 +103,7 @@ final class BusinessModeStore: ObservableObject {
         let kept = id.flatMap { UserDefaults.standard.data(forKey: Self.offersKey($0)) }
         offers = (kept.flatMap { try? JSONDecoder().decode([String: BusinessBookingSlot].self, from: $0) } ?? [:]).filter { $0.value.startsAt > Date() }
         stage = .unknown
+        isOffline = false
         tab = .today
         model.profile = nil
         model.dashboard = nil
@@ -106,7 +112,7 @@ final class BusinessModeStore: ObservableObject {
         model.availability = []
         model.clients = []
         model.quickReplies = []
-        isBusiness = id.map { UserDefaults.standard.bool(forKey: Self.modeKey($0)) } ?? false
+        isBusiness = goesOn || id.map { UserDefaults.standard.bool(forKey: Self.modeKey($0)) } ?? false
         if isBusiness { Task { await load() } }
     }
 
@@ -195,9 +201,11 @@ final class BusinessModeStore: ObservableObject {
         guard owner == userID else { return }
         if model.profile == nil {
             stage = model.error == nil ? .none : .unknown
+            isOffline = stage == .unknown
             model.error = nil
             return
         }
+        isOffline = false
         updateStage()
         remember()
         let calendar = Calendar.current, today = calendar.startOfDay(for: Date())

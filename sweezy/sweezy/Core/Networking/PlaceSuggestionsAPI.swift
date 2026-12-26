@@ -209,6 +209,7 @@ extension Place {
             canton: canton,
             countryCode: country,
             subdivisionCode: business.subdivisionCode,
+            openingHours: (business.openingHours ?? []).compactMap(\.asOpeningHours),
             languages: business.languages,
             rating: business.averageRating,
             reviewCount: business.reviewCount,
@@ -216,5 +217,6 @@ extension Place {
         )
         isSponsored = business.isSponsored
         photoURL = business.coverURL ?? business.logoURL
+        closedPeriods = business.closedDays?.map { ClosedPeriod(from: $0, to: $0) }
     }
 }

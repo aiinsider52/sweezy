@@ -13,12 +13,18 @@ struct BusinessRegistration: View {
     /// The lights already came on during the switch of modes; without it the shop wakes up here.
     @State private var startsDark = false
     @State private var page = BusinessProfilePayload()
-    @State private var address = ""
-    @State private var contact = ""
+    @State private var address = PostalAddress()
+    /// The town the map found for the postcode; only what nobody typed may be replaced.
+    @State private var foundTown = ""
+    @State private var phone = PhoneNumber(nil, home: APIClient.countryCode)
+    @State private var email = ""
+    @State private var prefersEmail = false
     @State private var isWorking = false
+    @State private var showsInside = false
     @FocusState private var field: Field?
+    @State private var visibleHeight = 0
 
-    private enum Field { case name, about, address, person, contact }
+    private enum Field { case name, about, postcode, town, street, person, phone, email }
 
     private static let categories: [BusinessCategory] = [
         .beauty, .food, .health, .legal, .translation, .finance, .education, .it,
@@ -29,7 +35,7 @@ struct BusinessRegistration: View {
     var body: some View {
         ZStack {
             if step == 0 {
-                welcome.transition(.opacity)
+                BusinessWelcome(startsDark: startsDark) { go(to: 1) }.transition(.opacity)
             } else {
                 steps.transition(.opacity)
             }
@@ -45,102 +51,39 @@ struct BusinessRegistration: View {
         }
     }
 
-    // MARK: Invitation
-
-    private var welcome: some View {
-        GeometryReader { geometry in
-            let top = geometry.safeAreaInsets.top
-            ZStack(alignment: .topLeading) {
-                Color(red: 0.043, green: 0.047, blue: 0.04).ignoresSafeArea()
-                BusinessNight(ground: 302 * scale + top)
-                    .ignoresSafeArea()
-                BusinessShop(name: "bm.sample_name".localized, category: .beauty, width: 360 * scale, ignites: startsDark)
-                    .offset(x: 2 * scale, y: 58 * scale)
-                SweezyCompanionPicture(pose: .welcome)
-                    .frame(width: 156 * scale)
-                    .frame(height: 168 * scale, alignment: .top)
-                    .clipped()
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.84), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
-                    .businessPop(delay: 0.3)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .offset(x: 14 * scale, y: 146 * scale)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Spacer()
-                        Button("bm.welcome.later".localized) { store.switchMode(toBusiness: false, from: CGPoint(x: geometry.size.width - 50, y: top + 22), animated: !reduceMotion) }
-                            .font(.system(size: 16, weight: .semibold))
-                            .foregroundStyle(BusinessInk.onCard)
-                            .frame(minWidth: 60, minHeight: 44)
-                            .accessibilityIdentifier("business.welcome.later")
-                    }
-                    Spacer(minLength: 300 * scale)
-                    BusinessHeading(first: "bm.welcome.title1".localized, marked: "bm.welcome.title2".localized, size: 35)
-                    HStack(alignment: .top, spacing: 10) {
-                        promise("storefront", JourneyCategoryPalette.lime, "bm.welcome.page")
-                        promise("mappin.and.ellipse", JourneyCategoryPalette.sky, "bm.welcome.map")
-                        promise("calendar", JourneyCategoryPalette.teal, "bm.welcome.booking")
-                    }
-                    .padding(.top, 30)
-                    .businessRise(3)
-                    Spacer(minLength: 16)
-                    Text("bm.welcome.free".localized)
-                        .font(.system(size: 15))
-                        .foregroundStyle(BusinessInk.onCard)
-                        .frame(maxWidth: .infinity)
-                        .padding(.bottom, 16)
-                    BusinessPrimaryButton(title: "bm.welcome.start".localized, trailingIcon: "arrow.right", hasSnow: true) { go(to: 1) }
-                        .accessibilityIdentifier("business.welcome.start")
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 12)
-                .frame(maxWidth: 560)
-                .frame(maxWidth: .infinity)
-            }
-        }
-        .environment(\.colorScheme, .dark)
-        // A dark clock on a night sky cannot be read, and the invitation is a full-screen poster anyway.
-        .statusBarHidden()
-    }
-
-    private func promise(_ icon: String, _ swatch: JourneyCategorySwatch, _ key: String) -> some View {
-        VStack(spacing: 10) {
-            Image(systemName: icon)
-                .font(.system(size: 23, weight: .semibold))
-                .foregroundStyle(swatch.ink)
-                .frame(width: 56, height: 56)
-                .background(swatch.fill, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
-                .environment(\.colorScheme, .light)
-            Text(key.localized)
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-    }
-
     // MARK: Steps
 
     private var steps: some View {
         VStack(spacing: 0) {
             header
             shopCard
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    switch step {
-                    case 1: trade
-                    case 2: sign
-                    default: place
+            ScrollViewReader { scroll in
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        switch step {
+                        case 1: trade
+                        case 2: sign
+                        default: place
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 18)
+                    .padding(.bottom, 20)
+                    .id(step)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .onGeometryChange(for: Int.self) { Int($0.size.height) } action: { visibleHeight = $0 }
+                // The button below covers what the keyboard alone would leave visible, and the keyboard may come late.
+                .task(id: "\(String(describing: field))\(phone.isEmpty || phone.isValid)\(visibleHeight)") {
+                    guard let field else { return }
+                    // Once more after the system has done its own, shorter scroll.
+                    for pause in [250, 450] {
+                        try? await Task.sleep(for: .milliseconds(pause))
+                        guard !Task.isCancelled else { return }
+                        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { scroll.scrollTo(field == .phone ? "block.phone" : "field.\(field)", anchor: field == .phone ? .bottom : .center) }
                     }
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 18)
-                .padding(.bottom, 20)
-                .id(step)
             }
-            .scrollDismissesKeyboard(.interactively)
             footer
         }
         .frame(maxWidth: 560)
@@ -194,8 +137,8 @@ struct BusinessRegistration: View {
                 BusinessShop(
                     name: page.displayName,
                     category: category,
-                    address: step == 3 ? address : nil,
-                    lights: BusinessShopLights(sign: hasName, windows: hasPlace && step == 3),
+                    address: step == 3 ? address.street : nil,
+                    lights: BusinessShopLights(sign: hasName, windows: showsInside || (hasPlace && step == 3)),
                     width: 900 * 0.53 * k
                 )
                 .scaleEffect(camera.zoom / 0.53, anchor: .topLeading)
@@ -211,15 +154,25 @@ struct BusinessRegistration: View {
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .padding(.horizontal, 20)
         .accessibilityHidden(true)
+        .task(id: "\(step) \(page.category)") {
+            // A freshly picked trade switches its windows on for a moment, so one can look inside.
+            guard step == 1 else { return showsInside = false }
+            showsInside = true
+            guard (try? await Task.sleep(for: .seconds(2.4))) != nil else { return }
+            showsInside = false
+        }
     }
 
+    /// While something is missing the button names it and leads there.
     private var footer: some View {
-        BusinessPrimaryButton(
-            title: step == 3 ? "bm.reg.send".localized : "bm.reg.next".localized,
-            trailingIcon: step == 3 ? nil : "arrow.right",
-            isEnabled: isStepReady,
+        let missing = missing
+        return BusinessPrimaryButton(
+            title: missing.map { "posting.next".localized(with: "bm.reg.missing.\($0)".localized) } ?? (step == 3 ? "bm.reg.send" : "bm.reg.next").localized,
+            trailingIcon: missing != nil ? "arrow.down" : step == 3 ? nil : "arrow.right",
             isBusy: isWorking
-        ) { step == 3 ? send() : go(to: step + 1) }
+        ) {
+            if let missing { field = missing } else if step == 3 { send() } else { go(to: step + 1) }
+        }
         .padding(.horizontal, 20)
         .padding(.vertical, 10)
         .background(JourneyVisual.pageBackground)
@@ -322,23 +275,108 @@ struct BusinessRegistration: View {
                 }
             }
             .padding(.top, 14)
-            label("bm.reg.address".localized).padding(.top, 14)
-            input("bm.reg.address.hint".localized, text: $address, field: .address)
-                .textContentType(.fullStreetAddress)
+            HStack {
+                label("bm.reg.address".localized)
+                Spacer(minLength: 8)
+                countryMenu
+            }
+            .padding(.top, 14)
+            HStack(spacing: 8) {
+                input("bm.reg.postcode".localized, text: $address.postcode, field: .postcode)
+                    .keyboardType(.numberPad)
+                    .textContentType(.postalCode)
+                    .frame(width: 116)
+                input("bm.reg.town".localized, text: $address.town, field: .town)
+                    .textContentType(.addressCity)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .submitLabel(.next)
+                    .onSubmit { field = .street }
+            }
+            .onChange(of: address.postcode) { _, text in
+                let clean = PostalAddress.postcode(text, in: country)
+                if clean != text { address.postcode = clean }
+                if clean.count == PostalAddress.postcodeLength(in: country), field == .postcode { field = .town }
+            }
+            .task(id: "\(address.postcode)\(country.rawValue)") { await findTown() }
+            input((needsStreet ? "bm.reg.street" : "bm.reg.street.optional").localized, text: $address.street, field: .street)
+                .textContentType(.streetAddressLine1)
+                .textInputAutocapitalization(.words)
+                .autocorrectionDisabled()
                 .submitLabel(.next)
                 .onSubmit { field = .person }
-            label("bm.reg.person".localized).padding(.top, 14)
+                .padding(.top, 8)
+            label("bm.reg.person".localized).padding(.top, 16)
             input("bm.reg.person.hint".localized, text: optional(\.representedBy), field: .person)
                 .textContentType(.name)
                 .textInputAutocapitalization(.words)
-                .submitLabel(.next)
-                .onSubmit { field = .contact }
-            label("bm.reg.contact".localized).padding(.top, 14)
-            input("bm.reg.contact.hint".localized, text: $contact, field: .contact)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
+                .submitLabel(.next)
+                .onSubmit { field = prefersEmail ? .email : .phone }
+            HStack {
+                label("bm.reg.contact".localized)
+                Spacer(minLength: 8)
+                sideButton((prefersEmail ? "bm.reg.use_phone" : "bm.reg.use_email").localized, icon: prefersEmail ? "phone.fill" : "envelope.fill")
+            }
+            .padding(.top, 16)
+            if prefersEmail {
+                input("name@example.com", text: $email, field: .email)
+                    .keyboardType(.emailAddress)
+                    .textContentType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        DialCodeButton(country: $phone.country)
+                        input(phone.country.sample.isEmpty ? "bm.reg.number".localized : phone.country.sample, text: number, field: .phone)
+                            .keyboardType(.phonePad)
+                            .textContentType(.telephoneNumber)
+                    }
+                    PhoneDigitsHint(phone: phone, isTyping: field == .phone)
+                }
+                .padding(.bottom, 12)
+                .id("block.phone")
+            }
         }
+        .onChange(of: field) { old, _ in if old == .phone { phone.tidy() } }
+    }
+
+    private var number: Binding<String> {
+        Binding(get: { phone.national }, set: { if $0 != phone.national { phone.enter($0) } })
+    }
+
+    private var countryMenu: some View {
+        Menu {
+            Picker("bm.reg.country".localized, selection: Binding(get: { country }, set: choose)) {
+                ForEach(ResidenceCountry.allCases) { Text("\($0.flag) \($0.name)").tag($0) }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text("\(country.flag) \(country.name)")
+                Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold))
+            }
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(JourneyVisual.secondaryText)
+            .padding(.bottom, 8)
+            .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("business.reg.country")
+    }
+
+    private func sideButton(_ title: String, icon: String) -> some View {
+        Button {
+            prefersEmail.toggle()
+            field = prefersEmail ? .email : .phone
+        } label: {
+            Label(title, systemImage: icon)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(JourneyVisual.secondaryText)
+                .padding(.bottom, 8)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("business.reg.contact_kind")
     }
 
     // MARK: Pieces
@@ -356,6 +394,7 @@ struct BusinessRegistration: View {
             .frame(height: 54)
             .background(inputBackground)
             .accessibilityIdentifier("business.reg.\(target)")
+            .id("field.\(target)")
     }
 
     private var inputBackground: some View {
@@ -382,19 +421,48 @@ struct BusinessRegistration: View {
     private var category: BusinessCategory { BusinessCategory(rawValue: page.category) ?? .other }
     private var hasName: Bool { page.displayName.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 }
     private var aboutLeft: Int { max(0, 30 - page.description.trimmingCharacters(in: .whitespacesAndNewlines).count) }
-    private var hasPlace: Bool {
-        address.trimmingCharacters(in: .whitespaces).count > 4 && (page.representedBy ?? "").trimmingCharacters(in: .whitespaces).count > 4
-    }
-    private var hasContact: Bool {
-        let found = Self.contact(contact)
-        return found.phone != nil || found.email != nil
-    }
-    private var isStepReady: Bool {
+    private var country: ResidenceCountry { ResidenceCountry(rawValue: page.countryCode) ?? .switzerland }
+    /// Customers who come by need the door; a town is enough for work on site or online.
+    private var needsStreet: Bool { page.deliveryModes.contains("onsite") }
+    private var hasPlace: Bool { address.missing(in: country, needsStreet: needsStreet) == nil }
+    /// The Impressum needs the first and the last name.
+    private var hasPerson: Bool { (page.representedBy ?? "").split(separator: " ").filter { $0.count > 1 }.count > 1 }
+
+    /// The first open question of the step.
+    private var missing: Field? {
         switch step {
-        case 2: return hasName && aboutLeft == 0
-        case 3: return hasPlace && hasContact
-        default: return true
+        case 2: return !hasName ? .name : aboutLeft > 0 ? .about : nil
+        case 3:
+            switch address.missing(in: country, needsStreet: needsStreet) {
+            case .postcode: return .postcode
+            case .town: return .town
+            case .street: return .street
+            case nil: break
+            }
+            if !hasPerson { return .person }
+            return prefersEmail ? (Self.isEmail(email) ? nil : .email) : (phone.isValid ? nil : .phone)
+        default: return nil
         }
+    }
+
+    private func choose(_ next: ResidenceCountry) {
+        guard next != country else { return }
+        page.countryCode = next.rawValue
+        if let first = CountryCatalog.subdivisions(for: next).first { page.subdivisionCode = first.code }
+        address.postcode = ""
+        if address.town == foundTown { address.town = "" }
+        if phone.isEmpty, let dial = DialCountry.find(next.rawValue) { phone.country = dial }
+        field = .postcode
+    }
+
+    /// The postcode is enough to know the town; what somebody typed stays.
+    private func findTown() async {
+        guard address.postcode.count == PostalAddress.postcodeLength(in: country), address.town.trimmed.isEmpty || address.town == foundTown else { return }
+        guard let town = await TownFinder.town(postcode: address.postcode, in: country), !Task.isCancelled,
+              address.town.trimmed.isEmpty || address.town == foundTown else { return }
+        foundTown = town
+        address.town = town
+        if field == .town { field = .street }
     }
 
     private func go(to next: Int) {
@@ -413,8 +481,10 @@ struct BusinessRegistration: View {
             page.deliveryModes = ["onsite"]
             page.serviceArea = [page.subdivisionCode]
         }
-        contact = page.phone ?? page.email ?? ""
-        address = [page.address, page.city].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+        address = PostalAddress(line: page.address, town: page.city)
+        phone = PhoneNumber(page.phone, home: page.countryCode)
+        email = page.email ?? ""
+        prefersEmail = phone.isEmpty && !email.isEmpty
         // Someone who has already started does not need the invitation again.
         if step == 0 && (store.unfinishedPage != nil || store.stage == .draft) { step = 1 }
     }
@@ -433,60 +503,43 @@ struct BusinessRegistration: View {
         }
     }
 
-    /// The two one-line answers go into the fields of the page.
+    /// The answers in parts go into the fields of the page.
     private func gather() {
-        let written = Self.split(address.trimmingCharacters(in: .whitespacesAndNewlines))
-        page.address = written.street
-        page.city = written.city
-        let found = Self.contact(contact)
-        if let email = found.email {
-            page.email = email
-            page.phone = nil
-        } else if let phone = found.phone {
-            page.phone = phone
+        let before = page.address
+        page.address = address.line
+        page.city = address.town.trimmed
+        if page.address != before {
+            page.latitude = nil
+            page.longitude = nil
         }
+        phone.tidy()
+        page.phone = phone.line
+        page.email = email.trimmed.isEmpty ? nil : email.trimmed
     }
 
-    /// One line of address becomes street, town, region and a pin. What the map does not know is taken as written.
+    /// The region and the pin for the map. What the map does not know is taken as written.
     private func locate() async {
         gather()
-        let line = address.trimmingCharacters(in: .whitespacesAndNewlines)
-        let country = ResidenceCountry(rawValue: page.countryCode) ?? .switzerland
-        guard let mark = try? await CLGeocoder().geocodeAddressString("\(line), \(country.nativeName)", in: nil, preferredLocale: Locale(identifier: "de_\(country.rawValue)")).first,
-              let found = ResidenceCountry(rawValue: mark.isoCountryCode ?? "") else { return }
-        page.latitude = mark.location?.coordinate.latitude
-        page.longitude = mark.location?.coordinate.longitude
-        // "Zürich" stays the way it was written; only a street on its own needs the map to name the town.
-        if let city = mark.locality, page.address == nil { page.city = city }
-        page.countryCode = found.rawValue
-        let areas = CountryCatalog.subdivisions(for: found)
-        if let area = areas.first(where: { $0.name == mark.administrativeArea || HolidayCatalog.regionKey($0.code) == mark.administrativeArea }) {
-            page.subdivisionCode = area.code
-        } else if found != country, let first = areas.first {
-            page.subdivisionCode = first.code
+        // Half a number or half an e-mail left behind the other answer is not sent.
+        if !phone.isValid { page.phone = nil }
+        if !Self.isEmail(email) { page.email = nil }
+        let country = country
+        let line = [address.street.trimmed, "\(address.postcode) \(address.town.trimmed)", country.nativeName].filter { !$0.isEmpty }.joined(separator: ", ")
+        if let mark = try? await CLGeocoder().geocodeAddressString(line, in: nil, preferredLocale: Locale(identifier: "de_\(country.rawValue)")).first,
+           mark.isoCountryCode == country.rawValue {
+            page.latitude = mark.location?.coordinate.latitude
+            page.longitude = mark.location?.coordinate.longitude
+            if let area = CountryCatalog.subdivisions(for: country).first(where: { $0.name == mark.administrativeArea || HolidayCatalog.regionKey($0.code) == mark.administrativeArea }) {
+                page.subdivisionCode = area.code
+            }
         }
         page.serviceArea = [page.subdivisionCode]
     }
 
-    /// A phone number or an e-mail address, whichever was written.
-    nonisolated static func contact(_ line: String) -> (phone: String?, email: String?) {
-        let text = line.trimmingCharacters(in: .whitespacesAndNewlines)
-        if text.contains("@") {
-            let sides = text.split(separator: "@", omittingEmptySubsequences: false)
-            let isEmail = sides.count == 2 && !sides[0].isEmpty && sides[1].contains(".") && !sides[1].hasPrefix(".") && !sides[1].hasSuffix(".") && !text.contains(" ")
-            return (nil, isEmail ? text : nil)
-        }
-        let isPhone = text.filter(\.isNumber).count >= 7 && text.allSatisfy { $0.isNumber || "+-()/. ".contains($0) }
-        return (isPhone ? text : nil, nil)
-    }
-
-    /// "Bahnhofstrasse 12, 8001 Zürich" → street and town without the postcode.
-    nonisolated static func split(_ line: String) -> (street: String?, city: String) {
-        let parts = line.split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        guard let last = parts.last else { return (nil, "") }
-        let town = last.split(separator: " ").drop { $0.allSatisfy(\.isNumber) }.joined(separator: " ")
-        let street = parts.dropLast().joined(separator: ", ")
-        return (street.isEmpty ? nil : street, town.isEmpty ? last : town)
+    nonisolated static func isEmail(_ line: String) -> Bool {
+        let text = line.trimmed
+        let sides = text.split(separator: "@", omittingEmptySubsequences: false)
+        return sides.count == 2 && !sides[0].isEmpty && sides[1].contains(".") && !sides[1].hasPrefix(".") && !sides[1].hasSuffix(".") && !text.contains(" ")
     }
 }
 
@@ -522,5 +575,132 @@ struct BusinessFlow: Layout {
             defer { point.x += size.width + spacing; rowHeight = max(rowHeight, size.height) }
             return CGRect(origin: point, size: size)
         }
+    }
+}
+
+// MARK: - Invitation
+
+/// The street at night with a shop that could be yours. A guest is asked for an account first: the page, the customers
+/// and the bookings have to belong to somebody.
+struct BusinessWelcome: View {
+    var isGuest = false
+    let startsDark: Bool
+    let start: () -> Void
+    var signIn: () -> Void = {}
+
+    @EnvironmentObject private var store: BusinessModeStore
+    @Environment(\.businessScale) private var scale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        GeometryReader { geometry in
+            let top = geometry.safeAreaInsets.top
+            ZStack(alignment: .topLeading) {
+                Color(red: 0.043, green: 0.047, blue: 0.04).ignoresSafeArea()
+                BusinessNight(ground: 302 * scale + top)
+                    .ignoresSafeArea()
+                BusinessShop(name: "bm.sample_name".localized, category: .beauty, width: 360 * scale, ignites: startsDark)
+                    .offset(x: 2 * scale, y: 58 * scale)
+                SweezyCompanionPicture(pose: .welcome)
+                    .frame(width: 156 * scale)
+                    .frame(height: 168 * scale, alignment: .top)
+                    .clipped()
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0.84), .init(color: .clear, location: 1)], startPoint: .top, endPoint: .bottom))
+                    .businessPop(delay: 0.3)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .offset(x: 14 * scale, y: 146 * scale)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack {
+                        Spacer()
+                        Button("bm.welcome.later".localized) { store.switchMode(toBusiness: false, from: CGPoint(x: geometry.size.width - 50, y: top + 22), animated: !reduceMotion) }
+                            .font(.system(size: 16, weight: .semibold))
+                            .foregroundStyle(BusinessInk.onCard)
+                            .frame(minWidth: 60, minHeight: 44)
+                            .accessibilityIdentifier("business.welcome.later")
+                    }
+                    Spacer(minLength: 300 * scale)
+                    BusinessHeading(
+                        first: (isGuest ? "bm.guest.title1" : "bm.welcome.title1").localized,
+                        marked: (isGuest ? "bm.guest.title2" : "bm.welcome.title2").localized, size: 35
+                    )
+                    HStack(alignment: .top, spacing: 10) {
+                        promise("storefront", JourneyCategoryPalette.lime, "bm.welcome.page")
+                        promise("mappin.and.ellipse", JourneyCategoryPalette.sky, "bm.welcome.map")
+                        promise("calendar", JourneyCategoryPalette.teal, "bm.welcome.booking")
+                    }
+                    .padding(.top, 30)
+                    .businessRise(3)
+                    Spacer(minLength: 16)
+                    if isGuest {
+                        BusinessPrimaryButton(title: "bm.guest.register".localized, trailingIcon: "arrow.right", hasSnow: true, action: start)
+                            .accessibilityIdentifier("business.guest.register")
+                        Button("bm.guest.sign_in".localized, action: signIn)
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .contentShape(Rectangle())
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("business.guest.sign_in")
+                    } else {
+                        Text("bm.welcome.free".localized)
+                            .font(.system(size: 15))
+                            .foregroundStyle(BusinessInk.onCard)
+                            .frame(maxWidth: .infinity)
+                            .padding(.bottom, 16)
+                        BusinessPrimaryButton(title: "bm.welcome.start".localized, trailingIcon: "arrow.right", hasSnow: true, action: start)
+                            .accessibilityIdentifier("business.welcome.start")
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, isGuest ? 4 : 12)
+                .frame(maxWidth: 560)
+                .frame(maxWidth: .infinity)
+            }
+        }
+        .environment(\.colorScheme, .dark)
+        // A dark clock on a night sky cannot be read, and the invitation is a full-screen poster anyway.
+        .statusBarHidden()
+    }
+
+    private func promise(_ icon: String, _ swatch: JourneyCategorySwatch, _ key: String) -> some View {
+        VStack(spacing: 10) {
+            Image(systemName: icon)
+                .font(.system(size: 23, weight: .semibold))
+                .foregroundStyle(swatch.ink)
+                .frame(width: 56, height: 56)
+                .background(swatch.fill, in: RoundedRectangle(cornerRadius: 19, style: .continuous))
+                .environment(\.colorScheme, .light)
+            Text(key.localized)
+                .font(.system(size: 15, weight: .bold))
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The business side without an account. Signing in leads on from here, not back to the usual app.
+struct BusinessGuestPage: View {
+    private enum Sheet: String, Identifiable {
+        case entry, login
+        var id: String { rawValue }
+    }
+
+    @EnvironmentObject private var store: BusinessModeStore
+    @State private var startsDark = false
+    @State private var sheet: Sheet?
+
+    var body: some View {
+        BusinessWelcome(isGuest: true, startsDark: startsDark) { sheet = .entry } signIn: { sheet = .login }
+            .onAppear { startsDark = store.wipe == nil }
+            .sheet(item: $sheet) { sheet in
+                switch sheet {
+                case .entry: AuthEntryView(showsCloseButton: true) { self.sheet = nil }
+                case .login: LoginView(onRequestRegistration: { self.sheet = .entry })
+                }
+            }
     }
 }

@@ -121,28 +121,26 @@ final class FirstWeekChecklistService: ObservableObject {
         }
     }
     
+    /// One reminder per morning. Clears what earlier plans left behind: their tasks are gone, and nobody else would.
     func scheduleReminders(using notificationService: any NotificationServiceProtocol) async -> Bool {
-        var scheduledAny = false
-        for idx in tasks.indices {
-            // Cancel old
-            tasks[idx].notificationIds.forEach { notificationService.cancelNotification(with: $0) }
-            tasks[idx].notificationIds.removeAll()
-            
-            // Schedule: 1 day before and 2 hours before
-            let dayBefore = Calendar.current.date(byAdding: .day, value: -1, to: tasks[idx].dueDate) ?? tasks[idx].dueDate
-            let twoHoursBefore = Calendar.current.date(byAdding: .hour, value: -2, to: tasks[idx].dueDate) ?? tasks[idx].dueDate
-            
-            // Each task needs its own identifiers; a shared one made every task overwrite the last.
-            let id1 = "fw_\(tasks[idx].id.uuidString)_d1"
-            let id2 = "fw_\(tasks[idx].id.uuidString)_h2"
-            let title = "Наближається дедлайн".localized
-            let body = tasks[idx].displayTitle
-            let scheduledDayBefore = await notificationService.scheduleReminder(id: id1, title: title, body: body, at: dayBefore)
-            let scheduledTwoHoursBefore = await notificationService.scheduleReminder(id: id2, title: title, body: body, at: twoHoursBefore)
-            scheduledAny = scheduledAny || scheduledDayBefore || scheduledTwoHoursBefore
-            tasks[idx].notificationIds = [id1, id2]
+        let mornings = PlanReminderPreference.isEnabled ? PlanMorning.all(for: tasks) : []
+        let current = Set(mornings.map(\.id))
+        for request in await notificationService.getPendingNotifications()
+        where request.identifier.hasPrefix(PlanMorning.prefix) && !current.contains(request.identifier) {
+            notificationService.cancelNotification(with: request.identifier)
         }
-        return scheduledAny
+
+        var scheduled: [PlanMorning] = []
+        for morning in mornings
+        where await notificationService.scheduleReminder(id: morning.id, title: morning.title, body: morning.body, at: morning.date) {
+            scheduled.append(morning)
+        }
+        for index in tasks.indices {
+            let task = tasks[index].id
+            let ids = scheduled.filter { $0.tasks.contains { $0.id == task } }.map(\.id)
+            if tasks[index].notificationIds != ids { tasks[index].notificationIds = ids }
+        }
+        return !scheduled.isEmpty
     }
     
     private func load() {

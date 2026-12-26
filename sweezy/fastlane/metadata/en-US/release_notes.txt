@@ -1,9 +1,17 @@
-Sweezy 2.5 – lighter, simpler and more useful every day.
+Sweezy 2.5 has a light design and many new tools.
 
-• New light design across the app: your next step, tools and fresh guides on one calm home screen.
-• German letters for Switzerland, Germany and Austria: resignation, ending a lease, health insurance, Jobcenter, power of attorney and more – ready as a PDF.
-• Public holidays for every canton and German/Austrian state, 2026–2028.
-• German terms in guides: tap an underlined word for translation, pronunciation and "My words".
-• My situations: step-by-step plans for a new job, a baby, moving, starting school, a driving licence and more.
-• Redesigned services, events and AI trip planner; a "Free" filter for events.
-• A calmer map: the selected place stays on top.
+• Explain a letter: scan a letter and see what it says, what to do and by when.
+• German letters for Switzerland, Germany and Austria as a PDF: ending a job or a lease, Krankenkasse, Jobcenter, power of attorney and more.
+• Tax return help for all three countries, and for Switzerland also the Krankenkasse and the premium reduction.
+• New CV builder, an application kit for each job and interview practice.
+• My situations: plans for a new job, a baby, a move, school, a driving licence and more.
+• Public holidays for every canton and every German and Austrian state, 2026 to 2028.
+• German terms in guides: tap an underlined word for its translation and pronunciation, and add it to "My words".
+• New map: pick what you need and see only those places.
+• Business mode: your page, requests, bookings and customers in the same account.
+• Redesigned chat, and new forms for listings and events.
+• Home-screen widget with your next step and your nearest deadline.
+
+Sweezy Plus and the business plans are optional subscriptions. They renew automatically until you cancel. Guides, your plan and deadlines stay free.
+Terms: https://www.sweezy.world/terms
+Privacy: https://www.sweezy.world/privacy

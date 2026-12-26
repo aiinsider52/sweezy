@@ -13,7 +13,7 @@ struct JourneyMapView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @StateObject private var model = MapScreenModel()
-    @StateObject private var festiveMarkets = FestiveMarketsModel()
+    @StateObject private var festiveMarkets = FestiveMarketsModel.shared
     @StateObject private var marketLocator = FestiveMarketLocator()
     @ObservedObject private var subscription = SubscriptionManager.shared
 

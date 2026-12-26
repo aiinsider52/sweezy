@@ -40,6 +40,7 @@ Return JSON only: {{"decision":"approved"|"rejected","reason":"..."|null}}
             if image_url and image_url.startswith("https://"):
                 content.append({"type": "input_image", "image_url": image_url})
             response = await client.responses.create(
+                store=False,
                 model="gpt-4.1-mini", input=[{"role": "user", "content": content}]
             )
             data = json.loads(getattr(response, "output_text", "") or "{}")

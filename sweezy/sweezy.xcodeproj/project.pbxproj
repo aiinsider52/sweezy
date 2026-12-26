@@ -522,7 +522,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = sweezy/sweezy.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 32;
+				CURRENT_PROJECT_VERSION = 34;
 				DEVELOPMENT_TEAM = 4538FQ4SA4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -532,10 +532,10 @@
 				"GOOGLE_REVERSED_CLIENT_ID[arch=*]" = "com.googleusercontent.apps.795204255745-fgjlja5gud9g9tdfbcegfe8k3ubflqe5";
 				INFOPLIST_FILE = sweezy/Info.plist;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Камера може знадобитися для сканування документів або QR‑кодів.";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Використовуємо Face ID для розблокування додатку та підтвердження дій.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Sweezy uses the camera to scan a letter you want explained. The text is read on this device and the photo is not uploaded.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Sweezy uses Face ID to unlock the app if you turn on this lock in Settings.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Локація потрібна для відображення найближчих сервісів та релевантних гідів.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Доступ до Фото потрібен для збереження або вибору зображень документів.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Sweezy uses only the photos you choose: a letter you want explained, or a picture for your CV, your listing or your business page.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -565,7 +565,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = sweezy/sweezy.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 32;
+				CURRENT_PROJECT_VERSION = 34;
 				DEVELOPMENT_TEAM = 4538FQ4SA4;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -575,10 +575,10 @@
 				"GOOGLE_REVERSED_CLIENT_ID[arch=*]" = "com.googleusercontent.apps.795204255745-fgjlja5gud9g9tdfbcegfe8k3ubflqe5";
 				INFOPLIST_FILE = sweezy/Info.plist;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Камера може знадобитися для сканування документів або QR‑кодів.";
-				INFOPLIST_KEY_NSFaceIDUsageDescription = "Використовуємо Face ID для розблокування додатку та підтвердження дій.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Sweezy uses the camera to scan a letter you want explained. The text is read on this device and the photo is not uploaded.";
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "Sweezy uses Face ID to unlock the app if you turn on this lock in Settings.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Локація потрібна для відображення найближчих сервісів та релевантних гідів.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Доступ до Фото потрібен для збереження або вибору зображень документів.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Sweezy uses only the photos you choose: a letter you want explained, or a picture for your CV, your listing or your business page.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -677,7 +677,7 @@
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_ENTITLEMENTS = SweezyWidget/SweezyWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 32;
+				CURRENT_PROJECT_VERSION = 34;
 				DEVELOPMENT_TEAM = 4538FQ4SA4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SweezyWidget/Info.plist;
@@ -705,7 +705,7 @@
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_ENTITLEMENTS = SweezyWidget/SweezyWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 32;
+				CURRENT_PROJECT_VERSION = 34;
 				DEVELOPMENT_TEAM = 4538FQ4SA4;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = SweezyWidget/Info.plist;

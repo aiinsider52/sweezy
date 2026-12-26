@@ -56,6 +56,14 @@ def _load_json_lists(seed_dir: Path, names: list[str]) -> list[dict[str, Any]]:
     return rows
 
 
+def _seed_visibility(raw: dict[str, Any]) -> dict[str, Any]:
+    """Seeds without a language are the original Ukrainian set. The app ships fuller copies of the
+    others, so they start hidden, as migration 0050 leaves them in an older database."""
+    language = str(raw.get("language") or "uk").strip().lower()
+    served = language == "uk"
+    return {"language": language, "is_published": served, "status": "published" if served else "draft"}
+
+
 def _seed_guides(db: Session, seed_dir: Path) -> int:
     if db.query(Guide.id).first() is not None:
         return 0
@@ -114,9 +122,8 @@ def _seed_guides(db: Session, seed_dir: Path) -> int:
                 image_url=raw.get("heroImage") or raw.get("image_url"),
                 source_url=source_url,
                 source_title=source_title,
-                is_published=True,
-                status="published",
                 version=int(raw.get("version") or 1),
+                **_seed_visibility(raw),
             )
         )
         created += 1
@@ -152,8 +159,7 @@ def _seed_checklists(db: Session, seed_dir: Path) -> int:
                 title=str(title),
                 description=description,
                 items=items,
-                is_published=True,
-                status="published",
+                **_seed_visibility(raw),
             )
         )
         created += 1

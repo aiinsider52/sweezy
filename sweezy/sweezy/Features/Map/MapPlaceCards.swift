@@ -111,9 +111,9 @@ struct MapItemPicture: View {
         case .place(let place):
             PlacePhotoView(place: place, symbolSize: symbolSize)
         case .highlight(let place):
-            filled { Image(place.imageName).resizable().scaledToFill() }
+            filled { BundledPicture(name: place.imageName, size: .tile) }
         case .market(let event):
-            filled { JourneyRemoteImage(url: event.imageURL, fallbackAsset: EventCoverImage.fallbackName(for: event)) }
+            filled { JourneyRemoteImage(url: event.imageURL, fallbackAsset: EventCoverImage.fallbackName(for: event), size: .tile) }
         }
     }
 

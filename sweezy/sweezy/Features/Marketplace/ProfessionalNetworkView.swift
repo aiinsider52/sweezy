@@ -1305,21 +1305,7 @@ private struct NetworkSpotlightPhoto: View {
                     .scaledToFill()
             } else if let raw = profile.avatarURL,
                       let url = APIClient.resolveMediaURL(raw) {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image.resizable().scaledToFill()
-                    case .failure:
-                        fallback
-                    case .empty:
-                        ZStack {
-                            fallback
-                            ProgressView().tint(JourneyVisual.lime)
-                        }
-                    @unknown default:
-                        fallback
-                    }
-                }
+                CachedAsyncImage(url: url) { fallback }
             } else {
                 fallback
             }
@@ -1410,7 +1396,7 @@ private struct NetworkAvatar: View {
     var body: some View {
         Group {
             if let raw = profile.avatarURL, let url = URL(string: raw) {
-                AsyncImage(url: url) { image in image.resizable().scaledToFill() } placeholder: { fallback }
+                CachedAsyncImage(url: url, size: .thumbnail) { fallback }
             } else { fallback }
         }
         .frame(width: size, height: size)

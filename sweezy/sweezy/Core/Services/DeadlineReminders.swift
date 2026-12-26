@@ -123,7 +123,7 @@ enum DeadlineReminderPreference {
 
 extension LifeAdminService {
     static let reminderLeadDays = [30, 7, 1]
-    static let reminderPrefix = "life.expiry."
+    nonisolated static let reminderPrefix = "life.expiry."
     /// iOS keeps at most 64 pending local notifications for the whole app; leave room for the rest.
     static let maxRemindedItems = 12
 

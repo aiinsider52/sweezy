@@ -774,6 +774,7 @@ async def translate_job_description(
 
     client = AsyncOpenAI(api_key=settings.OPENAI_API_KEY)
     response = await client.responses.create(
+        store=False,
         model=settings.OPENAI_MODEL,
         instructions=(
             f"Translate supplied job description into {target}. Preserve headings, lists, salary, workload, "

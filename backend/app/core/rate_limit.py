@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import os
 
+from limits import parse
 from slowapi import Limiter
 from slowapi.util import get_remote_address
 from starlette.requests import Request
@@ -48,3 +49,13 @@ limiter = Limiter(
     swallow_errors=True,
     in_memory_fallback_enabled=bool(_uri),
 )
+
+
+def allow(limit: str, *keys: str) -> bool:
+    """Count one use against a limit that is not tied to a route, e.g. allow("10/day", "apply", user_id)."""
+    if not limiter.enabled:
+        return True
+    try:
+        return limiter.limiter.hit(parse(limit), *keys)
+    except Exception:  # noqa: BLE001 - like swallow_errors above: a broken counter blocks nobody
+        return True

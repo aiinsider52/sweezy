@@ -11,14 +11,14 @@ Fill ASC **App Privacy** to match `sweezy/sweezy/Resources/PrivacyInfo.xcprivacy
 
 | Section in ASC | Data type | Purposes | What it is in Sweezy |
 |---|---|---|---|
-| Contact Info | Name | App Functionality | Name in the profile, contact person of a business, customers a business adds |
+| Contact Info | Name | App Functionality | Name in the profile, contact person of a business, customers a business adds, a job application sent inside Sweezy |
 | Contact Info | Email Address | App Functionality | Sign-in and codes, contact on listings, events and business pages |
-| Contact Info | Phone Number | App Functionality | Contact on listings, events and business pages, customers a business adds |
+| Contact Info | Phone Number | App Functionality | Contact on listings, events and business pages, customers a business adds, a job application sent inside Sweezy |
 | Contact Info | Physical Address | App Functionality | Address of a business or an event |
 | Location | Coarse Location | App Functionality | Country, canton and city from the profile, listings and events |
 | User Content | Emails or Text Messages | App Functionality | Chat messages. With the AI receptionist on, recent messages also go to OpenAI |
 | User Content | Photos or Videos | App Functionality | Photos of listings, avatar, logo and cover of a business. Not the photo of a letter |
-| User Content | Other User Content | App Functionality | Listings, events, bookings, reviews, reports, job applications, suggested places, questions to experts, texts sent to AI |
+| User Content | Other User Content | App Functionality | Listings, events, bookings, reviews, reports, job applications with their letters and notes, the CV of an application sent inside Sweezy, suggested places, questions to experts, texts sent to AI |
 | Search History | Search History | App Functionality | Keywords of saved job alerts |
 | Identifiers | User ID | App Functionality, Analytics | Account ID, Apple or Google sign-in ID |
 | Identifiers | Device ID | App Functionality, Analytics | Push token, random install ID in the statistics |
@@ -46,7 +46,9 @@ Notes:
 - Financial Info: tax and Krankenkasse answers stay on the phone
 - Health, Browsing History, Audio Data
 
-CV, letters, deadlines and documents stay on the phone. Appointments are also copied to the user's own iCloud.
+CV, letters, deadlines and documents stay on the phone. The CV goes to our server only when a person sends an application
+inside Sweezy and agrees to it. The file is deleted when the application is withdrawn. Applications by email or on the page of
+an employer leave from the phone and do not pass our server. Appointments are also copied to the user's own iCloud.
 
 ## Third parties that receive data
 

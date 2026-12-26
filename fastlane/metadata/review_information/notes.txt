@@ -18,7 +18,7 @@ WHAT TO TEST
 1. Home, Directory (Guides and Tools), Map, Market and Settings tabs.
 2. Explain a letter: Directory → Tools, or the card on Home. Sign in, then "Scan a letter" or "Choose a photo" with a picture of any letter in German.
 3. CV builder: Directory → Tools → CV builder.
-4. Application kit and interview practice: Directory → Tools → Career Hub → open a job. The kit needs a saved CV.
+4. Jobs: Directory → Tools → Career Hub. Search works without an account. Open a job → Apply: check the CV, write a letter, then send it with your own Mail app or on the employer's page. The app asks afterwards whether you applied, it never sends an application by itself. Interview practice is on the same job page.
 5. Trip planner (Plus, profile country Switzerland): Directory → Tools → Discover Switzerland.
 6. Chat requires two accounts and an approved listing.
 
@@ -28,7 +28,8 @@ HOW THE AI FEATURES WORK
 - CV: better wording and a German version. Application kit: a motivation letter and advice for one job. Interview practice: questions and feedback on typed answers.
 - Before the first letter, CV text, application kit or interview answer is sent, the app names OpenAI and asks for permission. After "Cancel" nothing is sent.
 - Free uses: 3 letters, 3 CV actions, 3 application kits, 14 interview answers. After that the Plus screen opens.
-- Job matching (Career Hub): compares the wanted job, skills and level with vacancies. Name and contacts are not sent.
+- Match with the CV on job pages: worked out on the device, without AI.
+- "Best for me" order in the job list: compares the wanted job, skills and level with vacancies. Name and contacts are not sent.
 - Trip planner: sends the starting place, budget, time, transport, weather and whether children come along.
 - AI receptionist (Business plan): drafts or sends answers to customer messages. The owner sets it up and can switch it off.
 

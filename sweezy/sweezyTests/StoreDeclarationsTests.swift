@@ -79,11 +79,23 @@ struct StoreDeclarationsTests {
         let notes = try storeText("review_information", "notes")
         for product in [
             "sweezy_plus_monthly", "sweezy_plus_yearly",
-            "sweezy_business_pro_monthly", "sweezy_business_max_monthly", "sweezy_business_boost_7d"
+            "sweezy_business_pro_monthly", "sweezy_business_max_monthly", "sweezy_business_boost_7d",
+            "sweezy_business_pro_yearly", "sweezy_business_max_yearly"
         ] {
             #expect(notes.contains(product))
         }
         #expect(!notes.localizedCaseInsensitiveContains("no in-app purchases"))
+    }
+
+    /// Prices differ by country and the launch price ends, so no store text names them (guideline 2.3.7).
+    @Test(arguments: storeLocales)
+    func storeTextsNameNoBusinessPrice(locale: String) throws {
+        for name in ["subtitle", "promotional_text", "description", "release_notes"] {
+            let text = try storeText(locale, name)
+            for word in ["80 %", "80%", "90 %", "90%", "CHF 19", "CHF 29", "START80", "START90"] {
+                #expect(!text.contains(word), "\(locale)/\(name)")
+            }
+        }
     }
 
     @Test(arguments: storeLocales)

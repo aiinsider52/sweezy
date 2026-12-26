@@ -22,7 +22,7 @@ Fill ASC **App Privacy** to match `sweezy/sweezy/Resources/PrivacyInfo.xcprivacy
 | Search History | Search History | App Functionality | Keywords of saved job alerts |
 | Identifiers | User ID | App Functionality, Analytics | Account ID, Apple or Google sign-in ID |
 | Identifiers | Device ID | App Functionality, Analytics | Push token, random install ID in the statistics |
-| Purchases | Purchase History | App Functionality, Analytics | Product, status and transaction ID of Plus, business plans and boost |
+| Purchases | Purchase History | App Functionality, Analytics | Product, status and transaction ID of Plus, business plans and boost. A keyed hash of the App Store download number, to give a free boost only once |
 | Usage Data | Product Interaction | App Functionality, Analytics | Opened screens and actions (only with consent), number of free uses spent |
 | Usage Data | Advertising Data | Analytics | Which Apple Search Ads campaign led to the install (only with consent) |
 | Diagnostics | Crash Data | App Functionality | Sentry crash reports, see below |
@@ -35,6 +35,10 @@ Notes:
   because they leave the phone and we do not control how long OpenAI keeps them.
 - **Crash Data:** the Sentry package is not linked in the project now, so no crash report leaves the phone. The type stays
   declared because the code sends the user ID as soon as the package is added.
+- **Free boost and free days:** the server keeps keyed hashes of the App Store download number, UID, phone and address of a
+  business for up to 24 months, also after the account is deleted, only to prevent a second free use. No new data type:
+  phone, address and purchases are declared above. A keyed hash is still personal data, do not call it anonymous. The same
+  sentence is in the app (Settings, privacy) and must be on https://www.sweezy.world/privacy before the free boost is on.
 - **Residence status:** Apple's list has no exact type for it. It is declared as Other Data. Decide with a lawyer whether it
   belongs to Sensitive Info instead, and then change the manifest too.
 

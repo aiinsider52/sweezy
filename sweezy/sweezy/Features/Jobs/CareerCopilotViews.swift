@@ -69,7 +69,7 @@ struct ApplicationKitView: View {
                 #endif
             }
             .fullScreenCover(isPresented: $showInterview) {
-                InterviewCoachView(job: job, cvSummary: kit?.cvSummary ?? cv?.personal.summary ?? "", preferredLanguage: letterLanguage)
+                VacancyInterviewView(vacancy: .init(item: job, cvSummary: kit?.cvSummary ?? cv?.personal.summary ?? "", language: letterLanguage))
             }
         }
     }

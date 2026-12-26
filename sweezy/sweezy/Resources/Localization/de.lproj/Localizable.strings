@@ -4608,7 +4608,7 @@
 "paywall.member.sync.retry" = "Nochmal versuchen";
 "paywall.sticker.career" = "Bewerbungen";
 "paywall.sticker.promo" = "Hervorheben";
-"paywall.default.subtitle" = "Briefe, Jobs und Lebenslauf ohne Limit. Ratgeber, Plan und Fristen bleiben gratis.";
+"paywall.default.subtitle" = "Briefe, Lebenslauf und Bewerbungspaket ohne Limit. Ratgeber, Plan und Fristen bleiben gratis.";
 "a11y.refresh" = "Aktualisieren";
 "a11y.send" = "Senden";
 "lock.unlock_with" = "Mit %@ entsperren";
@@ -5863,7 +5863,7 @@
 "privacy.point.phone.title" = "Persönliches bleibt auf dem Handy";
 "privacy.point.phone.text" = "Lebenslauf, Briefe, Fristen und Steuerangaben liegen hier. Termine werden auch in deine iCloud kopiert.";
 "privacy.point.ai.title" = "Die KI bekommt nur, wonach du fragst";
-"privacy.point.ai.text" = "Der Text eines Briefs, Lebenslaufs oder einer Frage geht über unseren Server an OpenAI. Das Foto des Briefs bleibt auf dem Handy.";
+"privacy.point.ai.text" = "Der Text eines Briefs, Lebenslaufs, einer Frage oder eines Gesprächs im Trainer geht über unseren Server an OpenAI. Das Foto des Briefs bleibt auf dem Handy. Deine Stimme im Trainer auch.";
 "privacy.point.stats.title" = "Statistik nur mit deinem Ja";
 "privacy.point.stats.text" = "Ohne Name, E-Mail und genauen Ort. Ausschalten kannst du sie in den Einstellungen unter «Analyse».";
 "privacy.point.pay.title" = "Apple wickelt Zahlungen ab";

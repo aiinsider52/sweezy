@@ -19,7 +19,7 @@ Fill ASC **App Privacy** to match `sweezy/sweezy/Resources/PrivacyInfo.xcprivacy
 | User Content | Emails or Text Messages | App Functionality | Chat messages. With the AI receptionist on, recent messages also go to OpenAI |
 | User Content | Photos or Videos | App Functionality | Photos of listings and photos sent in a chat, avatar, logo and cover of a business. Not the photo of a letter |
 | User Content | Audio Data | App Functionality | Voice messages sent in a chat |
-| User Content | Other User Content | App Functionality | Listings, events, bookings, reviews, reports, job applications, suggested places, questions to experts, texts sent to AI |
+| User Content | Other User Content | App Functionality | Listings, events, bookings, reviews, reports, job applications, suggested places, questions to experts, texts sent to AI (also what is said in the speaking trainer, as text) |
 | Search History | Search History | App Functionality | Keywords of saved job alerts |
 | Identifiers | User ID | App Functionality, Analytics | Account ID, Apple or Google sign-in ID |
 | Identifiers | Device ID | App Functionality, Analytics | Push token, random install ID in the statistics |
@@ -32,10 +32,13 @@ Fill ASC **App Privacy** to match `sweezy/sweezy/Resources/PrivacyInfo.xcprivacy
 
 Notes:
 
-- **Texts sent to AI** (letter, CV, application kit, interview answers) are not stored by our server. They are declared
+- **Texts sent to AI** (letter, CV, application kit, interview answers, conversations in the speaking trainer) are not stored by our server. They are declared
   because they leave the phone and we do not control how long OpenAI keeps them.
 - **Photos and voice messages of a chat** are kept with the message. Deleted ones leave the server after 7 days, or when an
-  open report about them is closed. They are not sent to OpenAI. The microphone is used only while a voice message is recorded.
+  open report about them is closed. They are not sent to OpenAI. In the chat the microphone is used only while a voice message is recorded.
+- **Speaking trainer:** speech becomes text on the phone. No audio is written to a file or sent, so it adds nothing to Audio Data, which is
+  declared for the voice messages of the chat. The
+  server keeps counters only: scene, level, number of answers and times, with the account. This belongs to Product Interaction.
 - **Crash Data:** the Sentry package is not linked in the project now, so no crash report leaves the phone. The type stays
   declared because the code sends the user ID as soon as the package is added.
 - **Free boost and free days:** the server keeps keyed hashes of the App Store download number, UID, phone and address of a
@@ -53,7 +56,7 @@ Notes:
 - Financial Info: tax and Krankenkasse answers stay on the phone
 - Health, Browsing History
 
-CV, letters, deadlines and documents stay on the phone. Appointments are also copied to the user's own iCloud.
+CV, letters, deadlines and documents stay on the phone. So do level, words and the last conversation of the speaking trainer. Appointments are also copied to the user's own iCloud.
 
 ## Third parties that receive data
 

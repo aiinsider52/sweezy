@@ -5,4 +5,5 @@
 "NSFaceIDUsageDescription" = "Sweezy uses Face ID to unlock the app if you turn on this lock in Settings.";
 "NSPhotoLibraryUsageDescription" = "Sweezy uses only the photos you choose: for a chat, a letter you want explained, your CV, your listing or your business page.";
 "NSPhotoLibraryAddUsageDescription" = "Sweezy saves a photo from a chat to your library when you ask for it.";
-"NSMicrophoneUsageDescription" = "Sweezy records a voice message when you tap the microphone in a chat.";
+"NSMicrophoneUsageDescription" = "Sweezy listens to you in the speaking trainer: this phone turns your speech into text and no recording is saved. In the chat, a voice message goes to the other person only when you send it.";
+"NSSpeechRecognitionUsageDescription" = "Sweezy recognises your speech on this phone to show what you say as text in the speaking trainer.";

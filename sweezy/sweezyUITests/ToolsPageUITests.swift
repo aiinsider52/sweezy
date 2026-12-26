@@ -2,7 +2,7 @@ import XCTest
 
 /// The tools page: every tile opens its own screen, and swiping back returns to the page.
 final class ToolsPageUITests: XCTestCase {
-    private let everywhere = ["letters", "myPlan", "deadlines", "holidays", "appointments", "digest", "taxes", "documents",
+    private let everywhere = ["letters", "language", "interview", "myPlan", "deadlines", "holidays", "appointments", "digest", "taxes", "documents",
                               "templates", "officeVisit", "careerHub", "cv", "experts", "glossary", "usefulServices"]
     private let onlySwitzerland = ["healthInsurance", "discoverSwitzerland", "cityHub", "roadmap", "moments"]
 
@@ -10,7 +10,7 @@ final class ToolsPageUITests: XCTestCase {
 
     @MainActor
     func testTimeAndPaperToolsOpen() throws {
-        try openEach(["letters", "myPlan", "deadlines", "holidays", "appointments", "digest", "taxes", "documents", "templates", "officeVisit"])
+        try openEach(["letters", "language", "interview", "myPlan", "deadlines", "holidays", "appointments", "digest", "taxes", "documents", "templates", "officeVisit"])
     }
 
     @MainActor

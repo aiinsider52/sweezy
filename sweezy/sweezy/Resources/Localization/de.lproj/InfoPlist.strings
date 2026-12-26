@@ -5,4 +5,5 @@
 "NSFaceIDUsageDescription" = "Sweezy nutzt Face ID, um die App zu entsperren, wenn du diese Sperre in den Einstellungen einschaltest.";
 "NSPhotoLibraryUsageDescription" = "Sweezy nutzt nur die Fotos, die du auswählst: für einen Chat, einen Brief zum Erklären, deinen Lebenslauf, dein Inserat oder deine Business-Seite.";
 "NSPhotoLibraryAddUsageDescription" = "Sweezy sichert ein Foto aus einem Chat in deiner Mediathek, wenn du das möchtest.";
-"NSMicrophoneUsageDescription" = "Sweezy nimmt eine Sprachnachricht auf, wenn du im Chat auf das Mikrofon tippst.";
+"NSMicrophoneUsageDescription" = "Sweezy hört dir im Sprachtrainer zu: Das Handy macht aus deiner Stimme Text, die Aufnahme wird nicht gespeichert. Im Chat geht eine Sprachnachricht erst an die andere Person, wenn du sie sendest.";
+"NSSpeechRecognitionUsageDescription" = "Sweezy erkennt deine Sprache auf dem Handy, um im Sprachtrainer Gesagtes als Text zu zeigen.";

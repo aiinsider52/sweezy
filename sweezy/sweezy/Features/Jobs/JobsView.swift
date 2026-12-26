@@ -2786,7 +2786,7 @@ private struct JobDetailSheet: View {
                 ApplicationKitView(job: job, cv: cv, onUseLetter: onSaveLetter)
             }
             .fullScreenCover(isPresented: $showInterview) {
-                InterviewCoachView(job: job, cvSummary: cv?.personal.summary ?? "", preferredLanguage: CareerAPI.defaultLetterLanguage(for: job))
+                VacancyInterviewView(vacancy: .init(item: job, cvSummary: cv?.personal.summary ?? "", language: CareerAPI.defaultLetterLanguage(for: job)))
             }
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {

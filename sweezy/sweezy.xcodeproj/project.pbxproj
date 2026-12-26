@@ -535,7 +535,7 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Sweezy uses the camera to scan a letter or take a photo for a chat. The photo of a letter stays on this device, a chat photo goes only to the person you are writing to.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Sweezy uses Face ID to unlock the app if you turn on this lock in Settings.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Локація потрібна для відображення найближчих сервісів та релевантних гідів.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Sweezy records a voice message when you tap the microphone in a chat.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Sweezy listens to you in the speaking trainer: this phone turns your speech into text and no recording is saved. In the chat, a voice message goes to the other person only when you send it.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Sweezy saves a photo from a chat to your library when you ask for it.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Sweezy uses only the photos you choose: for a chat, a letter you want explained, your CV, your listing or your business page.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -580,7 +580,7 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Sweezy uses the camera to scan a letter or take a photo for a chat. The photo of a letter stays on this device, a chat photo goes only to the person you are writing to.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Sweezy uses Face ID to unlock the app if you turn on this lock in Settings.";
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Локація потрібна для відображення найближчих сервісів та релевантних гідів.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Sweezy records a voice message when you tap the microphone in a chat.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Sweezy listens to you in the speaking trainer: this phone turns your speech into text and no recording is saved. In the chat, a voice message goes to the other person only when you send it.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Sweezy saves a photo from a chat to your library when you ask for it.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Sweezy uses only the photos you choose: for a chat, a letter you want explained, your CV, your listing or your business page.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;

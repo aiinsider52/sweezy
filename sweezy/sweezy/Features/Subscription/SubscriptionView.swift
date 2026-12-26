@@ -11,6 +11,7 @@ enum SubscriptionSource: String {
     case letters
     case careerKit = "career_kit"
     case interview
+    case trainer
     case jobs
     case people
     case events
@@ -396,6 +397,10 @@ struct SubscriptionView: View {
     /// Only what Plus really unlocks today (App Review 3.1.2: describe what people get).
     private var benefitItems: [PlusBenefit] {
         let items: [PlusBenefit?] = [
+            // Only sold where it exists: the server can have the trainer switched off.
+            source == .trainer || TrainerQuotaStore.shared.availability == .open
+                ? PlusBenefit(icon: "mic.fill", title: "trainer.paywall.benefit".trainer, text: "trainer.paywall.benefit.text".trainer, swatch: JourneyCategoryPalette.lime)
+                : nil,
             PlusBenefit(icon: "envelope.open.fill", title: "paywall.benefit.letters".localized, text: "paywall.benefit.letters.text".localized, swatch: JourneyCategoryPalette.lime),
             PlusBenefit(icon: "wand.and.stars", title: "paywall.benefit.career".localized, text: selectedCountry.jobMarketPhrase, swatch: JourneyCategoryPalette.sky),
             PlusBenefit(icon: "doc.text.fill", title: "paywall.benefit.cv".localized, text: "paywall.benefit.cv.text".localized, swatch: JourneyCategoryPalette.sand),
@@ -419,6 +424,8 @@ struct SubscriptionView: View {
             return Pitch(title: "paywall.pitch.letters.title".localized, subtitle: "paywall.pitch.letters.subtitle".localized)
         case .careerKit, .interview, .cv, .jobs:
             return Pitch(title: "paywall.pitch.career.title".localized, subtitle: "paywall.pitch.career.subtitle".localized)
+        case .trainer:
+            return Pitch(title: "trainer.paywall.title".trainer, subtitle: "trainer.paywall.text".trainer)
         case .discovery where selectedCountry == .switzerland:
             return Pitch(title: "paywall.pitch.discovery.title".localized, subtitle: "paywall.pitch.discovery.subtitle".localized)
         case .marketplace:
@@ -433,6 +440,7 @@ struct SubscriptionView: View {
         let feature: String
         let limit: Int
         switch source {
+        case .trainer: return TrainerQuotaStore.shared.quota.flatMap { !$0.isPlus && $0.left == 0 ? "trainer.paywall.usage".trainer : nil }
         case .letters: feature = "letter_explain"; limit = 3
         case .careerKit: feature = "career_kit"; limit = 3
         case .interview: feature = "interview_turns"; limit = 14

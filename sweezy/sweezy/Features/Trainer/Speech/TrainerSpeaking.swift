@@ -35,14 +35,23 @@ protocol TrainerSpeaking: AnyObject {
     func hasVoice(language: String) -> Bool
     /// The best voice for this language is the simple one every iPhone has. A better one can be downloaded.
     func hasOnlyBasicVoice(language: String) -> Bool
+    /// The partner on the stage has to fit the voice.
+    func gender(language: String, country: ResidenceCountry) -> SpeechVoice.Gender
+}
+
+extension TrainerSpeaking {
+    func gender(language: String, country: ResidenceCountry) -> SpeechVoice.Gender { .unspecified }
 }
 
 /// What the choice of a voice depends on. `AVSpeechSynthesisVoice` cannot be made up in a test.
 struct SpeechVoice: Equatable {
+    enum Gender { case unspecified, male, female }
+
     let id: String
     let language: String
     /// 1 basic, 2 enhanced, 3 premium.
     let quality: Int
+    var gender = Gender.unspecified
 
     /// The best voice for a language: quality first, then the country, and the robotic Eloquence voices last.
     static func best(for language: String, country: ResidenceCountry, among voices: [SpeechVoice]) -> SpeechVoice? {
@@ -94,6 +103,8 @@ final class SystemTrainerSpeaker: NSObject, TrainerSpeaking, AVSpeechSynthesizer
 
     func hasOnlyBasicVoice(language: String) -> Bool { voice(language, .switzerland)?.quality == 1 }
 
+    func gender(language: String, country: ResidenceCountry) -> SpeechVoice.Gender { voice(language, country)?.gender ?? .unspecified }
+
     func speak(_ text: String, language: String, country: ResidenceCountry, pace: SpeechPace) async {
         stop()
         guard !text.trimmed.isEmpty, let voice = voice(language, country) else { return }
@@ -128,7 +139,8 @@ final class SystemTrainerSpeaker: NSObject, TrainerSpeaking, AVSpeechSynthesizer
     private func voice(_ language: String, _ country: ResidenceCountry) -> SpeechVoice? {
         if voices.isEmpty {
             voices = AVSpeechSynthesisVoice.speechVoices().map {
-                SpeechVoice(id: $0.identifier, language: $0.language, quality: $0.quality.rawValue)
+                SpeechVoice(id: $0.identifier, language: $0.language, quality: $0.quality.rawValue,
+                            gender: $0.gender == .male ? .male : $0.gender == .female ? .female : .unspecified)
             }
         }
         return SpeechVoice.best(for: language, country: country, among: voices)

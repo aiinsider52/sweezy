@@ -319,13 +319,18 @@ struct ChatHoldGesture: UIGestureRecognizerRepresentable {
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Start { Start() }
 
     func handleUIGestureRecognizerAction(_ press: UILongPressGestureRecognizer, context: Context) {
-        let point = context.converter.location(in: .global)
+        let point = context.converter.location(in: .global), start = context.coordinator.point
+        let way = CGSize(width: point.x - start.x, height: point.y - start.y)
         switch press.state {
         case .began:
             context.coordinator.point = point
             act(.down)
-        case .changed: act(.moved(CGSize(width: point.x - context.coordinator.point.x, height: point.y - context.coordinator.point.y)))
-        case .ended: act(.up)
+        case .changed: act(.moved(way))
+        case .ended:
+            // After a quick flick this is the only place that knows how far the finger came. Without it a recording that
+            // was thrown away would be sent.
+            act(.moved(way))
+            act(.up)
         case .cancelled, .failed: act(.lost)
         default: break
         }

@@ -16,6 +16,7 @@ struct JobEmployerService {
 
 /// The company, its vacancies and the people who answered.
 struct JobEmployerHubView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     private enum Route: Identifiable {
         case company, vacancy, application(APIClient.EmployerJobApplication)
 
@@ -78,13 +79,13 @@ struct JobEmployerHubView: View {
     }
 
     private var head: some View {
-        HStack(alignment: .bottom, spacing: 8) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("jobs.employer.title".localized).jobsTitle(34)
+        VStack(alignment: .leading, spacing: 2) {
+            Text("jobs.employer.title".localized).jobsTitle(32)
+            HStack(alignment: .bottom, spacing: 8) {
                 Text("jobs.employer.text".localized).jobsFont(17, .medium).foregroundColor(JourneyVisual.secondaryText).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                PaperworkMascot(pose: .welcome, size: 96)
             }
-            Spacer(minLength: 0)
-            PaperworkMascot(pose: .welcome, size: 96)
         }
     }
 
@@ -98,7 +99,7 @@ struct JobEmployerHubView: View {
         VStack(alignment: .leading, spacing: 16) {
             Button { sheet = .company } label: {
                 HStack(spacing: 14) {
-                    Image(systemName: "building.2.fill").jobsFont(20, .bold).foregroundColor(.black).frame(width: 54, height: 54).background(JourneyVisual.lime, in: Circle())
+                    if !typeSize.isAccessibilitySize { Image(systemName: "building.2.fill").jobsFont(20, .bold).foregroundColor(.black).frame(width: 54, height: 54).background(JourneyVisual.lime, in: Circle()) }
                     VStack(alignment: .leading, spacing: 3) {
                         HStack(spacing: 6) {
                             Text(profile.company_name).jobsFont(20, .heavy, relativeTo: .headline).foregroundColor(.white).multilineTextAlignment(.leading)

@@ -17,7 +17,7 @@ private struct JobsFont: ViewModifier {
 
     func body(content: Content) -> some View {
         // Large enough to read, and long German words still fit in one line.
-        let font = Font.system(size: min(size, max(base, min(base * 1.8, 42))), weight: weight)
+        let font = Font.system(size: min(size, max(base, min(base * 1.7, 36))), weight: weight)
         content.font(digits ? font.monospacedDigit() : font)
     }
 }

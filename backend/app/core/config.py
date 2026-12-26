@@ -110,11 +110,12 @@ class Settings(BaseSettings):
     )
     # Launch price of the business plans (App Store offer codes). Turn on once the codes work.
     BUSINESS_LAUNCH_OFFER_ENABLED: bool = False
-    # First and last day on which the price is shown, in Zurich. An offer that would be shown for more than
-    # two months stays hidden: Swiss price rules (PBV Art. 16) allow no more for an introductory price.
+    # STARTS_ON is the day sales open. The monthly price is shown up to and including MONTHLY_ENDS_ON, the yearly
+    # one for YEARLY_DAYS whole days with the first day counted. All days are days in Zurich. An offer that would be
+    # shown for more than two months stays hidden: Swiss price rules (PBV Art. 16) allow no more.
     BUSINESS_LAUNCH_STARTS_ON: date = date(2027, 1, 1)
     BUSINESS_LAUNCH_MONTHLY_ENDS_ON: date = date(2027, 2, 28)
-    BUSINESS_LAUNCH_YEARLY_ENDS_ON: date = date(2027, 1, 31)
+    BUSINESS_LAUNCH_YEARLY_DAYS: int = Field(default=30, ge=1, le=366)
     # Secret for the marks that keep the free boost "once per business", at least 32 bytes. Without it the free
     # boost is unavailable. Never change it later, or everybody can claim again.
     FREE_CLAIM_HASH_KEY: str | None = None
@@ -156,10 +157,10 @@ class Settings(BaseSettings):
 
 
     @field_validator(
-        "BUSINESS_LAUNCH_STARTS_ON", "BUSINESS_LAUNCH_MONTHLY_ENDS_ON", "BUSINESS_LAUNCH_YEARLY_ENDS_ON", mode="before"
+        "BUSINESS_LAUNCH_STARTS_ON", "BUSINESS_LAUNCH_MONTHLY_ENDS_ON", "BUSINESS_LAUNCH_YEARLY_DAYS", mode="before"
     )
     @classmethod
-    def blank_date_means_default(cls, value, info):
+    def blank_launch_setting_means_default(cls, value, info):
         if isinstance(value, str) and not value.strip():
             return cls.model_fields[info.field_name].default
         return value

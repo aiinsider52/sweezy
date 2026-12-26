@@ -446,15 +446,16 @@ def test_launch_offer_follows_the_switch_and_the_dates(configured, monkeypatch) 
     utc = timezone.utc
     assert _offer(user_id, datetime(2026, 12, 31, 22, 59, 59, tzinfo=utc)) == {}
     assert set(_offer(user_id, datetime(2026, 12, 31, 23, 0, tzinfo=utc))) == {PRO_MONTH, PRO_YEAR, MAX_MONTH, MAX_YEAR}
-    assert set(_offer(user_id, datetime(2027, 1, 31, 22, 59, 59, tzinfo=utc))) == {PRO_MONTH, PRO_YEAR, MAX_MONTH, MAX_YEAR}
-    assert set(_offer(user_id, datetime(2027, 1, 31, 23, 0, tzinfo=utc))) == {PRO_MONTH, MAX_MONTH}
+    # 1 January is day 1, so 30 January is day 30 and the last one with the yearly price.
+    assert set(_offer(user_id, datetime(2027, 1, 30, 22, 59, 59, tzinfo=utc))) == {PRO_MONTH, PRO_YEAR, MAX_MONTH, MAX_YEAR}
+    assert set(_offer(user_id, datetime(2027, 1, 30, 23, 0, tzinfo=utc))) == {PRO_MONTH, MAX_MONTH}
     assert set(_offer(user_id, datetime(2027, 2, 28, 22, 59, 59, tzinfo=utc))) == {PRO_MONTH, MAX_MONTH}
     assert _offer(user_id, datetime(2027, 2, 28, 23, 0, tzinfo=utc)) == {}
 
     items = _offer(user_id)
     month, year = items[PRO_MONTH], items[MAX_YEAR]
     assert (month["percent"], month["ends_at"], month["code"]) == (80, "2027-02-28T23:00:00Z", "START80PRO")
-    assert (year["percent"], year["ends_at"], year["code"]) == (90, "2027-01-31T23:00:00Z", "START90BIZYEAR")
+    assert (year["percent"], year["ends_at"], year["code"]) == (90, "2027-01-30T23:00:00Z", "START90BIZYEAR")
     assert month["redeem_url"] == "https://apps.apple.com/redeem?ctx=offercodes&id=1234567890&code=START80PRO"
     assert month["prices"]["CHE"] == {"amount": "3.80", "currency": "CHF"}
     assert year["prices"]["UKR"] == {"amount": "29.99", "currency": "USD"}
@@ -463,6 +464,29 @@ def test_launch_offer_follows_the_switch_and_the_dates(configured, monkeypatch) 
     assert set(_offer(user_id)) == {PRO_MONTH}
     monkeypatch.setattr(configured, "APPLE_IAP_APP_APPLE_ID", None)
     assert _offer(user_id) == {}
+
+
+def test_yearly_offer_moves_with_the_start_of_sales(configured, monkeypatch) -> None:
+    monkeypatch.setattr(configured, "BUSINESS_LAUNCH_OFFER_ENABLED", True)
+    monkeypatch.setattr(configured, "BUSINESS_LAUNCH_STARTS_ON", date(2027, 1, 12))
+    user_id = _id(_business())
+    zurich = business_plans.ZURICH
+    yearly = {PRO_YEAR, MAX_YEAR}
+
+    assert _offer(user_id, datetime(2027, 1, 11, 23, 59, 59, tzinfo=zurich)) == {}
+    first = _offer(user_id, datetime(2027, 1, 12, 0, 0, tzinfo=zurich))
+    assert yearly <= set(first)
+    assert {first[product]["ends_at"] for product in yearly} == {"2027-02-10T23:00:00Z"}
+    assert yearly <= set(_offer(user_id, datetime(2027, 2, 10, 23, 59, 59, tzinfo=zurich)))
+    assert set(_offer(user_id, datetime(2027, 2, 11, 0, 0, tzinfo=zurich))) == {PRO_MONTH, MAX_MONTH}
+    # The monthly offer keeps its fixed last day.
+    assert first[PRO_MONTH]["ends_at"] == "2027-02-28T23:00:00Z"
+
+    # Counted in days of Zurich, also over the change of the clock on 28 March.
+    monkeypatch.setattr(configured, "BUSINESS_LAUNCH_STARTS_ON", date(2027, 3, 15))
+    start, end = business_launch.launch_window("year")
+    assert (start.isoformat(), end.isoformat()) == ("2027-03-14T23:00:00+00:00", "2027-04-13T22:00:00+00:00")
+    assert business_launch.launch_window("month") is None
 
 
 def test_no_launch_offer_after_a_plan_was_bought(configured, monkeypatch) -> None:
@@ -484,17 +508,24 @@ def test_launch_offer_is_never_shown_for_more_than_two_months(configured, monkey
     assert set(_offer(user_id)) == {PRO_YEAR, MAX_YEAR}
     assert ["two months" in problem for problem in business_launch.settings_problems()] == [True]
 
-    # "30 days after launch", decided later.
-    monkeypatch.setattr(configured, "BUSINESS_LAUNCH_STARTS_ON", date(2027, 1, 20))
-    for name in ("BUSINESS_LAUNCH_MONTHLY_ENDS_ON", "BUSINESS_LAUNCH_YEARLY_ENDS_ON"):
-        monkeypatch.setattr(configured, name, date(2027, 2, 18))
-    assert _offer(user_id) == {}
-    items = _offer(user_id, datetime(2027, 2, 18, 22, 0, tzinfo=timezone.utc))
-    assert {item["ends_at"] for item in items.values()} == {"2027-02-18T23:00:00Z"} and len(items) == 4
+    # A start before 29 December makes the monthly offer too long. The yearly one moves along and stays allowed.
+    monkeypatch.setattr(configured, "BUSINESS_LAUNCH_MONTHLY_ENDS_ON", date(2027, 2, 28))
+    monkeypatch.setattr(configured, "BUSINESS_LAUNCH_STARTS_ON", date(2026, 12, 28))
+    assert set(_offer(user_id)) == {PRO_YEAR, MAX_YEAR}
+    assert ["The month offer" in problem for problem in business_launch.settings_problems()] == [True]
+    monkeypatch.setattr(configured, "BUSINESS_LAUNCH_STARTS_ON", date(2027, 1, 1))
+    assert len(_offer(user_id)) == 4
 
+    # Too many days hide the yearly price only.
+    monkeypatch.setattr(configured, "BUSINESS_LAUNCH_YEARLY_DAYS", 60)
+    assert set(_offer(user_id)) == {PRO_MONTH, MAX_MONTH}
+    assert ["The year offer" in problem for problem in business_launch.settings_problems()] == [True]
+
+    # A start after the last day of the monthly offer leaves the yearly one.
+    monkeypatch.setattr(configured, "BUSINESS_LAUNCH_YEARLY_DAYS", 30)
     monkeypatch.setattr(configured, "BUSINESS_LAUNCH_STARTS_ON", date(2027, 3, 1))
-    assert len(business_launch.settings_problems()) == 2
-    assert _offer(user_id, datetime(2027, 3, 1, 12, 0, tzinfo=timezone.utc)) == {}
+    assert len(business_launch.settings_problems()) == 1
+    assert set(_offer(user_id, datetime(2027, 3, 1, 12, 0, tzinfo=timezone.utc))) == {PRO_YEAR, MAX_YEAR}
 
 
 @pytest.mark.parametrize(("first", "last", "allowed"), [
@@ -510,12 +541,17 @@ def test_two_months_are_counted_in_the_calendar(monkeypatch, first: date, last: 
     monkeypatch.setattr(get_settings(), "BUSINESS_LAUNCH_STARTS_ON", first)
     monkeypatch.setattr(get_settings(), "BUSINESS_LAUNCH_MONTHLY_ENDS_ON", last)
     assert (business_launch.window_problem("month") is None) is allowed
+    # The same days for the yearly offer give the same answer.
+    monkeypatch.setattr(get_settings(), "BUSINESS_LAUNCH_YEARLY_DAYS", (last - first).days + 1)
+    assert (business_launch.window_problem("year") is None) is allowed
 
 
 def test_dates_come_from_the_environment(monkeypatch) -> None:
     monkeypatch.setenv("BUSINESS_LAUNCH_STARTS_ON", "2027-01-20")
     monkeypatch.setenv("BUSINESS_LAUNCH_MONTHLY_ENDS_ON", "")
+    monkeypatch.setenv("BUSINESS_LAUNCH_YEARLY_DAYS", "")
     settings = Settings()
+    assert settings.BUSINESS_LAUNCH_YEARLY_DAYS == 30
     assert settings.BUSINESS_LAUNCH_STARTS_ON == date(2027, 1, 20)
     assert settings.BUSINESS_LAUNCH_MONTHLY_ENDS_ON == date(2027, 2, 28)
     assert (settings.BUSINESS_LAUNCH_OFFER_ENABLED, settings.BUSINESS_AI_REPLIES_PER_MONTH) == (False, 300)

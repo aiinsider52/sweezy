@@ -87,9 +87,11 @@ services:
       # everybody could claim again.
       - key: FREE_CLAIM_HASH_KEY
         sync: false
-      # Launch price: set true once the offer codes work in the App Store. Optional dates, first and last day in
-      # Zurich, at most two months apart: BUSINESS_LAUNCH_STARTS_ON (2027-01-01),
-      # BUSINESS_LAUNCH_MONTHLY_ENDS_ON (2027-02-28), BUSINESS_LAUNCH_YEARLY_ENDS_ON (2027-01-31).
+      # Launch price: set true once the offer codes work in the App Store. Days are days in Zurich, each offer may
+      # last two months at most. BUSINESS_LAUNCH_STARTS_ON (2027-01-01) is the day sales open: set it by hand if it
+      # is another one. Optional: BUSINESS_LAUNCH_MONTHLY_ENDS_ON (2027-02-28, last day) and
+      # BUSINESS_LAUNCH_YEARLY_DAYS (30, start day counted). If the start moves, move the expiration of the yearly
+      # codes in App Store Connect too.
       - key: BUSINESS_LAUNCH_OFFER_ENABLED
         value: "false"
       # Automatic AI answers per business and calendar month.

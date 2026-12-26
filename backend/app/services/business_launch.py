@@ -67,10 +67,17 @@ def _two_months_after(day: date) -> date:
     return date(year, month, min(day.day, monthrange(year, month)[1]))
 
 
-def window_problem(period: str) -> str | None:
+def _days(period: str) -> tuple[date, date]:
+    """First and last day on which the price is shown. The yearly end moves with the start, the monthly one is fixed."""
     settings = get_settings()
     first = settings.BUSINESS_LAUNCH_STARTS_ON
-    last = settings.BUSINESS_LAUNCH_YEARLY_ENDS_ON if period == "year" else settings.BUSINESS_LAUNCH_MONTHLY_ENDS_ON
+    if period == "year":
+        return first, first + timedelta(days=settings.BUSINESS_LAUNCH_YEARLY_DAYS - 1)
+    return first, settings.BUSINESS_LAUNCH_MONTHLY_ENDS_ON
+
+
+def window_problem(period: str) -> str | None:
+    first, last = _days(period)
     if last < first:
         return f"The {period} offer ends on {last} before it starts on {first}"
     if last >= _two_months_after(first):
@@ -82,9 +89,8 @@ def launch_window(period: str) -> tuple[datetime, datetime] | None:
     """Start and end of the offer. None if the dates in the settings are not allowed: then it is never shown."""
     if window_problem(period):
         return None
-    settings = get_settings()
-    last = settings.BUSINESS_LAUNCH_YEARLY_ENDS_ON if period == "year" else settings.BUSINESS_LAUNCH_MONTHLY_ENDS_ON
-    return _midnight(settings.BUSINESS_LAUNCH_STARTS_ON), _midnight(last + timedelta(days=1))
+    first, last = _days(period)
+    return _midnight(first), _midnight(last + timedelta(days=1))
 
 
 def settings_problems() -> list[str]:

@@ -3,11 +3,14 @@ from .job import (
     Job,
     JobAlert,
     JobApplication,
+    JobApplicationFile,
     JobEmployerProfile,
     JobFavorite,
+    JobLiveSearch,
     JobProviderState,
     JobReport,
     JobSearchEvent,
+    JobSourceBudget,
 )
 from .checklist import Checklist
 from .template import Template
@@ -83,10 +86,13 @@ __all__ = [
     "SocialProfileVisit",
     "SocialSwipe",
     "JobFavorite",
+    "JobLiveSearch",
     "JobSearchEvent",
+    "JobSourceBudget",
     "Job",
     "JobAlert",
     "JobApplication",
+    "JobApplicationFile",
     "JobEmployerProfile",
     "JobProviderState",
     "JobReport",

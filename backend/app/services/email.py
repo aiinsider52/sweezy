@@ -58,7 +58,8 @@ def _send_email(
     text_body: str,
     email_type: str,
     html_body: str | None = None,
-) -> None:
+) -> bool:
+    """True when the provider accepted the message, False when it was skipped in development."""
     settings = get_settings()
     api_key = settings.RESEND_API_KEY
     recipient_id = _recipient_fingerprint(to_email)
@@ -83,7 +84,7 @@ def _send_email(
             )
             raise configuration_error
         logger.info("email_delivery_skipped_in_development", email_type=email_type, recipient_id=recipient_id)
-        return
+        return False
 
     payload: dict[str, object] = {
         "from": _from_address(),
@@ -116,7 +117,7 @@ def _send_email(
                     attempt=attempt,
                     provider_message_id=provider_message_id,
                 )
-                return
+                return True
             except (httpx.HTTPError, ValueError) as exc:
                 last_error = exc
                 retryable = _is_retryable(exc)
@@ -233,4 +234,31 @@ def send_password_reset_code_email(to_email: str, code: str, expires_minutes: in
         text_body=text_body,
         html_body=html_body,
         email_type="password_reset",
+    )
+
+
+_NEW_APPLICATION = {
+    "uk": (
+        "Нова заявка на «{}»",
+        "Відкрий Sweezy, розділ «Робота», «Для роботодавців». CV і лист чекають там.",
+    ),
+    "en": (
+        'New application for "{}"',
+        'Open Sweezy, "Jobs", "For employers". The CV and letter are waiting there.',
+    ),
+    "de": (
+        "Neue Bewerbung für «{}»",
+        "Öffne Sweezy, «Arbeit», «Für Firmen». CV und Brief liegen dort.",
+    ),
+}
+
+
+def send_new_application_email(to_email: str, job_title: str, locale: str) -> bool:
+    """Only that there is an application. No name, no letter and no file leave Sweezy by e-mail."""
+    subject, text = _NEW_APPLICATION.get(locale, _NEW_APPLICATION["uk"])
+    return _send_email(
+        to_email,
+        subject=subject.format(" ".join(job_title.split())[:120]),
+        text_body=f"{text}\n",
+        email_type="job_application",
     )

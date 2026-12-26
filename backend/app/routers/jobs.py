@@ -1,19 +1,27 @@
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json
 import math
+from collections.abc import AsyncIterator
 from datetime import datetime, timezone
 from typing import Annotated
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Header, HTTPException, Query, Request, Response, status
+from fastapi.concurrency import run_in_threadpool
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from starlette.datastructures import UploadFile
+from starlette.formparsers import MultiPartException, MultiPartParser
 
 from ..core.countries import normalize_country_code, normalize_subdivision_code
-from ..core.rate_limit import limiter
+from ..core.database import SessionLocal
+from ..core.rate_limit import allow, client_address, limiter
 from ..core.security import decode_token
-from ..dependencies import CurrentAdmin, CurrentUser, DBSession
+from ..dependencies import CurrentAdmin, CurrentUser, DBSession, OptionalCurrentUser
 from ..models.chat import NotificationOutbox
 from ..models.job import (
     Job,
@@ -24,18 +32,19 @@ from ..models.job import (
     JobReport,
     JobSearchEvent,
 )
-from ..models.user import User
 from ..services.moderation import ensure_case
 from ..schemas.job import (
     EmployerApplicationOut,
     EmployerApplicationStatusUpdate,
     EmployerJobCreate,
+    EmployerNoticeOut,
     EmployerProfileOut,
     EmployerProfileUpsert,
     JobAlertCreate,
     JobAlertOut,
     JobApplicationOut,
     JobApplicationUpsert,
+    JobCatalogOut,
     JobFavoriteIn,
     JobFavoriteOut,
     JobItem,
@@ -49,14 +58,27 @@ from ..schemas.job import (
     JobTranslationRequest,
     ProviderHealth,
 )
+from ..services import job_applications
+from ..services.job_applications import TRANSITIONS, problem
+from ..services.job_sources.base import job_fingerprint
+from ..services.job_sources.text import derive
+from ..services.job_sources.words import occupation_by_id
 from ..services.jobs_aggregator import (
-    job_fingerprint,
-    job_to_item,
-    match_jobs,
     provider_health,
-    search_catalog,
+    refresh_from_adzuna,
     sync_jobs,
     translate_job_description,
+)
+from ..services.jobs_catalog import (
+    CLIENT_WITH_LABELS,
+    CONSENT_VERSION,
+    answer_language,
+    catalog,
+    has_vacancies,
+    job_to_item,
+    match_jobs,
+    outside_links,
+    search_catalog,
 )
 from ..services.users import UserService
 
@@ -65,15 +87,8 @@ admin_router = APIRouter()
 _optional_bearer = HTTPBearer(auto_error=False)
 FREE_FAVORITES_LIMIT = 3
 MAX_JOB_ALERTS_PER_USER = 10
-_APPLICATION_TRANSITIONS = {
-    "saved": {"prepared", "applied", "withdrawn"},
-    "prepared": {"saved", "applied", "withdrawn"},
-    "applied": {"interview", "rejected", "withdrawn"},
-    "interview": {"offer", "rejected", "withdrawn"},
-    "offer": {"withdrawn"},
-    "rejected": {"saved"},
-    "withdrawn": {"saved"},
-}
+# One vacancy form with a CV: the file, the text fields and the frame around them.
+MAX_APPLY_BODY = job_applications.MAX_RESUME_BYTES + 128 * 1024
 
 
 def _is_premium(user) -> bool:
@@ -111,7 +126,7 @@ def _optional_user_id(
 def search(
     request: Request,
     db: DBSession,
-    user: CurrentUser,
+    user: OptionalCurrentUser,
     q: str | None = Query(None, max_length=300),
     canton: str | None = Query(None, max_length=10),
     country: str = Query("CH", min_length=2, max_length=2),
@@ -120,11 +135,27 @@ def search(
     no_experience: bool | None = None,
     no_degree: bool | None = None,
     min_salary: int | None = Query(None, ge=0, le=1_000_000),
-    page: int = Query(1, ge=1),
+    place: str | None = Query(None, max_length=80),
+    occupation: str | None = Query(None, max_length=24),
+    german_max: str | None = Query(None, pattern="^(none|a1|a2|b1|b2|c1|c2)$"),
+    workload: str | None = Query(None, pattern="^(full|part|mini)$"),
+    apply_kind: str | None = Query(None, pattern="^(in_app|email|form|website)$"),
+    posted_within: int | None = Query(None, ge=1, le=60),
+    sort: str | None = Query(None, pattern="^(relevance|newest)$"),
+    client: int = Query(1, ge=1, le=99, description="2 or more: the app shows source labels to everybody"),
+    page: int = Query(1, ge=1, le=1_000),
     per_page: int = Query(20, ge=1, le=100),
 ) -> JobSearchResponse:
+    """Open to guests: the terms of the sources ask for a list that everybody can see."""
     country = normalize_country_code(country)
     canton = normalize_subdivision_code(country, canton)
+    if occupation is not None and occupation not in occupation_by_id():
+        raise HTTPException(status_code=422, detail="Unknown occupation")
+    if client >= CLIENT_WITH_LABELS and page == 1:
+        guest = f"ip:{client_address(request)}"
+        refresh_from_adzuna(
+            db, country, q, occupation, place, lambda: user is not None or allow("20/hour", "jobs-live", guest)
+        )
     items, total, sources, is_stale = search_catalog(
         db,
         q=q,
@@ -135,22 +166,26 @@ def search(
         no_experience=no_experience,
         no_degree=no_degree,
         min_salary=min_salary,
+        place=place,
+        occupation=occupation,
+        german_max=german_max,
+        workload=workload,
+        apply_kind=apply_kind,
+        posted_within=posted_within,
+        sort=sort,
+        client=client,
         page=page,
         per_page=per_page,
     )
     health = provider_health(db)
-    configured = [item for item in health if item.configured]
-    healthy = [item for item in configured if item.status in {"healthy", "syncing"}]
     catalog_status = "stale" if is_stale else "ready"
     if total == 0:
-        catalog_status = "empty" if healthy else "source_unavailable"
+        # A search without hits is just empty. Only a country without any vacancy is a fault of ours.
+        healthy = any(item.configured and item.status in {"healthy", "syncing"} for item in health)
+        catalog_status = "empty" if healthy or has_vacancies(db, country) else "source_unavailable"
     if q and q.strip():
         try:
-            db.add(
-                JobSearchEvent(
-                    keyword=q.strip().lower(), canton=canton, country=country, result_count=total
-                )
-            )
+            db.add(JobSearchEvent(keyword=q.strip().lower(), canton=canton, country=country, result_count=total))
             db.commit()
         except SQLAlchemyError:
             db.rollback()
@@ -164,7 +199,15 @@ def search(
         catalog_status=catalog_status,
         is_stale=is_stale,
         providers=health,
+        outside_links=outside_links(country, q, place, occupation),
     )
+
+
+@router.get("/catalog", response_model=JobCatalogOut)
+def job_catalog(response: Response) -> dict:
+    """Professions with their words, so that the app understands a search like the server does."""
+    response.headers["Cache-Control"] = "public, max-age=86400"
+    return catalog()
 
 
 @router.get("/sources", response_model=list[ProviderHealth])
@@ -244,6 +287,7 @@ def add_favorite(payload: JobFavoriteIn, user: CurrentUser, db: DBSession):
             )
     favorite = JobFavorite(user_id=user.id, **payload.model_dump())
     db.add(favorite)
+    job_applications.save_favorite(db, favorite)
     try:
         db.commit()
     except IntegrityError:
@@ -269,6 +313,7 @@ def remove_favorite_by_job(job_id: str, user: CurrentUser, db: DBSession):
         )
     ).scalar_one_or_none()
     if favorite:
+        job_applications.drop_favorite(db, favorite)
         db.delete(favorite)
         db.commit()
 
@@ -282,83 +327,152 @@ def remove_favorite(favorite_id: str, user: CurrentUser, db: DBSession):
     ).scalar_one_or_none()
     if not favorite:
         raise HTTPException(status_code=404, detail="Favorite not found")
+    job_applications.drop_favorite(db, favorite)
     db.delete(favorite)
     db.commit()
 
 
 @router.get("/applications", response_model=list[JobApplicationOut])
 def list_applications(user: CurrentUser, db: DBSession):
-    return (
-        db.execute(
-            select(JobApplication)
-            .where(JobApplication.user_id == user.id)
-            .order_by(JobApplication.updated_at.desc())
-        )
-        .scalars()
-        .all()
-    )
+    rows = db.execute(
+        select(JobApplication).where(JobApplication.user_id == user.id).order_by(JobApplication.updated_at.desc())
+    ).scalars()
+    return job_applications.answers(db, user.id, list(rows))
 
 
 @router.put("/applications/{job_id}", response_model=JobApplicationOut)
-def upsert_application(
-    job_id: str, payload: JobApplicationUpsert, user: CurrentUser, db: DBSession
-):
+def upsert_application(job_id: str, payload: JobApplicationUpsert, user: CurrentUser, db: DBSession):
+    """Only the fields that are in the body are written: a new status must not erase the letter."""
     if payload.job_id != job_id:
         raise HTTPException(status_code=400, detail="job_id does not match path")
-    application = db.execute(
-        select(JobApplication).where(
-            JobApplication.user_id == user.id, JobApplication.job_id == job_id
-        )
-    ).scalar_one_or_none()
+    application = job_applications.find(db, user.id, job_id, lock=True)
     if (
         application
         and payload.status != application.status
-        and payload.status not in _APPLICATION_TRANSITIONS[application.status]
+        and payload.status not in TRANSITIONS[application.status]
     ):
         raise HTTPException(
             status_code=409,
             detail=f"Invalid transition: {application.status} -> {payload.status}",
         )
+    job = db.get(Job, job_id)
     if application is None:
         if payload.status not in {"saved", "prepared"}:
             raise HTTPException(
                 status_code=409,
                 detail=f"Application must start as saved or prepared, not {payload.status}",
             )
-        job = db.get(Job, job_id)
         if not job or job.status not in {"active", "closed", "expired"}:
             raise HTTPException(status_code=404, detail="Job not found")
-        application = JobApplication(
-            user_id=user.id,
-            job_id=job_id,
-            job_title=job.title,
-            company=job.company,
-            location=job.location,
-            source=job.source,
-            job_url=job.apply_url,
-        )
+        application = job_applications.from_job(user.id, job)
         db.add(application)
+    # A letter that was sent inside Sweezy is what the employer reads: it stays as it was sent.
+    sent = application.channel == "in_app" and application.status not in {"saved", "prepared"}
     application.status = payload.status
-    application.notes = payload.notes
-    application.cover_letter = payload.cover_letter
-    application.next_action_at = payload.next_action_at
+    for name in payload.model_fields_set & {"notes", "cover_letter", "next_action_at", "channel"}:
+        if not (sent and name in {"cover_letter", "channel"}):
+            setattr(application, name, getattr(payload, name))
     if payload.status == "applied" and application.applied_at is None:
         application.applied_at = datetime.now(timezone.utc)
+    if payload.status == "withdrawn" and (application.channel == "in_app" or (job and job.employer_id)):
+        db.flush()
+        job_applications.forget_candidate(db, application)
     db.commit()
     db.refresh(application)
-    return application
+    return job_applications.answers(db, user.id, [application])[0]
 
 
 @router.delete("/applications/{job_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_application(job_id: str, user: CurrentUser, db: DBSession):
-    application = db.execute(
-        select(JobApplication).where(
-            JobApplication.user_id == user.id, JobApplication.job_id == job_id
-        )
-    ).scalar_one_or_none()
+    application = job_applications.find(db, user.id, job_id)
     if application:
+        job_applications.forget_candidate(db, application)
         db.delete(application)
         db.commit()
+
+
+async def _limited(request: Request) -> AsyncIterator[bytes]:
+    """The body, but never more than one application may have."""
+    size = 0
+    async for chunk in request.stream():
+        size += len(chunk)
+        if size > MAX_APPLY_BODY:
+            raise problem(413, "resume_too_large")
+        yield chunk
+
+
+def _notify_employer(job_id: str) -> None:
+    with SessionLocal() as db:
+        job_applications.send_notices(db, job_id)
+
+
+@router.post(
+    "/{job_id}/apply",
+    response_model=JobApplicationOut,
+    status_code=status.HTTP_201_CREATED,
+    openapi_extra={
+        "requestBody": {
+            "required": True,
+            "content": {
+                "multipart/form-data": {
+                    "schema": {
+                        "type": "object",
+                        "required": ["resume", "candidate_name", "contact_email", "consent"],
+                        "properties": {
+                            "resume": {"type": "string", "format": "binary"},
+                            "candidate_name": {"type": "string", "minLength": 2, "maxLength": 150},
+                            "contact_email": {"type": "string", "format": "email", "maxLength": 254},
+                            "candidate_phone": {"type": "string", "maxLength": 40},
+                            "cover_letter": {"type": "string", "maxLength": 6000},
+                            "consent": {"type": "boolean"},
+                            "consent_version": {"type": "string", "maxLength": 20},
+                        },
+                    }
+                }
+            },
+        }
+    },
+)
+# limit() counts every address of its own, so ten vacancies would be ten limits.
+@limiter.shared_limit("5/minute", scope="job-apply")
+async def apply_inside(
+    request: Request, job_id: str, user: CurrentUser, db: DBSession, background: BackgroundTasks
+) -> JobApplicationOut:
+    """Send the CV to an employer in Sweezy. The body is read here and not by the framework, so that
+    a huge upload is stopped at the limit and never kept."""
+    try:
+        if int(request.headers.get("content-length") or 0) > MAX_APPLY_BODY:
+            raise problem(413, "resume_too_large")
+        form = await MultiPartParser(
+            request.headers, _limited(request), max_files=1, max_fields=10, max_part_size=64 * 1024
+        ).parse()
+    except (MultiPartException, ValueError, KeyError) as exc:
+        raise problem(422, "invalid_form") from exc
+    async with contextlib.AsyncExitStack() as stack:
+        stack.push_async_callback(form.close)
+        resume = form.get("resume")
+        if not isinstance(resume, UploadFile):
+            raise problem(415, "resume_not_pdf")
+        if (resume.size or 0) > job_applications.MAX_RESUME_BYTES:
+            raise problem(413, "resume_too_large")
+
+        def text(name: str) -> str:
+            value = form.get(name)
+            return value if isinstance(value, str) else ""
+
+        letter = job_applications.Letter(
+            resume=await resume.read(),
+            filename=resume.filename or "",
+            name=text("candidate_name"),
+            email=text("contact_email"),
+            phone=text("candidate_phone"),
+            text=text("cover_letter"),
+            consent=text("consent"),
+            consent_version=text("consent_version") or CONSENT_VERSION,
+        )
+    application = await run_in_threadpool(job_applications.send_inside, db, user, job_id, letter)
+    background.add_task(_notify_employer, job_id)
+    return (await run_in_threadpool(job_applications.answers, db, user.id, [application]))[0]
 
 
 @router.get("/alerts", response_model=list[JobAlertOut])
@@ -433,10 +547,14 @@ def delete_alert(alert_id: str, user: CurrentUser, db: DBSession):
 
 @router.post("/match", response_model=JobMatchResponse)
 @limiter.limit("20/hour")
-async def match(
-    request: Request, payload: JobMatchProfile, user: CurrentUser, db: DBSession
+def match(
+    request: Request,
+    payload: JobMatchProfile,
+    user: CurrentUser,
+    db: DBSession,
+    accept_language: Annotated[str | None, Header()] = None,
 ):
-    return await match_jobs(db, payload)
+    return match_jobs(db, payload, answer_language(accept_language))
 
 
 @router.post("/{job_id}/report", status_code=status.HTTP_201_CREATED)
@@ -566,6 +684,7 @@ def create_employer_job(
         last_seen_at=now,
         expires_at=payload.expires_at,
     )
+    derive(job)
     db.add(job)
     db.commit()
     db.refresh(job)
@@ -588,74 +707,55 @@ def list_employer_jobs(user: CurrentUser, db: DBSession):
 
 @router.get("/employer/applications", response_model=list[EmployerApplicationOut])
 def list_employer_applications(user: CurrentUser, db: DBSession):
-    rows = db.execute(
-        select(JobApplication, User)
-        .join(Job, Job.id == JobApplication.job_id)
-        .join(User, User.id == JobApplication.user_id)
-        .where(
-            Job.employer_id == user.id,
-            JobApplication.status.in_(
-                ("applied", "interview", "offer", "rejected", "withdrawn")
-            ),
-        )
-        .order_by(JobApplication.updated_at.desc())
-    ).all()
-    return [
-        EmployerApplicationOut.model_validate(
-            {
-                **application.__dict__,
-                "candidate_id": candidate.id,
-                "candidate_email": candidate.email,
-            }
-        )
-        for application, candidate in rows
-    ]
+    return job_applications.for_employer(db, user.id)
 
 
-@router.put(
-    "/employer/applications/{application_id}", response_model=EmployerApplicationOut
+@router.get("/employer/applications/{application_id}", response_model=EmployerApplicationOut)
+def get_employer_application(application_id: str, user: CurrentUser, db: DBSession):
+    """Opening one application. The candidate sees that it was opened, so the list does not count."""
+    application, candidate = job_applications.one_for_employer(db, user.id, application_id)
+    job_applications.mark_opened(db, application)
+    return job_applications.employer_answers(db, [(application, candidate)])[0]
+
+
+@router.get(
+    "/employer/applications/{application_id}/resume",
+    response_class=Response,
+    responses={200: {"content": {"application/pdf": {}}}},
 )
+@limiter.shared_limit("30/minute", scope="job-resume")
+def get_employer_application_resume(request: Request, application_id: str, user: CurrentUser, db: DBSession):
+    file = job_applications.resume_for_employer(db, user.id, application_id)
+    return Response(
+        content=file.content,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f"attachment; filename=\"Lebenslauf.pdf\"; filename*=UTF-8''{quote(file.filename)}",
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
+    )
+
+
+@router.put("/employer/applications/{application_id}", response_model=EmployerApplicationOut)
 def update_employer_application(
     application_id: str,
     payload: EmployerApplicationStatusUpdate,
     user: CurrentUser,
     db: DBSession,
 ):
-    row = db.execute(
-        select(JobApplication, User)
-        .join(Job, Job.id == JobApplication.job_id)
-        .join(User, User.id == JobApplication.user_id)
-        .where(JobApplication.id == application_id, Job.employer_id == user.id)
-    ).one_or_none()
-    if not row:
-        raise HTTPException(status_code=404, detail="Application not found")
-    application, candidate = row
-    if (
-        payload.status != application.status
-        and payload.status not in _APPLICATION_TRANSITIONS[application.status]
-    ):
+    application, candidate = job_applications.one_for_employer(db, user.id, application_id)
+    if payload.status != application.status and payload.status not in TRANSITIONS[application.status]:
         raise HTTPException(
             status_code=409,
             detail=f"Invalid transition: {application.status} -> {payload.status}",
         )
     application.status = payload.status
     application.employer_notes = payload.notes
+    application.employer_opened_at = application.employer_opened_at or datetime.now(timezone.utc)
     event_key = f"job_application:{application.id}:{payload.status}"
-    if not db.scalar(
-        select(func.count(NotificationOutbox.id)).where(
-            NotificationOutbox.event_key == event_key
-        )
-    ):
-        titles = {
-            "interview": "Запрошення на співбесіду",
-            "offer": "Нова пропозиція роботи",
-            "rejected": "Статус заявки оновлено",
-        }
-        body = {
-            "interview": f"{application.company or 'Роботодавець'} запрошує вас на співбесіду.",
-            "offer": f"{application.company or 'Роботодавець'} надіслав пропозицію.",
-            "rejected": f"{application.company or 'Роботодавець'} завершив розгляд заявки.",
-        }
+    if not db.scalar(select(func.count(NotificationOutbox.id)).where(NotificationOutbox.event_key == event_key)):
+        title, body = job_applications.status_push(db, application)
         db.add(
             NotificationOutbox(
                 event_key=event_key,
@@ -663,13 +763,7 @@ def update_employer_application(
                 event_type="job_application_status",
                 payload_json=json.dumps(
                     {
-                        "aps": {
-                            "alert": {
-                                "title": titles[payload.status],
-                                "body": body[payload.status],
-                            },
-                            "sound": "default",
-                        },
+                        "aps": {"alert": {"title": title, "body": body[:180]}, "sound": "default"},
                         "type": "job_application_status",
                         "job_id": application.job_id,
                         "application_id": application.id,
@@ -681,13 +775,7 @@ def update_employer_application(
         )
     db.commit()
     db.refresh(application)
-    return EmployerApplicationOut.model_validate(
-        {
-            **application.__dict__,
-            "candidate_id": candidate.id,
-            "candidate_email": candidate.email,
-        }
-    )
+    return job_applications.employer_answers(db, [(application, candidate)])[0]
 
 
 @router.put("/employer/jobs/{job_id}", response_model=JobItem)
@@ -709,6 +797,7 @@ def update_employer_job(
     job.expires_at = payload.expires_at
     job.status = "pending"
     job.moderation_notes = None
+    derive(job)
     db.commit()
     db.refresh(job)
     return job_to_item(job)
@@ -734,17 +823,24 @@ def get_job(
 
 
 @admin_router.post("/sync")
-async def sync_catalog(
+def sync_catalog(
     admin: CurrentAdmin,
     db: DBSession,
     provider: Annotated[list[str] | None, Query()] = None,
 ):
-    return await sync_jobs(db, provider_names=provider)
+    """Not async on purpose: a sync takes minutes and must not stop the server loop."""
+    return asyncio.run(sync_jobs(db, provider_names=provider, force=True))
 
 
 @admin_router.get("/sources", response_model=list[ProviderHealth])
 def admin_sources(admin: CurrentAdmin, db: DBSession):
     return provider_health(db, include_errors=True)
+
+
+@admin_router.get("/notices", response_model=list[EmployerNoticeOut])
+def open_employer_notices(admin: CurrentAdmin, db: DBSession):
+    """Applications whose employer has not been reached by e-mail yet."""
+    return job_applications.open_notices(db)
 
 
 @admin_router.get("/reports", response_model=list[JobReportOut])
@@ -801,6 +897,7 @@ def approve_job(job_id: str, admin: CurrentAdmin, db: DBSession):
     job.status = "active"
     job.is_verified = True
     job.last_seen_at = datetime.now(timezone.utc)
+    derive(job)
     db.commit()
     db.refresh(job)
     return job_to_item(job)

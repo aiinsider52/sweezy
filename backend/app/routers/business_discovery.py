@@ -21,8 +21,10 @@ from ..models.business import (
 from ..models.user import PublicUserProfile, User
 from ..schemas.business import (
     AdminBusinessReviewModeration,
+    BusinessAIReplies,
     BusinessAppleTransaction,
     BusinessDirectoryResponse,
+    BusinessFreeBoostClaim,
     BusinessOfferCreate,
     BusinessOfferResponse,
     BusinessOfferUpdate,
@@ -40,13 +42,15 @@ from ..schemas.business import (
     ClubMembershipUpdate,
     PublicOfferResponse,
 )
-from ..services import apple_iap_service
+from ..services import apple_iap_service, business_claims, business_launch
 from ..services.business_directory import active_offers_query, summarize, summarize_all
 from ..services.business_plans import (
     CONTEXT_TOPICS,
     PLAN_LIMITS,
     BusinessPurchaseError,
+    ai_replies_used,
     apply_business_transaction,
+    billing_period,
     effective_plan,
     is_boosted,
     limits_dict,
@@ -358,6 +362,14 @@ def _plan_response(db: DBSession, profile: BusinessProfile) -> BusinessPlanRespo
         limits=BusinessPlanLimits(**limits_dict(plan)),
         usage={"services": services, "offers": offers},
         product_ids=get_settings().parsed_apple_business_product_ids(),
+        plan_offer=profile.plan_offer if plan != "free" else None,
+        billing_period=billing_period(profile.plan_product_id) if plan != "free" else None,
+        trial_used=business_claims.trial_used(db, profile),
+        free_boost=business_launch.free_boost(profile),
+        launch_offer=business_launch.launch_offer(db, profile),
+        ai_replies=BusinessAIReplies(
+            used=ai_replies_used(db, profile.user_id), limit=get_settings().BUSINESS_AI_REPLIES_PER_MONTH
+        ),
     )
 
 
@@ -375,8 +387,18 @@ def sync_business_purchase(payload: BusinessAppleTransaction, db: DBSession, use
     except apple_iap_service.AppleIAPNotConfigured as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except (apple_iap_service.AppleIAPError, BusinessPurchaseError) as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        code = getattr(exc, "code", None)
+        raise HTTPException(status_code=422, detail={"code": code} if code else str(exc)) from exc
     return _plan_response(db, profile)
+
+
+@owner_router.post("/boost/free", response_model=BusinessPlanResponse)
+@limiter.limit("5/hour")
+def claim_free_boost(
+    request: Request, payload: BusinessFreeBoostClaim, db: DBSession, user: CurrentUser
+) -> BusinessPlanResponse:
+    """Three days on top, once per business and Apple Account."""
+    return _plan_response(db, business_launch.claim_free_boost(db, user, payload.app_transaction))
 
 
 @owner_router.get("/stats", response_model=BusinessStatsResponse)

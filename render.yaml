@@ -83,6 +83,20 @@ services:
         value: "30"
       - key: PUSH_REVOKED_RETENTION_DAYS
         value: "30"
+      # Business plans. The free boost needs a random secret of at least 32 bytes. Never change it later:
+      # everybody could claim again.
+      - key: FREE_CLAIM_HASH_KEY
+        sync: false
+      # Launch price: set true once the offer codes work in the App Store. Days are days in Zurich, each offer may
+      # last two months at most. BUSINESS_LAUNCH_STARTS_ON (2027-01-01) is the day sales open: set it by hand if it
+      # is another one. Optional: BUSINESS_LAUNCH_MONTHLY_ENDS_ON (2027-02-28, last day) and
+      # BUSINESS_LAUNCH_YEARLY_DAYS (30, start day counted). If the start moves, move the expiration of the yearly
+      # codes in App Store Connect too.
+      - key: BUSINESS_LAUNCH_OFFER_ENABLED
+        value: "false"
+      # Automatic AI answers per business and calendar month.
+      - key: BUSINESS_AI_REPLIES_PER_MONTH
+        value: "300"
       # Jobs catalog, see backend/JOBS_RUNBOOK.md. Keys are set in the Render dashboard only.
       # One Jooble key per country. JOOBLE_API_KEY is the old one and counts as the key for DE.
       - key: JOOBLE_API_KEY

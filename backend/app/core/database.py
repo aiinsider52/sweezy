@@ -27,6 +27,15 @@ def get_db() -> Generator[Session, None, None]:
         db.close()
 
 
+def insert_missing(db: Session, model: type[Base], rows: list[dict]) -> None:
+    """Inserts rows and leaves out those that break a unique rule, also when another request adds them right now."""
+    from sqlalchemy.dialects import postgresql, sqlite
+
+    if rows:
+        dialect = postgresql if db.get_bind().dialect.name == "postgresql" else sqlite
+        db.execute(dialect.insert(model.__table__).values(rows).on_conflict_do_nothing())
+
+
 @contextmanager
 def db_session() -> Generator[Session, None, None]:
     session = SessionLocal()

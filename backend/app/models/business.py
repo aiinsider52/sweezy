@@ -66,7 +66,18 @@ class BusinessProfile(Base):
     plan_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     plan_source: Mapped[str | None] = mapped_column(String(20), nullable=True)
     plan_original_transaction_id: Mapped[str | None] = mapped_column(String(160), nullable=True, index=True)
+    # Product, offer (trial | launch) and purchase date of the App Store transaction that carries the plan.
+    plan_product_id: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    plan_offer: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    plan_purchased_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     boost_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
+    free_boost_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The rows in business_free_claims that belong to this page's own free trial.
+    trial_claim_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    # Normalised contact data as our team approved it: phone and address can be changed later without a new check.
+    approved_uid: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    approved_phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    approved_place: Mapped[str | None] = mapped_column(Text, nullable=True)
     average_rating: Mapped[float | None] = mapped_column(Float, nullable=True)
     review_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
@@ -340,7 +351,39 @@ class BusinessPurchase(Base):
     original_transaction_id: Mapped[str | None] = mapped_column(String(160), nullable=True, index=True)
     environment: Mapped[str | None] = mapped_column(String(24), nullable=True)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Refunded by Apple. A copy that was signed before the refund must not bring the plan back.
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class BusinessFreeClaim(Base):
+    """What a business already had, as hashes without any account id: "once" has to survive account deletion."""
+
+    __tablename__ = "business_free_claims"
+    __table_args__ = (UniqueConstraint("benefit", "key_kind", "key_hash", name="uq_business_free_claim"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    # Groups the rows of one claim.
+    claim_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    # boost_3d | trial_14d | refund
+    benefit: Mapped[str] = mapped_column(String(20), nullable=False)
+    # apple | uid | phone | place | tx
+    key_kind: Mapped[str] = mapped_column(String(10), nullable=False)
+    key_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class BusinessAIUsage(Base):
+    """Automatic AI answers per business and calendar month in Zurich."""
+
+    __tablename__ = "business_ai_usage"
+
+    business_user_id: Mapped[str] = mapped_column(
+        ForeignKey("business_profiles.user_id", ondelete="CASCADE"), primary_key=True
+    )
+    # YYYY-MM
+    month: Mapped[str] = mapped_column(String(7), primary_key=True)
+    replies: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
 
 
 class BusinessClubMember(Base):

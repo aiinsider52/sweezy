@@ -64,6 +64,7 @@ from ..schemas.business import (
     TeamMemberCreate,
     TeamMemberResponse,
 )
+from ..services import business_claims
 from ..services.business_directory import public_profile_response
 from ..services.business_plans import effective_plan, limits_for, require_plan
 from ..services.business_receptionist import generate_receptionist_draft, sync_marketplace_leads
@@ -211,6 +212,9 @@ def save_profile(request: Request, payload: BusinessProfileUpdate, db: DBSession
     if profile is None:
         profile = BusinessProfile(user_id=user.id, **payload.model_dump())
     else:
+        if profile.status == "approved" and not business_claims.has_approved_identity(profile):
+            # Approved before the snapshot existed: keep what was approved before it is overwritten.
+            business_claims.remember_approved_identity(profile)
         previous_identity = (profile.kind, profile.display_name, profile.legal_name, profile.category, profile.canton, profile.uid_number)
         _apply(profile, payload)
         new_identity = (profile.kind, profile.display_name, profile.legal_name, profile.category, profile.canton, profile.uid_number)
@@ -1099,7 +1103,18 @@ def request_public_booking(
     return row
 
 
-def _admin_response(db: DBSession, profile: BusinessProfile) -> AdminBusinessProfileResponse:
+def _admin_responses(db: DBSession, profiles: list[BusinessProfile]) -> list[AdminBusinessProfileResponse]:
+    duplicates = business_claims.possible_duplicates(db, profiles)
+    trial_used_before = business_claims.trial_used_elsewhere(db, profiles)
+    return [
+        _admin_response(db, profile, duplicates[profile.user_id], profile.user_id in trial_used_before)
+        for profile in profiles
+    ]
+
+
+def _admin_response(
+    db: DBSession, profile: BusinessProfile, possible_duplicates: list[str], trial_used_before: bool
+) -> AdminBusinessProfileResponse:
     owner = db.get(User, profile.user_id)
 
     def count(model) -> int:
@@ -1118,6 +1133,11 @@ def _admin_response(db: DBSession, profile: BusinessProfile) -> AdminBusinessPro
         clients_count=count(BusinessClient),
         documents_count=count(BusinessDocument),
         team_members_count=count(BusinessTeamMember),
+        plan_source=profile.plan_source,
+        plan_offer=profile.plan_offer,
+        free_boost_used_at=profile.free_boost_used_at,
+        trial_used_before=trial_used_before,
+        possible_duplicates=possible_duplicates,
     )
 
 
@@ -1130,7 +1150,7 @@ def admin_list_businesses(
     stmt = select(BusinessProfile).order_by(BusinessProfile.submitted_at.desc().nullslast(), BusinessProfile.created_at.desc())
     if business_status:
         stmt = stmt.where(BusinessProfile.status == business_status)
-    return [_admin_response(db, profile) for profile in db.execute(stmt).scalars().all()]
+    return _admin_responses(db, list(db.execute(stmt).scalars().all()))
 
 
 @admin_router.patch("/businesses/{user_id}/review", response_model=AdminBusinessProfileResponse)
@@ -1147,6 +1167,9 @@ def admin_review_business(
     profile.rejection_reason = payload.comment if payload.decision != "approve" else None
     profile.reviewed_at = _now()
     profile.reviewed_by = admin.get("sub")
+    if payload.decision == "approve":
+        business_claims.remember_approved_identity(profile)
+        business_claims.record_trial_identity(db, profile)
     enqueue_account_notification(
         db,
         event_key=f"business-review:{user_id}:{profile.status}:{int(profile.reviewed_at.timestamp())}",
@@ -1173,7 +1196,7 @@ def admin_review_business(
         before=before,
         after={"status": profile.status, "is_verified": profile.is_verified, "comment": payload.comment},
     )
-    return _admin_response(db, profile)
+    return _admin_responses(db, [profile])[0]
 
 
 @admin_router.patch("/businesses/{user_id}/plan", response_model=AdminBusinessProfileResponse)
@@ -1184,11 +1207,21 @@ def admin_grant_business_plan(
     admin: CurrentAdmin,
 ) -> AdminBusinessProfileResponse:
     """Manual plan grants for launch partners; App Store purchases always take precedence once made."""
-    profile = _profile(db, user_id)
+    # Locked: a purchase that arrives at this moment must not be overwritten.
+    profile = db.get(BusinessProfile, user_id, with_for_update=True, populate_existing=True)
+    if not profile:
+        raise HTTPException(status_code=404, detail={"code": "business_profile_required"})
+    if profile.plan_source == "apple" and effective_plan(profile) != "free":
+        # The grant would replace the plan, and the owner would go on paying Apple for nothing.
+        raise HTTPException(status_code=409, detail={"code": "business_plan_paid_by_apple"})
     before = {"plan": profile.plan, "plan_expires_at": profile.plan_expires_at.isoformat() if profile.plan_expires_at else None}
     profile.plan = payload.plan
     profile.plan_expires_at = None if payload.plan == "free" else _now() + timedelta(days=payload.days)
     profile.plan_source = "admin"
+    profile.plan_offer = None
+    profile.plan_product_id = None
+    profile.plan_purchased_at = None
+    profile.plan_original_transaction_id = None
     db.add(profile)
     db.commit()
     db.refresh(profile)
@@ -1202,4 +1235,4 @@ def admin_grant_business_plan(
         before=before,
         after={"plan": profile.plan, "plan_expires_at": profile.plan_expires_at.isoformat() if profile.plan_expires_at else None},
     )
-    return _admin_response(db, profile)
+    return _admin_responses(db, [profile])[0]

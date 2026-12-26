@@ -4,10 +4,10 @@ IN-APP PURCHASES
 All purchases go through Apple. Prices come from the App Store.
 1. Sweezy Plus, renews automatically: sweezy_plus_monthly (1 month), sweezy_plus_yearly (1 year).
    Where: Settings tab → card "Sweezy Free". Also on the Home tab at the bottom, and when the free uses of a tool are spent.
-2. Business plans, renew automatically every month: sweezy_business_pro_monthly, sweezy_business_max_monthly.
+2. Business plans, renew automatically: sweezy_business_pro_monthly, sweezy_business_max_monthly (1 month), sweezy_business_pro_yearly, sweezy_business_max_yearly (1 year). New subscribers get 14 days free, an introductory offer in App Store Connect.
    Where: Settings tab → switch "Personal | Business" to Business → create a page in three short steps (test data is fine) → Business tab → "Compare plans".
 3. Boost for 7 days, consumable, does not renew: sweezy_business_boost_7d.
-   Where: business mode → Business tab → Promotion. The button works after our team has approved the page. If you need an approved page, send us its name in App Store Connect.
+   Where: business mode → Business tab → Promotion. The button works after our team has approved the page. If you need an approved page, send us its name in App Store Connect. An approved page can also try a 3-day boost once for free; nothing is charged.
 "Restore purchases" and links to the terms and the privacy policy are on the Plus screen and on the business plans screen. Guides, plan, deadlines, letter templates, map and market work without a purchase.
 
 Demo / review account:

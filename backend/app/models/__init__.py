@@ -45,12 +45,14 @@ from .notification import MarketplaceFollow, MarketplaceWatch, NotificationPrefe
 from .incident import Incident
 from .moderation import ModerationAction, ModerationCase, ModerationNotification, UserSanction
 from .business import (
+    BusinessAIUsage,
     BusinessAvailabilityRule,
     BusinessBooking,
     BusinessClient,
     BusinessClosedDay,
     BusinessClubMember,
     BusinessDocument,
+    BusinessFreeClaim,
     BusinessLead,
     BusinessOffer,
     BusinessProfile,
@@ -127,7 +129,9 @@ __all__ = [
     "UserSanction",
     "BusinessProfile",
     "BusinessService",
+    "BusinessAIUsage",
     "BusinessAvailabilityRule",
+    "BusinessFreeClaim",
     "BusinessClosedDay",
     "BusinessLead",
     "BusinessClient",

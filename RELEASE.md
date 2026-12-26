@@ -26,18 +26,19 @@ The products must be submitted in App Store Connect together with the app versio
 Store texts live in `fastlane/metadata/`, this is what `fastlane deliver_metadata` sends.
 `sweezy/fastlane/metadata/` is a copy: change both, `StoreDeclarationsTests` compares them.
 
-As of 26.12.2026 only the two Sweezy Plus products exist in App Store Connect. The business products and their prices are still open.
+As of 26.12.2026 only the two Sweezy Plus products exist in App Store Connect. The business products still have to be created.
 If they are not submitted with 2.5, remove the business plans from the descriptions, release notes and review notes first.
 
 ## Business accounts (In‑App Purchases)
 
-Business pages, the directory, bookings and reviews are free. Paid placement uses three products
-in a separate subscription group **Sweezy Business**:
+Business pages, the directory, bookings and reviews are free. Paid placement uses five products,
+the four plans in a separate subscription group **Sweezy Business**. Prices, free days, launch codes and the
+exact steps are in `docs/app-store-connect-subscription-setup.md`:
 
 | Product ID | Type | Effect |
 |---|---|---|
-| `sweezy_business_pro_monthly` | Auto‑renewable, 1 month | Plan **Pro**: higher ranking, 20 services, 5 offers, 90‑day insights, documents |
-| `sweezy_business_max_monthly` | Auto‑renewable, 1 month | Plan **Business**: top ranking, AI receptionist, team of 10, 50 services, 20 offers |
+| `sweezy_business_pro_monthly`, `sweezy_business_pro_yearly` | Auto‑renewable, 1 month / 1 year | Plan **Pro**: higher in the directory, 20 services, 5 offers, 90‑day insights, documents |
+| `sweezy_business_max_monthly`, `sweezy_business_max_yearly` | Auto‑renewable, 1 month / 1 year | Plan **Business**: above Pro in the directory, AI receptionist (300 automatic answers a month), team of 10, 50 services, 20 offers |
 | `sweezy_business_boost_7d` | Consumable | 7 days at the top of directory, map and guide tips, labelled «Реклама/Anzeige» |
 
 Backend must verify purchases server-side, otherwise `/business/plan/apple` answers 503:
@@ -47,6 +48,10 @@ Set the App Store Server Notifications V2 URL to `https://sweezy-api.onrender.co
 so renewals, refunds and expirations reach the business plan.
 
 Launch partners can get a free plan without a purchase: admin → Businesses → *Launch plan grant*.
+
+Order for the launch price: deploy the server, create products and offers, test with sandbox codes, app approval,
+create the four custom codes, release, redeem one code for real, then set `BUSINESS_LAUNCH_STARTS_ON` to the day sales
+open and `BUSINESS_LAUNCH_OFFER_ENABLED=true`. Without the switch the app shows the 14 free days and the normal price.
 
 ## Secrets (iOS)
 

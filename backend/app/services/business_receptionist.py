@@ -14,6 +14,7 @@ from ..models.business import BusinessLead, BusinessProfile, BusinessService
 from ..models.chat import ChatConversation, ChatMessage, ChatParticipant
 from ..models.user import PublicUserProfile, User
 from ..schemas.business import AIReceptionistDraftResponse
+from .chat_media import words_for_ai
 from .chat_realtime import chat_realtime
 from .push_notifications import enqueue_chat_push
 
@@ -222,6 +223,9 @@ def maybe_send_auto_reply(conversation_id: str, trigger_message_id: str) -> None
         trigger = db.get(ChatMessage, trigger_message_id)
         if not trigger or trigger.sender_id != conversation.buyer_id:
             return
+        if trigger.media and not (trigger.media.caption and not trigger.media.removed):
+            # The AI can neither see nor hear it, and a wrong answer in the name of a business is worse than none.
+            return
         seller = db.get(User, conversation.seller_id)
         profile = db.get(BusinessProfile, conversation.seller_id)
         if not _premium(seller) or not profile or profile.status != "approved":
@@ -240,7 +244,7 @@ def maybe_send_auto_reply(conversation_id: str, trigger_message_id: str) -> None
         ).scalars().all()
         rows.reverse()
         transcript = [
-            {"role": "business" if row.sender_id == seller.id else "customer", "content": row.body}
+            {"role": "business" if row.sender_id == seller.id else "customer", "content": words_for_ai(row)}
             for row in rows
         ]
         customer_profile = db.get(PublicUserProfile, conversation.buyer_id)

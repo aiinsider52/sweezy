@@ -53,6 +53,8 @@ from .routers.experts import admin_router as experts_admin_router
 from .routers.chat import router as chat_router
 from .routers.chat import admin_router as chat_admin_router
 from .routers.chat import devices_router
+from .routers.chat_media import router as chat_media_router
+from .routers.chat_media import admin_router as chat_media_admin_router
 from .routers.discovery import router as discovery_router
 from .routers.discovery import admin_router as discovery_admin_router
 from .routers.place_suggestions import router as place_suggestions_router
@@ -222,10 +224,13 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         log.warning("repair_listing_authors_failed", error=str(exc))
 
+    from .services import chat_media_photo
+    from .services.chat_media import chat_media_worker
     from .services.chat_realtime import chat_realtime
     from .services.push_notifications import notification_worker
     from .services.jobs_aggregator import jobs_sync_worker
 
+    chat_media_photo.protect_memory()
     if settings.CHAT_ENABLED:
         await chat_realtime.start()
     task = asyncio.create_task(_background_tick())
@@ -235,6 +240,12 @@ async def lifespan(app: FastAPI):
         if settings.CHAT_ENABLED and settings.PUSH_NOTIFICATIONS_ENABLED
         else None
     )
+    # The self-test runs even while media is switched off, so that the log answers before the switch is used.
+    media_tasks = (
+        [asyncio.create_task(asyncio.to_thread(chat_media_photo.self_test)), asyncio.create_task(chat_media_worker())]
+        if settings.CHAT_ENABLED
+        else []
+    )
     try:
         yield
     finally:
@@ -242,6 +253,8 @@ async def lifespan(app: FastAPI):
         jobs_task.cancel()
         if push_task:
             push_task.cancel()
+        for media_task in media_tasks:
+            media_task.cancel()
         # Suppress task cancellation on shutdown to avoid noisy tracebacks
         with contextlib.suppress(asyncio.CancelledError):
             await task
@@ -250,6 +263,9 @@ async def lifespan(app: FastAPI):
         if push_task:
             with contextlib.suppress(asyncio.CancelledError):
                 await push_task
+        for media_task in media_tasks:
+            with contextlib.suppress(asyncio.CancelledError):
+                await media_task
         if settings.CHAT_ENABLED:
             await chat_realtime.stop()
 
@@ -501,6 +517,8 @@ app.include_router(experts_router, prefix=f"{API_PREFIX}/experts", tags=["expert
 app.include_router(experts_admin_router, prefix=f"{API_PREFIX}/admin", tags=["admin", "experts"])
 app.include_router(chat_router, prefix=f"{API_PREFIX}/chat", tags=["chat"])
 app.include_router(chat_admin_router, prefix=f"{API_PREFIX}/admin", tags=["admin", "chat"])
+app.include_router(chat_media_router, prefix=f"{API_PREFIX}/chat", tags=["chat"])
+app.include_router(chat_media_admin_router, prefix=f"{API_PREFIX}/admin", tags=["admin", "chat"])
 app.include_router(devices_router, prefix=f"{API_PREFIX}/devices", tags=["devices"])
 app.include_router(notifications_router, prefix=f"{API_PREFIX}/notifications", tags=["notifications"])
 app.include_router(discovery_router, prefix=f"{API_PREFIX}/discovery", tags=["discovery"])

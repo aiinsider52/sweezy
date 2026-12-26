@@ -60,6 +60,7 @@ from ..schemas.chat import (
     ReadReceiptCreate,
 )
 from ..schemas.marketplace import MarketplaceSafetyResponse
+from ..services import chat_media
 from ..services.chat_realtime import chat_realtime
 from ..services.push_notifications import enqueue_chat_push
 from ..services.users import UserService
@@ -190,6 +191,8 @@ def _conversation_response(db, conversation: ChatConversation, user_id: str) -> 
         muted=participant.muted,
         archived=participant.archived,
         created_at=conversation.created_at,
+        attachments=chat_media.attachments_for(db, conversation, user_id),
+        last_media=chat_media.last_media_of(db, conversation.id),
     )
 
 
@@ -529,10 +532,44 @@ def send_message(
         kind="text",
         body=payload.body,
     )
+    return deliver_message(
+        db, bg, conversation, participant, user, message,
+        preview=payload.body.replace("\n", " ")[:240], push_text=payload.body,
+    )
+
+
+def deliver_message(
+    db,
+    bg: BackgroundTasks,
+    conversation: ChatConversation,
+    participant: ChatParticipant,
+    user: User,
+    message: ChatMessage,
+    preview: str,
+    push_text: str,
+    push_label: str | None = None,
+    push: bool = True,
+) -> ChatMessageResponse:
+    """Everything that happens when a message has passed the checks, the same for words, photos and voice."""
     now = _now()
+    conversation_id = conversation.id
+    sender_id, client_message_id = message.sender_id, message.client_message_id
     db.add(message)
-    db.flush()
-    conversation.last_message_preview = payload.body.replace("\n", " ")[:240]
+    try:
+        db.flush()
+    except IntegrityError:
+        # A repeated request was faster and has stored this message already.
+        db.rollback()
+        duplicate = db.execute(
+            select(ChatMessage).where(
+                ChatMessage.sender_id == sender_id,
+                ChatMessage.client_message_id == client_message_id,
+            )
+        ).scalar_one_or_none()
+        if duplicate and duplicate.conversation_id == conversation_id:
+            return ChatMessageResponse.model_validate(duplicate)
+        raise
+    conversation.last_message_preview = preview
     conversation.last_message_sender_id = user.id
     conversation.last_message_at = now
     participant.last_read_at = now
@@ -557,30 +594,20 @@ def send_message(
         user.id,
         conversation.seller_name if user.id == conversation.seller_id else "Sweezy user",
     )
-    if not recipient.muted:
+    if push and not recipient.muted:
         enqueue_chat_push(
             db,
             message_id=message.id,
             recipient_id=recipient_id,
             conversation_id=conversation.id,
             sender_name=sender_name,
-            message_preview=payload.body,
+            message_preview=push_text,
+            label=push_label,
         )
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        duplicate = db.execute(
-            select(ChatMessage).where(
-                ChatMessage.sender_id == user.id,
-                ChatMessage.client_message_id == payload.client_message_id,
-            )
-        ).scalar_one_or_none()
-        if duplicate and duplicate.conversation_id == conversation.id:
-            return ChatMessageResponse.model_validate(duplicate)
-        raise
+    db.commit()
     db.refresh(message)
-    CHAT_MESSAGES_SENT.labels(listing_type=conversation.listing_type, kind=message.kind).inc()
+    kind = message.media.kind if message.media else message.kind
+    CHAT_MESSAGES_SENT.labels(listing_type=conversation.listing_type, kind=kind).inc()
     response = ChatMessageResponse.model_validate(message)
     bg.add_task(
         chat_realtime.publish,
@@ -771,7 +798,17 @@ def report_message(
             )
         db.add(report)
         db.flush()
-        ensure_case(db, source_type="chat_message", source_id=message.id, subject_user_id=message.sender_id, reporter_id=user.id, reason=payload.reason, details=payload.details, context={"legacy_report_id": report.id, "conversation_id": message.conversation_id, "message": message.body[:500]})
+        context = {"legacy_report_id": report.id, "conversation_id": message.conversation_id, "message": message.body[:500]}
+        if message.media:
+            # The caption as well: the words of a removed message no longer have it.
+            context["media"] = {
+                "kind": message.media.kind,
+                "duration_ms": message.media.duration_ms,
+                "message_id": message.id,
+                "caption": message.media.caption,
+                "removed": message.media.removed,
+            }
+        ensure_case(db, source_type="chat_message", source_id=message.id, subject_user_id=message.sender_id, reporter_id=user.id, reason=payload.reason, details=payload.details, context=context)
         db.commit()
         CHAT_SAFETY_ACTIONS.labels(action="message_report").inc()
     return MarketplaceSafetyResponse(message="Report received for moderation")

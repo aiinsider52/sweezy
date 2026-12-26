@@ -5,6 +5,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from .chat_media import AttachmentsResponse, ChatMediaResponse, LastMediaResponse
+
 
 class ConversationCreate(BaseModel):
     listing_id: str = Field(min_length=36, max_length=36)
@@ -37,6 +39,7 @@ class ChatMessageResponse(BaseModel):
     read_at: datetime | None = None
     edited_at: datetime | None = None
     deleted_at: datetime | None = None
+    media: ChatMediaResponse | None = None
 
 
 class ConversationResponse(BaseModel):
@@ -61,6 +64,8 @@ class ConversationResponse(BaseModel):
     muted: bool
     archived: bool
     created_at: datetime
+    attachments: AttachmentsResponse = Field(default_factory=AttachmentsResponse)
+    last_media: LastMediaResponse | None = None
 
 
 class ConversationPage(BaseModel):
@@ -83,7 +88,7 @@ class ReadReceiptCreate(BaseModel):
 
 
 class ChatReportCreate(BaseModel):
-    reason: Literal["fraud", "harassment", "spam", "unsafe", "other"]
+    reason: Literal["fraud", "harassment", "spam", "unsafe", "sexual", "other"]
     details: str | None = Field(default=None, max_length=500)
 
 

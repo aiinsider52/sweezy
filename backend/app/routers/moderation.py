@@ -3,12 +3,12 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, or_, select
 
 from ..dependencies import CurrentAdmin, CurrentUser, DBSession
-from ..models.chat import ChatMessage, ChatMessageReport
+from ..models.chat import ChatConversation, ChatMessage, ChatMessageReport
 from ..models.discovery_review import DiscoveryReview, DiscoveryReviewReport
 from ..models.event_listing import EventListing, EventReport
 from ..models.job import Job, JobReport
@@ -17,6 +17,8 @@ from ..models.moderation import ModerationAction, ModerationCase, ModerationNoti
 from ..models.network import ProfessionalProfile, ProfessionalProfileReport
 from ..models.social import SocialProfile, SocialProfileReport
 from ..models.user import User
+from ..services import chat_media
+from ..services.chat_realtime import chat_realtime
 from ..services.moderation import backfill_legacy_cases, notify_user, serialize_case, utcnow
 
 
@@ -41,7 +43,7 @@ class CaseUpdate(BaseModel):
     priority: Literal["low", "normal", "high", "critical"] | None = None
 
 
-def _hide_source(db: DBSession, case: ModerationCase) -> None:
+def _hide_source(db: DBSession, case: ModerationCase, bg: BackgroundTasks) -> None:
     if case.source_type == "social_profile":
         profile = db.get(SocialProfile, case.source_id)
         if profile: profile.is_visible = False
@@ -56,7 +58,13 @@ def _hide_source(db: DBSession, case: ModerationCase) -> None:
         if event: event.status = "rejected"; event.rejection_reason = "Hidden after safety review"
     elif case.source_type == "chat_message":
         message = db.get(ChatMessage, case.source_id)
-        if message: message.deleted_at = utcnow(); message.body = ""
+        if message:
+            words = chat_media.remove(db, message)
+            if words:
+                conversation = db.get(ChatConversation, message.conversation_id)
+                for user_id in (conversation.buyer_id, conversation.seller_id):
+                    bg.add_task(chat_realtime.publish, user_id, chat_media.removed_event(message, words))
+            message.deleted_at = utcnow(); message.body = ""
     elif case.source_type == "job":
         job = db.get(Job, case.source_id)
         if job: job.status = "hidden"; job.moderation_notes = "Hidden after safety review"
@@ -141,7 +149,7 @@ def update_case(case_id: str, payload: CaseUpdate, db: DBSession, admin: Current
 
 
 @admin_router.post("/reports-safety/{case_id}/decision")
-def decide(case_id: str, payload: ModerationDecision, db: DBSession, admin: CurrentAdmin):
+def decide(case_id: str, payload: ModerationDecision, bg: BackgroundTasks, db: DBSession, admin: CurrentAdmin):
     case = _case_or_404(db, case_id)
     if case.status in {"resolved", "dismissed"}:
         raise HTTPException(status_code=409, detail="Case already closed")
@@ -170,7 +178,7 @@ def decide(case_id: str, payload: ModerationDecision, db: DBSession, admin: Curr
         sanction = UserSanction(user_id=user.id, case_id=case.id, action="warn", strike_points=1, reason=payload.comment, created_by=admin.get("sub"))
         user.safety_strike_count += 1
     elif payload.action == "hide":
-        _hide_source(db, case)
+        _hide_source(db, case, bg)
         if user:
             sanction = UserSanction(user_id=user.id, case_id=case.id, action="hide", strike_points=1, reason=payload.comment, created_by=admin.get("sub"))
             user.safety_strike_count += 1

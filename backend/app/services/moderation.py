@@ -14,7 +14,7 @@ from ..models.user import User
 AUTO_SUSPEND_UNIQUE_REPORTERS = 5
 AUTO_SUSPEND_WINDOW_HOURS = 24
 AUTO_SUSPEND_HOURS = 24
-HIGH_RISK_REASONS = {"fraud", "harassment", "unsafe", "threat", "scam"}
+HIGH_RISK_REASONS = {"fraud", "harassment", "unsafe", "threat", "scam", "sexual"}
 
 
 def utcnow() -> datetime:

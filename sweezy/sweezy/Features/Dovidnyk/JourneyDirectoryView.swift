@@ -3,10 +3,10 @@ import SwiftUI
 
 struct JourneyDirectoryView: View {
     @EnvironmentObject private var appContainer: AppContainer
+    @EnvironmentObject private var lockManager: AppLockManager
     let requestedSection: DovidnykRouteSection?
     let routeID: UUID
 
-    @StateObject private var germanGame = DailyGermanGameService()
     @State private var searchText = ""
     @State private var selectedCategory: GuideCategory?
 
@@ -476,7 +476,8 @@ struct JourneyDirectoryView: View {
         case .cityHub: CityHubView(hub: CityHubData.zurich)
         case .experts: ExpertsDirectoryView()
         case .moments: JourneyMomentsView(profile: appContainer.userProfile)
-        case .language: DailyGermanGameView(service: germanGame)
+        case .language: TrainerHomeView()
+        case .interview: InterviewBriefView(level: .current(email: lockManager.userEmail))
         case .roadmap: MountainRoadmapView()
         case .discoverSwitzerland: SwissDiscoveryView()
         case .holidays: HolidaysView()
@@ -607,6 +608,7 @@ enum JourneyToolRoute: String, Identifiable, CaseIterable {
     case experts
     case moments
     case language
+    case interview
     case roadmap
     case discoverSwitzerland
     case holidays
@@ -633,7 +635,8 @@ enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .cityHub: return "journey.tool.city_hub.title".localized
         case .experts: return "journey.tool.experts.title".localized
         case .moments: return "journey.tool.moments.title".localized
-        case .language: return "journey.tool.language.title".localized
+        case .language: return "trainer.tool.speak.title".trainer
+        case .interview: return "trainer.tool.interview.title".trainer
         case .roadmap: return "journey.tool.roadmap.title".localized
         case .discoverSwitzerland: return "journey.tool.discover_switzerland.title".localized
         case .holidays: return "holidays.title".localized
@@ -660,7 +663,8 @@ enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .cityHub: return "journey.tool.city_hub.subtitle".localized
         case .experts: return "journey.tool.experts.subtitle".localized
         case .moments: return "journey.tool.moments.subtitle".localized
-        case .language: return "journey.tool.language.subtitle".localized
+        case .language: return "trainer.tool.speak.note".trainer
+        case .interview: return "trainer.tool.interview.note".trainer
         case .roadmap: return "journey.tool.roadmap.subtitle".localized
         case .discoverSwitzerland: return "journey.tool.discover_switzerland.subtitle".localized
         case .holidays: return "home.tool.holidays.subtitle".localized
@@ -687,7 +691,8 @@ enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .cityHub: return "building.2.fill"
         case .experts: return "person.2.fill"
         case .moments: return "calendar.badge.clock"
-        case .language: return "character.book.closed.fill"
+        case .language: return "mic.fill"
+        case .interview: return "person.wave.2.fill"
         case .roadmap: return "point.topleft.down.to.point.bottomright.curvepath"
         case .discoverSwitzerland: return "binoculars.fill"
         case .holidays: return "calendar"

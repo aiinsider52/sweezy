@@ -21,6 +21,7 @@ struct JourneyHomeView: View {
     @State private var showTaxes = false
     @State private var showHealthInsurance = false
     @State private var showServices = false
+    @State private var showTrainer = false
     @State private var selectedGuide: Guide?
     @StateObject private var festiveMarkets = FestiveMarketsModel.shared
     @State private var selectedFestiveEvent: EventListing?
@@ -48,6 +49,10 @@ struct JourneyHomeView: View {
                     letterCard
                         .padding(.top, 14)
                         .journeyEntrance(delay: 0.14)
+
+                    TrainerHomeCard { showTrainer = true }
+                        .padding(.top, 12)
+                        .journeyEntrance(delay: 0.15)
 
                     if isFestive {
                         festiveSection
@@ -124,6 +129,14 @@ struct JourneyHomeView: View {
                     .environmentObject(lockManager)
                     .environmentObject(sessionManager)
             }
+            .navigationDestination(isPresented: $showTrainer) {
+                TrainerHomeView()
+                    .statusBarScrim()
+                    .interactiveSwipeBackEnabled { showTrainer = false }
+                    .environmentObject(appContainer)
+                    .environmentObject(lockManager)
+                    .environmentObject(sessionManager)
+            }
             .navigationDestination(isPresented: $showServices) {
                 UsefulServicesView(country: selectedCountry)
                     .environmentObject(appContainer)
@@ -188,6 +201,7 @@ struct JourneyHomeView: View {
                 showTaxes = false
                 showHealthInsurance = false
                 showServices = false
+                showTrainer = false
                 selectedGuide = nil
             }
         }

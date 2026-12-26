@@ -8,6 +8,7 @@ struct JourneyToolsPage: View {
 
     @EnvironmentObject private var appContainer: AppContainer
     @ObservedObject private var paperwork = PaperworkStore.shared
+    @ObservedObject private var trainerQuota = TrainerQuotaStore.shared
     @State private var countryRules: CountryTaxRules?
 
     private static let gap: CGFloat = 10
@@ -18,6 +19,9 @@ struct JourneyToolsPage: View {
         VStack(alignment: .leading, spacing: 28) {
             ToolLetterHero { open(.letters) }
                 .journeyEntrance()
+
+            section("trainer.section".trainer) { trainerCards }
+                .journeyEntrance(delay: 0.04)
 
             section("tools.section.time".localized) { timeTiles }
                 .journeyEntrance(delay: 0.08)
@@ -48,6 +52,19 @@ struct JourneyToolsPage: View {
                 .accessibilityAddTraits(.isHeader)
             content()
         }
+    }
+
+    // MARK: - German and interviews
+
+    private var trainerCards: some View {
+        // While the server does not offer conversations, the cards promise only what is there.
+        let isClosed = trainerQuota.availability == .closed
+        return HStack(spacing: Self.gap) {
+            ToolPhotoCard(route: .language, image: .scene("story-language"), subtitle: isClosed ? "trainer.tool.tasks.note".trainer : JourneyToolRoute.language.subtitle,
+                          badge: "mic.fill") { open(.language) }
+            ToolPhotoCard(route: .interview, image: .scene("journey-place-employment"), subtitle: isClosed ? "trainer.tool.tasks.note".trainer : JourneyToolRoute.interview.subtitle) { open(.interview) }
+        }
+        .frame(height: 176)
     }
 
     // MARK: - Time and plan
@@ -704,6 +721,8 @@ private struct ToolPhotoCard: View {
     let route: JourneyToolRoute
     let image: ToolPicture
     var subtitle: String?
+    /// A symbol in a lime circle, for the one card that must not be missed.
+    var badge: String?
     let action: () -> Void
 
     var body: some View {
@@ -743,6 +762,16 @@ private struct ToolPhotoCard: View {
                     }
                     .multilineTextAlignment(.leading)
                     .padding(14)
+                }
+                .overlay(alignment: .topTrailing) {
+                    if let badge {
+                        Image(systemName: badge)
+                            .font(.system(size: 16, weight: .bold))
+                            .foregroundColor(.black)
+                            .frame(width: 40, height: 40)
+                            .background(JourneyVisual.lime, in: Circle())
+                            .padding(10)
+                    }
                 }
                 .clipShape(shape)
                 .overlay(shape.stroke(Color.white.opacity(0.2), lineWidth: 1))

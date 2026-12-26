@@ -400,9 +400,11 @@ final class CriticalFlowsUITests: XCTestCase {
         XCTAssertTrue(careerHub.waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["journey.tool.discoverSwitzerland"].exists)
         XCTAssertTrue(app.buttons["journey.tool.myPlan"].exists)
-        // Ask Sweezy and the daily German game were removed from the toolkit on purpose.
+        // The speaking trainer has its own section, with the daily German game inside.
+        XCTAssertTrue(app.buttons["journey.tool.language"].exists)
+        XCTAssertTrue(app.buttons["journey.tool.interview"].exists)
+        // Ask Sweezy was removed from the toolkit on purpose.
         XCTAssertFalse(app.buttons["journey.tool.ask"].exists)
-        XCTAssertFalse(app.buttons["journey.tool.language"].exists)
         XCTAssertFalse(app.buttons["journey.tool.passport"].exists)
 
         careerHub.tap()

@@ -74,10 +74,6 @@ struct MainAppContent: View {
     @EnvironmentObject private var sessionManager: SessionManager
     @Environment(\.scenePhase) private var scenePhase
     
-    #if DEBUG
-    @StateObject private var cityTestGerman = DailyGermanGameService()
-    #endif
-
     @State private var showGlobalReset: Bool = false
     @State private var resetToken: String? = nil
     @State private var showPostOnboardingAuthEntry: Bool = false
@@ -270,7 +266,7 @@ struct MainAppContent: View {
                 case "checklists": ChecklistsView()
                 case "roadmap": MountainRoadmapView()
                 case "appointments": AppointmentsView()
-                case "language": DailyGermanGameView(service: cityTestGerman)
+                case "language": TrainerHomeView()
                 default: CreateListingView()
                 }
             }
@@ -310,6 +306,7 @@ struct MainAppContent: View {
     private var chatUITest: AnyView? {
         #if DEBUG
         ChatUITestHost.requested.map { AnyView(ChatUITestHost(screen: $0)) }
+            ?? TrainerUITestHost.requested.map { AnyView(TrainerUITestHost(screen: $0)) }
         #else
         nil
         #endif

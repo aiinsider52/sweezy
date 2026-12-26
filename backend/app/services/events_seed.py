@@ -22,8 +22,10 @@ from ..models.event_listing import EventListing
 
 SEED_PATH = Path(__file__).resolve().parents[2] / "seeds" / "public_events.json"
 ORGANIZER_FALLBACK = "Sweezy"
-# Cover photos are freely licensed (Wikimedia Commons) and served by the website.
-PHOTO_BASE_URL = "https://www.sweezy.world/event-photos"
+# Cover photos are freely licensed (Wikimedia Commons) and served by the website. Its Vercel address
+# is used because Sunrise, a large Swiss provider, wrongly blocks sweezy.world as malware.
+PHOTO_BASE_URL = "https://sweezylanding.vercel.app/event-photos"
+OLD_PHOTO_BASE_URLS = ("https://www.sweezy.world/event-photos/",)
 
 
 def _photo(entry: dict[str, Any]) -> tuple[str | None, str | None]:
@@ -98,8 +100,8 @@ def build_event(entry: dict[str, Any]) -> EventListing:
 def seed_public_events(db: Session, *, now: datetime | None = None, entries: list[dict[str, Any]] | None = None) -> int:
     """Insert listed events that are still running and not yet in the table.
 
-    Rows seeded before cover photos existed get their photo once; a photo an admin
-    set or removed later (image_url no longer empty) is left alone.
+    Rows seeded before cover photos existed get their photo once, and photos on an old
+    address move to the new one; a photo an admin set or removed later is left alone.
     """
     now = now or datetime.utcnow()
     changed = 0
@@ -119,6 +121,9 @@ def seed_public_events(db: Session, *, now: datetime | None = None, entries: lis
             if event.image_url and not existing.image_url:
                 existing.image_url = event.image_url
                 existing.image_credit = event.image_credit
+                changed += 1
+            elif existing.image_url and existing.image_url.startswith(OLD_PHOTO_BASE_URLS):
+                existing.image_url = f"{PHOTO_BASE_URL}/{existing.image_url.rsplit('/', 1)[-1]}"
                 changed += 1
             continue
         db.add(event)

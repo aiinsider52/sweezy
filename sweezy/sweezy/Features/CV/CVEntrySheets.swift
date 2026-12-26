@@ -85,12 +85,17 @@ struct CVExperienceSheet: View {
         isNew = !draft.resume.experience.contains { $0.id == job.id }
     }
 
+    /// An entry without a job and a company is not kept.
+    private var canSave: Bool { !job.role.trimmed.isEmpty || !job.company.trimmed.isEmpty }
+    /// The text of this job in the CV. While the sheet is open only the assistant changes it.
+    private var kept: String? { draft.resume.experience.first { $0.id == job.id }?.achievements }
+
     private var starters: [String] {
         ["cv.starter.team", "cv.starter.growth", "cv.starter.customers", "cv.starter.saving"].map(\.localized)
     }
 
     var body: some View {
-        CVEntrySheet(title: "cv.job.title".localized, isNew: isNew, canSave: !job.role.trimmed.isEmpty || !job.company.trimmed.isEmpty) {
+        CVEntrySheet(title: "cv.job.title".localized, isNew: isNew, canSave: canSave) {
             isRemoved = true
             draft.resume.experience.removeAll { $0.id == job.id }
         } content: {
@@ -115,18 +120,15 @@ struct CVExperienceSheet: View {
                     }
                 }
             }
-            if !job.achievements.trimmed.isEmpty {
+            if canSave, !job.achievements.trimmed.isEmpty {
                 CVAssistantButton(title: "Покращити з AI".localized, job: .experience, assistant: assistant) {
                     focus = nil
                     assistant.run(.experience) {
-                        let old = job.achievements
-                        var resume = draft.resume
-                        resume.experience.removeAll { $0.id == job.id }
-                        resume.experience.insert(job, at: 0)
-                        let better = try await APIClient.generateCVText(resume: resume, target: .experience(id: job.id))
-                        guard job.achievements == old else { throw NSError(domain: "API", code: 409) }
-                        before = old
-                        withAnimation(.snappy) { job.achievements = better }
+                        // The sheet can be closed before the answer is there, so the answer goes into the CV.
+                        let sent = job
+                        draft.put(sent)
+                        let better = try await APIClient.generateCVText(resume: draft.resume, target: .experience(id: sent.id))
+                        guard draft.improve(sent, to: better) else { throw NSError(domain: "API", code: 409) }
                     }
                 }
                 .accessibilityIdentifier("cv.ai.experience")
@@ -139,6 +141,11 @@ struct CVExperienceSheet: View {
                     }
                 }
             }
+        }
+        .onChange(of: kept) { _, text in
+            guard let text, text != job.achievements else { return }
+            before = job.achievements
+            withAnimation(.snappy) { job.achievements = text }
         }
         .cvAssistantQuestions(assistant, on: .sheet)
         .onAppear { assistant.host = .sheet }

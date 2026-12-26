@@ -17,30 +17,35 @@ final class CVDraft: ObservableObject {
     @Published private(set) var photo: UIImage?
     @Published private var translation: Translation?
 
-    private var owner = "guest"
-    /// What the screen opened with. A CV nobody has touched is not saved, so that it does not count as one.
-    private var opened = CVResume.empty
+    /// Where a second CV lies: one was written before signing in and the account has its own. Only the person can say which one stays.
+    @Published private(set) var other: String?
+
+    private var owner = CVDraft.guest
+    /// What lies on the phone, or what the screen opened with. A CV nobody has touched is not saved, so that it does not count as one.
+    private var lastSaved = CVResume.empty
     private var isLoaded = false
     private var saving: Task<Void, Never>?
 
+    private static let guest = "guest"
+    private static func owner(email: String) -> String { email.isEmpty ? guest : email.lowercased() }
     private static func key(_ owner: String) -> String { "cv_saved_data_\(owner)" }
     private static func translationKey(_ owner: String) -> String { "cv_german_\(owner)" }
 
     func load(email: String, name: String) {
         guard !isLoaded else { return }
-        owner = email.isEmpty ? "guest" : email.lowercased()
-        var saved = Self.stored(owner)
-        if saved == nil, owner != "guest", let guest = Self.stored("guest") {
-            // Written before signing in: it moves to the account.
-            saved = guest
-            if let data = try? JSONEncoder().encode(guest), (try? ProtectedLocalStore.write(data, for: Self.key(owner))) != nil {
-                ProtectedLocalStore.remove(Self.key("guest"))
-            }
-            if let from = Self.photoURL("guest"), let to = Self.photoURL(owner), !FileManager.default.fileExists(atPath: to.path) {
-                try? FileManager.default.moveItem(at: from, to: to)
-            }
+        let account = Self.owner(email: email)
+        if account != Self.guest, Self.isWritten(Self.guest) {
+            // Written before signing in: it moves to the account, unless there is a CV already.
+            let isMoved = !Self.isWritten(account) && Self.moveGuest(to: account)
+            if !isMoved { other = Self.guest }
         }
+        open(account, email: email, name: name)
+        isLoaded = true
+    }
 
+    private func open(_ owner: String, email: String = "", name: String = "") {
+        self.owner = owner
+        let saved = Self.stored(owner)
         var draft = saved ?? .empty
         if saved == nil {
             draft.personal.fullName = name.trimmed
@@ -48,27 +53,99 @@ final class CVDraft: ObservableObject {
             if email.contains("@"), !email.hasSuffix("privaterelay.appleid.com") { draft.personal.email = email }
             draft.languages = [CVLanguage(name: CVLanguageCatalog.name("uk"), level: CVLanguageLevel.native.stored)]
         }
-        // Earlier versions kept empty rows for the form.
-        draft.experience.removeAll { $0.role.trimmed.isEmpty && $0.company.trimmed.isEmpty && $0.achievements.trimmed.isEmpty }
-        draft.education.removeAll { $0.school.trimmed.isEmpty && $0.degree.trimmed.isEmpty }
-        opened = draft
+        lastSaved = draft
         resume = draft
-        if let data = ProtectedLocalStore.data(for: Self.translationKey(owner)) {
-            translation = try? JSONDecoder().decode(Translation.self, from: data)
+        translation = ProtectedLocalStore.data(for: Self.translationKey(owner)).flatMap { try? JSONDecoder().decode(Translation.self, from: $0) }
+        photo = Self.photoURL(owner).flatMap { try? Data(contentsOf: $0) }.flatMap { CVPhoto.prepare($0) }
+    }
+
+    // MARK: Signing in
+
+    var isOfAccount: Bool { owner != Self.guest }
+
+    /// Signing in is possible while the CV is open. What was written so far goes along, or waits for an answer when the account has a CV.
+    func signIn(email: String, name: String) {
+        let account = Self.owner(email: email)
+        guard isLoaded, owner == Self.guest, account != Self.guest else { return }
+        save()
+        guard resume == lastSaved else { return }
+        if Self.isWritten(Self.guest), Self.isWritten(account) {
+            other = account
+        } else {
+            // A photo can be there before the first word.
+            if let url = Self.photoURL(account), !FileManager.default.fileExists(atPath: url.path) { Self.movePhoto(to: account) }
+            isLoaded = false
+            load(email: email, name: name)
         }
-        if let url = Self.photoURL(owner), let data = try? Data(contentsOf: url) { photo = CVPhoto.prepare(data) }
-        isLoaded = true
+    }
+
+    func showOther() {
+        guard let next = other else { return }
+        save()
+        guard resume == lastSaved else { return }
+        other = owner
+        open(next)
+    }
+
+    /// The CV on the screen stays, the other one is deleted.
+    func keepShown() {
+        guard let other else { return }
+        if isOfAccount {
+            Self.erase(other)
+        } else {
+            save()
+            guard Self.moveGuest(to: other) else { return }
+            if photo == nil { Self.erasePhoto(other) }
+            owner = other
+        }
+        self.other = nil
+    }
+
+    /// False when the CV could not be written. Then everything is still where it was.
+    private static func moveGuest(to account: String) -> Bool {
+        guard let cv = ProtectedLocalStore.data(for: key(guest)), (try? ProtectedLocalStore.write(cv, for: key(account))) != nil else { return false }
+        if let german = ProtectedLocalStore.data(for: translationKey(guest)) {
+            try? ProtectedLocalStore.write(german, for: translationKey(account))
+        } else {
+            ProtectedLocalStore.remove(translationKey(account))
+        }
+        movePhoto(to: account)
+        erase(guest)
+        return true
+    }
+
+    private static func movePhoto(to account: String) {
+        guard let from = photoURL(guest), let to = photoURL(account), let picture = try? Data(contentsOf: from) else { return }
+        writePhoto(picture, to: to)
+        erasePhoto(guest)
+    }
+
+    private static func erase(_ owner: String) {
+        ProtectedLocalStore.remove(key(owner))
+        ProtectedLocalStore.remove(translationKey(owner))
+        erasePhoto(owner)
+    }
+
+    /// The app itself fills in the first language, and earlier versions saved a CV that was only opened.
+    private static func isWritten(_ owner: String) -> Bool {
+        guard let cv = stored(owner) else { return false }
+        let person = cv.personal
+        let texts = [person.fullName, person.title, person.email, person.phone, person.location, person.summary, cv.link] + cv.skills + cv.hobbies
+        return !cv.experience.isEmpty || !cv.education.isEmpty || cv.languages.count > 1 || texts.contains { !$0.trimmed.isEmpty }
     }
 
     /// Whether a CV with something in it is kept on this phone for this account.
     static func isSaved(email: String) -> Bool {
-        let owner = email.isEmpty ? "guest" : email.lowercased()
-        return stored(owner).map { $0 != CVResume() } ?? false
+        stored(owner(email: email)).map { $0 != CVResume() } ?? false
     }
 
     private static func stored(_ owner: String) -> CVResume? {
         let key = key(owner)
-        return ProtectedLocalStore.data(for: key, migratingFrom: key).flatMap { try? JSONDecoder().decode(CVResume.self, from: $0) }
+        guard var cv = ProtectedLocalStore.data(for: key, migratingFrom: key).flatMap({ try? JSONDecoder().decode(CVResume.self, from: $0) }) else { return nil }
+        // Earlier versions kept empty rows for the form.
+        cv.experience.removeAll { $0.role.trimmed.isEmpty && $0.company.trimmed.isEmpty && $0.achievements.trimmed.isEmpty }
+        cv.education.removeAll { $0.school.trimmed.isEmpty && $0.degree.trimmed.isEmpty }
+        return cv
     }
 
     private func changed() {
@@ -82,8 +159,9 @@ final class CVDraft: ObservableObject {
 
     func save() {
         saving?.cancel()
-        guard isLoaded, resume != opened, let data = try? JSONEncoder().encode(resume) else { return }
-        try? ProtectedLocalStore.write(data, for: Self.key(owner))
+        guard isLoaded, resume != lastSaved, let data = try? JSONEncoder().encode(resume),
+              (try? ProtectedLocalStore.write(data, for: Self.key(owner))) != nil else { return }
+        lastSaved = resume
     }
 
     // MARK: Languages
@@ -112,6 +190,13 @@ final class CVDraft: ObservableObject {
         resume.experience = Self.newestFirst(jobs.filter { !$0.role.trimmed.isEmpty || !$0.company.trimmed.isEmpty }, period: \.period)
     }
 
+    /// Better wording for a job. False when its text has changed since it was sent, or the job is gone.
+    func improve(_ job: CVExperience, to text: String) -> Bool {
+        guard let index = resume.experience.firstIndex(where: { $0.id == job.id && $0.achievements == job.achievements }) else { return false }
+        resume.experience[index].achievements = text
+        return true
+    }
+
     func put(_ school: CVEducation) {
         var schools = resume.education
         if let index = schools.firstIndex(where: { $0.id == school.id }) { schools[index] = school } else { schools.insert(school, at: 0) }
@@ -131,14 +216,22 @@ final class CVDraft: ObservableObject {
         guard let image = await Task.detached(priority: .userInitiated, operation: { CVPhoto.portrait(from: data) }).value else { return }
         photo = image
         guard let url = Self.photoURL(owner), let file = image.jpegData(compressionQuality: 0.9) else { return }
+        Self.writePhoto(file, to: url)
+    }
+
+    func removePhoto() {
+        photo = nil
+        Self.erasePhoto(owner)
+    }
+
+    private static func writePhoto(_ file: Data, to url: URL) {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? file.write(to: url, options: [.atomic, .completeFileProtection])
         ProtectedLocalStore.protectExistingFile(at: url)
     }
 
-    func removePhoto() {
-        photo = nil
-        if let url = Self.photoURL(owner) { try? FileManager.default.removeItem(at: url) }
+    private static func erasePhoto(_ owner: String) {
+        if let url = photoURL(owner) { try? FileManager.default.removeItem(at: url) }
     }
 
     private static func photoURL(_ owner: String) -> URL? {
@@ -264,7 +357,8 @@ extension CVDraft {
         owner = "ui-test"
         translation = nil
         photo = nil
-        opened = resume
+        other = nil
+        lastSaved = resume
         self.resume = resume
     }
 }

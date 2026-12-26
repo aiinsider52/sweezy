@@ -21,7 +21,8 @@ struct LocalPersonalDataTests {
         defer { [support, caches, documents].forEach { try? FileManager.default.removeItem(at: $0) } }
 
         let personal = ["acct.guest.lifeadmin.documents", "acct.42.jobs.favorites", "lifeplans.active", "paperwork.tax.answers.de",
-                        "cv_saved_data_guest", "glossary.saved_terms", "office_visit.checked", "business.offers.7"]
+                        "cv_saved_data_guest", "glossary.saved_terms", "office_visit.checked", "business.offers.7",
+                        "moments.scheduled.v1", "cityhub.zurich.visited", "cityhub.zurich.steps"]
         let settings = ["selected_locale", "selectedTheme", "onboarding_completed", "festive.decor"]
         (personal + settings).forEach { defaults.set("x", forKey: $0) }
 
@@ -36,13 +37,37 @@ struct LocalPersonalDataTests {
         for name in ["first_week_tasks_guest.json", "MapTiles"] { try Data([1]).write(to: caches.appendingPathComponent(name)) }
         for name in ["appointments_guest.json", "notes.txt"] { try Data([1]).write(to: documents.appendingPathComponent(name)) }
 
-        LocalPersonalData.erase(defaults: defaults, support: support, caches: caches, documents: documents)
+        let cloud = CloudBox()
+        for key in ["acct.guest.appointments", "acct.42.appointments", "sweezy.appointments"] { cloud.set(Data([1]), forKey: key) }
+
+        LocalPersonalData.erase(defaults: defaults, support: support, caches: caches, documents: documents, iCloud: cloud)
 
         for key in personal { #expect(defaults.object(forKey: key) == nil, "\(key) is still there") }
         for key in settings { #expect(defaults.object(forKey: key) != nil, "\(key) is a setting and stays") }
         #expect(try names(in: support) == ["SomethingOfTheSystem"])
         #expect(try names(in: caches) == ["MapTiles"])
         #expect(try names(in: documents) == ["notes.txt"])
+        #expect(cloud.values.isEmpty)
+    }
+
+    @MainActor
+    @Test func deletedAppointmentsDoNotComeBackFromICloud() throws {
+        let suite = "erase-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        let folder = try makeFolder()
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let cloud = CloudBox(), files = OneFolder(folder)
+        func open() -> AppointmentRepository {
+            AppointmentRepository(notificationService: ReminderBox(), fileManager: files, iCloudStore: cloud)
+        }
+        open().add(Appointment(title: "Migrationsamt", category: .government, dateTime: Date().addingTimeInterval(86_400 * 7)))
+        #expect(open().appointments.map(\.title) == ["Migrationsamt"])
+
+        LocalPersonalData.erase(defaults: defaults, support: folder, caches: folder, documents: folder, iCloud: cloud)
+        #expect(open().appointments.isEmpty)
     }
 
     /// If one of these stores moves its file or key, deleting has to follow it.
@@ -73,6 +98,30 @@ struct LocalPersonalDataTests {
         #expect(try SweezyBackup(checking: JSONSerialization.data(withJSONObject: fields)).version == "2", "older files open again")
     }
 
+    /// 2.4 gave the steps random ids and wrote them into the file. The list in the app has to stay, or its ticks are gone.
+    @MainActor
+    @Test func anOldBackupLeavesTheChecklistsAlone() throws {
+        let folder = try makeFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let id = UUID()
+        func plan() -> Checklist {
+            Checklist(id: id, title: "Anmeldung", description: "", category: .integration, estimatedDuration: "",
+                      steps: [ChecklistStep(title: "Termin", description: "", order: 0)])
+        }
+        let service = ContentService(cacheDirectory: folder, autoLoad: false)
+        let shown = plan()
+        service.checklists = [shown]
+
+        var file: [String: Any] = ["version": "2", "createdAt": 0, "locale": "uk"]
+        for part in ["guides", "templates", "places", "benefitRules", "news"] { file[part] = [Any]() }
+        file["checklists"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode([plan()]))
+        let backup = try SweezyBackup(checking: JSONSerialization.data(withJSONObject: file))
+        backup.restoreContent(in: service, cache: folder)
+
+        #expect(service.checklists == [shown])
+        #expect(try names(in: folder) == ["guides.json", "templates.json", "places.json", "benefit_rules.json", "news.json"])
+    }
+
     @Test func theNewPagesHaveTextsInEveryLanguage() throws {
         let points = ["phone", "ai", "stats", "pay", "sell"].flatMap { ["privacy.point.\($0).title", "privacy.point.\($0).text"] }
             + ["info", "use", "plus"].flatMap { ["terms.point.\($0).title", "terms.point.\($0).text"] }
@@ -87,4 +136,23 @@ struct LocalPersonalDataTests {
             }
         }
     }
+}
+
+/// iCloud without iCloud.
+private final class CloudBox: NSUbiquitousKeyValueStore, @unchecked Sendable {
+    private(set) var values: [String: Data] = [:]
+
+    override var dictionaryRepresentation: [String: Any] { values }
+    override func data(forKey key: String) -> Data? { values[key] }
+    override func set(_ data: Data?, forKey key: String) { values[key] = data }
+    override func removeObject(forKey key: String) { values[key] = nil }
+}
+
+/// Keeps the files of a test out of the app's own folders.
+private final class OneFolder: FileManager, @unchecked Sendable {
+    private let folder: URL
+
+    init(_ folder: URL) { self.folder = folder; super.init() }
+
+    override func urls(for directory: SearchPathDirectory, in domainMask: SearchPathDomainMask) -> [URL] { [folder] }
 }

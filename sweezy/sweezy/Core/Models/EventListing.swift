@@ -87,12 +87,14 @@ struct EventListing: Codable, Identifiable, Equatable {
     /// Cover photo of a curated event (https only) and its author/license line.
     let imageURL: URL?
     let imageCredit: String?
+    let authorID: String?
 
     /// Read only: the server sends it, the app never encodes it back.
     private enum PublicLinkKeys: String, CodingKey {
         case websiteURL = "website_url"
         case imageURL = "image_url"
         case imageCredit = "image_credit"
+        case authorID = "author_id"
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -153,6 +155,7 @@ struct EventListing: Codable, Identifiable, Equatable {
             imageURL = nil
         }
         imageCredit = (try? links?.decode(String.self, forKey: .imageCredit)).flatMap { $0?.isEmpty == false ? $0 : nil }
+        authorID = (try? links?.decode(String.self, forKey: .authorID)) ?? nil
 
         if let raw = try? c.decode(String.self, forKey: .startsAt) {
             startsAt = Self.parseDate(raw)

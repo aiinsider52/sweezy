@@ -66,12 +66,13 @@ struct BusinessHoursDraft: Equatable {
         for index in open { days[index] = days[first] }
     }
 
+    /// Pairs, not ranges: the ticket reads this while the hours are still wrong, and a range that ends before it starts crashes.
     var payload: [BusinessAvailabilityPayload] {
         open.flatMap { weekday -> [BusinessAvailabilityPayload] in
             let day = days[weekday]
-            let windows = day.rest.map { [day.start..<$0.lowerBound, $0.upperBound..<day.end] } ?? [day.start..<day.end]
-            return windows.map {
-                BusinessAvailabilityPayload(weekday: weekday, startTime: Self.text($0.lowerBound), endTime: Self.text($0.upperBound), isActive: true)
+            let windows = day.rest.map { [(day.start, $0.lowerBound), ($0.upperBound, day.end)] } ?? [(day.start, day.end)]
+            return windows.map { start, end in
+                BusinessAvailabilityPayload(weekday: weekday, startTime: Self.text(start), endTime: Self.text(end), isActive: true)
             }
         }
     }

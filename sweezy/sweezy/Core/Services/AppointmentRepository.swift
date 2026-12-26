@@ -198,9 +198,12 @@ final class AppointmentRepository: ObservableObject {
     private func handleAccountScopeChange() {
         let previousAppointments = appointments
         appointments = []
-        previousAppointments.forEach { notificationService.cancelAppointmentNotifications(for: $0.id) }
         loadFromLocal()
         mergeCachedCloudSnapshot()
+        // Cancelling works in the background and would take the reminders that are set below.
+        let current = Set(appointments.map(\.id))
+        previousAppointments.filter { !current.contains($0.id) }
+            .forEach { notificationService.cancelAppointmentNotifications(for: $0.id) }
         appointments.forEach { rescheduleNotifications(for: $0) }
     }
 

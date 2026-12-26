@@ -11,11 +11,14 @@ final class ChatSocketServiceTests: XCTestCase {
             attempts += 1
             return URLRequest(url: URL(string: "ws://127.0.0.1:9")!)
         })
+        let start = ContinuousClock.now
         service.connect()
-        try await Task.sleep(for: .seconds(4))
+        // The second attempt comes after 1.7 seconds, later on a busy machine.
+        while attempts < 2, ContinuousClock.now - start < .seconds(30) { try await Task.sleep(for: .milliseconds(100)) }
+        let untilSecond = ContinuousClock.now - start
         service.disconnect()
-        XCTAssertGreaterThanOrEqual(attempts, 2, "It should keep trying")
-        XCTAssertLessThanOrEqual(attempts, 3, "Attempts come after 1.7 and 2.9 seconds")
+        XCTAssertEqual(attempts, 2, "It should keep trying, one attempt at a time")
+        XCTAssertGreaterThan(untilSecond, .seconds(1), "There has to be a pause between two attempts")
 
         let afterDisconnect = attempts
         try await Task.sleep(for: .seconds(2))

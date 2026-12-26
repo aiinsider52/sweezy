@@ -23,13 +23,19 @@ final class BusinessStoreManager: ObservableObject {
     }
 
     @Published private(set) var products: [Product] = []
+    @Published private(set) var isLoading = false
+    /// The App Store has answered at least once, with products or without.
+    @Published private(set) var hasLoaded = false
     @Published private(set) var purchasingProductID: String?
     @Published private(set) var lastPlan: BusinessPlanInfo?
     @Published var lastError: String?
 
     private var updatesTask: Task<Void, Never>?
+    private let fetchProducts: (Set<String>) async throws -> [Product]
 
-    private init() {
+    /// Tests pass their own App Store answer; the app uses `shared`.
+    init(fetchProducts: @escaping (Set<String>) async throws -> [Product] = { try await Product.products(for: $0) }) {
+        self.fetchProducts = fetchProducts
         updatesTask = Task { [weak self] in
             for await result in Transaction.updates {
                 guard !Task.isCancelled else { return }
@@ -45,17 +51,16 @@ final class BusinessStoreManager: ObservableObject {
 
     func product(_ id: String) -> Product? { products.first { $0.id == id } }
 
-    func displayPrice(_ id: String, fallback: String) -> String {
-        product(id)?.displayPrice ?? fallback
-    }
+    /// The App Store answered and this product is not on sale: no price to show, nothing to buy.
+    func isUnavailable(_ id: String) -> Bool { hasLoaded && product(id) == nil }
 
-    func load() async {
-        guard products.isEmpty else { return }
-        do {
-            products = try await Product.products(for: ProductID.all)
-        } catch {
-            lastError = "business.store.load_failed".localized
-        }
+    func load(force: Bool = false) async {
+        guard !isLoading, force || products.isEmpty else { return }
+        isLoading = true
+        // No answer and an empty list end the same way for the person, see `isUnavailable`.
+        products = (try? await fetchProducts(ProductID.all)) ?? []
+        hasLoaded = true
+        isLoading = false
         await creditUnfinished()
     }
 
@@ -80,7 +85,10 @@ final class BusinessStoreManager: ObservableObject {
                     lastError = "Apple не вдалося підтвердити покупку.".localized
                     return nil
                 }
-                guard await credit(verification.jwsRepresentation) else { return nil }
+                guard await credit(verification.jwsRepresentation) else {
+                    lastError = "business.store.sync_failed".localized
+                    return nil
+                }
                 await transaction.finish()
                 return lastPlan
             case .pending:
@@ -96,13 +104,29 @@ final class BusinessStoreManager: ObservableObject {
         return nil
     }
 
-    func restore() async {
+    /// True when the server accepted an active plan of this Apple ID. Otherwise `lastError` says why,
+    /// or is nil when the person closed Apple's sign-in themselves.
+    func restore() async -> Bool {
+        lastError = nil
         do {
             try await AppStore.sync()
+        } catch StoreKitError.userCancelled {
+            return false
         } catch {
             lastError = error.localizedDescription
         }
         await creditUnfinished()
+        var restored = false
+        for await result in Transaction.currentEntitlements {
+            guard case .verified(let transaction) = result, ProductID.all.contains(transaction.productID) else { continue }
+            if await credit(result.jwsRepresentation) { restored = true }
+        }
+        if restored {
+            lastError = nil
+        } else if lastError == nil {
+            lastError = "business.plans.restore.none".localized
+        }
+        return restored
     }
 
     private func creditUnfinished() async {

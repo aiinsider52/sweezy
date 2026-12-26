@@ -1,16 +1,39 @@
-Sweezy is a free Switzerland integration companion (guides, checklists, map, marketplace, chat, roadmap).
+Sweezy helps people settle in Switzerland, Germany and Austria: guides, letters, deadlines, jobs, a map, a market with chat, and a business mode for local businesses. The app speaks Ukrainian, English and German (Settings → Language).
 
-This build has NO in-app purchases and NO subscriptions. Please do not expect a paywall.
+IN-APP PURCHASES
+All purchases go through Apple. Prices come from the App Store.
+1. Sweezy Plus, renews automatically: sweezy_plus_monthly (1 month), sweezy_plus_yearly (1 year).
+   Where: Settings tab → card "Sweezy Free". Also on the Home tab at the bottom, and when the free uses of a tool are spent.
+2. Business plans, renew automatically every month: sweezy_business_pro_monthly, sweezy_business_max_monthly.
+   Where: Settings tab → switch "Personal | Business" to Business → create a page in three short steps (test data is fine) → Business tab → "Compare plans".
+3. Boost for 7 days, consumable, does not renew: sweezy_business_boost_7d.
+   Where: business mode → Business tab → Promotion. The button works after our team has approved the page. If you need an approved page, send us its name in App Store Connect.
+"Restore purchases" and links to the terms and the privacy policy are on the Plus screen and on the business plans screen. Guides, plan, deadlines, letter templates, map and market work without a purchase.
 
 Demo / review account:
 - Create a new account with any email via the in-app sign-up flow, or use Sign in with Apple / Google if configured.
 - Account deletion: Settings → Data Management → Delete Account.
 
-Key flows to review:
-1. Home / Directory / Map / Market / Settings tabs
-2. Open a guide and a checklist
-3. Marketplace listings + experts directory (contacts are not publicly exposed)
-4. Chat requires two accounts and an approved listing
+WHAT TO TEST
+1. Home, Directory (Guides and Tools), Map, Market and Settings tabs.
+2. Explain a letter: Directory → Tools, or the card on Home. Sign in, then "Scan a letter" or "Choose a photo" with a picture of any letter in German.
+3. CV builder: Directory → Tools → CV builder.
+4. Application kit and interview practice: Directory → Tools → Career Hub → open a job. The kit needs a saved CV.
+5. Trip planner (Plus, profile country Switzerland): Directory → Tools → Discover Switzerland.
+6. Chat requires two accounts and an approved listing.
+
+HOW THE AI FEATURES WORK
+- They need an account. Our server sends the text to OpenAI and returns the answer.
+- Letters: the text is recognised on the device. The photo is not uploaded, only the text is sent.
+- CV: better wording and a German version. Application kit: a motivation letter and advice for one job. Interview practice: questions and feedback on typed answers.
+- Before the first letter, CV text, application kit or interview answer is sent, the app names OpenAI and asks for permission. After "Cancel" nothing is sent.
+- Free uses: 3 letters, 3 CV actions, 3 application kits, 14 interview answers. After that the Plus screen opens.
+- Job matching (Career Hub): compares the wanted job, skills and level with vacancies. Name and contacts are not sent.
+- Trip planner: sends the starting place, budget, time, transport, weather and whether children come along.
+- AI receptionist (Business plan): drafts or sends answers to customer messages. The owner sets it up and can switch it off.
+
+USER CONTENT
+New listings, events and business pages are checked before they are published. Listings, events and chat messages can be reported, and a person can be blocked in the chat.
 
 Privacy Policy: https://www.sweezy.world/privacy
 Terms: https://www.sweezy.world/terms

@@ -152,20 +152,6 @@ private extension SettingsView {
     /// 1 December – 7 January, unless the festive look is off below.
     var isFestive: Bool { festiveDecor && FestiveSeason.isSeasonNow }
 
-    /// "Plus for all of 2027 — 19.95 CHF for the first year" on the free plan card in the season.
-    var festivePlanLine: String {
-        let year = "\(FestiveSeason.newYear(for: Date()))"
-        if let offer = subscriptionManager.yearlyIntroOffer, offer.paymentMode == .payUpFront {
-            return "settings.festive.plan_line.intro".localized(with: year, offer.displayPrice)
-        }
-        if let yearly = subscriptionManager.yearlyProduct {
-            return "settings.festive.plan_line.yearly".localized(with: year, yearly.displayPrice)
-        }
-        // Products not loaded yet: the first-year price set in App Store Connect for the season.
-        let fallback = APIClient.countryCode == "CH" ? "19.95 CHF" : "22,99 €"
-        return "settings.festive.plan_line.intro".localized(with: year, fallback)
-    }
-
     /// Avatar, name and place in one row; while the profile is unfinished, a thin bar and one line say what's left.
     var settingsProfileHero: some View {
         Button {
@@ -254,8 +240,8 @@ private extension SettingsView {
                     Text(subscriptionManager.planDisplayName)
                         .font(.system(size: 16, weight: .bold, design: .default))
                         .foregroundColor(Theme.Colors.textPrimary)
-                    if isFestive && !subscriptionManager.isPremium {
-                        Text(festivePlanLine)
+                    if isFestive, !subscriptionManager.isPremium, let line = subscriptionManager.festivePlanLine() {
+                        Text(line)
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundColor(JourneyVisual.accentText)
                             .fixedSize(horizontal: false, vertical: true)

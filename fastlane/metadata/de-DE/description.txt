@@ -1,23 +1,49 @@
-Sweezy ist Ihr kostenloser Begleiter für den Start in der Schweiz.
+Sweezy hilft dir beim Ankommen in der Schweiz, in Deutschland und in Österreich. Die App gibt es auf Ukrainisch, Englisch und Deutsch.
 
-Praktische Guides, Checklisten, Stadtkarte, Marktplatz und eine klare Integrations-Roadmap — auf Ukrainisch, Englisch und Deutsch.
+BRIEFE
+• Scanne einen Brief oder wähle ein Foto. Sweezy erklärt, worum es geht, was zu tun ist und bis wann. Braucht es eine Antwort, bekommst du einen Entwurf.
+• Fülle fertige Briefe auf Deutsch aus, zum Beispiel für die Kündigung von Stelle oder Wohnung, und speichere sie als PDF.
 
-Das erhalten Sie:
-• Schritt-für-Schritt-Guides zu Anmeldung, Wohnen, Versicherung, Arbeit und Alltag
-• Checklisten und Vorlagen, die Sie offline auf dem Handy erledigen können
-• Stadtkarte mit nützlichen Orten für Neuankömmlinge
-• Community-Marktplatz, Events und geprüfte Expertinnen und Experten
-• In-App-Chat für sichere Gespräche zu Anzeigen
-• Persönliche Roadmap für Ihren Fortschritt
+DEINE NÄCHSTEN SCHRITTE
+• Ratgeber zu Anmeldung, Wohnen, Versicherung, Arbeit und Alltag. Tippe auf einen unterstrichenen Begriff und lies, was er bedeutet.
+• Dein Plan, deine Fristen und Dokumente an einem Ort, mit Erinnerungen und einem Widget für den Home-Bildschirm.
+• Pläne für neue Stelle, Baby, Umzug, Schule oder Führerschein.
+• Hilfe bei der Steuererklärung, in der Schweiz auch bei Krankenkasse und Prämienverbilligung.
+• Feiertage für deinen Kanton oder dein Bundesland.
 
-Dieser App-Store-Build ist kostenlos. Es gibt keine In-App-Käufe und keine automatisch verlängernden Abonnements.
+ARBEIT
+• Ein Lebenslauf-Editor, der ein PDF erstellt.
+• Stellensuche, ein Bewerbungspaket zur Stelle und Interview-Training.
 
-Datenschutz:
-• Konto-E-Mail für Login und Wiederherstellung
-• Optionale Analytics und Crash-Reports verbessern die Stabilität
-• Optionaler ungefährer Standort für Kartenfunktionen, nur mit Ihrer Erlaubnis
-• Wir verkaufen Ihre Daten nicht und nutzen kein Werbe-Tracking
+IN DEINER NÄHE
+• Eine Karte mit Ämtern, Läden, Lokalen und Orten zum Spazieren.
+• Ein Markt mit Diensten, Sachen und Events. Du schreibst den Anbietern direkt in der App.
+• Seiten von lokalen Betrieben, bei denen du einen Termin anfragen kannst.
 
-Support: https://www.sweezy.world/support
-Datenschutz: https://www.sweezy.world/privacy
+DEIN GESCHÄFT
+• Schalte dasselbe Konto in den Business-Modus um: deine Seite, Anfragen, Termine und Kunden. Der Start ist kostenlos.
+
+SWEEZY PLUS (FREIWILLIG)
+Ratgeber, dein Plan und deine Fristen bleiben kostenlos. Brieferklärung, Hilfe beim Lebenslauf, Bewerbungspaket und Interview-Training haben einige Gratisversuche. Mit Plus bekommst du:
+• Diese Werkzeuge ohne das Gratislimit
+• Ausflugsplaner, Offline-Routen und mehr gespeicherte Orte in «Schweiz entdecken»
+• Hervorhebung deiner Inserate für 7 Tage und bis zu 20 statt 3 Inserate
+
+PLÄNE FÜR BETRIEBE (FREIWILLIG)
+• Pro: weiter oben in Verzeichnis und Karte, mehr Leistungen, Aktionen, Statistik für 90 Tage, Offerten und Rechnungen.
+• Business: alles aus Pro, KI-Empfang für Nachrichten von Kunden, ein Team und Statistik für ein Jahr.
+• 7 Tage nach oben: ein einmaliger Kauf, der deine Seite für 7 Tage nach oben bringt, als «Anzeige» gekennzeichnet. Er verlängert sich nicht.
+
+ABOS
+• Sweezy Plus: 1 Monat oder 1 Jahr
+• Pläne Pro und Business für Betriebe: 1 Monat
+Die Zahlung wird deinem Apple Account belastet, wenn du den Kauf bestätigst. Ein Abo verlängert sich automatisch um denselben Zeitraum, wenn du es nicht mindestens 24 Stunden vor Ende der laufenden Periode kündigst. Verwalten und kündigen kannst du es in den Einstellungen deines Apple Accounts. Den Preis siehst du in der App vor dem Kauf.
+
+DATENSCHUTZ
+Das Foto eines Briefs bleibt auf deinem Gerät. Nur der Text geht für die Erklärung an OpenAI, und die App fragt dich vorher. Wir verkaufen deine Daten nicht und verfolgen dich nicht in anderen Apps.
+
+Sweezy ist eine unabhängige App und keine Behörde. Ratgeber und KI-Antworten helfen dir bei der Orientierung. Sie sind keine Rechtsberatung.
+
 Nutzungsbedingungen: https://www.sweezy.world/terms
+Datenschutz: https://www.sweezy.world/privacy
+Support: https://www.sweezy.world/support

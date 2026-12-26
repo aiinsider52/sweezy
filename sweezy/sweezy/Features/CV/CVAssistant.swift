@@ -27,6 +27,8 @@ final class CVAssistant: ObservableObject {
     var left: Int? { subscription.isPremium ? nil : max(0, Self.freeTries - used) }
 
     private var usedKey: String { "cv_plus_free_actions_used_\(identity)" }
+    /// The same answer as for letters and the interview, so people are asked once.
+    private static var consentKey: String { AIConsent.accountKey }
 
     func prepare(email: String, isSignedIn: @escaping () -> Bool) async {
         identity = email.isEmpty ? "guest" : email.lowercased()
@@ -61,7 +63,7 @@ final class CVAssistant: ObservableObject {
     func run(_ job: Job, _ work: @escaping () async throws -> Void) {
         guard working == nil, mayGoOn() else { return }
         guard isSignedIn() else { asksToSignIn = true; return }
-        guard UserDefaults.standard.bool(forKey: "cv_ai_privacy_disclosed") else {
+        guard UserDefaults.standard.bool(forKey: Self.consentKey) else {
             waiting = { [weak self] in self?.run(job, work) }
             asksPrivacy = true
             return
@@ -95,7 +97,7 @@ final class CVAssistant: ObservableObject {
     }
 
     func acceptPrivacy() {
-        UserDefaults.standard.set(true, forKey: "cv_ai_privacy_disclosed")
+        UserDefaults.standard.set(true, forKey: Self.consentKey)
         let next = waiting
         waiting = nil
         next?()
@@ -145,11 +147,11 @@ private struct CVAssistantQuestions: ViewModifier {
                     .presentationDragIndicator(.hidden)
             }
             .fullScreenCover(isPresented: mine($assistant.showsPlus)) { SubscriptionView(source: .cv) }
-            .alert("Приватність CV".localized, isPresented: mine($assistant.asksPrivacy)) {
+            .alert("ai.consent.title".localized, isPresented: mine($assistant.asksPrivacy)) {
                 Button("Скасувати".localized, role: .cancel) { assistant.declinePrivacy() }
                 Button("Продовжити".localized) { assistant.acceptPrivacy() }
             } message: {
-                Text("Лише після вашої дії текст CV надсилається захищеним з’єднанням для покращення або перекладу. Текст CV не журналюється і не зберігається на сервері.".localized)
+                Text("ai.consent.text".localized)
             }
     }
 

@@ -1,6 +1,7 @@
 import XCTest
 import StoreKit
 import StoreKitTest
+@testable import sweezy
 
 final class StoreKitSubscriptionTests: XCTestCase {
     private var session: SKTestSession!
@@ -57,6 +58,27 @@ final class StoreKitSubscriptionTests: XCTestCase {
         XCTAssertEqual(firstYear["paymentMode"] as? String, "payUpFront")
         XCTAssertEqual(firstYear["subscriptionPeriod"] as? String, "P1Y")
         XCTAssertEqual(firstYear["displayPrice"] as? String, "19.95")
+    }
+
+    /// The paywall shows what the App Store returned, also when it only answers on the second try.
+    @MainActor
+    func testRetryBringsThePricesOfTheStore() async throws {
+        var requests = 0
+        let manager = SubscriptionManager(fetchProducts: { ids in
+            requests += 1
+            return requests == 1 ? [] : try await Product.products(for: ids)
+        })
+        await manager.load()
+        XCTAssertTrue(manager.productsUnavailable)
+
+        await manager.load(force: true)
+        XCTAssertFalse(manager.productsUnavailable)
+        let yearly = try XCTUnwrap(manager.yearlyProduct)
+        XCTAssertEqual(manager.displayPrice(for: yearlyID), yearly.displayPrice)
+        XCTAssertNotNil(manager.displayPrice(for: monthlyID))
+        // The first-year price while this person can still get it, the full price otherwise.
+        let offered = manager.yearlyIntroPrice ?? yearly.displayPrice
+        XCTAssertTrue(try XCTUnwrap(manager.festivePlanLine()).contains(offered))
     }
 
     func testPurchaseRestoreRenewAndRefundLifecycle() throws {

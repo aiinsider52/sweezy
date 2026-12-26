@@ -10,6 +10,7 @@ struct LetterExplainerView: View {
     @EnvironmentObject private var lockManager: AppLockManager
     @EnvironmentObject private var sessionManager: SessionManager
     @StateObject private var store = LetterStore.shared
+    @StateObject private var consent = AIConsent()
     @ObservedObject private var subscription = SubscriptionManager.shared
     @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
 
@@ -19,8 +20,17 @@ struct LetterExplainerView: View {
         case explaining
     }
 
+    /// Read on the phone and not explained yet. It stays after a "no" to sending or an error, so nobody has to scan twice.
+    private struct Scan {
+        let reading: LetterReader.Result
+        let pageCount: Int
+        /// The next person who signs in on this phone must not see it.
+        let account = AccountScopedStorage.currentAccountKey()
+    }
+
     @State private var phase: Phase = .idle
     @State private var preview: UIImage?
+    @State private var scan: Scan?
     @State private var showScanner = false
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var openedLetter: SavedLetter?
@@ -36,6 +46,7 @@ struct LetterExplainerView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 22) {
                     if phase == .idle {
+                        if scan?.account == AccountScopedStorage.currentAccountKey() { scannedCard.journeyEntrance(delay: 0) }
                         hero.journeyEntrance(delay: 0.02)
                         howItWorks.journeyEntrance(delay: 0.08)
                         actions.journeyEntrance(delay: 0.12)
@@ -83,6 +94,7 @@ struct LetterExplainerView: View {
                 .statusBarScrim()
         }
         .fullScreenCover(isPresented: $showPaywall) { SubscriptionView(source: .letters) }
+        .aiConsentQuestion(consent)
         .task { openDebugPreviewIfRequested() }
         .sheet(isPresented: $showAuth) {
             AuthEntryView(showsCloseButton: true) { showAuth = false }
@@ -133,6 +145,28 @@ struct LetterExplainerView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 10)
         }
+    }
+
+    private var scannedCard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label("letters.scanned.text".localized, systemImage: "doc.text.viewfinder")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(JourneyVisual.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            Button { start(explainScan) } label: {
+                Text("letters.scanned.explain".localized)
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundColor(.black)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 50)
+                    .background(JourneyVisual.lime, in: Capsule())
+            }
+            .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
+            .accessibilityIdentifier("letters.explainScanned")
+        }
+        .padding(16)
+        .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(JourneyVisual.softBorder))
     }
 
     private var howItWorks: some View {
@@ -272,14 +306,36 @@ struct LetterExplainerView: View {
         action()
     }
 
+    /// Reads the text on the phone. Nothing is sent here.
     private func process(_ pages: [UIImage]) {
         errorMessage = nil
+        scan = nil
         preview = pages.first
         phase = .reading
         Task { @MainActor in
             do {
-                let reading = try await LetterReader.read(pages)
-                phase = .explaining
+                scan = Scan(reading: try await LetterReader.read(pages), pageCount: pages.count)
+                // The camera or the photo picker may still be closing, and a question on top of it would get lost.
+                if !consent.isGiven { try await Task.sleep(for: .milliseconds(400)) }
+                explainScan()
+            } catch {
+                phase = .idle
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func explainScan() {
+        guard let scan else { return }
+        phase = .idle
+        consent.beforeSending { send(scan) }
+    }
+
+    private func send(_ scan: Scan) {
+        phase = .explaining
+        Task { @MainActor in
+            do {
+                let reading = scan.reading
                 let explanation = try await APIClient.explainLetter(text: reading.text)
                 let letter = SavedLetter(id: UUID(), createdAt: Date(), explanation: explanation, payment: reading.payment, deadlineAdded: false)
                 store.add(letter)
@@ -288,9 +344,10 @@ struct LetterExplainerView: View {
                     "category": explanation.category,
                     "has_deadline": String(explanation.deadline != nil),
                     "has_payment": String(reading.payment != nil || explanation.amount != nil),
-                    "pages": String(pages.count),
+                    "pages": String(scan.pageCount),
                 ])
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
+                self.scan = nil
                 phase = .idle
                 openedLetter = letter
             } catch {

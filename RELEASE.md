@@ -1,7 +1,7 @@
 # Release Guide
 
-Current App Store build posture: **free, fully unlocked, no In‑App Purchases**.
-Do not declare IAP products in App Store Connect until StoreKit is re‑enabled in the app.
+Version 2.5 is free to download and has **In‑App Purchases**: Sweezy Plus, business plans and a boost.
+The products must be submitted in App Store Connect together with the app version.
 
 ## Backend / chat reliability
 
@@ -14,14 +14,20 @@ Do not declare IAP products in App Store Connect until StoreKit is re‑enabled 
 ## App Store Connect
 
 1. Create app "Sweezy", bundle id `com.sweezy.mobile`
-2. Do **not** add IAP SKUs for this build
+2. Add the products from `docs/app-store-connect-subscription-setup.md`: Sweezy Plus (month, year), Sweezy Business (Pro, Business) and the boost
 3. Fill App Privacy from `docs/asc-app-privacy-answers.md` + `PrivacyInfo.xcprivacy`
 4. URLs (also in `fastlane/metadata/`):
    - Privacy: https://www.sweezy.world/privacy
    - Terms: https://www.sweezy.world/terms
    - Support: https://www.sweezy.world/support
 5. Screenshots: `./scripts/capture-journey-screenshots.sh` → `fastlane/metadata/<locale>/screenshots/`
-6. Review notes: `fastlane/metadata/review_information/notes.txt` (states free / no IAP)
+6. Review notes: `fastlane/metadata/review_information/notes.txt` (where the purchases are, what to test, how AI works)
+
+Store texts live in `fastlane/metadata/`, this is what `fastlane deliver_metadata` sends.
+`sweezy/fastlane/metadata/` is a copy: change both, `StoreDeclarationsTests` compares them.
+
+As of 26.12.2026 only the two Sweezy Plus products exist in App Store Connect. The business products and their prices are still open.
+If they are not submitted with 2.5, remove the business plans from the descriptions, release notes and review notes first.
 
 ## Business accounts (In‑App Purchases)
 

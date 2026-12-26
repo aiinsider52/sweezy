@@ -62,7 +62,8 @@ class ContentService: ContentServiceProtocol {
     /// Sorted once per language: screens ask for these lists several times each time they are drawn.
     private var guidesByLanguage: [String: [Guide]] = [:]
     private var checklistsByLanguage: [String: [Checklist]] = [:]
-    /// Country and language `checklists` was put together for.
+    /// Country and language `guides` and `checklists` were put together for.
+    private var guidesScope: String?
     private var checklistsScope: String?
     @Published var places: [Place] = []
     var placesPublisher: AnyPublisher<[Place], Never> { $places.eraseToAnyPublisher() }
@@ -80,6 +81,7 @@ class ContentService: ContentServiceProtocol {
     private var preferredLanguage: String = AppLanguage.current.rawValue
     private var countryCode: String = APIClient.countryCode
     // Флаг: guides были успешно загружены з бекенду (Render). Если true — не перезаписываем их локальними JSON.
+    // In Switzerland it is about the Ukrainian list only: `loadTranslatedGuides` keeps both in the others.
     private var didLoadRemoteGuides: Bool = false
     /// Website slugs of API guides, keyed by guide id. Used for share links and universal links.
     private(set) var guideSlugs: [UUID: String] = [:]
@@ -98,6 +100,7 @@ class ContentService: ContentServiceProtocol {
         self.countryCode = normalized
         didLoadRemoteGuides = false
         guides = []
+        guidesScope = nil
         checklists = []
         checklistsScope = nil
         places = []
@@ -274,60 +277,88 @@ class ContentService: ContentServiceProtocol {
     // MARK: - Private Loading Methods
     
     private func loadGuides() async {
+        let scope = contentScope
+        if countryCode == "CH", preferredLanguage != "uk" { return await loadTranslatedGuides() }
         // Show the cached or bundled catalog right away; a cold backend can take a minute to answer.
-        if guides.isEmpty, let local = try? loadCountryCacheOrBundle("guides.json", type: [Guide].self) {
+        if guides.isEmpty || guidesScope != scope, let local = try? loadCountryCacheOrBundle("guides.json", type: [Guide].self) {
             guides = local
             if countryCode == "CH" { await loadAdditionalGuides() }
             guides = guides.filter(safetyPolicy.allows)
         }
+        guidesScope = scope
+        // 1) Пробуем забрать всі гайды з бекенду (публічний ендпоінт /api/v1/guides).
+        //    Якщо є access_token у Keychain — він буде доданий автоматично як Bearer.
+        let remote = (try? await APIClient.fetchGuides(language: preferredLanguage)) ?? []
+        // A late answer must not replace the list of the language or country chosen in the meantime.
+        guard scope == contentScope else { return }
         do {
-            // 1) Пробуем забрать всі гайды з бекенду (публічний ендпоінт /api/v1/guides).
-            //    Якщо є access_token у Keychain — він буде доданий автоматично як Bearer.
-            do {
-                let remote = try await APIClient.fetchGuides(language: preferredLanguage)
-                if !remote.isEmpty {
-                    var slugs: [UUID: String] = [:]
-                    for g in remote where !g.slug.isEmpty {
-                        slugs[Guide.stableUUID(from: g.id)] = g.slug.lowercased()
-                    }
-                    self.guideSlugs = slugs
-                    self.guides = remote.map { g in
-                        Guide(
-                            id: Guide.stableUUID(from: g.id),
-                            title: g.title,
-                            subtitle: g.description,
-                            summary: nil,
-                            bodyMarkdown: g.content ?? "",
-                            tags: [],
-                            category: GuideCategory(rawValue: g.category ?? "documents") ?? .documents,
-                            cantonCodes: g.subdivision_codes ?? [],
-                            links: [],
-                            priority: 0,
-                            isNew: false,
-                            estimatedReadingTime: 5,
-                            language: g.language ?? "uk",
-                            verifiedAt: Self.parseBackendDate(g.verified_at),
-                            source: g.source_url,
-                            sourceTitle: g.source_title,
-                            heroImage: g.image_url,
-                            relatedChecklistId: nil,
-                            relatedTemplateIds: [],
-                            relatedMarketplaceTags: []
-                        )
-                    }
-                    didLoadRemoteGuides = true
-                    try? saveToCache(self.guides, filename: cacheName("guides.json"))
-                } else {
-                    guides = try loadCountryCacheOrBundle("guides.json", type: [Guide].self) ?? []
-                }
-            } catch {
+            if !remote.isEmpty {
+                rememberSlugs(of: remote)
+                guides = remote.map(Self.guide(from:))
+                didLoadRemoteGuides = true
+                try? saveToCache(guides, filename: cacheName("guides.json"))
+            } else {
                 guides = try loadCountryCacheOrBundle("guides.json", type: [Guide].self) ?? []
             }
             if countryCode == "CH" { await loadAdditionalGuides() }
+            enforceSafetyPolicy()
         } catch {
             AppLogger.content("Error loading guides: \(error)", isError: true)
             guides = []
         }
+    }
+
+    /// The English and German guides about Switzerland. The server has only a few of them, without links
+    /// and priority, so every guide in the app stays. Its answer is kept apart from the Ukrainian one.
+    private func loadTranslatedGuides() async {
+        let scope = contentScope, language = preferredLanguage
+        let filename = cacheName("guides_\(language).json")
+        let shipped = shippedGuides(for: language)
+        let cached = (try? loadFromCache(filename, type: [Guide].self)) ?? []
+
+        guidesScope = scope
+        guides = GuideCatalog.assemble(server: cached, shipped: shipped).filter(safetyPolicy.allows)
+
+        // An empty answer also stands for a server error. Either way the list on screen stays.
+        guard let remote = try? await APIClient.fetchGuides(language: language), !remote.isEmpty,
+              scope == contentScope else { return }
+        rememberSlugs(of: remote)
+        let server = remote.map(Self.guide(from:))
+        try? saveToCache(server, filename: filename)
+        guides = GuideCatalog.assemble(server: server, shipped: shipped).filter(safetyPolicy.allows)
+    }
+
+    private func rememberSlugs(of remote: [APIClient.BackendGuide]) {
+        var slugs: [UUID: String] = [:]
+        for g in remote where !g.slug.isEmpty {
+            slugs[Guide.stableUUID(from: g.id)] = g.slug.lowercased()
+        }
+        guideSlugs = slugs
+    }
+
+    private static func guide(from g: APIClient.BackendGuide) -> Guide {
+        Guide(
+            id: Guide.stableUUID(from: g.id),
+            title: g.title,
+            subtitle: g.description,
+            summary: nil,
+            bodyMarkdown: g.content ?? "",
+            tags: [],
+            category: GuideCategory(rawValue: g.category ?? "documents") ?? .documents,
+            cantonCodes: g.subdivision_codes ?? [],
+            links: [],
+            priority: 0,
+            isNew: false,
+            estimatedReadingTime: 5,
+            language: g.language ?? "uk",
+            verifiedAt: parseBackendDate(g.verified_at),
+            source: g.source_url,
+            sourceTitle: g.source_title,
+            heroImage: g.image_url,
+            relatedChecklistId: nil,
+            relatedTemplateIds: [],
+            relatedMarketplaceTags: []
+        )
     }
 
     private func enforceSafetyPolicy() {
@@ -346,7 +377,7 @@ class ContentService: ContentServiceProtocol {
         let localized = shippedChecklists("checklists_\(language).json")
         let base = shippedChecklists("checklists.json")
         // The server is seeded with the Ukrainian file. Those of the other languages are only in the app.
-        let extras = shippedChecklists("checklists_extra.json") + (language == "uk" ? [] : localized)
+        let extras = shippedChecklists("checklists_extra.json") + (language == "uk" ? [] : localized + base)
         let shipped = localized + base + extras
         let assemble = { (server: [Checklist]?) in
             ChecklistCatalog.assemble(
@@ -355,7 +386,7 @@ class ContentService: ContentServiceProtocol {
         }
 
         adoptOldCache(as: filename, language: language, shipped: shipped)
-        let scope = checklistScope
+        let scope = contentScope
         if checklistsScope != scope {
             checklistsScope = scope
             checklists = assemble((try? loadFromCache(filename, type: [Checklist].self)) ?? nil)
@@ -383,7 +414,7 @@ class ContentService: ContentServiceProtocol {
         checklists = assemble(server)
     }
 
-    private var checklistScope: String { "\(countryCode)-\(preferredLanguage)" }
+    private var contentScope: String { "\(countryCode)-\(preferredLanguage)" }
 
     /// The lists in the app are about Switzerland. Read from the bundle, so an update is never hidden by a cached copy.
     private func shippedChecklists(_ filename: String) -> [Checklist] {
@@ -855,64 +886,10 @@ class ContentService: ContentServiceProtocol {
             return
         }
         
-        // Load ALL guides from all language files to have comprehensive multilingual content.
-        // This ensures users can access any guide in their preferred language, even when the
-        // backend is unavailable and we rely purely on bundled JSON.
-        if !didLoadRemoteGuides {
-            var allGuides: [Guide] = []
-            var seenIDs = Set<UUID>()
-            
-            // Priority order: requested language first, then Ukrainian, then other languages,
-            // then legacy/base files. Category‑specific *_all.json bundles contain guides for
-            // multiple languages and are always included.
-            let languageFiles = [
-                // 1) Language‑specific main files
-                "guides_\(lang).json",
-                "guides_uk.json",
-                "guides_en.json",
-                "guides_de.json",
-                
-                // 2) Category‑specific comprehensive guides (all languages in one file)
-                "guides_documents_all.json",
-                "guides_housing_all.json",
-                "guides_work_finance_all.json",
-                "guides_health_insurance_all.json",
-                "guides_education_integration_all.json",
-                "guides_education_integration_en.json",
-                "guides_education_integration_de.json",
-                "guides_legal_emergency_all.json",
-                "guides_transport_banking_all.json",
-                
-                // 3) Comprehensive insider guides per language
-                "guides_comprehensive_uk.json",
-                "guides_comprehensive_en.json",
-                "guides_comprehensive_de.json",
-                
-                // 4) Legacy/base content
-                "guides.json",
-                "guides_expanded_uk.json",
-                "guides_extra.json",
-                // Life in Switzerland section
-                "guides_lifestyle_uk.json",
-                "guides_lifestyle_de.json",
-                "guides_lifestyle_en.json"
-            ]
-            
-            for filename in languageFiles {
-                if let arr = try? self.loadFromCache(filename, type: [Guide].self) {
-                    for guide in arr where !seenIDs.contains(guide.id) {
-                        allGuides.append(guide)
-                        seenIDs.insert(guide.id)
-                    }
-                } else if let bundled = try? self.loadFromBundle(filename, type: [Guide].self) {
-                    for guide in bundled where !seenIDs.contains(guide.id) {
-                        allGuides.append(guide)
-                        seenIDs.insert(guide.id)
-                    }
-                }
-            }
-            
-            self.guides = allGuides
+        // The Ukrainian guides, when the server has not answered: every guide in the app.
+        if lang == "uk", !didLoadRemoteGuides {
+            guides = shippedGuides(for: lang)
+            guidesScope = contentScope
         }
         enforceSafetyPolicy()
         self.preferredLanguage = lang
@@ -928,6 +905,56 @@ class ContentService: ContentServiceProtocol {
         await self.loadAdditionalBenefitRules()
 
         // `loadContent` already did this for the language it ran with.
-        if checklistsScope != checklistScope { await loadChecklists() }
+        let needsGuides = guidesScope != contentScope, needsChecklists = checklistsScope != contentScope
+        await withTaskGroup(of: Void.self) { group in
+            if needsGuides { group.addTask { await self.loadGuides() } }
+            if needsChecklists { group.addTask { await self.loadChecklists() } }
+        }
+    }
+
+    /// Every guide in the app, each id once: files share ids across languages, so the asked language comes first.
+    private func shippedGuides(for language: String) -> [Guide] {
+        // Priority order: requested language first, then Ukrainian, then other languages,
+        // then legacy/base files. Category‑specific *_all.json bundles contain guides for
+        // multiple languages and are always included.
+        let files = [
+            // 1) Language‑specific main files
+            "guides_\(language).json",
+            "guides_uk.json",
+            "guides_en.json",
+            "guides_de.json",
+
+            // 2) Category‑specific comprehensive guides (all languages in one file)
+            "guides_documents_all.json",
+            "guides_housing_all.json",
+            "guides_work_finance_all.json",
+            "guides_health_insurance_all.json",
+            "guides_education_integration_all.json",
+            "guides_education_integration_en.json",
+            "guides_education_integration_de.json",
+            "guides_legal_emergency_all.json",
+            "guides_transport_banking_all.json",
+
+            // 3) Comprehensive insider guides per language
+            "guides_comprehensive_uk.json",
+            "guides_comprehensive_en.json",
+            "guides_comprehensive_de.json",
+
+            // 4) Legacy/base content
+            "guides.json",
+            "guides_expanded_uk.json",
+            "guides_extra.json",
+            // Life in Switzerland section
+            "guides_lifestyle_uk.json",
+            "guides_lifestyle_de.json",
+            "guides_lifestyle_en.json"
+        ]
+        var seenIDs = Set<UUID>()
+        return files.flatMap { filename -> [Guide] in
+            // English and German come from the bundle only, so an update is never hidden by a cached copy.
+            let cached = language == "uk" ? (try? loadFromCache(filename, type: [Guide].self)) : nil
+            let found = cached ?? (try? loadFromBundle(filename, type: [Guide].self)) ?? []
+            return found.filter { seenIDs.insert($0.id).inserted }
+        }
     }
 }

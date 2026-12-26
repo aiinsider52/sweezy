@@ -4327,7 +4327,7 @@
 "letters.how.remind" = "Keine Frist verpassen";
 "letters.scan" = "Brief scannen";
 "letters.pick" = "Foto auswählen";
-"letters.privacy" = "Der Text wird auf deinem Telefon erkannt. Das Foto wird nicht hochgeladen, Erklärungen bleiben auf dem Gerät.";
+"letters.privacy" = "Der Text wird auf deinem Handy erkannt und geht dann über unseren Server an OpenAI, damit die KI ihn erklärt. Das Foto bleibt auf dem Handy, fertige Erklärungen werden dort gespeichert.";
 "letters.free_note" = "3 Briefe gratis, danach Sweezy Plus.";
 "letters.archive" = "Meine Briefe";
 "letters.error.no_text" = "Text nicht lesbar. Fotografiere den Brief gerade und bei gutem Licht.";
@@ -5784,13 +5784,12 @@
 "privacy.point.sell.text" = "Und wir verfolgen dich nicht in anderen Apps.";
 "privacy.server.title" = "Was der Server speichert, wenn du ein Konto hast";
 "privacy.server.account" = "Name, E-Mail, Land, Ort und Aufenthaltsstatus aus deinem Profil";
-"privacy.server.content" = "Chats, Buchungen, Anzeigen und Events, die du erstellst";
+"privacy.server.content" = "Chats, Buchungen, Anzeigen, Events, Bewertungen und Bewerbungen samt Fotos und Telefonnummern, die du hinzufügst";
 "privacy.server.device" = "Abo-Status und eine Gerätenummer für Mitteilungen";
 "privacy.others.title" = "Wer sonst noch Daten erhält";
 "privacy.others.openai" = "OpenAI: Texte für die KI sowie Anzeigen, Events und Profile, damit sie vor der Veröffentlichung geprüft werden";
 "privacy.others.apple" = "Apple: Abo, Mitteilungen und Karten";
 "privacy.others.hosting" = "Hosting und E-Mail-Dienst: Sie betreiben den Server und senden Codes zur Anmeldung";
-"privacy.others.crash" = "Sentry: Absturzberichte, nur mit deinem Ja";
 "privacy.location.title" = "Standort";
 "privacy.location.text" = "Damit zeigen wir, was in der Nähe ist. Die Entfernung berechnet das Handy, dein genauer Standort geht nicht an unseren Server.";
 "privacy.rights.title" = "Was du tun kannst";
@@ -6039,3 +6038,31 @@
 "business.reviews.next.text" = "Antwort";
 "business.reviews.reply_sent" = "Gesendet";
 "business.reviews.reply_note" = "Alle sehen die Antwort auf deiner Seite.";
+
+/* Release 2.5 (34) */
+"journey.event.report.title" = "Was stimmt mit dieser Veranstaltung nicht?";
+"journey.event.report.outdated" = "Veranstaltung nicht mehr aktuell";
+"journey.event.report.sent.title" = "Danke!";
+"journey.event.report.sent.text" = "Die Moderation prüft diese Veranstaltung. Du musst sie nicht noch einmal melden.";
+"journey.event.report.failed" = "Die Meldung konnte nicht gesendet werden. Prüfe deine Verbindung und versuche es noch einmal.";
+"journey.event.report.own" = "Das ist deine eigene Veranstaltung. Ändern oder löschen kannst du sie unter «Meine Events».";
+"journey.event.reminder_too_late" = "Für eine Erinnerung am Vortag ist es schon zu spät";
+"paywall.unavailable.title" = "Plus ist gerade nicht verfügbar";
+"paywall.unavailable.still" = "Der App Store zeigt die Abos noch nicht. Prüfe deine Verbindung oder versuch es später nochmal. Es wurde nichts abgebucht.";
+"paywall.restored" = "Alles bereit, Plus ist aktiv.";
+"business.plans.unavailable" = "Die Tarife sind gerade nicht verfügbar";
+"business.store.no_prices" = "Der App Store zeigt gerade keine Preise. Versuch es nochmal oder schau später vorbei.";
+"business.plans.not_now" = "Gerade nicht verfügbar";
+"business.plans.restored" = "Alles bereit, dein Tarif ist aktiv.";
+"business.plans.restore.none" = "Auf dieser Apple-ID ist kein Pro- oder Business-Abo aktiv.";
+"business.boost.unavailable" = "Der Boost ist gerade nicht verfügbar";
+"cv.two" = "Du hast zwei Lebensläufe";
+"cv.two.guest" = "Hier siehst du den, der vor der Anmeldung entstanden ist. Für dein Konto ist schon ein anderer gespeichert. Behalte einen, der andere wird gelöscht.";
+"cv.two.account" = "Hier siehst du den Lebenslauf deines Kontos. Vor der Anmeldung ist auf diesem Handy noch einer entstanden. Behalte einen, der andere wird gelöscht.";
+"cv.two.show" = "Anderen zeigen";
+"cv.two.keep" = "Behalten";
+"ai.consent.title" = "Text an OpenAI senden?";
+"ai.consent.text" = "Briefe erklärt die KI von OpenAI, sie hilft auch bei Lebenslauf und Interview. Über unseren Server erhält sie den Text des Briefs, deinen Lebenslauf oder deine Antworten, samt Namen, Adressen und Beträgen darin, sowie dein Land und deine Region. Das Foto des Briefs bleibt auf dem Handy. Dein Ja merken wir uns für dieses Konto.";
+"letters.scanned.text" = "Dein Brief ist auf dem Handy schon gelesen. Du musst ihn nicht nochmals scannen.";
+"letters.scanned.explain" = "Brief erklären";
+"journey.event.reminder_last_day_format" = "Morgen ist der letzte Tag: %@";

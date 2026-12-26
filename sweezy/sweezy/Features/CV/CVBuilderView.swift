@@ -121,7 +121,9 @@ struct CVBuilderView: View {
                 .ignoresSafeArea(.keyboard)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !keyboardIsUp { fullHeight = $0 } }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { if !keyboardIsUp { bottomBar } }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !keyboardIsUp { if draft.other == nil { bottomBar } else { twoVersions } }
+        }
         .navigationBarHidden(true)
         .interactiveSwipeBackEnabled()
         .simultaneousGesture(
@@ -134,6 +136,10 @@ struct CVBuilderView: View {
         .onChange(of: draft.resume.languages) { writesLanguages = true }
         .onChange(of: draft.resume.skills) { writesLanguages = false }
         .onChange(of: step) { writesLanguages = false }
+        .onChange(of: lockManager.userEmail) { _, email in
+            draft.signIn(email: email, name: lockManager.userName)
+            Task { await assistant.prepare(email: email) { sessionManager.isAuthenticated } }
+        }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
@@ -293,6 +299,47 @@ struct CVBuilderView: View {
         }
         .padding(.horizontal, 16)
         .padding(.top, 10)
+        .padding(.bottom, 8)
+        .background(JourneyVisual.pageBackground.ignoresSafeArea(edges: .bottom))
+    }
+
+    /// Instead of the usual buttons, until the person has said which CV stays.
+    private var twoVersions: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                CVGroupTitle(text: "cv.two".localized)
+                Text((draft.isOfAccount ? "cv.two.account" : "cv.two.guest").localized)
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundColor(JourneyVisual.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 10) {
+                Button {
+                    draft.showOther()
+                    language = nil
+                    // From the start, because the open step can still hold an "undo" of the first CV.
+                    go(.person)
+                } label: {
+                    Text("cv.two.show".localized)
+                        .font(.system(size: 17, weight: .heavy))
+                        .foregroundColor(JourneyVisual.primaryText)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, 12)
+                        .frame(maxWidth: .infinity, minHeight: 58)
+                        .overlay { Capsule().strokeBorder(JourneyVisual.softBorder, lineWidth: 1.5) }
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
+                .accessibilityIdentifier("cv.two.show")
+                Button { withAnimation(.snappy) { draft.keepShown() } } label: { PaperworkButtonLabel(title: "cv.two.keep".localized, icon: "checkmark") }
+                    .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .medium))
+                    .accessibilityIdentifier("cv.two.keep")
+            }
+            .disabled(assistant.working != nil)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
         .padding(.bottom, 8)
         .background(JourneyVisual.pageBackground.ignoresSafeArea(edges: .bottom))
     }

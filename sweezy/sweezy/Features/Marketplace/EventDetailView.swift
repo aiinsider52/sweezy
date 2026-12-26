@@ -3,6 +3,8 @@ import MapKit
 
 struct EventDetailView: View {
     @EnvironmentObject private var appContainer: AppContainer
+    @EnvironmentObject private var lockManager: AppLockManager
+    @EnvironmentObject private var sessionManager: SessionManager
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -18,6 +20,11 @@ struct EventDetailView: View {
     /// Read only by the cover photo and the top bar, never here: see `ScrollTracker`.
     @State private var scroll = ScrollTracker(coverHeight: Self.heroHeight)
     @State private var runMeterFilled = false
+    @State private var showAuth = false
+    @State private var showReportReasons = false
+    @State private var isReporting = false
+    @State private var showReportAnswer = false
+    @State private var reportAnswer = (title: "", text: "")
 
     private static let heroHeight: CGFloat = 470
     private static let ticketInk = JourneyVisual.black
@@ -52,6 +59,25 @@ struct EventDetailView: View {
                 bottomActionBar(event: event)
             }
         }
+        // The reasons wait until the sign-in sheet is gone: two of these cannot be shown at once.
+        .sheet(isPresented: $showAuth, onDismiss: { if sessionManager.isAuthenticated { showReportReasons = true } }) {
+            AuthEntryView(showsCloseButton: true) { showAuth = false }
+                .environment(\.locale, appContainer.currentLocale)
+                .environmentObject(appContainer)
+                .environmentObject(lockManager)
+                .environmentObject(sessionManager)
+        }
+        .confirmationDialog("journey.event.report.title".localized, isPresented: $showReportReasons, titleVisibility: .visible) {
+            ForEach(EventReportReason.allCases) { reason in
+                Button(reason.title) { submitReport(reason) }
+            }
+            Button("common.cancel".localized, role: .cancel) {}
+        }
+        .alert(reportAnswer.title, isPresented: $showReportAnswer) {
+            Button("common.ok".localized, role: .cancel) {}
+        } message: {
+            Text(reportAnswer.text)
+        }
     }
 
     private func detailContent(_ event: EventListing) -> some View {
@@ -77,6 +103,8 @@ struct EventDetailView: View {
                                 .foregroundColor(JourneyVisual.secondaryText.opacity(0.8))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
+                        // Only its author sees an event before it is approved.
+                        if event.status == .approved, event.authorID == nil || event.authorID != sessionManager.currentUser?.id { reportButton }
                     }
                     .padding(.horizontal, Editorial.pagePadding)
                     .padding(.top, 20)
@@ -531,6 +559,40 @@ struct EventDetailView: View {
         }
     }
 
+    // MARK: Report
+
+    private var reportButton: some View {
+        Button {
+            guard sessionManager.isAuthenticated else { showAuth = true; return }
+            showReportReasons = true
+        } label: {
+            Label("Поскаржитися".localized, systemImage: "flag")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(JourneyVisual.secondaryText)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isReporting)
+        .frame(maxWidth: .infinity)
+        .accessibilityIdentifier("event.report")
+    }
+
+    private func submitReport(_ reason: EventReportReason) {
+        isReporting = true
+        Task {
+            do {
+                try await APIClient.reportEvent(id: eventId, reason: reason)
+                reportAnswer = ("journey.event.report.sent.title".localized, "journey.event.report.sent.text".localized)
+            } catch {
+                reportAnswer = ("marketplace.error_title".localized, APIClient.eventReportFailure(error))
+            }
+            isReporting = false
+            showReportAnswer = true
+        }
+    }
+
     // MARK: Bars
 
     /// The close button over the photo; once the photo has scrolled away a paper bar with the title fades in.
@@ -709,11 +771,13 @@ struct EventDetailView: View {
 
     private func scheduleEventReminder(_ event: EventListing) {
         // A market that is already on: remind the day before it closes.
-        let anchor = event.runningUntil() ?? event.startsAt
-        guard let anchor,
-              let fireDate = Calendar.current.date(byAdding: .day, value: -1, to: anchor),
-              fireDate > Date() else {
+        guard let anchor = event.runningUntil() ?? event.startsAt else {
             actionMessage = "journey.event.date_missing".localized
+            return
+        }
+        let body = event.runningUntil() == nil ? "journey.event.reminder_body_format" : "journey.event.reminder_last_day_format"
+        guard let fireDate = EventReminder.date(for: anchor) else {
+            actionMessage = "journey.event.reminder_too_late".localized
             return
         }
         Task { @MainActor in
@@ -723,7 +787,7 @@ struct EventDetailView: View {
             let success = await appContainer.notificationService.scheduleReminder(
                 id: "event.\(event.id)",
                 title: event.title,
-                body: "journey.event.reminder_body_format".localized(with: fullLocationText(event)),
+                body: body.localized(with: fullLocationText(event)),
                 at: fireDate
             )
             if success {
@@ -733,6 +797,19 @@ struct EventDetailView: View {
                 actionMessage = "journey.event.reminder_failed".localized
             }
         }
+    }
+}
+
+/// The reminder says "tomorrow", so quiet hours may move it only within the day before.
+enum EventReminder {
+    /// The same hour the day before: a late one comes at 20:00 that evening, an early one at 9:00. Nothing once that is over.
+    static func date(for moment: Date, now: Date = Date(), calendar: Calendar = .current) -> Date? {
+        guard let dayBefore = calendar.date(byAdding: .day, value: -1, to: moment) else { return nil }
+        let isLate = calendar.component(.hour, from: dayBefore) >= QuietHours.start
+        let date = isLate
+            ? calendar.date(bySettingHour: QuietHours.start - 1, minute: 0, second: 0, of: dayBefore) ?? dayBefore
+            : QuietHours.awake(dayBefore, calendar: calendar)
+        return date > now ? date : nil
     }
 }
 

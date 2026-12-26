@@ -4376,7 +4376,7 @@
 "letters.how.remind" = "Never miss a deadline";
 "letters.scan" = "Scan a letter";
 "letters.pick" = "Choose a photo";
-"letters.privacy" = "Text is recognised on your phone. The photo is never uploaded and explanations stay on this device.";
+"letters.privacy" = "Text is recognised on your phone, then goes through our server to OpenAI to be explained. The photo stays on your phone, and finished explanations are saved there.";
 "letters.free_note" = "3 letters free, then Sweezy Plus.";
 "letters.archive" = "My letters";
 "letters.error.no_text" = "Couldn't read the text. Take the photo straight on, in good light.";
@@ -5833,13 +5833,12 @@
 "privacy.point.sell.text" = "And we do not track you in other apps.";
 "privacy.server.title" = "What the server keeps if you have an account";
 "privacy.server.account" = "Name, email, country, city and residence status from your profile";
-"privacy.server.content" = "Chats, bookings, listings and events you create";
+"privacy.server.content" = "Chats, bookings, listings, events, reviews and job applications, with the photos and phone numbers you add";
 "privacy.server.device" = "Subscription status and a device number for notifications";
 "privacy.others.title" = "Who else receives data";
 "privacy.others.openai" = "OpenAI: texts for AI, plus listings, events and profiles so they can be checked before they go live";
 "privacy.others.apple" = "Apple: subscription, notifications and maps";
 "privacy.others.hosting" = "Hosting and email services: they run the server and send your sign-in codes";
-"privacy.others.crash" = "Sentry: crash reports, only if you agree";
 "privacy.location.title" = "Location";
 "privacy.location.text" = "It is used to show what is nearby. The phone works out the distance, and your exact location is not sent to our server.";
 "privacy.rights.title" = "What you can do";
@@ -6088,3 +6087,31 @@
 "business.reviews.next.text" = "reply";
 "business.reviews.reply_sent" = "Sent";
 "business.reviews.reply_note" = "Everyone will see the reply on your page.";
+
+/* Release 2.5 (34) */
+"journey.event.report.title" = "What is wrong with this event?";
+"journey.event.report.outdated" = "Event no longer relevant";
+"journey.event.report.sent.title" = "Thank you!";
+"journey.event.report.sent.text" = "Our moderators will check this event. You don't need to report it again.";
+"journey.event.report.failed" = "Couldn't send the report. Check your connection and try again.";
+"journey.event.report.own" = "This is your own event. You can edit or delete it in My Events.";
+"journey.event.reminder_too_late" = "It's too late for a reminder the day before";
+"paywall.unavailable.title" = "Plus isn't available right now";
+"paywall.unavailable.still" = "The App Store still isn't showing the plans. Check your connection or try again later. You haven't been charged.";
+"paywall.restored" = "All set, Plus is active.";
+"business.plans.unavailable" = "Plans aren't available right now";
+"business.store.no_prices" = "The App Store isn't showing prices right now. Try again or check back later.";
+"business.plans.not_now" = "Not available right now";
+"business.plans.restored" = "All set, your plan is active.";
+"business.plans.restore.none" = "There's no active Pro or Business plan on this Apple ID.";
+"business.boost.unavailable" = "Boost isn't available right now";
+"cv.two" = "You have two CVs";
+"cv.two.guest" = "On screen is the one written before you signed in. Your account already has another. Keep one, the other will be deleted.";
+"cv.two.account" = "On screen is the CV of your account. Another one was written on this phone before you signed in. Keep one, the other will be deleted.";
+"cv.two.show" = "Show the other";
+"cv.two.keep" = "Keep this one";
+"ai.consent.title" = "Send the text to OpenAI?";
+"ai.consent.text" = "OpenAI's AI explains letters and helps with your CV and interviews. Through our server it gets the text of the letter, your CV or your answers, with any names, addresses and amounts in them, plus your country and region. The photo of a letter stays on your phone. We'll remember your yes for this account.";
+"letters.scanned.text" = "Your letter is already read on your phone. No need to scan it again.";
+"letters.scanned.explain" = "Explain this letter";
+"journey.event.reminder_last_day_format" = "Tomorrow is the last day: %@";

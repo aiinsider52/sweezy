@@ -49,6 +49,27 @@ struct RemindersTests {
         #expect(QuietHours.awake(day(1, hour: 22)) == day(2, hour: 9))
     }
 
+    /// iOS removes in its own time, so what is removed must never be what is set again.
+    @Test func anAppointmentThatMovesKeepsItsReminders() {
+        let now = day(0), other = "\(UUID().uuidString)_3600"
+        var appointment = Appointment(title: "Migrationsamt", category: .government, dateTime: day(7, hour: 14))
+        let dayBefore = "\(appointment.id.uuidString)_86400", hourBefore = "\(appointment.id.uuidString)_3600"
+        let pending = [dayBefore, hourBefore, other]
+        func upcoming() -> [String] { NotificationService.upcomingReminders(of: appointment, now: now).map(\.id) }
+        func outdated() -> [String] { NotificationService.outdatedReminders(in: pending, of: appointment.id, keeping: upcoming()) }
+
+        appointment.dateTime = day(8, hour: 10)
+        #expect(upcoming() == [dayBefore, hourBefore])
+        #expect(outdated().isEmpty)
+
+        appointment.dateTime = day(0, hour: 10)
+        #expect(upcoming() == [hourBefore])
+        #expect(outdated() == [dayBefore], "it is less than a day away now")
+
+        appointment.reminderSettings.isEnabled = false
+        #expect(outdated() == [dayBefore, hourBefore])
+    }
+
     @Test func remindersAreToldApartAndSorted() {
         func request(_ id: String, _ date: Date) -> UNNotificationRequest {
             let content = UNMutableNotificationContent()
@@ -97,7 +118,7 @@ struct RemindersTests {
 
 /// Holds identifiers the way iOS holds requests.
 @MainActor
-private final class ReminderBox: NotificationServiceProtocol {
+final class ReminderBox: NotificationServiceProtocol {
     var pending: [String] = []
     var authorizationStatus: UNAuthorizationStatus = .authorized
     var isAuthorized = true

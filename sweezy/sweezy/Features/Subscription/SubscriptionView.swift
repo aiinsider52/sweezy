@@ -27,6 +27,9 @@ struct SubscriptionView: View {
     /// Annual is the default: it is the better deal, and it is what most people keep.
     @State private var selectedProductID = SubscriptionManager.ProductID.yearly
     @State private var purchaseSucceeded = false
+    /// What came of a purchase, a restore or a retry. An alert, so it is seen from any scroll position.
+    @State private var notice: String?
+    @State private var isRestoring = false
 
     let source: SubscriptionSource
 
@@ -54,11 +57,13 @@ struct SubscriptionView: View {
                         heroStage
                         headline.padding(.top, 22)
                         benefits.padding(.top, 26)
-                        plans.padding(.top, 28)
-                        if hasSelectedFreeTrial {
-                            trialTimeline
-                                .padding(.top, 14)
-                                .transition(.opacity.combined(with: .move(edge: .top)))
+                        if !manager.productsUnavailable {
+                            plans.padding(.top, 28)
+                            if hasSelectedFreeTrial {
+                                trialTimeline
+                                    .padding(.top, 14)
+                                    .transition(.opacity.combined(with: .move(edge: .top)))
+                            }
                         }
                         purchaseDetails.padding(.top, 16)
                         legalLinks.padding(.top, 10).padding(.bottom, 20)
@@ -80,10 +85,11 @@ struct SubscriptionView: View {
             APIClient.logPaywall(eventType: "view", context: source.rawValue)
             TelemetryService.current?.track(.paywallViewed, source: "paywall", meta: ["context": source.rawValue])
             await manager.load()
-            // Fall back to monthly only if the yearly product is not on sale in this storefront.
-            if manager.yearlyProduct == nil, manager.monthlyProduct != nil {
-                selectedProductID = SubscriptionManager.ProductID.monthly
-            }
+        }
+        .onChange(of: manager.products, initial: true) { _, products in
+            // Never leave a plan selected that is not on sale in this storefront.
+            guard let first = products.first, !products.contains(where: { $0.id == selectedProductID }) else { return }
+            selectedProductID = first.id
         }
         .alert("Sweezy Plus", isPresented: $purchaseSucceeded) {
             // Not confirmed yet: stay on the member screen, which explains why and offers a retry.
@@ -93,6 +99,9 @@ struct SubscriptionView: View {
                  ? "Підписку активовано на всіх ваших пристроях Apple.".localized
                  : "paywall.member.purchase_pending".localized)
         }
+        .alert("Sweezy Plus", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } }), presenting: notice) { _ in
+            Button("common.ok".localized, role: .cancel) {}
+        } message: { Text($0) }
     }
 
     private var pageBackground: Color { JourneyVisual.pageBackground }
@@ -123,7 +132,7 @@ struct SubscriptionView: View {
             Spacer()
 
             Button {
-                Task { await manager.restorePurchases() }
+                Task { await restore() }
             } label: {
                 Label("Відновити покупки".localized, systemImage: "clock.arrow.circlepath")
                     .font(.system(size: 12, weight: .semibold))
@@ -134,6 +143,7 @@ struct SubscriptionView: View {
                     .clipShape(Capsule())
                     .overlay(Capsule().stroke(softBorder, lineWidth: 1))
             }
+            .disabled(isRestoring)
             .accessibilityIdentifier("subscription.restore")
         }
         .padding(.horizontal, 18)
@@ -511,25 +521,33 @@ struct SubscriptionView: View {
                 ? AnyLayout(VStackLayout(spacing: 14))
                 : AnyLayout(HStackLayout(alignment: .top, spacing: 10))
             layout {
-                planCard(
-                    id: SubscriptionManager.ProductID.yearly,
-                    title: "Щорічно".localized,
-                    price: yearlyIntroPrice ?? yearlyPrice,
-                    period: yearlyIntroPrice == nil ? "на рік".localized : "paywall.intro.first_year".localized,
-                    badge: yearlyIntroBadge ?? yearlyBadge,
-                    note: yearlyIntroPrice.map { _ in "paywall.intro.then_year".localized(with: "\(yearlyPrice)") }
-                        ?? trialDays(for: SubscriptionManager.ProductID.yearly).map { "paywall.trial.days_free".localized(with: "\($0)") }
-                        ?? "≈ %@ / міс".localized(with: "\(yearlyPerMonth)")
-                )
-                planCard(
-                    id: SubscriptionManager.ProductID.monthly,
-                    title: "Щомісячно".localized,
-                    price: monthlyPrice,
-                    period: "на місяць".localized,
-                    badge: nil,
-                    note: trialDays(for: SubscriptionManager.ProductID.monthly).map { "paywall.trial.days_free".localized(with: "\($0)") }
-                        ?? "Без зобов’язань".localized
-                )
+                if let yearlyPrice {
+                    planCard(
+                        id: SubscriptionManager.ProductID.yearly,
+                        title: "Щорічно".localized,
+                        price: manager.yearlyIntroPrice ?? yearlyPrice,
+                        period: manager.yearlyIntroPrice == nil ? "на рік".localized : "paywall.intro.first_year".localized,
+                        badge: yearlyIntroBadge ?? yearlyBadge,
+                        note: manager.yearlyIntroPrice.map { _ in "paywall.intro.then_year".localized(with: "\(yearlyPrice)") }
+                            ?? trialDays(for: SubscriptionManager.ProductID.yearly).map { "paywall.trial.days_free".localized(with: "\($0)") }
+                            ?? manager.yearlyPricePerMonth.map { "≈ %@ / міс".localized(with: "\($0)") }
+                            ?? ""
+                    )
+                }
+                if let monthlyPrice {
+                    planCard(
+                        id: SubscriptionManager.ProductID.monthly,
+                        title: "Щомісячно".localized,
+                        price: monthlyPrice,
+                        period: "на місяць".localized,
+                        badge: nil,
+                        note: trialDays(for: SubscriptionManager.ProductID.monthly).map { "paywall.trial.days_free".localized(with: "\($0)") }
+                            ?? "Без зобов’язань".localized
+                    )
+                }
+                if manager.products.isEmpty {
+                    ProgressView().frame(maxWidth: .infinity, minHeight: 140)
+                }
             }
         }
         .padding(.horizontal, 22)
@@ -607,8 +625,8 @@ struct SubscriptionView: View {
     /// What happens after "Start": said plainly, because trust is what converts a trial.
     private var trialTimeline: some View {
         VStack(alignment: .leading, spacing: 0) {
-            trialStep(icon: "lock.open.fill", title: "Сьогодні".localized, text: "Повний доступ до Plus · 0 %@".localized(with: "\(selectedCountry.currencyCode)"), isLast: false)
-            trialStep(icon: "calendar", title: "paywall.trial.after_days".localized(with: "\(selectedTrialDays ?? 0)"), text: "paywall.trial.then".localized(with: "\(selectedPlainPrice)"), isLast: false)
+            trialStep(icon: "lock.open.fill", title: "Сьогодні".localized, text: "Повний доступ до Plus · 0 %@".localized(with: "\(storeCurrencyCode)"), isLast: false)
+            trialStep(icon: "calendar", title: "paywall.trial.after_days".localized(with: "\(selectedTrialDays ?? 0)"), text: "paywall.trial.then".localized(with: "\(selectedPrice ?? "")"), isLast: false)
             trialStep(icon: "hand.raised.fill", title: "Будь-коли".localized, text: "Скасування в налаштуваннях Apple ID".localized, isLast: true)
         }
         .padding(.horizontal, 14)
@@ -651,13 +669,6 @@ struct SubscriptionView: View {
 
     private var purchaseDetails: some View {
         VStack(spacing: 10) {
-            if let error = manager.lastError {
-                Text(error)
-                    .font(.caption)
-                    .foregroundColor(.orange)
-                    .multilineTextAlignment(.center)
-            }
-
             Text("Підписка поновлюється автоматично. Скасувати можна будь-коли в налаштуваннях Apple ID.".localized)
                 .font(.system(size: 11))
                 .foregroundColor(secondaryText)
@@ -688,49 +699,9 @@ struct SubscriptionView: View {
                 .frame(height: 18)
                 .allowsHitTesting(false)
 
-            Button {
-                APIClient.logPaywall(eventType: "purchase_start", context: source.rawValue)
-                Task {
-                    if await manager.purchase(productID: selectedProductID) {
-                        purchaseSucceeded = true
-                    }
-                }
-            } label: {
-                HStack(spacing: 12) {
-                    if manager.purchasingProductID != nil {
-                        Spacer()
-                        ProgressView().tint(.black)
-                        Spacer()
-                    } else {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(selectedTrialDays.map { "paywall.trial.cta".localized(with: "\($0)") } ?? "Продовжити з Plus".localized)
-                                .font(.headline)
-                                .contentTransition(.opacity)
-                            Text(hasSelectedFreeTrial ? "paywall.trial.then".localized(with: "\(selectedPlainPrice)") : selectedPrice)
-                                .font(.caption.weight(.semibold))
-                                .opacity(0.72)
-                                .contentTransition(.opacity)
-                        }
-                        Spacer()
-                        Image(systemName: "arrow.right")
-                            .font(.system(size: 16, weight: .bold))
-                            .frame(width: 36, height: 36)
-                            .background(Color.black.opacity(0.08))
-                            .clipShape(Circle())
-                    }
-                }
-                .foregroundColor(.black)
-                .padding(.leading, 20)
-                .padding(.trailing, 12)
-                .padding(.vertical, 10)
-                .frame(maxWidth: .infinity, minHeight: 60)
-                .background(JourneyVisual.lime)
-                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                .shadow(color: JourneyVisual.lime.opacity(0.35), radius: 14, y: 4)
+            Group {
+                if manager.productsUnavailable { retryButton } else { purchaseButton }
             }
-            .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
-            .disabled(manager.purchasingProductID != nil)
-            .accessibilityIdentifier("subscription.purchase")
             .padding(.horizontal, 22)
             .padding(.bottom, 8)
             .background(pageBackground)
@@ -738,15 +709,117 @@ struct SubscriptionView: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
+    private var purchaseButton: some View {
+        // Until the App Store answers there is no price, so nothing to agree to yet.
+        let isWaiting = manager.purchasingProductID != nil || selectedPrice == nil
+        return Button {
+            APIClient.logPaywall(eventType: "purchase_start", context: source.rawValue)
+            Task { await purchase() }
+        } label: {
+            HStack(spacing: 12) {
+                if isWaiting {
+                    Spacer()
+                    ProgressView().tint(.black)
+                    Spacer()
+                } else {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(selectedTrialDays.map { "paywall.trial.cta".localized(with: "\($0)") } ?? "Продовжити з Plus".localized)
+                            .font(.headline)
+                            .contentTransition(.opacity)
+                        Text(hasSelectedFreeTrial ? "paywall.trial.then".localized(with: "\(selectedPrice ?? "")") : selectedPrice ?? "")
+                            .font(.caption.weight(.semibold))
+                            .opacity(0.72)
+                            .contentTransition(.opacity)
+                    }
+                    Spacer()
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 16, weight: .bold))
+                        .frame(width: 36, height: 36)
+                        .background(Color.black.opacity(0.08))
+                        .clipShape(Circle())
+                }
+            }
+            .foregroundColor(.black)
+            .padding(.leading, 20)
+            .padding(.trailing, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .background(JourneyVisual.lime)
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .shadow(color: JourneyVisual.lime.opacity(0.35), radius: 14, y: 4)
+        }
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
+        .disabled(isWaiting)
+        .accessibilityIdentifier("subscription.purchase")
+    }
+
+    /// Takes the place of the buy button (and its identifier) while the App Store has no plans for us.
+    private var retryButton: some View {
+        Button {
+            Task { await reloadPlans() }
+        } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("paywall.unavailable.title".localized)
+                        .font(.headline)
+                        .multilineTextAlignment(.leading)
+                    Text("common.retry".localized)
+                        .font(.caption.weight(.semibold))
+                        .foregroundColor(secondaryText)
+                }
+                Spacer(minLength: 0)
+                Group {
+                    if manager.isLoading {
+                        ProgressView()
+                    } else {
+                        Image(systemName: "arrow.clockwise").font(.system(size: 16, weight: .bold))
+                    }
+                }
+                .frame(width: 36, height: 36)
+            }
+            .foregroundColor(primaryText)
+            .padding(.leading, 20)
+            .padding(.trailing, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 60)
+            .background(Theme.Colors.card)
+            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(softBorder, lineWidth: 1))
+        }
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .light))
+        .disabled(manager.isLoading)
+        .accessibilityIdentifier("subscription.purchase")
+    }
+
+    private func purchase() async {
+        if await manager.purchase(productID: selectedProductID) {
+            purchaseSucceeded = true
+        } else {
+            // Nil when the person cancelled: they know why nothing was bought.
+            notice = manager.lastError
+        }
+    }
+
+    private func restore() async {
+        isRestoring = true
+        defer { isRestoring = false }
+        notice = await manager.restorePurchases() ? "paywall.restored".localized : manager.lastError
+    }
+
+    private func reloadPlans() async {
+        await manager.load(force: true)
+        if manager.productsUnavailable { notice = "paywall.unavailable.still".localized }
+    }
+
     private var legalLinks: some View {
         let layout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(spacing: 8))
             : AnyLayout(HStackLayout(spacing: 20))
         return layout {
-            Link(destination: URL(string: "https://sweezy-api.onrender.com/legal/terms")!) {
+            Link(destination: URL(string: "https://www.sweezy.world/terms")!) {
                 Text("Умови".localized).font(.subheadline).frame(minHeight: 44)
             }
-            Link(destination: URL(string: "https://sweezy-api.onrender.com/legal/privacy")!) {
+            Link(destination: URL(string: "https://www.sweezy.world/privacy")!) {
                 Text("Конфіденційність".localized).font(.subheadline)
                     .lineLimit(1).minimumScaleFactor(0.8).frame(minHeight: 44)
             }
@@ -761,23 +834,17 @@ struct SubscriptionView: View {
         .padding(.horizontal, 22)
     }
 
-    private var yearlyPrice: String {
-        manager.displayPrice(for: SubscriptionManager.ProductID.yearly, fallback: yearlyFallbackPrice)
-    }
+    private var yearlyPrice: String? { manager.displayPrice(for: SubscriptionManager.ProductID.yearly) }
 
-    /// Yearly price spread over 12 months, in the store's own currency format.
-    private var yearlyPerMonth: String {
-        if let yearly = manager.yearlyProduct {
-            return (yearly.price / 12).formatted(yearly.priceFormatStyle)
-        }
-        return selectedCountry == .switzerland ? "4.13 CHF" : "4.13 EUR"
+    private var monthlyPrice: String? { manager.displayPrice(for: SubscriptionManager.ProductID.monthly) }
+
+    /// The currency Apple charges in, which can differ from the country picked in the app.
+    private var storeCurrencyCode: String {
+        manager.products.first?.priceFormatStyle.currencyCode ?? selectedCountry.currencyCode
     }
 
     /// Days of free trial the person can still get on a product (nil if none or not eligible).
     private func trialDays(for productID: String) -> Int? {
-#if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-screenshotTrial"), productID == SubscriptionManager.ProductID.yearly { return 14 }
-#endif
         let eligible = productID == SubscriptionManager.ProductID.yearly ? manager.isYearlyTrialEligible : manager.isMonthlyTrialEligible
         guard eligible else { return nil }
         return manager.trialDays(for: productID)
@@ -787,22 +854,9 @@ struct SubscriptionView: View {
 
     private var hasSelectedFreeTrial: Bool { selectedTrialDays != nil }
 
-    /// The first-year price of a paid intro offer this person can still get ("19.95 CHF"), else nil.
-    /// Shown instead of the regular price so the paywall matches what Apple charges.
-    private var yearlyIntroPrice: String? {
-#if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-screenshotIntro") { return "19.95 CHF" }
-#endif
-        guard let offer = manager.yearlyIntroOffer, offer.paymentMode == .payUpFront else { return nil }
-        return offer.displayPrice
-    }
-
     /// "−61%": how much the intro offer takes off the regular yearly price.
     private var yearlyIntroBadge: String? {
-#if DEBUG
-        if ProcessInfo.processInfo.arguments.contains("-screenshotIntro") { return "paywall.yearly.save".localized(with: "59") }
-#endif
-        guard yearlyIntroPrice != nil,
+        guard manager.yearlyIntroPrice != nil,
               let offer = manager.yearlyIntroOffer,
               let yearly = manager.yearlyProduct, yearly.price > 0 else { return nil }
         let saving = (yearly.price - offer.price) / yearly.price * 100
@@ -811,40 +865,24 @@ struct SubscriptionView: View {
         return percent > 0 ? "paywall.yearly.save".localized(with: "\(percent)") : nil
     }
 
-    private var yearlyBadge: String {
-        if let percent = manager.yearlySavingsPercent {
-            return "paywall.yearly.save".localized(with: "\(percent)")
-        }
-        return "2 міс. у подарунок".localized
+    private var yearlyBadge: String? {
+        manager.yearlySavingsPercent.map { "paywall.yearly.save".localized(with: "\($0)") }
     }
 
-    private var monthlyPrice: String {
-        manager.displayPrice(for: SubscriptionManager.ProductID.monthly, fallback: monthlyFallbackPrice)
-    }
-
-    private var selectedPrice: String {
+    /// "49.90 CHF / рік" or "6.90 CHF / місяць" for the selected plan; nil until the App Store has a price.
+    private var selectedPrice: String? {
         if selectedProductID == SubscriptionManager.ProductID.monthly {
-            return "%@ / місяць".localized(with: "\(monthlyPrice)")
+            return monthlyPrice.map { "%@ / місяць".localized(with: "\($0)") }
         }
-        if let intro = yearlyIntroPrice {
+        guard let yearlyPrice else { return nil }
+        if let intro = manager.yearlyIntroPrice {
             return "paywall.intro.cta_price".localized(with: "\(intro)", "\(yearlyPrice)")
         }
         return "%@ / рік".localized(with: "\(yearlyPrice)")
     }
 
-    /// "49.90 CHF / рік" or "6.90 CHF / місяць" for the selected plan.
-    private var selectedPlainPrice: String { selectedPrice }
-
     private var selectedCountry: ResidenceCountry {
         ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland
-    }
-
-    private var monthlyFallbackPrice: String {
-        selectedCountry == .switzerland ? "4.95 CHF" : "4.95 EUR"
-    }
-
-    private var yearlyFallbackPrice: String {
-        selectedCountry == .switzerland ? "49.50 CHF" : "49.50 EUR"
     }
 }
 
@@ -878,11 +916,13 @@ struct SweezyPlusHomeCard: View {
                             .padding(.horizontal, 7)
                             .frame(height: 18)
                             .background(JourneyVisual.black, in: Capsule())
-                        Text("від %@ / місяць".localized(with: "\(manager.displayPrice(for: SubscriptionManager.ProductID.monthly, fallback: fallbackPrice))"))
-                            .font(.system(size: 11, weight: .semibold))
-                            .foregroundColor(.black.opacity(0.62))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                        if let price = manager.displayPrice(for: SubscriptionManager.ProductID.monthly) {
+                            Text("від %@ / місяць".localized(with: "\(price)"))
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundColor(.black.opacity(0.62))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
                     }
                     Text("Більше можливостей з Plus".localized)
                         .font(.system(size: 16, weight: .bold))
@@ -915,10 +955,6 @@ struct SweezyPlusHomeCard: View {
         .buttonStyle(CardPressStyle())
         .accessibilityIdentifier("home.plusCard")
         .task { await manager.load() }
-    }
-
-    private var fallbackPrice: String {
-        country == .switzerland ? "4.95 CHF" : "4.95 EUR"
     }
 }
 

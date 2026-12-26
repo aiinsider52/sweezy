@@ -4,7 +4,8 @@ import UserNotifications
 /// Everything personal that Sweezy keeps on this phone, whoever was signed in when it was written.
 enum LocalPersonalData {
     /// Answers and choices of a person. Settings such as the language or the theme are not among them.
-    private static let defaultsPrefixes = ["acct.", "lifeplans.", "paperwork.", "cv_saved_data_", "cv_german_", "cv_design_", "business."]
+    private static let defaultsPrefixes = ["acct.", "lifeplans.", "paperwork.", "cv_saved_data_", "cv_german_", "cv_design_", "business.",
+                                           "moments.", "cityhub."]
     private static let defaultsKeys: Set<String> = [
         "glossary.saved_terms", "office_visit.checked", "jobs.report.monthly_goal", "festive.todo.done",
         "festive.letters.reminder", "didSyncToBackend"
@@ -16,12 +17,15 @@ enum LocalPersonalData {
         defaults: UserDefaults = .standard,
         support: URL = folder(.applicationSupportDirectory),
         caches: URL = folder(.cachesDirectory),
-        documents: URL = folder(.documentDirectory)
+        documents: URL = folder(.documentDirectory),
+        iCloud: NSUbiquitousKeyValueStore = .default
     ) {
         for key in defaults.dictionaryRepresentation().keys where isPersonal(key) { defaults.removeObject(forKey: key) }
+        // Every account has its own copy there, and so does the guest, which the app goes back to after this.
+        for key in iCloud.dictionaryRepresentation.keys where key.hasSuffix("appointments") { iCloud.removeObject(forKey: key) }
         remove(in: support) { supportFolders.contains($0) || unscopedFiles.contains($0) || $0.hasPrefix("acct-") }
         remove(in: caches) { $0.hasPrefix("first_week_tasks_") }
-        remove(in: documents) { $0.hasPrefix("appointments_") }
+        remove(in: documents) { $0.hasPrefix("appointments") }
     }
 
     static func isPersonal(_ key: String) -> Bool {

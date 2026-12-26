@@ -10,7 +10,6 @@ struct SweezyBackup: Codable {
     let userProfile: UserProfile?
     let guides: [Guide]
     let templates: [DocumentTemplate]
-    let checklists: [Checklist]
     let places: [Place]
     let benefitRules: [BenefitRule]
     let news: [NewsItem]
@@ -35,7 +34,6 @@ struct SweezyBackup: Codable {
         userProfile = container.userProfile
         guides = content.guides
         templates = content.templates
-        checklists = content.checklists
         places = content.places
         benefitRules = content.benefitRules
         news = content.news
@@ -59,8 +57,8 @@ struct SweezyBackup: Codable {
 
     init(checking data: Data) throws {
         let backup = try JSONDecoder().decode(SweezyBackup.self, from: data)
-        let counts = [backup.guides.count, backup.templates.count, backup.checklists.count,
-                      backup.places.count, backup.benefitRules.count, backup.news.count]
+        let counts = [backup.guides.count, backup.templates.count, backup.places.count,
+                      backup.benefitRules.count, backup.news.count]
         // Files of the versions before were signed in a way that did not survive being read again, so nothing can be told from it.
         guard ["1", "2", "3"].contains(backup.version),
               Locale.availableIdentifiers.contains(backup.locale),
@@ -73,18 +71,25 @@ struct SweezyBackup: Codable {
 
     @MainActor
     func restore(in container: AppContainer) {
-        if let service = container.contentService as? ContentService {
-            service.guides = guides
-            service.templates = templates
-            service.checklists = checklists
-            service.places = places
-            service.benefitRules = benefitRules
-            service.news = news
-            service.lastUpdated = Date()
-            persistContent()
-        }
+        if let service = container.contentService as? ContentService { restoreContent(in: service) }
         if let userProfile { container.userProfile = userProfile }
         container.updateLocale(Locale(identifier: locale))
+    }
+
+    /// Older files also hold checklists. They stay unread: `ContentService` puts its own list together,
+    /// and the ticks on this phone belong to the steps of that list.
+    @MainActor
+    func restoreContent(
+        in service: ContentService,
+        cache folder: URL = LocalPersonalData.folder(.cachesDirectory).appendingPathComponent("SweezyContent")
+    ) {
+        service.guides = guides
+        service.templates = templates
+        service.places = places
+        service.benefitRules = benefitRules
+        service.news = news
+        service.lastUpdated = Date()
+        persistContent(in: folder)
     }
 
     /// Taken from the text of the file. A guide that is read and written again can come out a little different.
@@ -96,8 +101,7 @@ struct SweezyBackup: Codable {
     }
 
     /// So that the content is still there after a restart.
-    private func persistContent() {
-        let folder = LocalPersonalData.folder(.cachesDirectory).appendingPathComponent("SweezyContent")
+    private func persistContent(in folder: URL) {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
         func write(_ value: some Encodable, _ name: String) {
@@ -105,7 +109,6 @@ struct SweezyBackup: Codable {
         }
         write(guides, "guides.json")
         write(templates, "templates.json")
-        write(checklists, "checklists.json")
         write(places, "places.json")
         write(benefitRules, "benefit_rules.json")
         write(news, "news.json")

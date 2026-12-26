@@ -14,6 +14,7 @@ struct ApplicationKitView: View {
 
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appContainer: AppContainer
+    @StateObject private var consent = AIConsent()
     @State private var letterLanguage: String
     @State private var kit: CareerAPI.Kit?
     @State private var isLoading = false
@@ -61,6 +62,7 @@ struct ApplicationKitView: View {
             }
             .overlay(alignment: .bottom) { CopiedToast(text: copied) }
             .fullScreenCover(isPresented: $showPaywall) { SubscriptionView(source: .careerKit) }
+            .aiConsentQuestion(consent)
             .task {
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("--preview-career-kit") { kit = .debugSample }
@@ -105,7 +107,7 @@ struct ApplicationKitView: View {
                 .foregroundColor(JourneyVisual.secondaryText)
             languagePicker
 
-            Button { Task { await generate() } } label: {
+            Button { consent.beforeSending { Task { await generate() } } } label: {
                 Label("career.kit.generate".localized, systemImage: "sparkles")
                     .font(.system(size: 17, weight: .bold))
                     .foregroundColor(.black)
@@ -260,7 +262,7 @@ struct ApplicationKitView: View {
 
         HStack(spacing: 10) {
             languagePicker
-            Button { Task { await generate() } } label: {
+            Button { consent.beforeSending { Task { await generate() } } } label: {
                 Image(systemName: "arrow.clockwise")
                     .font(.system(size: 15, weight: .bold))
                     .foregroundColor(.black)
@@ -322,6 +324,7 @@ struct InterviewCoachView: View {
 
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appContainer: AppContainer
+    @StateObject private var consent = AIConsent()
 
     private struct Entry: Identifiable, Hashable {
         let id = UUID()
@@ -379,6 +382,7 @@ struct InterviewCoachView: View {
                 }
             }
             .fullScreenCover(isPresented: $showPaywall) { SubscriptionView(source: .interview) }
+            .aiConsentQuestion(consent)
         }
     }
 
@@ -407,7 +411,7 @@ struct InterviewCoachView: View {
                     .foregroundColor(JourneyVisual.secondaryText)
                     .padding(.top, 6)
                 ForEach(letterLanguages + [("uk", "Українська")], id: \.code) { item in
-                    Button { begin(in: item.code) } label: {
+                    Button { consent.beforeSending { begin(in: item.code) } } label: {
                         HStack {
                             Text(item.title)
                                 .font(.system(size: 17, weight: .bold))
@@ -491,7 +495,7 @@ struct InterviewCoachView: View {
                 .padding(.vertical, 12)
                 .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(JourneyVisual.softBorder))
-            Button { Task { await send() } } label: {
+            Button { consent.beforeSending { Task { await send() } } } label: {
                 Image(systemName: "arrow.up")
                     .font(.system(size: 17, weight: .heavy))
                     .foregroundColor(.black)

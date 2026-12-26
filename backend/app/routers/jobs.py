@@ -51,13 +51,11 @@ from ..schemas.job import (
 )
 from ..services.jobs_aggregator import (
     job_fingerprint,
-    job_to_item,
-    match_jobs,
     provider_health,
-    search_catalog,
     sync_jobs,
     translate_job_description,
 )
+from ..services.jobs_catalog import job_to_item, match_jobs, search_catalog
 from ..services.users import UserService
 
 router = APIRouter()

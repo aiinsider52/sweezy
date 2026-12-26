@@ -83,17 +83,39 @@ services:
         value: "30"
       - key: PUSH_REVOKED_RETENTION_DAYS
         value: "30"
-      # Jobs catalog. Set provider values in Render dashboard after partnership approval.
+      # Jobs catalog, see backend/JOBS_RUNBOOK.md. Keys are set in the Render dashboard only.
+      # One Jooble key per country. JOOBLE_API_KEY is the old one and counts as the key for DE.
       - key: JOOBLE_API_KEY
         sync: false
-      - key: JOOBLE_API_BASE_URL
-        value: https://de.jooble.org/api
-      - key: JOOBLE_SYNC_QUERIES
-        value: software,nurse,driver,warehouse,sales,marketing
-      - key: JOOBLE_SYNC_PAGES
-        value: "5"
-      - key: JOOBLE_RESULTS_PER_PAGE
-        value: "50"
+      - key: JOOBLE_API_KEY_CH
+        sync: false
+      - key: JOOBLE_API_KEY_DE
+        sync: false
+      - key: JOOBLE_API_KEY_AT
+        sync: false
+      # Until CH and AT have keys of their own, they share the limit of the DE key.
+      - key: JOOBLE_SHARED_KEY
+        value: "1"
+      - key: JOOBLE_DAILY_REQUESTS
+        value: "96"
+      # Off until Adzuna has answered the owner's questions in writing.
+      - key: ADZUNA_ENABLED
+        value: "0"
+      - key: ADZUNA_APP_ID
+        sync: false
+      - key: ADZUNA_APP_KEY
+        sync: false
+      - key: ADZUNA_DAILY_REQUESTS
+        value: "100"
+      # Off until the owner has agreed to read the public career feeds of single employers.
+      - key: JOB_BOARDS_ENABLED
+        value: "0"
+      - key: JOB_BOARDS_EXTRA
+        sync: false
+      - key: JOB_BOARDS_OFF
+        sync: false
+      - key: RECRUITEE_TOKENS
+        sync: false
       - key: GREENHOUSE_BOARD_TOKENS
         sync: false
       - key: LEVER_SITES
@@ -102,12 +124,13 @@ services:
         sync: false
       - key: PERSONIO_FEED_LANGUAGE
         value: de
+      # Countries where a CV can be sent inside Sweezy, e.g. "DE,AT". Empty: nowhere.
+      - key: JOB_IN_APP_APPLY_COUNTRIES
+        value: ""
       - key: JOBS_SYNC_INTERVAL_SEC
         value: "1800"
       - key: JOBS_STALE_AFTER_HOURS
-        value: "48"
-      - key: OPENAI_EMBEDDING_MODEL
-        value: text-embedding-3-small
+        value: "72"
       # Incident storage is enabled without Telegram; add credentials in Render to send alerts.
       - key: INCIDENTS_ENABLED
         value: "true"

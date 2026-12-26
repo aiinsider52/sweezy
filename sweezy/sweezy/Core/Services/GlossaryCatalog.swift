@@ -146,6 +146,7 @@ final class GermanPronouncer {
     private let synthesizer = AVSpeechSynthesizer()
 
     func speak(_ text: String, country: ResidenceCountry) {
+        AudioFocus.take(self) { [weak self] in self?.synthesizer.stopSpeaking(at: .immediate) }
         synthesizer.stopSpeaking(at: .immediate)
         let utterance = AVSpeechUtterance(string: text)
         let preferred = country == .switzerland ? "de-CH" : (country == .austria ? "de-AT" : "de-DE")

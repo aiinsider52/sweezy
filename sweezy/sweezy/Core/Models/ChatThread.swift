@@ -76,19 +76,32 @@ struct ChatThreadItem: Identifiable, Equatable {
         case day(Date)
         case notice
         case bubble(Bubble)
+        /// Two to ten photos in a row, shown as a grid.
+        case photos([Bubble])
     }
 
     let id: String
     let kind: Kind
+
+    var bubbles: [Bubble] {
+        switch kind {
+        case .bubble(let bubble): [bubble]
+        case .photos(let bubbles): bubbles
+        case .day, .notice: []
+        }
+    }
 }
 
 enum ChatThread {
     /// A pause longer than this starts a new group.
     static let groupGap: TimeInterval = 5 * 60
+    /// Photos that were chosen together arrive within this time of each other.
+    static let photoGap: TimeInterval = 60
+    static let photosInGrid = 10
 
     static func items(_ messages: [ChatMessage], me: String, calendar: Calendar = .current) -> [ChatThreadItem] {
         let visible = messages.filter { $0.deletedAt == nil }
-        let cards = visible.map { $0.kind == "text" ? ChatCard($0.body) : nil }
+        let cards = visible.map { $0.isNotice || $0.media != nil ? nil : ChatCard($0.body) }
         var items: [ChatThreadItem] = []
         items.reserveCapacity(visible.count + 8)
 
@@ -100,7 +113,7 @@ enum ChatThread {
             }
             // The same id before and after the server has answered, so a sent message does not jump.
             let id = "\(message.senderID):\(message.clientMessageID)"
-            guard message.kind == "text" else {
+            guard !message.isNotice else {
                 items.append(ChatThreadItem(id: id, kind: .notice))
                 continue
             }
@@ -116,20 +129,53 @@ enum ChatThread {
                 endsGroup: !belongTogether(message, later, calendar),
                 card: cards[index],
                 isAgreed: isAgreed,
-                isRisky: !isMine && ChatSafety.isRisky(message.body)
+                isRisky: !isMine && ChatSafety.isRisky(message.words)
             ))))
         }
-        return items
+        return grouped(items)
+    }
+
+    /// Puts photos that were sent together into one grid.
+    private static func grouped(_ items: [ChatThreadItem]) -> [ChatThreadItem] {
+        var result: [ChatThreadItem] = []
+        result.reserveCapacity(items.count)
+        for item in items {
+            guard case .bubble(let bubble) = item.kind, let last = result.last else {
+                result.append(item)
+                continue
+            }
+            let before: [ChatThreadItem.Bubble]
+            switch last.kind {
+            case .bubble(let single): before = [single]
+            case .photos(let several): before = several
+            default: before = []
+            }
+            guard let previous = before.last, before.count < photosInGrid, standInOneGrid(previous.message, bubble.message) else {
+                result.append(item)
+                continue
+            }
+            // The id of the first photo stays the id of the grid.
+            result[result.count - 1] = ChatThreadItem(id: last.id, kind: .photos(before + [bubble]))
+        }
+        return result
+    }
+
+    private static func standInOneGrid(_ first: ChatMessage, _ second: ChatMessage) -> Bool {
+        guard first.senderID == second.senderID, first.has(.photo), second.has(.photo), first.words.isEmpty,
+              first.deliveryState != .failed, second.deliveryState != .failed else { return false }
+        // While one of them is on its way, the clocks of the phone and the server stand next to each other.
+        if first.deliveryState == .sending || second.deliveryState == .sending { return true }
+        return second.createdAt.timeIntervalSince(first.createdAt) <= photoGap
     }
 
     private static func belongTogether(_ first: ChatMessage?, _ second: ChatMessage?, _ calendar: Calendar) -> Bool {
-        guard let first, let second, first.senderID == second.senderID, first.kind == "text", second.kind == "text" else { return false }
+        guard let first, let second, first.senderID == second.senderID, !first.isNotice, !second.isNotice else { return false }
         return second.createdAt.timeIntervalSince(first.createdAt) < groupGap && calendar.isDate(first.createdAt, inSameDayAs: second.createdAt)
     }
 
     /// The meeting both sides agreed on last, as long as it is still ahead.
     static func nextMeeting(_ messages: [ChatMessage], now: Date = Date()) -> Date? {
-        let visible = messages.filter { $0.deletedAt == nil && $0.kind == "text" }
+        let visible = messages.filter { $0.deletedAt == nil && !$0.isNotice && $0.media == nil }
         for (index, message) in visible.enumerated().reversed() {
             guard case .agreed(let date) = ChatCard(message.body) else { continue }
             let wasProposed = visible[..<index].contains { $0.senderID != message.senderID && ChatCard($0.body) == .time(date) }
@@ -137,6 +183,11 @@ enum ChatThread {
         }
         return nil
     }
+}
+
+extension ChatMessage {
+    /// Written by the server, about the conversation. Automatic answers are ordinary bubbles.
+    var isNotice: Bool { kind == "system" }
 }
 
 /// Words that turn up when somebody is about to be cheated.
@@ -185,7 +236,7 @@ enum ChatFilter: String, CaseIterable, Identifiable {
         let text = text.trimmed
         guard !text.isEmpty else { return conversations }
         return conversations.filter { conversation in
-            [conversation.displayName, conversation.listingTitle, conversation.lastMessagePreview ?? ""].contains { $0.localizedStandardContains(text) }
+            [conversation.displayName, conversation.listingTitle, conversation.lastMedia?.previewText ?? conversation.lastMessagePreview ?? ""].contains { $0.localizedStandardContains(text) }
         }
     }
 }

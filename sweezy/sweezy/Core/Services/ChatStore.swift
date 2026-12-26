@@ -1,5 +1,5 @@
 import Combine
-import Foundation
+import UIKit
 
 @MainActor
 final class ChatStore: ObservableObject {
@@ -34,6 +34,15 @@ final class ChatStore: ObservableObject {
     /// The last message reported as read, so an open conversation does not repeat it every few seconds.
     private var reportedRead: [String: String] = [:]
     private var openedToTheStart: Set<String> = []
+
+    /// Photos and voice messages on their way out.
+    let outbox: ChatOutbox
+    /// Which received photos may be shown without a tap.
+    @Published private(set) var covers = ChatPhotoCovers()
+    /// Texts that wait for the photos sent before them, by conversation.
+    private var heldTexts: [String: (id: String, task: Task<Void, Never>)] = [:]
+    /// Listened to on this phone; the server may not know yet.
+    private var playedHere: [String: Date] = [:]
     #if DEBUG
     /// Conversations for tests and pictures. Nothing leaves the phone.
     private(set) var isSample = false
@@ -51,7 +60,22 @@ final class ChatStore: ObservableObject {
         sampleOlder = messages.filter { $0.value.count > 50 }.mapValues { Array($0.dropLast(50)) }
         olderMessageConversationIDs = Set(sampleOlder.keys)
         unreadCount = conversations.reduce(0) { $0 + $1.unreadCount }
+        // Nothing of an earlier run is left, neither files nor uncovered photos.
+        try? FileManager.default.removeItem(at: ChatFolders.outbox(userID: userID))
+        covers = ChatPhotoCovers()
+        for list in messages.values { covers.noteAnswers(in: list, me: userID) }
+        outbox.start(userID: userID)
     }
+
+    /// Signed in as somebody, with the real ways of sending and without a socket.
+    func signInForTest(_ userID: String, conversations: [ChatConversation] = [], messages: [String: [ChatMessage]] = [:]) {
+        activeUserID = userID
+        self.conversations = conversations
+        self.messages = messages
+        outbox.start(userID: userID)
+    }
+
+    func receiveForTest(_ event: ChatSocketEvent) { handle(event) }
 
     private func loadOlderSample(_ conversationID: String) async {
         guard let rest = sampleOlder[conversationID], loadingOlderConversationIDs.insert(conversationID).inserted else { return }
@@ -77,7 +101,17 @@ final class ChatStore: ObservableObject {
     /// Whose messages stand on the right.
     var userID: String { activeUserID ?? KeychainStore.get("user_id") ?? "" }
 
-    init() {
+    typealias PostText = (_ conversationID: String, _ clientMessageID: String, _ body: String) async throws -> ChatMessage
+    private let postText: PostText
+
+    init(outbox: ChatOutbox? = nil, postText: @escaping PostText = { try await ChatAPI.send(conversationID: $0, clientMessageID: $1, body: $2) }) {
+        self.outbox = outbox ?? ChatOutbox()
+        self.postText = postText
+        self.outbox.onChange = { [weak self] item in self?.show(item) }
+        self.outbox.onSent = { [weak self] message, item, file in self?.sent(message, item, file) }
+        VoicePlayer.shared.onPlay = { [weak self] message in Task { await self?.markPlayed(message) } }
+        VoicePlayer.shared.next = { [weak self] track in self?.nextVoice(after: track) }
+        VoicePlayer.shared.source = { [weak self] message in try await self?.voice(of: message) ?? Data() }
         socket.onConnectionChange = { [weak self] connected in self?.isConnected = connected }
         socket.onEvent = { [weak self] event in self?.handle(event) }
     }
@@ -92,8 +126,11 @@ final class ChatStore: ObservableObject {
             activeUserID = userID
             let snapshot = await cache.load(userID: userID)
             conversations = snapshot.conversations
-            messages = snapshot.messages
+            messages = snapshot.messages.mapValues(Self.afterRestart)
             unreadCount = conversations.reduce(0) { $0 + $1.unreadCount }
+            covers = .load(userID: userID)
+            await ChatMediaFiles.shared.open(userID: userID)
+            outbox.start(userID: userID)
         }
         if !started {
             started = true
@@ -111,6 +148,14 @@ final class ChatStore: ObservableObject {
         reportedRead = [:]
         openedToTheStart = []
         socket.disconnect()
+        outbox.stop()
+        covers = ChatPhotoCovers()
+        playedHere = [:]
+        heldTexts.values.forEach { $0.task.cancel() }
+        heldTexts = [:]
+        VoicePlayer.shared.stop()
+        VoiceRecorder.shared.forgetEverything()
+        Task { await ChatMediaFiles.shared.open(userID: nil) }
         conversations = []
         messages = [:]
         nextMessageCursor = [:]
@@ -239,7 +284,7 @@ final class ChatStore: ObservableObject {
         if isSample { return true }
         if !force, messages[conversationID]?.isEmpty == false { return true }
         do {
-            let page = try await ChatAPI.messages(conversationID: conversationID)
+            let page = tidied(try await ChatAPI.messages(conversationID: conversationID))
             let pending = messages[conversationID, default: []].filter {
                 $0.deliveryState == .sending || $0.deliveryState == .failed
             }
@@ -250,6 +295,7 @@ final class ChatStore: ObservableObject {
             }
             let merged = mergedMessages(opened + page.items + pending)
             if messages[conversationID] != merged { messages[conversationID] = merged }
+            noteAnswers(in: page.items)
             if opened.isEmpty || (nextMessageCursor[conversationID] == nil && !openedToTheStart.contains(conversationID)) {
                 setNextMessageCursor(page.nextCursor, conversationID: conversationID)
             }
@@ -276,7 +322,8 @@ final class ChatStore: ObservableObject {
         loadingOlderConversationIDs.insert(conversationID)
         defer { loadingOlderConversationIDs.remove(conversationID) }
         do {
-            let page = try await ChatAPI.messages(conversationID: conversationID, before: cursor)
+            let page = tidied(try await ChatAPI.messages(conversationID: conversationID, before: cursor))
+            noteAnswers(in: page.items)
             messages[conversationID] = mergedMessages(page.items + messages[conversationID, default: []])
             if page.nextCursor == nil { openedToTheStart.insert(conversationID) }
             setNextMessageCursor(page.nextCursor, conversationID: conversationID)
@@ -310,21 +357,46 @@ final class ChatStore: ObservableObject {
             return
         }
         #endif
+        // A text does not overtake the photos that were sent before it, nor another text that waits for them.
+        let earlier = heldTexts[conversationID]
+        guard earlier != nil || outbox.holdsBack(conversationID, before: optimistic.createdAt) else { return await deliver(optimistic) }
+        let task = Task { [weak self] in
+            await earlier?.task.value
+            await self?.waitForMedia(before: optimistic)
+            await self?.deliver(optimistic)
+        }
+        heldTexts[conversationID] = (clientMessageID, task)
+        await task.value
+        if heldTexts[conversationID]?.id == clientMessageID { heldTexts[conversationID] = nil }
+    }
+
+    /// Until the photos are there, one of them failed, the connection is gone, or a minute is over.
+    private func waitForMedia(before text: ChatMessage) async {
+        let start = Date()
+        while !Task.isCancelled, activeUserID == text.senderID, outbox.holdsBack(text.conversationID, before: text.createdAt), Date().timeIntervalSince(start) < 60 {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    private func deliver(_ optimistic: ChatMessage) async {
+        guard activeUserID == optimistic.senderID else { return }
         do {
-            let sent = try await ChatAPI.send(conversationID: conversationID, clientMessageID: clientMessageID, body: trimmed)
-            replaceMessage(sent, matchingClientID: clientMessageID)
+            let sent = try await postText(optimistic.conversationID, optimistic.clientMessageID, optimistic.body)
+            replaceMessage(sent, matchingClientID: optimistic.clientMessageID)
             updateConversationPreview(with: sent)
+            noteAnswers(in: [sent])
             errorMessage = nil
         } catch {
             var failed = optimistic
             failed.deliveryState = .failed
             // The message itself says that it was not sent and offers to try again.
-            replaceMessage(failed, matchingClientID: clientMessageID)
+            replaceMessage(failed, matchingClientID: optimistic.clientMessageID)
         }
         persist()
     }
 
     func retry(_ message: ChatMessage) async {
+        if message.media != nil { return outbox.retry(message.clientMessageID) }
         await send(message.body, in: message.conversationID, clientMessageID: message.clientMessageID)
     }
 
@@ -357,7 +429,7 @@ final class ChatStore: ObservableObject {
         messages.values.joined()
             .filter { $0.senderID == userID }
             .sorted { $0.createdAt > $1.createdAt }
-            .lazy.compactMap { ChatCard($0.body) }
+            .lazy.compactMap { $0.media == nil ? ChatCard($0.body) : nil }
             .first(where: matches)
     }
 
@@ -436,24 +508,28 @@ final class ChatStore: ObservableObject {
             let receiptDate = event.readAt ?? event.deliveredAt ?? Date()
             let cutoff = items[receiptIndex].createdAt
             for index in items.indices where items[index].senderID == activeUserID && items[index].createdAt <= cutoff {
-                let old = items[index]
-                items[index] = ChatMessage(
-                    id: old.id,
-                    conversationID: old.conversationID,
-                    senderID: old.senderID,
-                    clientMessageID: old.clientMessageID,
-                    kind: old.kind,
-                    body: old.body,
-                    createdAt: old.createdAt,
-                    deliveredAt: event.type == "message.read" ? (old.deliveredAt ?? receiptDate) : receiptDate,
-                    readAt: event.type == "message.read" ? receiptDate : old.readAt,
-                    editedAt: old.editedAt,
-                    deletedAt: old.deletedAt,
-                    deliveryState: event.type == "message.read" ? .read : .delivered
-                )
+                guard ![.sending, .failed].contains(items[index].deliveryState) else { continue }
+                // Changed in place, so a photo stays with its message.
+                if event.type == "message.read" {
+                    items[index].deliveredAt = items[index].deliveredAt ?? receiptDate
+                    items[index].readAt = receiptDate
+                    items[index].deliveryState = .read
+                } else {
+                    items[index].deliveredAt = receiptDate
+                    items[index].deliveryState = .delivered
+                }
             }
             messages[conversationID] = items
             persist()
+            return
+        }
+        if let conversationID = event.conversationID, let messageID = event.messageID, event.type == "message.played" {
+            change(messageID, in: conversationID) { $0.media?.playedAt = event.playedAt ?? Date() }
+            persist()
+            return
+        }
+        if let conversationID = event.conversationID, let messageID = event.messageID, event.type == "message.media_removed" {
+            markRemoved(messageID, in: conversationID, body: event.body)
             return
         }
         if let conversationID = event.conversationID, event.type == "typing" {
@@ -490,9 +566,13 @@ final class ChatStore: ObservableObject {
                         conversationID: message.conversationID,
                         title: conversations.first(where: { $0.id == message.conversationID })?.otherUserName
                             ?? "chat.notification.title".localized,
-                        body: message.body
+                        body: message.previewText
                     )
                 }
+            }
+            // An answer is what the photos were waiting for.
+            if message.senderID != activeUserID, conversations.first(where: { $0.id == message.conversationID })?.attachments?.waitForReply == true {
+                refreshAttachments(message.conversationID)
             }
             typingConversationIDs.remove(message.conversationID)
             typingExpiryTasks[message.conversationID]?.cancel()
@@ -510,6 +590,7 @@ final class ChatStore: ObservableObject {
             return
         }
         conversations[index].lastMessagePreview = message.body
+        conversations[index].lastMedia = message.media
         conversations[index].lastMessageSenderID = message.senderID
         conversations[index].lastMessageAt = message.createdAt
         conversations.sort { ($0.lastMessageAt ?? $0.createdAt) > ($1.lastMessageAt ?? $1.createdAt) }
@@ -522,7 +603,7 @@ final class ChatStore: ObservableObject {
         } else {
             items.append(message)
         }
-        items.sort { $0.createdAt < $1.createdAt }
+        items.sort(by: Self.inOrder)
         messages[message.conversationID] = items
     }
 
@@ -536,7 +617,14 @@ final class ChatStore: ObservableObject {
             }
             byIdentity[key] = message
         }
-        return byIdentity.values.sorted { $0.createdAt < $1.createdAt }
+        return byIdentity.values.sorted(by: Self.inOrder)
+    }
+
+    /// What is still on its way stands at the end. Otherwise the second photo would jump above the first one as soon as
+    /// that one gets the time of the server.
+    static func inOrder(_ first: ChatMessage, _ second: ChatMessage) -> Bool {
+        let (firstWaits, secondWaits) = (first.deliveryState == .sending, second.deliveryState == .sending)
+        return firstWaits == secondWaits ? first.createdAt < second.createdAt : secondWaits
     }
 
     private func setNextMessageCursor(_ cursor: String?, conversationID: String) {
@@ -577,6 +665,164 @@ final class ChatStore: ObservableObject {
         unreadCount = conversations.reduce(0) { $0 + $1.unreadCount }
         errorMessage = nil
         persist()
+    }
+
+    // MARK: Photos and voice messages
+
+    /// The server has photos and voice messages switched on. Without that nothing is asked for that this phone does not have.
+    func mediaIsOn(_ conversationID: String) -> Bool {
+        isSample || conversations.first { $0.id == conversationID }?.attachments?.isOn == true
+    }
+
+    /// The bubble of a photo or voice message follows its place in the queue.
+    private func show(_ item: ChatOutboxItem) {
+        guard let userID = activeUserID else { return }
+        if messages[item.conversationID]?.contains(where: { $0.clientMessageID == item.id && ![.sending, .failed].contains($0.deliveryState) }) == true { return }
+        replaceMessage(item.message(from: userID), matchingClientID: item.id)
+        // The server knows more about this conversation than the phone: closed, switched off, or still waiting for an answer.
+        if ["chat_media_off", "chat_media_wait_reply", "chat_media_closed"].contains(item.failureCode) { refreshAttachments(item.conversationID) }
+        persist()
+    }
+
+    private func sent(_ message: ChatMessage, _ item: ChatOutboxItem, _ file: Data) {
+        if message.has(.photo) {
+            // Our own photo need not be loaded again.
+            Task { await ChatMediaFiles.shared.keep(file, for: message.id, .full) }
+        }
+        if let userID = activeUserID { VoicePlayer.shared.renamed(item.message(from: userID).id, to: message.id) }
+        replaceMessage(message, matchingClientID: item.id)
+        updateConversationPreview(with: message)
+        noteAnswers(in: [message])
+        let hasAnswer = messages[item.conversationID, default: []].contains { $0.senderID != activeUserID && $0.kind == "text" }
+        if !hasAnswer, !outbox.items.contains(where: { $0.conversationID == item.conversationID && $0.id != item.id }) { refreshAttachments(item.conversationID) }
+        persist()
+    }
+
+    private func refreshAttachments(_ conversationID: String) {
+        guard !isSample else { return }
+        let userID = activeUserID
+        Task {
+            guard let remote = try? await ChatAPI.conversation(id: conversationID), activeUserID == userID else { return }
+            upsert(remote)
+            persist()
+        }
+    }
+
+    /// Takes back what was cancelled on the way, and tells the queue about messages that had arrived after all.
+    private func tidied(_ page: ChatMessagePage) -> ChatMessagePage {
+        let items = page.items.filter { !outbox.isCancelled($0.clientMessageID) }.map { message in
+            var message = message
+            if message.has(.voice), message.media?.playedAt == nil, let date = playedHere[message.id] { message.media?.playedAt = date }
+            return message
+        }
+        for message in items where outbox.item(message.clientMessageID) != nil { outbox.arrived(message) }
+        return ChatMessagePage(items: items, nextCursor: page.nextCursor)
+    }
+
+    /// Listened to for the first time. The dot goes at once, on the other phone as soon as the server knows.
+    func markPlayed(_ message: ChatMessage) async {
+        guard message.senderID != activeUserID, message.has(.voice), message.media?.playedAt == nil, playedHere[message.id] == nil else { return }
+        let date = Date()
+        playedHere[message.id] = date
+        change(message.id, in: message.conversationID) { $0.media?.playedAt = date }
+        guard !isSample else { return }
+        persist()
+        // Asked again with the next play after a new start if this fails; the message itself is not touched.
+        try? await ChatMediaAPI.played(messageID: message.id)
+    }
+
+    /// The picture of a message, decoded to the size it is drawn at. From the queue as long as it is not sent.
+    func photo(of message: ChatMessage, _ variant: ChatMediaVariant, maxPixel: Int) async throws -> UIImage {
+        if let file = outbox.file(message.clientMessageID) {
+            let image = await Task.detached(priority: .userInitiated) { (try? Data(contentsOf: file)).flatMap { ChatMediaFiles.decode($0, maxPixel: maxPixel) } }.value
+            guard let image else { throw ChatMediaError.unusable }
+            return image
+        }
+        #if DEBUG
+        if isSample { return try await ChatSamples.photo(message, maxPixel: maxPixel) }
+        #endif
+        return try await ChatMediaFiles.shared.image(for: message.id, variant, maxPixel: maxPixel, offline: !mediaIsOn(message.conversationID))
+    }
+
+    /// From the queue as long as it is not sent, then from this phone or the server.
+    private func voice(of message: ChatMessage) async throws -> Data {
+        if let file = outbox.file(message.clientMessageID) { return try Data(contentsOf: file) }
+        #if DEBUG
+        if isSample { return ChatSamples.sound(seconds: message.media?.seconds ?? 1) }
+        #endif
+        return try await ChatMediaFiles.shared.data(for: message.id, .audio, offline: !mediaIsOn(message.conversationID))
+    }
+
+    /// The next voice message of the other person that was not listened to yet.
+    func nextVoice(after track: VoicePlayer.Track) -> ChatMessage? {
+        let list = messages[track.conversationID, default: []]
+        guard let index = list.firstIndex(where: { $0.id == track.messageID }), list[index].senderID != userID else { return nil }
+        return list[(index + 1)...].first { $0.senderID != userID && $0.has(.voice) && $0.media?.playedAt == nil }
+    }
+
+    /// Deletes a photo or voice message for both. One that is still on its way is only taken back.
+    func removeMedia(_ message: ChatMessage) async throws {
+        if outbox.item(message.clientMessageID) != nil {
+            outbox.cancel(message.clientMessageID)
+            messages[message.conversationID]?.removeAll { $0.clientMessageID == message.clientMessageID }
+            persist()
+            return
+        }
+        if !isSample { try await ChatMediaAPI.remove(messageID: message.id) }
+        markRemoved(message.id, in: message.conversationID, body: nil)
+    }
+
+    private func markRemoved(_ messageID: String, in conversationID: String, body: String?) {
+        var removed: ChatMedia?
+        change(messageID, in: conversationID) {
+            $0.media?.removed = true
+            $0.media?.caption = nil
+            $0.media?.waveform = nil
+            removed = $0.media
+            if let words = body ?? removed?.label { $0.body = words }
+        }
+        if let removed, messages[conversationID]?.last?.id == messageID, let index = conversations.firstIndex(where: { $0.id == conversationID }) {
+            conversations[index].lastMedia = removed
+            conversations[index].lastMessagePreview = removed.label
+        }
+        if VoicePlayer.shared.track?.messageID == messageID { VoicePlayer.shared.stop() }
+        Task { await ChatMediaFiles.shared.forget(messageID: messageID) }
+        persist()
+    }
+
+    private func change(_ messageID: String, in conversationID: String, _ edit: (inout ChatMessage) -> Void) {
+        guard let index = messages[conversationID]?.firstIndex(where: { $0.id == messageID }) else { return }
+        edit(&messages[conversationID]![index])
+    }
+
+    // MARK: Covered photos
+
+    func reveal(_ message: ChatMessage) { editCovers { $0.show(message.id) } }
+
+    func alwaysReveal(conversationID: String) { editCovers { $0.trust(conversationID) } }
+
+    private func noteAnswers(in messages: [ChatMessage]) {
+        guard let userID = activeUserID else { return }
+        editCovers { $0.noteAnswers(in: messages, me: userID) }
+    }
+
+    private func editCovers(_ edit: (inout ChatPhotoCovers) -> Void) {
+        var changed = covers
+        edit(&changed)
+        guard changed != covers else { return }
+        covers = changed
+        if let userID = activeUserID, !isSample { covers.save(userID: userID) }
+    }
+
+    /// Nothing is on its way any more after a new start. A text can be sent again by hand; photos and voice messages come back from the queue.
+    static func afterRestart(_ messages: [ChatMessage]) -> [ChatMessage] {
+        messages.compactMap { message in
+            guard [.sending, .failed].contains(message.deliveryState) else { return message }
+            guard message.media == nil else { return nil }
+            var message = message
+            message.deliveryState = .failed
+            return message
+        }
     }
 
     private func persist() {

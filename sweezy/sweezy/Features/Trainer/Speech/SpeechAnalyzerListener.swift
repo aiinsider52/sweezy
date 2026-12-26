@@ -17,6 +17,7 @@ final class SpeechAnalyzerListener: TrainerListening {
     private var next: Task<SpeechSession?, Never>?
     private var session: SpeechSession?
     private var audio: AVAudioEngine?
+    private var soundUse: Int?
     private var observers: [NSObjectProtocol] = []
 
     init() {
@@ -71,6 +72,15 @@ final class SpeechAnalyzerListener: TrainerListening {
         try await session.start()
         // Somebody may have closed the page while the phone was asking for the microphone.
         guard self.session === session else { throw CancellationError() }
+        // Before the microphone is asked for its format: without this session it has none.
+        let use = await TrainerAudioSession.begin { [weak self] in
+            if self?.audio != nil { self?.interrupt() }
+        }
+        guard self.session === session else {
+            TrainerAudioSession.end(use)
+            throw CancellationError()
+        }
+        soundUse = use
 
         let audio = AVAudioEngine()
         let format = audio.inputNode.outputFormat(forBus: 0)
@@ -120,6 +130,8 @@ final class SpeechAnalyzerListener: TrainerListening {
         audio?.inputNode.removeTap(onBus: 0)
         audio?.stop()
         audio = nil
+        if let soundUse { TrainerAudioSession.end(soundUse) }
+        soundUse = nil
     }
 
     private func interrupt() {

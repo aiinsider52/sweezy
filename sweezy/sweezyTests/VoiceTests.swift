@@ -514,4 +514,54 @@ struct VoiceTests {
         #expect(player.isPlaying)
         player.stop()
     }
+
+    // MARK: Together with the German trainer
+
+    @Test func theTrainerSwitchesTheMicrophoneOnAndStopsAVoiceMessage() async throws {
+        let player = try player()
+        player.toggle(voice("1"), title: "Olena")
+        await until { player.isPlaying }
+        try AVAudioSession.sharedInstance().setCategory(.playback)
+
+        let use = await TrainerAudioSession.begin {}
+        #expect(!player.isPlaying)
+        #expect(AVAudioSession.sharedInstance().category == .playAndRecord)
+
+        // The voice ends and the microphone starts: the sound stays on.
+        let next = await TrainerAudioSession.begin {}
+        TrainerAudioSession.end(use, after: .zero)
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(AVAudioSession.sharedInstance().category == .playAndRecord)
+
+        TrainerAudioSession.end(next, after: .zero)
+        await until { AVAudioSession.sharedInstance().category == .playback }
+        #expect(AVAudioSession.sharedInstance().category == .playback)
+    }
+
+    @Test func aVoiceMessageStopsTheTrainerAndKeepsItsSound() async throws {
+        let player = try player()
+        var stops = 0
+        let use = await TrainerAudioSession.begin { stops += 1 }
+        TrainerAudioSession.end(use, after: .milliseconds(100))
+        player.toggle(voice("1"), title: "Olena")
+        await until { player.isPlaying }
+        #expect(stops == 1)
+        // The end of the trainer must not switch off the sound of the message.
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(AVAudioSession.sharedInstance().category == .playAndRecord)
+        #expect(player.isPlaying)
+        player.stop()
+    }
+
+    @Test func theRealVoiceOfTheTrainerAsksForTheSound() async throws {
+        try AVAudioSession.sharedInstance().setCategory(.playback)
+        let speaker = SystemTrainerSpeaker()
+        guard speaker.hasVoice(language: "de") else { return }
+        let speaking = Task { await speaker.speak("Guten Tag.", language: "de", country: .germany, pace: .slow) }
+        await until { AVAudioSession.sharedInstance().category == .playAndRecord }
+        #expect(AVAudioSession.sharedInstance().category == .playAndRecord)
+        speaker.stop()
+        await speaking.value
+        #expect(!speaker.isSpeaking)
+    }
 }

@@ -78,6 +78,7 @@ enum SpeechLocale {
 final class SystemTrainerSpeaker: NSObject, TrainerSpeaking, AVSpeechSynthesizerDelegate {
     private let synthesizer = AVSpeechSynthesizer()
     private var voices: [SpeechVoice] = []
+    private var request = 0
     private var finished: (utterance: AVSpeechUtterance, continuation: CheckedContinuation<Void, Never>)?
 
     override init() {
@@ -101,6 +102,11 @@ final class SystemTrainerSpeaker: NSObject, TrainerSpeaking, AVSpeechSynthesizer
         utterance.voice = AVSpeechSynthesisVoice(identifier: voice.id)
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * pace.factor
         utterance.postUtteranceDelay = 0
+        let current = request
+        let use = await TrainerAudioSession.begin { [weak self] in self?.stop() }
+        defer { TrainerAudioSession.end(use) }
+        // Stopped, or asked for another sentence, while the sound was being switched on.
+        guard current == request, !Task.isCancelled else { return }
         await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 guard !Task.isCancelled else { return continuation.resume() }
@@ -113,6 +119,7 @@ final class SystemTrainerSpeaker: NSObject, TrainerSpeaking, AVSpeechSynthesizer
     }
 
     func stop() {
+        request += 1
         guard let utterance = finished?.utterance else { return }
         end(of: utterance, stops: true)
     }

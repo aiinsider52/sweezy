@@ -140,6 +140,10 @@ async def lifespan(app: FastAPI):
         # Fail fast: running with an unmigrated DB will cause random 500s in production.
         raise RuntimeError("Database migrations failed (see logs for details)")
 
+    from .services.business_launch import settings_problems
+    for problem in settings_problems():
+        log.error("business_offer_setting_invalid", problem=problem)
+
     # Seed default admin + optional demo user (idempotent)
     from .core.database import SessionLocal
     from .services.users import seed_admin_user

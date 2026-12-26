@@ -132,6 +132,7 @@ class UserService:
         from ..models.analytics import AnalyticsEvent, AnalyticsSession, PaywallEvent
         from ..models.auth_email_code import AuthEmailCode
         from ..models.business import (
+            BusinessAIUsage,
             BusinessAvailabilityRule,
             BusinessBooking,
             BusinessClient,
@@ -296,6 +297,7 @@ class UserService:
         db.query(BusinessOffer).filter(BusinessOffer.business_user_id == user_id).delete(synchronize_session=False)
         db.query(BusinessStatDaily).filter(BusinessStatDaily.business_user_id == user_id).delete(synchronize_session=False)
         db.query(BusinessPurchase).filter(BusinessPurchase.business_user_id == user_id).delete(synchronize_session=False)
+        db.query(BusinessAIUsage).filter(BusinessAIUsage.business_user_id == user_id).delete(synchronize_session=False)
 
         # Erase Sweezy Pro workspace and remove access to workspaces owned by others.
         db.query(BusinessDocument).filter(BusinessDocument.business_user_id == user_id).delete(synchronize_session=False)

@@ -14,22 +14,12 @@ from ..models.business import BusinessLead, BusinessProfile, BusinessService
 from ..models.chat import ChatConversation, ChatMessage, ChatParticipant
 from ..models.user import PublicUserProfile, User
 from ..schemas.business import AIReceptionistDraftResponse
+from .business_plans import effective_plan, give_back_ai_reply, take_ai_reply
 from .chat_realtime import chat_realtime
 from .push_notifications import enqueue_chat_push
 
 
 _SAFE_STATUSES = {"new", "replied", "qualifying", "quoted", "booked", "completed", "cancelled", "lost"}
-
-
-def _premium(user: User | None) -> bool:
-    if not user or user.subscription_status not in {"trial", "premium"}:
-        return False
-    expires = user.subscription_expire_at
-    if expires is None:
-        return True
-    if expires.tzinfo is None:
-        expires = expires.replace(tzinfo=timezone.utc)
-    return expires > datetime.now(timezone.utc)
 
 
 def sync_marketplace_leads(db: Session, owner_id: str) -> list[BusinessLead]:
@@ -224,7 +214,7 @@ def maybe_send_auto_reply(conversation_id: str, trigger_message_id: str) -> None
             return
         seller = db.get(User, conversation.seller_id)
         profile = db.get(BusinessProfile, conversation.seller_id)
-        if not _premium(seller) or not profile or profile.status != "approved":
+        if not seller or not profile or profile.status != "approved" or effective_plan(profile) != "business":
             return
         if not profile.ai_enabled or not profile.ai_auto_reply:
             return
@@ -244,13 +234,21 @@ def maybe_send_auto_reply(conversation_id: str, trigger_message_id: str) -> None
             for row in rows
         ]
         customer_profile = db.get(PublicUserProfile, conversation.buyer_id)
+        month = take_ai_reply(db, seller.id)
+        if month is None:
+            # The month's limit is reached: the lead is already in the owner's list as new.
+            return
         draft = generate_receptionist_draft(
             db,
             profile,
             transcript,
             customer_name=customer_profile.display_name if customer_profile else None,
         )
-        if not draft.generated_by_ai or draft.should_handoff:
+        if not draft.generated_by_ai:
+            give_back_ai_reply(db, seller.id, month)
+            return
+        if draft.should_handoff:
+            # Counts too: the AI was asked and paid, only its answer is left to the owner.
             return
         now = datetime.now(timezone.utc)
         message = ChatMessage(

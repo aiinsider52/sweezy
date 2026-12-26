@@ -7,6 +7,7 @@ Jobs are read from PostgreSQL. Client requests never call external providers dir
 Supported adapters:
 
 - Jooble: `JOOBLE_API_KEY`, `JOOBLE_SYNC_QUERIES`, `JOOBLE_SYNC_PAGES`.
+  The free key allows 100 requests per UTC day. `JOOBLE_DAILY_REQUESTS` (default 96) is spread over four syncs a day (00, 06, 12, 18 UTC); each sync asks for the next part of countries x queries x pages. A manual sync inside the same six hours answers `waiting`.
 - Greenhouse: comma-separated authorized board tokens in `GREENHOUSE_BOARD_TOKENS`.
 - Lever: comma-separated authorized site names in `LEVER_SITES`.
 - Personio: comma-separated authorized company subdomains in `PERSONIO_COMPANIES`.
@@ -27,7 +28,7 @@ Only enable feeds covered by provider terms or employer permission. Do not scrap
 
 - Sync runs every `JOBS_SYNC_INTERVAL_SEC` seconds; minimum 300.
 - Provider records are upserted by provider ID and deduplicated by canonical URL plus company/title/location fingerprint.
-- Jobs missing longer than `JOBS_STALE_AFTER_HOURS` are expired; minimum 24 hours.
+- Jobs missing longer than `JOBS_STALE_AFTER_HOURS` are expired; minimum 24 hours, for Jooble 72 hours. The time is counted up to the last successful sync of the source, so an outage expires nothing.
 - Empty or failed provider responses never replace healthy catalog data.
 - Search runs against PostgreSQL and reports `ready`, `stale`, `empty`, or `source_unavailable`.
 - Provider errors are visible only in admin source health.

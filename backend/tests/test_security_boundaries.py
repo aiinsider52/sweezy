@@ -5,6 +5,7 @@ import uuid
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
 
 from backend.app.core.database import SessionLocal
 from backend.app.core.security import create_access_token, create_refresh_token, decode_token
@@ -79,16 +80,31 @@ def test_media_upload_rejects_unsafe_filename_and_validates_content() -> None:
     )
     assert invalid.status_code == 415
 
-    valid = client.post(
+    only_the_first_bytes = client.post(
         "/api/v1/media/upload",
         headers=headers,
         files={"file": ("photo.jpg", BytesIO(b"\xff\xd8\xffpayload"), "image/jpeg")},
+    )
+    assert only_the_first_bytes.status_code == 415
+
+    photo = BytesIO()
+    exif = Image.Exif()
+    exif[0x0110] = "Secret Phone"
+    Image.new("RGB", (16, 16), "green").save(photo, "JPEG", exif=exif)
+    assert b"Secret Phone" in photo.getvalue()
+    valid = client.post(
+        "/api/v1/media/upload",
+        headers=headers,
+        files={"file": ("photo.jpg", photo.getvalue(), "image/jpeg")},
     )
     assert valid.status_code == 201
     body = valid.json()
     assert ".." not in body["filename"]
     assert "/" not in body["filename"]
     assert body["url"] == f"/media/{body['filename']}"
+    stored = client.get(body["url"])
+    assert stored.status_code == 200
+    assert stored.content.startswith(b"\xff\xd8") and b"Secret Phone" not in stored.content
 
 
 def test_telemetry_requires_consent_and_actor_identity() -> None:

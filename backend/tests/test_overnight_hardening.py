@@ -125,6 +125,8 @@ def test_token_issued_in_the_same_second_as_the_cutoff_stays_valid():
 def test_account_deletion_erases_uploaded_images(tmp_path, monkeypatch):
     from io import BytesIO
 
+    from PIL import Image
+
     from backend.app.models.media_upload import MediaUpload
     from backend.app.services import media_storage
 
@@ -133,10 +135,12 @@ def test_account_deletion_erases_uploaded_images(tmp_path, monkeypatch):
     monkeypatch.setattr("backend.app.routers.media.get_media_storage", lambda settings: storage)
 
     headers, user_id = _user()
+    photo = BytesIO()
+    Image.new("RGB", (16, 16), "green").save(photo, "JPEG")
     uploaded = client.post(
         "/api/v1/media/upload",
         headers=headers,
-        files={"file": ("photo.jpg", BytesIO(b"\xff\xd8\xffpayload"), "image/jpeg")},
+        files={"file": ("photo.jpg", photo.getvalue(), "image/jpeg")},
     )
     assert uploaded.status_code == 201, uploaded.text
     key = uploaded.json()["filename"]

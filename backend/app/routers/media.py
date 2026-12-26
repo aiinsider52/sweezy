@@ -12,6 +12,7 @@ from ..core.config import get_settings
 from ..core.rate_limit import limiter
 from ..dependencies import CurrentUser, get_db
 from ..models.media_upload import MediaUpload
+from ..services.image_metadata import BrokenImage, strip_metadata
 from ..services.media_storage import MediaStorageError, get_media_storage
 
 # Kept for legacy importers; it is no longer exposed by a static mount.
@@ -72,6 +73,13 @@ async def upload_media(
     raw = bytes(content)
     if not raw or not _matches_image_signature(raw, content_type):
         raise HTTPException(status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Invalid image content")
+    try:
+        # The app draws photos anew before it sends them. Files from elsewhere may still tell where they were taken.
+        raw = strip_metadata(raw, content_type)
+    except BrokenImage as exc:
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE, detail="Invalid image content"
+        ) from exc
 
     filename = f"{uuid4().hex}{extension}"
     try:

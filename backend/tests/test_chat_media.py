@@ -1108,7 +1108,7 @@ def test_two_people_who_send_to_each_other_do_not_lock_each_other_out() -> None:
 def test_migration_up_down_up(tmp_path) -> None:
     """Only this step, from a database that has the tables before it: older steps know PostgreSQL only."""
     root = Path(__file__).resolve().parents[2]
-    source = (root / "backend/alembic/versions/0051_chat_media.py").read_text()
+    source = (root / "backend/alembic/versions/0054_chat_media.py").read_text()
     before = re.search(r'^down_revision = "(.+)"$', source, re.MULTILINE)[1]
     url = f"sqlite:///{tmp_path}/migration.db"
     database = create_engine(url)
@@ -1126,7 +1126,7 @@ def test_migration_up_down_up(tmp_path) -> None:
         return {name for name in inspect(database).get_table_names() if name.startswith("chat_media")}
 
     alembic("stamp", before)
-    alembic("upgrade", "0051_chat_media")
+    alembic("upgrade", "0054_chat_media")
     assert tables() == {"chat_media", "chat_media_files"}
     for table in own:
         columns = {column["name"]: column["nullable"] for column in inspect(database).get_columns(table.name)}
@@ -1136,6 +1136,6 @@ def test_migration_up_down_up(tmp_path) -> None:
     }
     alembic("downgrade", before)
     assert tables() == set()
-    alembic("upgrade", "0051_chat_media")
+    alembic("upgrade", "0054_chat_media")
     assert tables() == {"chat_media", "chat_media_files"}
     database.dispose()

@@ -1,14 +1,14 @@
 """Conversations with the speaking trainer: counters only, no text
 
-Revision ID: 0051_trainer_sessions
-Revises: 0050_seed_languages
+Revision ID: 0053_trainer_sessions
+Revises: 0052_job_search
 """
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0051_trainer_sessions"
-down_revision = "0050_seed_languages"
+revision = "0053_trainer_sessions"
+down_revision = "0052_job_search"
 branch_labels = None
 depends_on = None
 

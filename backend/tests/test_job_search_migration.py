@@ -35,7 +35,7 @@ def connection():
 
 
 def _run(connection: sa.Connection, step: str) -> None:
-    path = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "0051_job_search.py"
+    path = Path(__file__).resolve().parents[1] / "alembic" / "versions" / "0052_job_search.py"
     spec = importlib.util.spec_from_file_location("job_search_migration", path)
     migration = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(migration)

@@ -1,7 +1,7 @@
 """Job search: what a vacancy asks for, applications with a file, request budgets
 
-Revision ID: 0051_job_search
-Revises: 0050_seed_languages
+Revision ID: 0052_job_search
+Revises: 0051_business_launch
 """
 
 from uuid import uuid4
@@ -9,8 +9,8 @@ from uuid import uuid4
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0051_job_search"
-down_revision = "0050_seed_languages"
+revision = "0052_job_search"
+down_revision = "0051_business_launch"
 branch_labels = None
 depends_on = None
 

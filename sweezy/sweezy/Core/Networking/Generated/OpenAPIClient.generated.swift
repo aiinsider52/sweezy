@@ -2,7 +2,7 @@
 import Foundation
 
 enum GeneratedOpenAPIContract {
-    static let sha256 = "7b8d80d59cd4cac69ea1315f9a1255019bd75c2c6d8e84b255bdbb5024fbd756"
+    static let sha256 = "8489718136353f92086eb7d1487e503916c968fa3aaaa5465c2c79c20f601196"
 
     struct Operation: Sendable {
         let method: String
@@ -35,6 +35,7 @@ enum GeneratedOpenAPIContract {
         "admin_grant_business_plan_api_v1_admin_businesses__user_id__plan_patch": Operation(method: "PATCH", path: "/api/v1/admin/businesses/{user_id}/plan", requiresAuthentication: true),
         "admin_review_business_api_v1_admin_businesses__user_id__review_patch": Operation(method: "PATCH", path: "/api/v1/admin/businesses/{user_id}/review", requiresAuthentication: true),
         "guide_categories_api_v1_admin_categories_guides_get": Operation(method: "GET", path: "/api/v1/admin/categories/guides", requiresAuthentication: true),
+        "read_reported_media_api_v1_admin_chat_messages__message_id__media__variant__get": Operation(method: "GET", path: "/api/v1/admin/chat/messages/{message_id}/media/{variant}", requiresAuthentication: true),
         "admin_chat_reports_api_v1_admin_chat_reports_get": Operation(method: "GET", path: "/api/v1/admin/chat/reports", requiresAuthentication: true),
         "resolve_chat_report_api_v1_admin_chat_reports__report_id__patch": Operation(method: "PATCH", path: "/api/v1/admin/chat/reports/{report_id}", requiresAuthentication: true),
         "admin_reviews_api_v1_admin_discovery_reviews_get": Operation(method: "GET", path: "/api/v1/admin/discovery/reviews", requiresAuthentication: true),
@@ -59,6 +60,7 @@ enum GeneratedOpenAPIContract {
         "update_incident_api_v1_admin_incidents__incident_id__patch": Operation(method: "PATCH", path: "/api/v1/admin/incidents/{incident_id}", requiresAuthentication: true),
         "employers_api_v1_admin_jobs_employers_get": Operation(method: "GET", path: "/api/v1/admin/jobs/employers", requiresAuthentication: true),
         "verify_employer_api_v1_admin_jobs_employers__user_id__verify_post": Operation(method: "POST", path: "/api/v1/admin/jobs/employers/{user_id}/verify", requiresAuthentication: true),
+        "open_employer_notices_api_v1_admin_jobs_notices_get": Operation(method: "GET", path: "/api/v1/admin/jobs/notices", requiresAuthentication: true),
         "pending_jobs_api_v1_admin_jobs_pending_get": Operation(method: "GET", path: "/api/v1/admin/jobs/pending", requiresAuthentication: true),
         "job_reports_api_v1_admin_jobs_reports_get": Operation(method: "GET", path: "/api/v1/admin/jobs/reports", requiresAuthentication: true),
         "resolve_job_report_api_v1_admin_jobs_reports__report_id__resolve_post": Operation(method: "POST", path: "/api/v1/admin/jobs/reports/{report_id}/resolve", requiresAuthentication: true),
@@ -108,6 +110,9 @@ enum GeneratedOpenAPIContract {
         "interview_turn_api_v1_ai_interview_turn_post": Operation(method: "POST", path: "/api/v1/ai/interview-turn", requiresAuthentication: true),
         "job_apply_api_v1_ai_job_apply_post": Operation(method: "POST", path: "/api/v1/ai/job-apply", requiresAuthentication: true),
         "letter_explain_api_v1_ai_letter_explain_post": Operation(method: "POST", path: "/api/v1/ai/letter-explain", requiresAuthentication: true),
+        "trainer_status_api_v1_ai_trainer_get": Operation(method: "GET", path: "/api/v1/ai/trainer", requiresAuthentication: true),
+        "trainer_summary_api_v1_ai_trainer_summary_post": Operation(method: "POST", path: "/api/v1/ai/trainer/summary", requiresAuthentication: true),
+        "trainer_turn_api_v1_ai_trainer_turn_post": Operation(method: "POST", path: "/api/v1/ai/trainer/turn", requiresAuthentication: true),
         "trip_plan_api_v1_ai_trip_plan_post": Operation(method: "POST", path: "/api/v1/ai/trip-plan", requiresAuthentication: true),
         "log_paywall_event_api_v1_analytics_paywall_post": Operation(method: "POST", path: "/api/v1/analytics/paywall", requiresAuthentication: false),
         "list_appointments_api_v1_appointments__get": Operation(method: "GET", path: "/api/v1/appointments/", requiresAuthentication: true),
@@ -138,6 +143,7 @@ enum GeneratedOpenAPIContract {
         "list_bookings_api_v1_business_bookings_get": Operation(method: "GET", path: "/api/v1/business/bookings", requiresAuthentication: true),
         "create_booking_api_v1_business_bookings_post": Operation(method: "POST", path: "/api/v1/business/bookings", requiresAuthentication: true),
         "update_booking_api_v1_business_bookings__booking_id__patch": Operation(method: "PATCH", path: "/api/v1/business/bookings/{booking_id}", requiresAuthentication: true),
+        "claim_free_boost_api_v1_business_boost_free_post": Operation(method: "POST", path: "/api/v1/business/boost/free", requiresAuthentication: true),
         "list_clients_api_v1_business_clients_get": Operation(method: "GET", path: "/api/v1/business/clients", requiresAuthentication: true),
         "create_client_api_v1_business_clients_post": Operation(method: "POST", path: "/api/v1/business/clients", requiresAuthentication: true),
         "update_client_api_v1_business_clients__client_id__patch": Operation(method: "PATCH", path: "/api/v1/business/clients/{client_id}", requiresAuthentication: true),
@@ -202,10 +208,15 @@ enum GeneratedOpenAPIContract {
         "update_conversation_api_v1_chat_conversations__conversation_id__patch": Operation(method: "PATCH", path: "/api/v1/chat/conversations/{conversation_id}", requiresAuthentication: true),
         "block_chat_user_api_v1_chat_conversations__conversation_id__block_post": Operation(method: "POST", path: "/api/v1/chat/conversations/{conversation_id}/block", requiresAuthentication: true),
         "close_deal_api_v1_chat_conversations__conversation_id__close_post": Operation(method: "POST", path: "/api/v1/chat/conversations/{conversation_id}/close", requiresAuthentication: true),
+        "cancel_media_api_v1_chat_conversations__conversation_id__media_delete": Operation(method: "DELETE", path: "/api/v1/chat/conversations/{conversation_id}/media", requiresAuthentication: true),
+        "send_media_api_v1_chat_conversations__conversation_id__media_post": Operation(method: "POST", path: "/api/v1/chat/conversations/{conversation_id}/media", requiresAuthentication: true),
         "list_messages_api_v1_chat_conversations__conversation_id__messages_get": Operation(method: "GET", path: "/api/v1/chat/conversations/{conversation_id}/messages", requiresAuthentication: true),
         "send_message_api_v1_chat_conversations__conversation_id__messages_post": Operation(method: "POST", path: "/api/v1/chat/conversations/{conversation_id}/messages", requiresAuthentication: true),
         "mark_read_api_v1_chat_conversations__conversation_id__read_post": Operation(method: "POST", path: "/api/v1/chat/conversations/{conversation_id}/read", requiresAuthentication: true),
         "review_deal_api_v1_chat_conversations__conversation_id__review_post": Operation(method: "POST", path: "/api/v1/chat/conversations/{conversation_id}/review", requiresAuthentication: true),
+        "delete_media_api_v1_chat_messages__message_id__media_delete": Operation(method: "DELETE", path: "/api/v1/chat/messages/{message_id}/media", requiresAuthentication: true),
+        "read_media_api_v1_chat_messages__message_id__media__variant__get": Operation(method: "GET", path: "/api/v1/chat/messages/{message_id}/media/{variant}", requiresAuthentication: true),
+        "mark_played_api_v1_chat_messages__message_id__played_post": Operation(method: "POST", path: "/api/v1/chat/messages/{message_id}/played", requiresAuthentication: true),
         "report_message_api_v1_chat_messages__message_id__report_post": Operation(method: "POST", path: "/api/v1/chat/messages/{message_id}/report", requiresAuthentication: true),
         "list_checklists_api_v1_checklists__get": Operation(method: "GET", path: "/api/v1/checklists/", requiresAuthentication: true),
         "create_checklist_api_v1_checklists__post": Operation(method: "POST", path: "/api/v1/checklists/", requiresAuthentication: true),
@@ -270,8 +281,11 @@ enum GeneratedOpenAPIContract {
         "list_applications_api_v1_jobs_applications_get": Operation(method: "GET", path: "/api/v1/jobs/applications", requiresAuthentication: true),
         "delete_application_api_v1_jobs_applications__job_id__delete": Operation(method: "DELETE", path: "/api/v1/jobs/applications/{job_id}", requiresAuthentication: true),
         "upsert_application_api_v1_jobs_applications__job_id__put": Operation(method: "PUT", path: "/api/v1/jobs/applications/{job_id}", requiresAuthentication: true),
+        "job_catalog_api_v1_jobs_catalog_get": Operation(method: "GET", path: "/api/v1/jobs/catalog", requiresAuthentication: false),
         "list_employer_applications_api_v1_jobs_employer_applications_get": Operation(method: "GET", path: "/api/v1/jobs/employer/applications", requiresAuthentication: true),
+        "get_employer_application_api_v1_jobs_employer_applications__application_id__get": Operation(method: "GET", path: "/api/v1/jobs/employer/applications/{application_id}", requiresAuthentication: true),
         "update_employer_application_api_v1_jobs_employer_applications__application_id__put": Operation(method: "PUT", path: "/api/v1/jobs/employer/applications/{application_id}", requiresAuthentication: true),
+        "get_employer_application_resume_api_v1_jobs_employer_applications__application_id__resume_get": Operation(method: "GET", path: "/api/v1/jobs/employer/applications/{application_id}/resume", requiresAuthentication: true),
         "list_employer_jobs_api_v1_jobs_employer_jobs_get": Operation(method: "GET", path: "/api/v1/jobs/employer/jobs", requiresAuthentication: true),
         "create_employer_job_api_v1_jobs_employer_jobs_post": Operation(method: "POST", path: "/api/v1/jobs/employer/jobs", requiresAuthentication: true),
         "delete_employer_job_api_v1_jobs_employer_jobs__job_id__delete": Operation(method: "DELETE", path: "/api/v1/jobs/employer/jobs/{job_id}", requiresAuthentication: true),
@@ -286,6 +300,7 @@ enum GeneratedOpenAPIContract {
         "search_api_v1_jobs_search_get": Operation(method: "GET", path: "/api/v1/jobs/search", requiresAuthentication: true),
         "sources_api_v1_jobs_sources_get": Operation(method: "GET", path: "/api/v1/jobs/sources", requiresAuthentication: false),
         "get_job_api_v1_jobs__job_id__get": Operation(method: "GET", path: "/api/v1/jobs/{job_id}", requiresAuthentication: true),
+        "apply_inside_api_v1_jobs__job_id__apply_post": Operation(method: "POST", path: "/api/v1/jobs/{job_id}/apply", requiresAuthentication: true),
         "report_job_api_v1_jobs__job_id__report_post": Operation(method: "POST", path: "/api/v1/jobs/{job_id}/report", requiresAuthentication: true),
         "translate_job_api_v1_jobs__job_id__translation_post": Operation(method: "POST", path: "/api/v1/jobs/{job_id}/translation", requiresAuthentication: true),
         "place_status_api_v1_live_place_status_get": Operation(method: "GET", path: "/api/v1/live/place-status", requiresAuthentication: false),

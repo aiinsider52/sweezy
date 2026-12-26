@@ -1,14 +1,14 @@
 """Photos and voice messages in the chat
 
-Revision ID: 0051_chat_media
-Revises: 0050_seed_languages
+Revision ID: 0054_chat_media
+Revises: 0053_trainer_sessions
 """
 
 import sqlalchemy as sa
 from alembic import op
 
-revision = "0051_chat_media"
-down_revision = "0050_seed_languages"
+revision = "0054_chat_media"
+down_revision = "0053_trainer_sessions"
 branch_labels = None
 depends_on = None
 

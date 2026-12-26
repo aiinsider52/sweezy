@@ -65,19 +65,23 @@ jobs:
         run: |
           python -m pip install pip-audit
           pip-audit -r backend/requirements.txt
+      # A finding of the audit keeps the run red, but it must not hide what the tests say.
       - name: Tests (pytest)
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: sqlite:///./test.db
           APP_ENV: test
           CHAT_ENABLED: 'true'
         run: pytest -q backend/tests
       - name: Full integration suite (PostgreSQL)
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/sweezy_ci
           APP_ENV: test
           CHAT_ENABLED: 'true'
         run: pytest -q backend/tests
       - name: Verify PostgreSQL migrations and production preflight
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: postgresql+psycopg2://postgres:postgres@localhost:5432/sweezy_ci
           APP_ENV: test
@@ -86,8 +90,10 @@ jobs:
           python -m alembic -c backend/alembic.ini upgrade head
           python backend/scripts/production_preflight.py
       - name: Validate Render Blueprint
+        if: ${{ !cancelled() }}
         run: check-jsonschema --schemafile https://render.com/schema/render.yaml.json render.yaml
       - name: Verify generated API contract and clients
+        if: ${{ !cancelled() }}
         env:
           DATABASE_URL: sqlite:///./openapi.db
           APP_ENV: test

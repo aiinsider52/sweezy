@@ -91,7 +91,7 @@ _KITA = "the head of a Kita (day care for children)"
 _TEACHER = "the class teacher"
 ROLES = {
     "doctor": {"A1": _RECEPTION, "A2": _RECEPTION, "B1": _DOCTOR, "B2": _DOCTOR},
-    "landlord": dict.fromkeys(LEVEL_RULES, "the landlady of a rented flat"),
+    "landlord": dict.fromkeys(LEVEL_RULES, "the landlord or landlady of a rented flat"),
     "work": dict.fromkeys(LEVEL_RULES, "the learner's team leader at work"),
     "shop": {**dict.fromkeys(LEVEL_RULES, "a shop assistant"), "B2": "an employee in customer service"},
     "school": {"A1": _KITA, "A2": _KITA, "B1": _TEACHER, "B2": _TEACHER},
@@ -243,6 +243,8 @@ def turn_instructions(payload: TrainerTurnRequest) -> str:
     )
     return f"""You are the partner in a spoken role play for an adult who practises {spoken}. It takes place in {country_name(payload.country)}.
 You play {_role(payload)}. Situation: {SITUATIONS[payload.scene][payload.level]}
+The app shows a picture of you and speaks with the voice of the phone: a woman or a man. So never call yourself Herr or Frau and
+never use a word or an ending that says whether you are a woman or a man.
 The learner's goal: {GOALS[payload.scene][payload.level]}
 The learner's level is {payload.level}. {LEVEL_RULES[payload.level]}
 

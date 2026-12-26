@@ -735,6 +735,33 @@ def test_everything_needs_a_signed_in_person(ai):
         assert response.status_code in {401, 403}
 
 
+def test_the_partner_may_be_a_woman_or_a_man(ai):
+    from backend.app.services.trainer_prompts import ROLES
+
+    assert "landlord or landlady" in ROLES["landlord"]["A1"]
+    headers, _ = _headers()
+    assert _turn(headers).status_code == 200
+    assert "never call yourself Herr or Frau" in json.dumps(ai.calls[-1], default=str)
+
+
+def test_a_guest_learns_only_that_the_trainer_is_off(ai, monkeypatch):
+    from backend.app.models import User
+
+    broken = {"Authorization": "Bearer not-a-token"}
+    headers, user_id = _headers()
+    assert client.get(URL).status_code == 401
+    monkeypatch.setattr(get_settings(), "TRAINER_ENABLED", False)
+    response = client.get(URL)
+    assert response.status_code == 503 and response.json() == {"detail": {"code": "ai_unavailable"}}
+    # The other calls and a wrong or blocked account are refused as before.
+    assert client.get(URL, headers=broken).status_code == 401
+    assert _turn({}).status_code in {401, 403} and _summary({}).status_code in {401, 403}
+    with SessionLocal() as db:
+        db.query(User).filter(User.id == user_id).update({User.safety_status: "banned"})
+        db.commit()
+    assert client.get(URL, headers=headers).status_code == 403
+
+
 def test_the_rate_limit_is_not_mistaken_for_a_used_up_day(ai):
     headers, _ = _headers()
     responses = [_summary(headers) for _ in range(7)]

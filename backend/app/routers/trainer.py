@@ -7,10 +7,12 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, time, timedelta, timezone
+from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel
 from sqlalchemy import case, or_
 from sqlalchemy.exc import IntegrityError
@@ -19,7 +21,7 @@ from sqlalchemy.orm import Session
 from ..core.config import get_settings
 from ..core.logging import get_logger
 from ..core.rate_limit import limiter
-from ..dependencies import CurrentUser, get_db
+from ..dependencies import CurrentUser, get_current_user, get_db, optional_security_scheme
 from ..models import TrainerSession, User
 from ..schemas.trainer import (
     TrainerQuota,
@@ -227,9 +229,21 @@ def _available() -> bool:
     return bool(settings.TRAINER_ENABLED and settings.OPENAI_API_KEY)
 
 
+def _status_user(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(optional_security_scheme)],
+    db: Session = Depends(get_db),
+):
+    """A guest may only learn that the trainer is switched off. Any token goes through the usual check."""
+    if credentials is not None:
+        return get_current_user(credentials, db)
+    if _available():
+        raise HTTPException(status_code=401, detail="Not authenticated", headers={"WWW-Authenticate": "Bearer"})
+    return None
+
+
 @router.get("", response_model=TrainerStatus)
 @limiter.limit("60/minute")
-def trainer_status(request: Request, user: CurrentUser, db: Session = Depends(get_db)):
+def trainer_status(request: Request, user: Annotated[object | None, Depends(_status_user)], db: Session = Depends(get_db)):
     if not _available():
         return _ai_error(503, "ai_unavailable")
     return TrainerStatus(quota=_quota(db, user, _now()))

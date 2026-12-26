@@ -77,6 +77,11 @@ enum BusinessProAPI {
         struct Payload: Encodable { let signed_transaction: String }
         return try await request("plan/apple", method: "POST", body: try encoded(Payload(signed_transaction: signedTransaction)))
     }
+    /// `appTransaction` proves to the server that this is a real install; it is not a purchase.
+    static func claimFreeBoost(appTransaction: String) async throws -> BusinessPlanInfo {
+        struct Payload: Encodable { let app_transaction: String }
+        return try await request("boost/free", method: "POST", body: try encoded(Payload(app_transaction: appTransaction)))
+    }
     static func stats(days: Int) async throws -> BusinessStats { try await request("stats?days=\(days)") }
 
     static func offers() async throws -> [BusinessOffer] { try await request("offers") }

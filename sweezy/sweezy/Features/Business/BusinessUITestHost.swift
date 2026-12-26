@@ -46,7 +46,16 @@ struct BusinessUITestHost: View {
         switch screen {
         case .onboarding: BusinessOnboardingFlow(model: model)
         case .registration: BusinessRegistration().environmentObject(mode)
-        case .plans: BusinessPlansView(growth: growth)
+        case .plans:
+            #if DEBUG
+            if let state = ProcessInfo.processInfo.environment["UITEST_PLANS"] {
+                BusinessPlansUITestHost(state: state, profile: Self.sampleProfile)
+            } else {
+                BusinessPlansView(growth: growth)
+            }
+            #else
+            BusinessPlansView(growth: growth)
+            #endif
         case .page(let id): BusinessPageView(businessID: id)
         case .dashboard: MarketplaceProDashboardView(dashboard: nil, listings: []) { _ in }
         case .service:

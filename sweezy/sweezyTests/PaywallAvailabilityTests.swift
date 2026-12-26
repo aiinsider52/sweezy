@@ -54,15 +54,17 @@ struct PaywallAvailabilityTests {
             requests += 1
             if requests == 1 { throw URLError(.timedOut) }
             return []
-        })
+        }, purchases: { _ in [] })
         #expect(BusinessStoreManager.ProductID.all.allSatisfy { !store.isUnavailable($0) })
 
         await store.load()
         #expect(BusinessStoreManager.ProductID.all.allSatisfy { store.isUnavailable($0) })
         #expect(store.lastError == nil)
+        #expect(store.loadFailed, "no answer is told apart from an empty shop")
 
         await store.load(force: true)
         #expect(requests == 2)
+        #expect(!store.loadFailed, "the App Store answered: nothing is on sale")
         #expect(BusinessStoreManager.ProductID.all.allSatisfy { store.isUnavailable($0) })
         #expect(!store.isLoading)
     }

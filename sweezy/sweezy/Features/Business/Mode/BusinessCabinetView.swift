@@ -24,7 +24,7 @@ struct BusinessCabinetView: View {
                 row(.replies, "text.bubble", JourneyCategoryPalette.coral, count(store.model.quickReplies.count, of: store.growth.plan?.limits.quickReplies))
                 if store.profile?.businessKind == .club { row(.club, "person.3", JourneyCategoryPalette.lilac, "\(store.growth.clubMembers.count)") }
                 row(.documents, "doc.text", JourneyCategoryPalette.graphite, store.growth.tier >= .pro ? "\(store.model.documents.count)" : BusinessPlanTier.pro.title)
-                row(.receptionist, "sparkles", JourneyCategoryPalette.graphite, store.growth.tier >= .business ? "" : BusinessPlanTier.business.title)
+                row(.receptionist, "sparkles", JourneyCategoryPalette.graphite, store.growth.tier >= .business ? receptionistValue : BusinessPlanTier.business.title)
                 row(.team, "person.badge.plus", JourneyCategoryPalette.graphite, store.growth.tier >= .business ? "\(store.model.team.count)" : BusinessPlanTier.business.title)
             }
             .padding(.top, 8)
@@ -93,6 +93,12 @@ struct BusinessCabinetView: View {
         }
     }
 
+    /// Automatic answers of this month, "12 of 300".
+    private var receptionistValue: String {
+        guard let replies = store.growth.plan?.receptionistReplies else { return "" }
+        return "bm.cabinet.of".localized(with: "\(replies.used)", "\(replies.limit)")
+    }
+
     private var reviews: String {
         guard let rating = store.profile?.averageRating, let count = store.profile?.reviewCount, count > 0 else { return "bm.cabinet.no_reviews".localized }
         return "\(rating.formatted(.number.precision(.fractionLength(1)).locale(AppLanguage.current.locale))) (\(count))"
@@ -116,6 +122,7 @@ struct BusinessListPage: View {
     @Environment(\.dismiss) private var dismiss
     @State private var editor: BusinessEditor?
     @State private var deleting: (id: String, title: String)?
+    @State private var showsPublicPage = false
 
     private var requiredTier: BusinessPlanTier {
         switch page {
@@ -189,6 +196,7 @@ struct BusinessListPage: View {
         .toolbar(.hidden, for: .navigationBar)
         .interactiveSwipeBackEnabled()
         .businessEditor($editor)
+        .fullScreenCover(isPresented: $showsPublicPage) { BusinessClientPage() }
         .confirmationDialog(deleting?.title ?? "", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("common.delete".localized, role: .destructive) { if let id = deleting?.id { remove(id) } }
             Button("common.cancel".localized, role: .cancel) {}
@@ -222,7 +230,7 @@ struct BusinessListPage: View {
         case .club: BusinessClubPanel(growth: store.growth)
         case .promotion:
             if let profile = store.profile {
-                BusinessPromotionPanel(growth: store.growth, profile: profile, openPublicPage: {}, openPlans: { editor = .plans }, editProfile: { editor = .profile })
+                BusinessPromotionPanel(growth: store.growth, profile: profile, openPublicPage: { showsPublicPage = true }, openPlans: { editor = .plans }, editProfile: { editor = .profile })
             }
         }
     }

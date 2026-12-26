@@ -82,7 +82,8 @@ final class BusinessGrowthModel: ObservableObject {
 
 struct BusinessPromotionPanel: View {
     @ObservedObject var growth: BusinessGrowthModel
-    @ObservedObject private var store = BusinessStoreManager.shared
+    @ObservedObject var store = BusinessStoreManager.shared
+    @Environment(\.dynamicTypeSize) private var typeSize
     let profile: BusinessProfile
     let openPublicPage: () -> Void
     let openPlans: () -> Void
@@ -92,7 +93,7 @@ struct BusinessPromotionPanel: View {
         VStack(alignment: .leading, spacing: 16) {
             pageStatusCard
             statsCard
-            boostCard
+            BusinessBoostCard(growth: growth, store: store, isApproved: profile.status == "approved", editProfile: editProfile)
             planCard
         }
         .task { await store.load() }
@@ -164,7 +165,7 @@ struct BusinessPromotionPanel: View {
                 Text("business.growth.stats".localized).font(.system(size: 18, weight: .bold)).foregroundStyle(JourneyVisual.primaryText)
                 Spacer()
                 Menu {
-                    ForEach([7, 30, 90], id: \.self) { days in
+                    ForEach([7, 30, 90, 365].filter { $0 <= max(90, growth.stats?.maxDays ?? 0) }, id: \.self) { days in
                         Button("business.growth.days".localized(with: days)) {
                             growth.statsDays = days
                             Task { await growth.reloadStats() }
@@ -238,65 +239,19 @@ struct BusinessPromotionPanel: View {
         .background(JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 
-    private var boostCard: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
-                JourneyCategoryIcon(symbol: "flame.fill", swatch: JourneyCategoryPalette.coral, size: 44)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("business.boost.title".localized).font(.system(size: 17, weight: .bold)).foregroundStyle(JourneyVisual.primaryText)
-                    Text(boostSubtitle).font(.system(size: 12)).foregroundStyle(JourneyVisual.secondaryText)
-                }
-            }
-            Text("business.boost.explainer".localized)
-                .font(.system(size: 13))
-                .foregroundStyle(JourneyVisual.secondaryText)
-            if store.isUnavailable(BusinessStoreManager.ProductID.boost) {
-                BusinessStoreUnavailableNote(title: "business.boost.unavailable".localized, productIDs: [BusinessStoreManager.ProductID.boost])
-            } else {
-                let price = store.product(BusinessStoreManager.ProductID.boost)?.displayPrice
-                Button { Task { await buyBoost() } } label: {
-                    HStack {
-                        if store.purchasingProductID == BusinessStoreManager.ProductID.boost { ProgressView().tint(.black) }
-                        Text(growth.plan?.isBoosted == true ? "business.boost.extend".localized : "business.boost.buy".localized)
-                        Spacer()
-                        if let price { Text(price) } else { ProgressView().tint(.black) }
-                    }
-                    .font(.system(size: 15, weight: .bold))
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 16)
-                    .frame(height: 50)
-                    .background(JourneyVisual.lime, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .disabled(profile.status != "approved" || price == nil || store.purchasingProductID != nil)
-                .opacity(profile.status == "approved" ? 1 : 0.5)
-            }
-            if profile.status != "approved" {
-                Text("business.boost.needs_approval".localized).font(.system(size: 11)).foregroundStyle(JourneyVisual.secondaryText)
-            }
-            if let error = store.lastError {
-                Text(error).font(.system(size: 12, weight: .semibold)).foregroundStyle(JourneyVisual.coral)
-            }
-        }
-        .padding(16)
-        .businessCard(stroke: growth.plan?.isBoosted == true ? JourneyVisual.lime : JourneyVisual.softBorder)
-    }
-
-    private var boostSubtitle: String {
-        if growth.plan?.isBoosted == true, let until = growth.plan?.boostUntil {
-            return "business.boost.active_until".localized(with: until.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: AppLanguage.current.locale)))
-        }
-        return "business.boost.inactive".localized
-    }
-
     private var planCard: some View {
         Button(action: openPlans) {
             HStack(spacing: 12) {
-                JourneyCategoryIcon(symbol: "crown.fill", swatch: JourneyCategoryPalette.sand, size: 44)
+                if !typeSize.isAccessibilitySize { JourneyCategoryIcon(symbol: "crown.fill", swatch: JourneyCategoryPalette.sand, size: 44) }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("business.plan.current".localized(with: growth.tier.title)).font(.system(size: 16, weight: .bold)).foregroundStyle(JourneyVisual.primaryText)
-                    Text(planSubtitle).font(.system(size: 12)).foregroundStyle(JourneyVisual.secondaryText)
+                    Text("business.plan.current".localized(with: growth.tier.title)).planFont(17, .bold).foregroundStyle(JourneyVisual.primaryText)
+                    Text(planSubtitle).planFont(15).foregroundStyle(JourneyVisual.secondaryText)
+                    if let replies = growth.plan?.receptionistReplies {
+                        Text("business.plan.ai_replies".localized(with: "\(replies.used)", "\(replies.limit)")).planFont(15).foregroundStyle(JourneyVisual.secondaryText)
+                    }
                 }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
                 Spacer()
                 Image(systemName: "chevron.right").foregroundStyle(JourneyVisual.secondaryText)
             }
@@ -304,234 +259,11 @@ struct BusinessPromotionPanel: View {
             .businessCard()
         }
         .buttonStyle(.plain)
+        .accessibilityIdentifier("business.promotion.plan")
     }
 
     private var planSubtitle: String {
-        if let expires = growth.plan?.planExpiresAt, growth.tier != .free {
-            return "business.plan.renews".localized(with: expires.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: AppLanguage.current.locale)))
-        }
-        return "business.plan.upgrade_hint".localized
-    }
-
-    private func buyBoost() async {
-        if let plan = await store.purchase(BusinessStoreManager.ProductID.boost) {
-            growth.plan = plan
-        }
-    }
-}
-
-// MARK: - Plans paywall
-
-/// Stands in for buying while the App Store has nothing to sell: says so and asks it again.
-private struct BusinessStoreUnavailableNote: View {
-    @ObservedObject private var store = BusinessStoreManager.shared
-    @State private var isStillUnavailable = false
-    let title: String
-    let productIDs: [String]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.system(size: 15, weight: .bold)).foregroundStyle(JourneyVisual.primaryText)
-                Text("business.store.no_prices".localized).font(.system(size: 13)).foregroundStyle(JourneyVisual.secondaryText)
-            }
-            Button {
-                Task {
-                    await store.load(force: true)
-                    isStillUnavailable = productIDs.allSatisfy { store.isUnavailable($0) }
-                }
-            } label: {
-                HStack(spacing: 8) {
-                    if store.isLoading { ProgressView() } else { Image(systemName: "arrow.clockwise") }
-                    Text("common.retry".localized)
-                }
-                .font(.system(size: 14, weight: .bold))
-                .foregroundStyle(JourneyVisual.primaryText)
-                .frame(maxWidth: .infinity)
-                .frame(height: 44)
-                .background(JourneyVisual.softSurface, in: Capsule())
-            }
-            .buttonStyle(.plain)
-            .disabled(store.isLoading)
-            .accessibilityIdentifier("business.store.retry")
-        }
-        .alert("App Store", isPresented: $isStillUnavailable) {
-            Button("common.ok".localized, role: .cancel) {}
-        } message: { Text("paywall.unavailable.still".localized) }
-    }
-}
-
-struct BusinessPlansView: View {
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
-    @ObservedObject var growth: BusinessGrowthModel
-    @ObservedObject private var store = BusinessStoreManager.shared
-    /// What came of a purchase or a restore. An alert, so it is seen from any scroll position.
-    @State private var notice: String?
-    @State private var isRestoring = false
-
-    private static let paidPlans = [BusinessStoreManager.ProductID.pro, BusinessStoreManager.ProductID.business]
-
-    private struct Feature: Identifiable {
-        let key: String
-        let values: [String]
-        var id: String { key }
-    }
-
-    var body: some View {
-        NavigationStack {
-            ZStack {
-                JourneyPageBackground()
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 20) {
-                        VStack(alignment: .leading, spacing: 8) {
-                            SweezyCompanion(pose: .celebrate, size: 96)
-                            Text("business.plans.title".localized)
-                                .font(.system(size: 28, weight: .black))
-                                .foregroundStyle(JourneyVisual.primaryText)
-                            Text("business.plans.subtitle".localized)
-                                .font(.system(size: 15))
-                                .foregroundStyle(JourneyVisual.secondaryText)
-                        }
-                        if Self.paidPlans.allSatisfy({ store.isUnavailable($0) }) {
-                            BusinessStoreUnavailableNote(title: "business.plans.unavailable".localized, productIDs: Self.paidPlans)
-                                .padding(16)
-                                .businessCard()
-                        }
-                        // A purchase from before that the server has not confirmed yet.
-                        if let error = store.lastError {
-                            Text(error).font(.system(size: 13, weight: .semibold)).foregroundStyle(JourneyVisual.coral)
-                        }
-                        planCard(.pro, productID: BusinessStoreManager.ProductID.pro, highlights: ["business.plans.pro.1", "business.plans.pro.2", "business.plans.pro.3", "business.plans.pro.4"])
-                        planCard(.business, productID: BusinessStoreManager.ProductID.business, highlights: ["business.plans.business.1", "business.plans.business.2", "business.plans.business.3", "business.plans.business.4"])
-                        comparison
-                        Button("business.plans.restore".localized) { Task { await restore() } }
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundStyle(JourneyVisual.accentText)
-                            .disabled(isRestoring)
-                        Text("business.plans.legal".localized)
-                            .font(.system(size: 11))
-                            .foregroundStyle(JourneyVisual.secondaryText)
-                        HStack(spacing: 16) {
-                            Button("business.plans.terms".localized) { openURL(URL(string: "https://www.sweezy.world/terms")!) }
-                            Button("business.plans.privacy".localized) { openURL(URL(string: "https://www.sweezy.world/privacy")!) }
-                        }
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(JourneyVisual.secondaryText)
-                    }
-                    .padding(20)
-                }
-            }
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("common.close".localized) { dismiss() } } }
-            .task { await store.load() }
-            .alert("App Store", isPresented: Binding(get: { notice != nil }, set: { if !$0 { notice = nil } }), presenting: notice) { _ in
-                Button("common.ok".localized, role: .cancel) {}
-            } message: { Text($0) }
-        }
-    }
-
-    private func buy(_ productID: String) async {
-        if let plan = await store.purchase(productID) {
-            growth.plan = plan
-            dismiss()
-        } else {
-            showLastError()
-        }
-    }
-
-    private func restore() async {
-        isRestoring = true
-        defer { isRestoring = false }
-        let restored = await store.restore()
-        await growth.load(isClub: false)
-        if restored { notice = "business.plans.restored".localized } else { showLastError() }
-    }
-
-    /// Moves the message into the alert, so it does not stay on the screens that share the store.
-    private func showLastError() {
-        notice = store.lastError
-        store.lastError = nil
-    }
-
-    private func planCard(_ tier: BusinessPlanTier, productID: String, highlights: [String]) -> some View {
-        let current = growth.tier == tier
-        let price = store.product(productID)?.displayPrice
-        let unavailable = !current && store.isUnavailable(productID)
-        let busy = store.purchasingProductID == productID || (price == nil && !current && !unavailable)
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(tier.title).font(.system(size: 22, weight: .black)).foregroundStyle(JourneyVisual.primaryText)
-                if tier == .pro { BusinessPill(title: "business.plans.popular".localized, highlighted: true) }
-                Spacer()
-                if let price {
-                    Text("business.plans.per_month".localized(with: price))
-                        .font(.system(size: 15, weight: .bold))
-                        .foregroundStyle(JourneyVisual.primaryText)
-                }
-            }
-            ForEach(highlights, id: \.self) { key in
-                Label(key.localized, systemImage: "checkmark.circle.fill")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(JourneyVisual.primaryText)
-                    .symbolRenderingMode(.multicolor)
-            }
-            Button {
-                Task { await buy(productID) }
-            } label: {
-                HStack {
-                    if busy { ProgressView().tint(.black) }
-                    Text(current ? "business.plans.current_plan".localized : unavailable ? "business.plans.not_now".localized : "business.plans.choose".localized(with: tier.title))
-                    Spacer()
-                    if !unavailable { Image(systemName: "arrow.right") }
-                }
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(unavailable ? JourneyVisual.secondaryText : .black)
-                .padding(.horizontal, 16)
-                .frame(height: 52)
-                .background(unavailable ? JourneyVisual.softSurface : JourneyVisual.lime, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            }
-            .buttonStyle(.plain)
-            .disabled(current || price == nil || store.purchasingProductID != nil)
-            .opacity(current ? 0.55 : 1)
-            .accessibilityIdentifier("business.plans.buy.\(tier.rawValue)")
-        }
-        .padding(18)
-        .businessCard(stroke: tier == .pro ? JourneyVisual.lime : JourneyVisual.softBorder)
-    }
-
-    private var comparison: some View {
-        let rows: [Feature] = [
-            Feature(key: "business.plans.row.page", values: ["✓", "✓", "✓"]),
-            Feature(key: "business.plans.row.services", values: ["3", "20", "50"]),
-            Feature(key: "business.plans.row.offers", values: ["—", "5", "20"]),
-            Feature(key: "business.plans.row.stats", values: ["7", "90", "365"]),
-            Feature(key: "business.plans.row.priority", values: ["—", "✓", "✓✓"]),
-            Feature(key: "business.plans.row.documents", values: ["—", "✓", "✓"]),
-            Feature(key: "business.plans.row.ai", values: ["—", "—", "✓"]),
-            Feature(key: "business.plans.row.team", values: ["—", "—", "10"])
-        ]
-        return VStack(spacing: 0) {
-            HStack {
-                Text("").frame(maxWidth: .infinity, alignment: .leading)
-                ForEach(BusinessPlanTier.allCases) { tier in
-                    Text(tier.title).font(.system(size: 12, weight: .black)).foregroundStyle(JourneyVisual.primaryText).frame(width: 64)
-                }
-            }
-            .padding(.vertical, 10)
-            ForEach(rows) { row in
-                Divider().overlay(JourneyVisual.softBorder)
-                HStack {
-                    Text(row.key.localized).font(.system(size: 12, weight: .medium)).foregroundStyle(JourneyVisual.secondaryText).frame(maxWidth: .infinity, alignment: .leading)
-                    ForEach(row.values.indices, id: \.self) { index in
-                        Text(row.values[index]).font(.system(size: 13, weight: .bold)).foregroundStyle(JourneyVisual.primaryText).frame(width: 64)
-                    }
-                }
-                .padding(.vertical, 9)
-            }
-        }
-        .padding(.horizontal, 14)
-        .businessCard()
-        .accessibilityElement(children: .contain)
+        BusinessPlanStatus.line(growth.plan, renewal: store.shelf.renewal, nextItem: store.nextItem) ?? "business.plan.upgrade_hint".localized
     }
 }
 

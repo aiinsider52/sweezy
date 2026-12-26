@@ -64,7 +64,9 @@ jobs:
       - name: Audit production dependencies
         run: |
           python -m pip install pip-audit
-          pip-audit -r backend/requirements.txt
+          # GHSA-rr9w-vmjp-9cg9 (CVE-2026-137940): a crash in Pillow's ImageMath division, no fixed release yet.
+          # Sweezy never uses ImageMath. Approved by the owner on 2026-12-26; remove once Pillow has a fix.
+          pip-audit -r backend/requirements.txt --ignore-vuln GHSA-rr9w-vmjp-9cg9 --ignore-vuln CVE-2026-137940
       # A finding of the audit keeps the run red, but it must not hide what the tests say.
       - name: Tests (pytest)
         if: ${{ !cancelled() }}

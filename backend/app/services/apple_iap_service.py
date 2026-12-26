@@ -142,6 +142,10 @@ def _validate_transaction(decoded: Any) -> None:
         raise AppleIAPError("Apple transaction identifiers are missing")
 
 
+def account_is_active(db: Session, user_id: str) -> bool:
+    return db.query(User.id).filter(User.id == user_id, User.is_active.is_(True)).first() is not None
+
+
 def _resolve_notification_user(db: Session, decoded: Any) -> User | None:
     original_id = decoded.originalTransactionId
     if original_id:
@@ -188,7 +192,9 @@ def apply_verified_transaction(
 ) -> Subscription:
     _validate_transaction(decoded)
     account_token = _normalized_uuid(decoded.appAccountToken)
-    if account_token and account_token != str(uuid.UUID(user.id)):
+    # Apple keeps the token of the account that bought. Once that account is deleted, the subscription
+    # goes to the one the buyer uses now, but never away from an account that still exists.
+    if account_token and account_token != str(uuid.UUID(user.id)) and account_is_active(db, account_token):
         raise AppleIAPConflict("Apple purchase belongs to another Sweezy account")
 
     existing = (
@@ -200,7 +206,9 @@ def apply_verified_transaction(
         .one_or_none()
     )
     if existing and existing.user_id != user.id:
-        raise AppleIAPConflict("Apple purchase is already linked to another Sweezy account")
+        if account_is_active(db, existing.user_id):
+            raise AppleIAPConflict("Apple purchase is already linked to another Sweezy account")
+        existing.user_id = user.id
 
     row = existing or Subscription(
         user_id=user.id,

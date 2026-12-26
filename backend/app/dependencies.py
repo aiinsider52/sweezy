@@ -3,7 +3,9 @@ from __future__ import annotations
 from typing import Annotated, Dict
 
 from fastapi import Depends, HTTPException, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy.orm import Session
 
 from .core.database import get_db
@@ -161,6 +163,18 @@ def require_premium():
     return Depends(dependency)
 
 
+def refund_free_use(db: Session, user_id: str, feature: str) -> None:
+    """Give back one counted use. The caller makes sure that this request was counted.
+
+    Same row lock as the counter and a relative update, so parallel requests cannot overwrite each other.
+    """
+    db.query(User.id).filter(User.id == user_id).with_for_update().first()
+    db.query(PremiumUsage).filter(
+        PremiumUsage.user_id == user_id, PremiumUsage.feature == feature, PremiumUsage.free_uses > 0
+    ).update({PremiumUsage.free_uses: PremiumUsage.free_uses - 1})
+    db.commit()
+
+
 def require_premium_or_free_uses(feature: str, free_limit: int):
     """Server-authoritative quota for costly Plus endpoints."""
     def dependency(user=Depends(get_current_user), db: Session = Depends(get_db)):
@@ -172,7 +186,8 @@ def require_premium_or_free_uses(feature: str, free_limit: int):
             expire_at is None or expire_at > datetime.now(timezone.utc)
         )
         if premium:
-            return locked_user
+            yield locked_user
+            return
 
         usage = (
             db.query(PremiumUsage)
@@ -190,6 +205,12 @@ def require_premium_or_free_uses(feature: str, free_limit: int):
         usage.free_uses += 1
         db.add(usage)
         db.commit()
-        return locked_user
+        try:
+            yield locked_user
+        except (RateLimitExceeded, RequestValidationError):
+            # The rate limiter and the body validation run after this dependency. What they refuse never
+            # reaches the endpoint, so the endpoint's own refund cannot have run.
+            refund_free_use(db, locked_user.id, feature)
+            raise
 
     return Depends(dependency)

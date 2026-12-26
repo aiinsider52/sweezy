@@ -4084,6 +4084,30 @@
         "title": "BusinessOfferUpdate",
         "type": "object"
       },
+      "BusinessOpeningHours": {
+        "description": "One working interval of the week in the local time of the business; weekday 0 is Monday.",
+        "properties": {
+          "end_time": {
+            "title": "End Time",
+            "type": "string"
+          },
+          "start_time": {
+            "title": "Start Time",
+            "type": "string"
+          },
+          "weekday": {
+            "title": "Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weekday",
+          "start_time",
+          "end_time"
+        ],
+        "title": "BusinessOpeningHours",
+        "type": "object"
+      },
       "BusinessPlanLimits": {
         "properties": {
           "ai_receptionist": {
@@ -5547,6 +5571,21 @@
             "title": "City",
             "type": "string"
           },
+          "closed_days": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "date",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Days"
+          },
           "country_code": {
             "default": "CH",
             "title": "Country Code",
@@ -5626,6 +5665,20 @@
               }
             ],
             "title": "Longitude"
+          },
+          "opening_hours": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BusinessOpeningHours"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Hours"
           },
           "plan": {
             "default": "free",

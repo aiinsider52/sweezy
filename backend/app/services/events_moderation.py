@@ -45,6 +45,7 @@ async def moderate_event_listing(event_id: str) -> tuple[str, str | None]:
 """.strip()
 
             response = await client.responses.create(
+                store=False,
                 model="gpt-4.1-mini",
                 input=prompt,
             )

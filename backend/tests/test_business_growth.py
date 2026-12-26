@@ -3,15 +3,24 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 import uuid
+from zoneinfo import ZoneInfo
 
 from fastapi.testclient import TestClient
+import pytest
+from sqlalchemy import event
 
-from backend.app.core.database import SessionLocal
+from backend.app.core.database import SessionLocal, engine
 from backend.app.core.security import create_access_token, decode_token
 from backend.app.main import app
-from backend.app.models.business import BusinessBooking, BusinessClient, BusinessProfile
+from backend.app.models.business import BusinessBooking, BusinessClient, BusinessClosedDay, BusinessProfile
 from backend.app.models.user import User
-from backend.app.services.business_plans import apply_business_transaction
+from backend.app.services.business_directory import summarize_all
+from backend.app.services.business_plans import (
+    BusinessPurchaseError,
+    apply_business_transaction,
+    effective_plan,
+    resolve_business_purchase_user,
+)
 from backend.app.services.users import UserService
 
 
@@ -147,6 +156,72 @@ def test_directory_ranks_sponsored_then_paid_and_filters() -> None:
     assert "Club Graz" not in {item["display_name"] for item in mapped["items"]}
     searched = client.get("/api/v1/businesses/directory", params={"city": city, "q": "boosted"}).json()
     assert [item["user_id"] for item in searched["items"]] == [_subject(boosted)]
+
+
+def test_directory_sends_weekly_hours_and_coming_days_off() -> None:
+    city = f"Linz-{uuid.uuid4().hex[:6]}"
+    common = {"country": "AT", "subdivision": "AT-4", "city": city}
+    owner = _business(name="Hours Salon", **common)
+    _business(name="No Hours Salon", **common)
+    window = {"start_time": "13:00", "end_time": "18:00"}
+    assert client.put("/api/v1/business/availability", headers=owner, json=[
+        {"weekday": 6, **window},
+        {"weekday": 0, **window},
+        {"weekday": 0, "start_time": "09:00", "end_time": "12:00"},
+        {"weekday": 2, **window, "is_active": False},
+    ]).status_code == 200
+    today = datetime.now(ZoneInfo("Europe/Vienna")).date()
+    coming = [today, today + timedelta(days=40)]
+    with SessionLocal() as db:
+        for day in (*reversed(coming), today - timedelta(days=1)):
+            db.add(BusinessClosedDay(business_user_id=_subject(owner), day=day))
+        db.commit()
+
+    items = {
+        item["display_name"]: item
+        for item in client.get("/api/v1/businesses/directory", params={"city": city, "with_location": True}).json()["items"]
+    }
+    assert items["Hours Salon"]["opening_hours"] == [
+        {"weekday": 0, "start_time": "09:00", "end_time": "12:00"},
+        {"weekday": 0, "start_time": "13:00", "end_time": "18:00"},
+        {"weekday": 6, "start_time": "13:00", "end_time": "18:00"},
+    ]
+    assert items["Hours Salon"]["closed_days"] == [day.isoformat() for day in coming]
+    assert (items["No Hours Salon"]["opening_hours"], items["No Hours Salon"]["closed_days"]) == ([], [])
+
+
+def test_directory_cards_take_the_same_queries_for_any_number_of_businesses() -> None:
+    ids = [_subject(_business(name=f"Query Salon {index}")) for index in range(3)]
+    statements: list[str] = []
+
+    def count(_connection, _cursor, statement, *_rest) -> None:
+        statements.append(statement)
+
+    with SessionLocal() as db:
+        profiles = [db.get(BusinessProfile, user_id) for user_id in ids]
+        event.listen(engine, "before_cursor_execute", count)
+        try:
+            assert [card.user_id for card in summarize_all(db, profiles)] == ids
+            for_three = len(statements)
+            summarize_all(db, profiles[:1])
+        finally:
+            event.remove(engine, "before_cursor_execute", count)
+        assert for_three == len(statements) - for_three == 3
+        assert summarize_all(db, []) == []
+
+
+def test_days_off_end_with_the_day_where_the_business_is() -> None:
+    ids = [_subject(_business(name=f"Zone Salon {index}")) for index in range(3)]
+    # The two islands are 25 hours apart, so it is never the same date on both.
+    day = datetime.now(ZoneInfo("Pacific/Pago_Pago")).date()
+    with SessionLocal() as db:
+        profiles = [db.get(BusinessProfile, user_id) for user_id in ids]
+        for profile, zone in zip(profiles, ("Pacific/Pago_Pago", "Pacific/Kiritimati", "../no/zone")):
+            profile.timezone = zone
+            db.add(BusinessClosedDay(business_user_id=profile.user_id, day=day))
+        db.commit()
+        cards = summarize_all(db, profiles)
+    assert [card.closed_days for card in cards[:2]] == [[day], []]
 
 
 def test_public_page_impressum_and_contextual_helpers() -> None:
@@ -317,6 +392,37 @@ def test_apple_business_purchases_set_plan_and_boost_once() -> None:
     # Server-side App Store verification is not configured in tests.
     synced = client.post("/api/v1/business/plan/apple", headers=owner, json={"signed_transaction": "a.b.c.d.e.f"})
     assert synced.status_code in {422, 503}
+
+
+def test_business_plan_of_a_deleted_account_goes_to_the_next_one() -> None:
+    old_id = _subject(_business(name="Deleted Spa"))
+    new = _business(name="Returning Spa")
+    other = _business(name="Other Spa")
+    expires = datetime.now(timezone.utc) + timedelta(days=30)
+    plan = _transaction(old_id, "sweezy_business_pro_monthly", f"t-{uuid.uuid4().hex}", expires=expires)
+    boost = _transaction(old_id, "sweezy_business_boost_7d", f"t-{uuid.uuid4().hex}")
+    with SessionLocal() as db:
+        old, returning, stranger = (db.get(User, user_id) for user_id in (old_id, _subject(new), _subject(other)))
+        apply_business_transaction(db, old, plan)
+        apply_business_transaction(db, old, boost)
+        with pytest.raises(BusinessPurchaseError, match="another Sweezy account"):
+            apply_business_transaction(db, returning, plan)
+        UserService.delete_account(db, user=old)
+        assert resolve_business_purchase_user(db, plan) is None
+
+        profile = apply_business_transaction(db, returning, plan)
+        assert (effective_plan(profile), profile.boost_until) == ("pro", None)
+        with pytest.raises(BusinessPurchaseError, match="another Sweezy account"):
+            apply_business_transaction(db, returning, boost)
+
+        # A renewal still names the deleted account. It belongs to the one that took the plan over.
+        renewal = SimpleNamespace(**{**vars(plan), "transactionId": f"t-{uuid.uuid4().hex}"})
+        assert resolve_business_purchase_user(db, renewal).id == returning.id
+        for transaction in (plan, renewal):
+            with pytest.raises(BusinessPurchaseError, match="already linked"):
+                apply_business_transaction(db, stranger, transaction)
+        assert effective_plan(db.get(BusinessProfile, stranger.id)) == "free"
+        assert effective_plan(apply_business_transaction(db, returning, renewal)) == "pro"
 
 
 def test_admin_grants_launch_plan() -> None:

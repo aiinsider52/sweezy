@@ -41,7 +41,7 @@ from ..schemas.business import (
     PublicOfferResponse,
 )
 from ..services import apple_iap_service
-from ..services.business_directory import active_offers_query, summarize, top_offer_labels
+from ..services.business_directory import active_offers_query, summarize, summarize_all
 from ..services.business_plans import (
     CONTEXT_TOPICS,
     PLAN_LIMITS,
@@ -127,11 +127,6 @@ def _matching_profiles(
     return sorted(rows, key=ranking_key, reverse=True)
 
 
-def _summaries(db: DBSession, profiles: list[BusinessProfile]) -> list[BusinessSummary]:
-    labels = top_offer_labels(db, [profile.user_id for profile in profiles])
-    return [summarize(profile, top_offer_label=labels.get(profile.user_id)) for profile in profiles]
-
-
 # MARK: - Public discovery
 
 
@@ -162,7 +157,7 @@ def business_directory(
         verified=verified,
         with_location=with_location,
     )
-    return BusinessDirectoryResponse(items=_summaries(db, rows[offset:offset + limit]), total=len(rows))
+    return BusinessDirectoryResponse(items=summarize_all(db, rows[offset:offset + limit]), total=len(rows))
 
 
 @public_router.get("/contextual", response_model=list[BusinessSummary])
@@ -192,7 +187,7 @@ def contextual_businesses(
         # Same canton/Land first, the rest of the country after.
         local = subdivision.upper()
         rows = sorted(rows, key=lambda row: row.subdivision_code == local, reverse=True)
-    return _summaries(db, rows[:limit])
+    return summarize_all(db, rows[:limit])
 
 
 @public_router.get("/offers", response_model=list[PublicOfferResponse])

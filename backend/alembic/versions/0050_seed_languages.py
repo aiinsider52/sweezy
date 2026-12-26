@@ -1,7 +1,11 @@
-"""Give the English and German seed content its own language
+"""Give the English and German seed content its own language and hide it
 
 The startup seed left out the language, so these rows got the default "uk" and were
-listed for Ukrainian readers. A row that was retitled or relabelled since is left alone.
+listed for Ukrainian readers. The app ships fuller copies of all of them, and version 2.4
+only shows its own full set while the server has nothing in the reader's language: with
+these rows as its answer it loses most German guides, and the steps lose links, tips and
+ticks. So nobody gets them until an admin publishes them. A row that was retitled,
+relabelled or unpublished since is left alone.
 
 Revision ID: 0050_seed_languages
 Revises: 0049_business_closed_days
@@ -59,24 +63,36 @@ CHECKLISTS = {
 }
 
 
-def _relabel(table_name: str, titles_by_language: dict[str, dict[str, str]]) -> None:
+def _relabel_and_hide(table_name: str, titles_by_language: dict[str, dict[str, str]]) -> None:
     table = sa.table(
-        table_name, sa.column("id", sa.String), sa.column("title", sa.String), sa.column("language", sa.String)
+        table_name,
+        sa.column("id", sa.String),
+        sa.column("title", sa.String),
+        sa.column("language", sa.String),
+        sa.column("status", sa.String),
+        sa.column("is_published", sa.Boolean),
     )
     for language, titles in titles_by_language.items():
         for row_id, title in titles.items():
             op.execute(
                 table.update()
-                .where(table.c.id == row_id, table.c.title == title, table.c.language == "uk")
-                .values(language=language)
+                .where(
+                    table.c.id == row_id,
+                    table.c.title == title,
+                    # The seed of this release already writes the right language.
+                    table.c.language.in_(("uk", language)),
+                    table.c.status == "published",
+                )
+                # The public lists look at the status only, the single pages at both.
+                .values(language=language, status="draft", is_published=False)
             )
 
 
 def upgrade() -> None:
-    _relabel("guides", GUIDES)
-    _relabel("checklists", CHECKLISTS)
+    _relabel_and_hide("guides", GUIDES)
+    _relabel_and_hide("checklists", CHECKLISTS)
 
 
 def downgrade() -> None:
-    # The old label was wrong and nothing depends on it.
+    # Hidden rows bother nobody, and the old label was wrong.
     pass

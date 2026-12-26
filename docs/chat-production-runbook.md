@@ -15,6 +15,8 @@ Set these on the backend service without committing secrets:
 CHAT_ENABLED=true
 REDIS_URL=<Render Key Value internal URL>
 CHAT_REDIS_CHANNEL=sweezy:chat:events
+CHAT_MEDIA_ENABLED=false
+CHAT_MEDIA_MAX_TOTAL_MB=400
 PUSH_NOTIFICATIONS_ENABLED=false
 APNS_KEY_ID=<Apple key id>
 APNS_TEAM_ID=<Apple team id>
@@ -61,6 +63,23 @@ SELLER_EMAIL=... SELLER_PASSWORD=... ADMIN_EMAIL=... ADMIN_PASSWORD=... ./script
 
 While APNs is off, still verify the iOS local banner when a WebSocket message arrives and the conversation is not open.
 
+## Photos and voice messages
+
+The files are stored in PostgreSQL (`chat_media_files`), not on disk and not on a public address. Every read goes through the API and checks membership and blocks.
+
+Before `CHAT_MEDIA_ENABLED=true`:
+
+1. Check that the database has at least 500 MB free, or set `CHAT_MEDIA_MAX_TOTAL_MB` lower.
+2. Look for `chat_photo_self_test_ok` in the log after the deploy. The test runs at every start, with the switch off as well. It means that the photo decoder works and has no files, connections, programs or access to the memory of the server. `chat_photo_self_test_failed` names what is wrong: photos stay off then and voice messages still work.
+3. Look for `process_memory_protected` with `protected=true`.
+
+In operation:
+
+- Limits per person: 60 photos, 80 voice messages and 30 MB in 24 hours, 40 MB stored. They are constants in `backend/app/services/chat_media.py`.
+- Incidents of the source `chat_media` at 50 % and 80 % of the cap name the five largest senders. At 100 % new files are refused with `chat_media_full`, texts go on.
+- "Delete for both" hides a file at once. The bytes stay for 7 days, longer while a report is open or under review, and only a moderator with a report can load them. Each look is in the audit log as `view_chat_media`.
+- Something is wrong: `CHAT_MEDIA_ENABLED=false` stops sending and reading. Texts, deleting and the moderators' view go on.
+
 ## Monitoring and alerts
 
 Scrape `/metrics` and alert on:
@@ -70,6 +89,8 @@ Scrape `/metrics` and alert on:
 - zero successful pushes while messages continue increasing;
 - WebSocket reconnect or HTTP 5xx spikes on `/api/v1/chat/*`;
 - oldest pending `notification_outbox.next_attempt_at` lagging by more than five minutes.
+
+`sweezy_chat_messages_sent_total` has the kinds `photo` and `voice`; `sweezy_chat_safety_actions_total` has the actions `media_refused` and `media_removed`. The reason of a refusal is in the log (`chat_media_refused`), never the file or its caption.
 
 Useful product counters are `sweezy_chat_conversations_created_total`, `sweezy_chat_messages_sent_total`, `sweezy_chat_deals_closed_total`, `sweezy_chat_reviews_created_total`, and `sweezy_chat_safety_actions_total`.
 

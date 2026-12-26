@@ -157,6 +157,7 @@ class UserService:
             NotificationOutbox,
             PushDevice,
         )
+        from ..models.chat_media import ChatMedia, ChatMediaFile
         from ..models.event_listing import EventListing, EventReport
         from ..models.job import JobFavorite
         from ..models.marketplace import MarketplaceBlock, MarketplaceReport, ServiceListing
@@ -198,6 +199,10 @@ class UserService:
                 .all()
             ]
             if message_ids:
+                for media_table in (ChatMediaFile, ChatMedia):
+                    db.query(media_table).filter(media_table.message_id.in_(message_ids)).delete(
+                        synchronize_session=False
+                    )
                 db.query(ChatMessageReport).filter(ChatMessageReport.message_id.in_(message_ids)).delete(
                     synchronize_session=False
                 )

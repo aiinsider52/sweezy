@@ -53,6 +53,9 @@ class Settings(BaseSettings):
     # Marketplace chat realtime and push notifications
     CHAT_ENABLED: bool = Field(default=True)
     REDIS_URL: str | None = Field(default=None)
+    # Photos and voice messages in the chat. Off: nothing can be sent or loaded, texts go on.
+    CHAT_MEDIA_ENABLED: bool = Field(default=False)
+    CHAT_MEDIA_MAX_TOTAL_MB: int = Field(default=400, ge=50, le=20_000)
     CHAT_REDIS_CHANNEL: str = Field(default="sweezy:chat:events")
     PUSH_NOTIFICATIONS_ENABLED: bool = Field(default=False)
     APNS_KEY_ID: str | None = Field(default=None)

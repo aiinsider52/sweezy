@@ -4,9 +4,10 @@ from datetime import datetime
 from uuid import uuid4
 
 from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, UniqueConstraint, func
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..core.database import Base
+from .chat_media import ChatMedia
 
 
 class ChatConversation(Base):
@@ -84,6 +85,8 @@ class ChatMessage(Base):
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+    media: Mapped[ChatMedia | None] = relationship(lazy="selectin", passive_deletes=True)
 
 
 class ChatMessageReport(Base):

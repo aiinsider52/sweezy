@@ -17,6 +17,7 @@ from typing import Any
 from pydantic import EmailStr, TypeAdapter, ValidationError
 
 from ...models.job import Job
+from . import base
 from .words import compile_words, fold, load, occupation, requirements
 
 DERIVED_VERSION = 1
@@ -100,7 +101,7 @@ def parse_date(value: Any, now: datetime | None = None) -> datetime | None:
         parsed = parsed.astimezone(timezone.utc)
     except (ValueError, TypeError, OverflowError, OSError, IndexError):
         return None
-    now = now or datetime.now(timezone.utc)
+    now = now or base.utcnow()
     if parsed.year < 2000 or parsed > now + timedelta(days=2):
         return None
     return min(parsed, now)
@@ -203,7 +204,7 @@ def find_place(country: str, text: str) -> tuple[list[str], str | None] | None:
 # ---------------------------------------------------------------- sentences
 
 _ABBREVIATION_RE = re.compile(
-    r"\b(mind|min|max|z|b|bzw|inkl|ca|evtl|ggf|usw|std|vgl|nr|dr|allg|gem|d|h|u|a|o|ä|sog|bspw|idealerw)\.",
+    r"\b(mind|min|max|z|b|bzw|inkl|ca|evtl|ggf|usw|std|vgl|nr|dr|allg|gem|d|h|u|a|o|ä|sog|bspw|idealerw|ev|kat|cat|kl|abgeschl|kfm|techn|tel|st|str)\.",
     re.IGNORECASE,
 )
 _SENTENCE_RE = re.compile(r"(?<=[.!?;])\s+|\n+|•")
@@ -406,7 +407,7 @@ def requirement_codes(text: str | None) -> list[dict[str, Any]]:
         hits.sort()
         wish = bool(_WISH_RE.search(sentence))
         numbers: dict[str, int] = {}
-        for (_, end, first), (start, _, second) in zip(hits, hits[1:]):
+        for (_, end, first), (start, _, second) in zip(hits, hits[1:], strict=False):
             between = sentence[end:start] if start > end else ""
             if first != second and re.search(r"(?<!\w)(?:oder|or|bzw|або|ou)(?!\w)", between) and "," not in between:
                 if first not in numbers:

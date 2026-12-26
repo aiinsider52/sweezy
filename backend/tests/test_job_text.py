@@ -340,6 +340,7 @@ def test_one_of_two_is_enough_and_a_wish_is_a_wish():
     assert {row["code"] for row in either} == {"vocational", "degree"}
     assert len({row["group"] for row in either}) == 1 and either[0]["group"] is not None
     assert _codes("Führerschein von Vorteil") == {"driving_b": (True, False)}
+    assert _codes("Führerschein Kat. B von Vorteil.") == {"driving_b": (True, False)}
     # The strictest mention counts.
     assert _codes("Führerschein von Vorteil.\nFührerschein B zwingend.") == {"driving_b": (False, False)}
     assert _codes("Excel und SAP") == {"excel": (False, False), "sap": (False, False)}

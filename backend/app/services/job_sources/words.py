@@ -112,13 +112,17 @@ def requirements() -> dict[str, Requirement]:
     return output
 
 
-def occupation(title: str | None) -> str | None:
-    """The profession a job title names, or None. The exceptions come first, then the list order."""
-    text = fold(title or "")
+def find_occupation(folded: str) -> tuple[str | None, re.Pattern[str] | None]:
+    """The profession and the words that named it. The exceptions come first, then the list order."""
     for pattern, occupation_id in occupation_exceptions():
-        if pattern.search(text):
-            return occupation_id
+        if pattern.search(folded):
+            return occupation_id, pattern
     for item in occupations():
-        if item.pattern.search(text):
-            return item.id
-    return None
+        if item.pattern.search(folded):
+            return item.id, item.pattern
+    return None, None
+
+
+def occupation(title: str | None) -> str | None:
+    """The profession a job title names, or None."""
+    return find_occupation(fold(title or ""))[0]

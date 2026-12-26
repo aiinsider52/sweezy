@@ -1,22 +1,22 @@
-Sweezy helps people settle in Switzerland, Germany and Austria: guides, letters, deadlines, jobs, a map, a market with chat, and a business mode for local businesses. The app speaks Ukrainian, English and German (Settings → Language).
+Sweezy helps people settle in Switzerland, Germany and Austria. Languages: Ukrainian, English, German (Settings → Language).
 
 IN-APP PURCHASES
 All purchases go through Apple. Prices come from the App Store.
 1. Sweezy Plus, renews automatically: sweezy_plus_monthly (1 month), sweezy_plus_yearly (1 year).
-   Where: Settings tab → card "Sweezy Free". Also on the Home tab at the bottom, and when the free uses of a tool are spent.
+   Where: Settings tab → card "Sweezy Free".
 2. Business plans, renew automatically: sweezy_business_pro_monthly, sweezy_business_max_monthly (1 month), sweezy_business_pro_yearly, sweezy_business_max_yearly (1 year). New subscribers get 14 days free, an introductory offer in App Store Connect.
-   Where: Settings tab → switch "Personal | Business" to Business → create a page in three short steps (test data is fine) → Business tab → "Compare plans".
+   Where: Settings tab → switch "Personal | Business" to Business → create a page (test data is fine) → Business tab → "Compare plans".
 3. Boost for 7 days, consumable, does not renew: sweezy_business_boost_7d.
-   Where: business mode → Business tab → Promotion. The button works after our team has approved the page. If you need an approved page, send us its name in App Store Connect. An approved page can also try a 3-day boost once for free; nothing is charged.
-"Restore purchases" and links to the terms and the privacy policy are on the Plus screen and on the business plans screen. Guides, plan, deadlines, letter templates, map and market work without a purchase.
+   Where: business mode → Business tab → Promotion. It works after our team has approved the page: send us its name in App Store Connect. An approved page can also use one free 3-day boost; nothing is charged.
+"Restore purchases", terms and privacy policy are on both plan screens. Guides, plan, deadlines, letter templates, map and market work without a purchase.
 
 Demo / review account:
 - Create a new account with any email via the in-app sign-up flow, or use Sign in with Apple / Google if configured.
 - Account deletion: Settings → Data Management → Delete Account.
 
 WHAT TO TEST
-1. Home, Directory (Guides and Tools), Map, Market and Settings tabs.
-2. Explain a letter: Directory → Tools, or the card on Home. Sign in, then "Scan a letter" or "Choose a photo" with a picture of any letter in German.
+1. The five tabs.
+2. Explain a letter: Directory → Tools. Sign in, then "Scan a letter" or "Choose a photo" with any letter in German.
 3. CV builder: Directory → Tools → CV builder.
 4. Application kit and interview practice: Directory → Tools → Career Hub → open a job. The kit needs a saved CV.
 5. Trip planner (Plus, profile country Switzerland): Directory → Tools → Discover Switzerland.
@@ -24,7 +24,7 @@ WHAT TO TEST
 
 HOW THE AI FEATURES WORK
 - They need an account. Our server sends the text to OpenAI and returns the answer.
-- Letters: the text is recognised on the device. The photo is not uploaded, only the text is sent.
+- Letters: the text is recognised on the device; the photo is not uploaded.
 - CV: better wording and a German version. Application kit: a motivation letter and advice for one job. Interview practice: questions and feedback on typed answers.
 - Before the first letter, CV text, application kit or interview answer is sent, the app names OpenAI and asks for permission. After "Cancel" nothing is sent.
 - Free uses: 3 letters, 3 CV actions, 3 application kits, 14 interview answers. After that the Plus screen opens.
@@ -33,9 +33,9 @@ HOW THE AI FEATURES WORK
 - AI receptionist (Business plan): drafts or sends answers to customer messages. The owner sets it up and can switch it off.
 
 USER CONTENT
-New listings, events and business pages are checked before they are published. Listings, events and chat messages can be reported, and a person can be blocked in the chat.
+New listings, events and business pages are checked before publication. Listings, events and chat messages can be reported; people can be blocked in the chat.
 Chat photos: between people who only became friends, photos and voice messages work after the other person has answered. Photos from people you don't know are covered until you tap them, and Apple's Sensitive Content Analysis is used. Moderators see a photo or voice message only after a report.
-Background audio is used for one thing: a voice message goes on playing when the screen is locked. The microphone never records in the background.
+Background audio is only for a voice message that goes on playing when the screen is locked. The microphone never records in the background.
 
 Privacy Policy: https://www.sweezy.world/privacy
 Terms: https://www.sweezy.world/terms

@@ -24,7 +24,7 @@ struct BusinessCabinetView: View {
                 row(.replies, "text.bubble", JourneyCategoryPalette.coral, count(store.model.quickReplies.count, of: store.growth.plan?.limits.quickReplies))
                 if store.profile?.businessKind == .club { row(.club, "person.3", JourneyCategoryPalette.lilac, "\(store.growth.clubMembers.count)") }
                 row(.documents, "doc.text", JourneyCategoryPalette.graphite, store.growth.tier >= .pro ? "\(store.model.documents.count)" : BusinessPlanTier.pro.title)
-                row(.receptionist, "sparkles", JourneyCategoryPalette.graphite, store.growth.tier >= .business ? "" : BusinessPlanTier.business.title)
+                row(.receptionist, "sparkles", JourneyCategoryPalette.graphite, store.growth.tier >= .business ? receptionistValue : BusinessPlanTier.business.title)
                 row(.team, "person.badge.plus", JourneyCategoryPalette.graphite, store.growth.tier >= .business ? "\(store.model.team.count)" : BusinessPlanTier.business.title)
             }
             .padding(.top, 8)
@@ -91,6 +91,12 @@ struct BusinessCabinetView: View {
         case .suspended: return "bm.status.suspended".localized
         default: return "bm.status.review".localized
         }
+    }
+
+    /// Automatic answers of this month, "12 of 300".
+    private var receptionistValue: String {
+        guard let replies = store.growth.plan?.receptionistReplies else { return "" }
+        return "bm.cabinet.of".localized(with: "\(replies.used)", "\(replies.limit)")
     }
 
     private var reviews: String {

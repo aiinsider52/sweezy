@@ -304,6 +304,7 @@ struct BusinessSegments: View {
     /// The colour of the pill under each choice; the page's own black unless said otherwise.
     var limeAt: Int?
     var identifiers: [String] = []
+    var textSize: CGFloat = 15
     let select: (Int, CGPoint) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -317,12 +318,12 @@ struct BusinessSegments: View {
                     select(index, CGPoint(x: frame.midX, y: frame.midY))
                 } label: {
                     Text(titles[index])
-                        .font(.system(size: 15, weight: .heavy))
+                        .font(.system(size: textSize, weight: .heavy))
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
                         .foregroundStyle(textColor(index))
                         .frame(maxWidth: .infinity)
-                        .frame(height: 46)
+                        .frame(height: max(46, textSize * 2.2))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)

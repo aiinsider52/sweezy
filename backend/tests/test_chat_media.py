@@ -975,12 +975,11 @@ def test_cleaning_job_runs_from_start_to_end() -> None:
 def test_receptionist_gets_no_media_and_stays_silent_without_words(kind, caption, answers, monkeypatch) -> None:
     seller = Person()
     with SessionLocal() as db:
-        user = db.get(User, seller.id)
-        user.subscription_status = "premium"
         db.add(
             BusinessProfile(
                 user_id=seller.id, display_name="Garage", category="car", canton="ZH", city="Zürich", description="Werkstatt für Autos",
                 status="approved", ai_enabled=True, ai_auto_reply=True,
+                plan="business", plan_expires_at=datetime.now(timezone.utc) + timedelta(days=30),
             )
         )
         listing = ServiceListing(

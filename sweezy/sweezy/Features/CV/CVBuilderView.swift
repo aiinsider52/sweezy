@@ -62,7 +62,9 @@ struct CVBuilderView: View {
     @State private var showsReader = false
     private let onClose: (() -> Void)?
 
-    init(onClose: (() -> Void)? = nil) {
+    /// A vacancy that asks for something opens the step where it belongs.
+    init(step: CVStep = .person, onClose: (() -> Void)? = nil) {
+        _step = State(initialValue: step)
         self.onClose = onClose
     }
 

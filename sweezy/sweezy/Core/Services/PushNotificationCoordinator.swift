@@ -80,6 +80,10 @@ final class SweezyAppDelegate: NSObject, UIApplicationDelegate, UNUserNotificati
             return .events
         case "listing_follow", "listing_views", "price_drop":
             return (info["listing_id"] as? String).map { .listing(id: $0) }
+        case "job_alert", "job_application_status":
+            return (info["job_id"] as? String).flatMap { $0.isEmpty ? nil : .job(id: $0) }
+        case "job_application_new":
+            return .jobEmployer
         case "deadline_reminder":
             return .deadlines
         case "business_booking_request", "business_booking_cancelled":

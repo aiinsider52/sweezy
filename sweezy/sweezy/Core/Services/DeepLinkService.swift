@@ -27,6 +27,10 @@ enum DeepLink: Equatable {
     case listing(id: String)
     case events
     case deadlines
+    /// One vacancy: from a job alert or a change in an application.
+    case job(id: String)
+    /// The side of an employer who posted a vacancy in Sweezy.
+    case jobEmployer
     /// The owner's side of the app: a new booking, a cancelled one, the page has been checked.
     case business(section: String?)
     
@@ -57,7 +61,7 @@ enum DeepLink: Equatable {
             return MainTabRouter.settingsTab
         case .profile, .privacy, .language:
             return 0
-        case .onboarding, .passwordReset, .chat, .deadlines, .business:
+        case .onboarding, .passwordReset, .chat, .deadlines, .business, .job, .jobEmployer:
             return nil
         }
     }
@@ -202,6 +206,11 @@ class DeepLinkService: ObservableObject {
         case "events":
             guard path.isEmpty else { return nil }; return .events
 
+        case "jobs", "job":
+            if path == ["employer"] { return .jobEmployer }
+            // "sweezy://jobs/apply" is what the server writes into vacancies posted in Sweezy. It names no vacancy.
+            if path.count == 1, let id = path.first, validID(id), id != "apply" { return .job(id: id) }
+
         case "deadlines":
             guard path.isEmpty else { return nil }; return .deadlines
             
@@ -279,6 +288,9 @@ class DeepLinkService: ObservableObject {
             return URL(string: "\(baseURL)/deadlines")
         case .business:
             return URL(string: "\(baseURL)/business")
+        // The website has no page for a vacancy, and a link that opens nothing must not be shared.
+        case .job, .jobEmployer:
+            return nil
         
         case .settings:
             return URL(string: "\(baseURL)/settings")

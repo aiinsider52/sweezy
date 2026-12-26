@@ -7,31 +7,31 @@ All purchases go through Apple. Prices come from the App Store.
 2. Business plans, renew automatically: sweezy_business_pro_monthly, sweezy_business_max_monthly (1 month), sweezy_business_pro_yearly, sweezy_business_max_yearly (1 year). New subscribers get 14 days free, an introductory offer in App Store Connect.
    Where: Settings tab → switch "Personal | Business" to Business → create a page (test data is fine) → Business tab → "Compare plans".
 3. Boost for 7 days, consumable, does not renew: sweezy_business_boost_7d.
-   Where: business mode → Business tab → Promotion. It works after our team has approved the page: send us its name in App Store Connect. An approved page can also use one free 3-day boost; nothing is charged.
+   Where: business mode → Business tab → Promotion. It needs a page approved by our team: send us its name in App Store Connect. An approved page can also use one free 3-day boost; nothing is charged.
 "Restore purchases", terms and privacy policy are on both plan screens. Guides, plan, deadlines, letter templates, map and market work without a purchase.
 
 Demo / review account:
-- Create a new account with any email via the in-app sign-up flow, or use Sign in with Apple / Google if configured.
+- Create an account with any email in the app, or use Sign in with Apple / Google.
 - Account deletion: Settings → Data Management → Delete Account.
 
 WHAT TO TEST
 1. The five tabs.
 2. Explain a letter: Directory → Tools. Sign in, then "Scan a letter" or "Choose a photo" with any letter in German.
 3. CV builder: Directory → Tools → CV builder.
-4. Application kit: Directory → Tools → Career Hub → open a job. The kit needs a saved CV.
+4. Jobs: Directory → Tools → Career Hub. Search works without an account. Open a job → Apply: check the CV, write a letter, send it with your own Mail app or on the employer's page. The app never applies by itself.
 5. Trip planner (Plus, profile country Switzerland): Directory → Tools → Discover Switzerland.
 6. German trainer: Home → "Start speaking German". Sign in, choose a scene, then "Start talking". Typing works too.
-7. Chat requires two accounts and an approved listing. Photo and voice message: buttons next to the message field. Hold the microphone or tap it once.
+7. Chat requires two accounts and an approved listing. Photo and voice message: buttons next to the message field.
 
 HOW THE AI FEATURES WORK
-- They need an account. Our server sends the text to OpenAI and returns the answer.
+- They need an account. Our server sends the text to OpenAI.
 - Letters: the text is recognised on the device; the photo is not uploaded.
-- CV: better wording and a German version. Application kit: a motivation letter and advice for one job.
-- German trainer: a role play with one correction per answer. Speech is recognised on the device with Apple's Speech framework. No audio is stored or sent, only the text. We do not store the conversation.
+- CV: better wording and a German version. Jobs: a motivation letter and advice for one job.
+- German trainer: a role play with one correction per answer. Speech is recognised on the device with Apple's Speech framework; only the text is sent. We store neither audio nor conversation.
 - Before the first letter, CV text, application kit or trainer answer is sent, the app names OpenAI and asks for permission. After "Cancel" nothing is sent.
 - Free uses: 3 letters, 3 CV actions, 3 application kits, 2 trainer conversations a week. With Plus: 3 trainer conversations a day.
-- Job matching (Career Hub): compares the wanted job, skills and level with vacancies. Name and contacts are not sent.
-- Trip planner: sends the starting place, budget, time, transport, weather and whether children come along.
+- Match with the CV on a job page: worked out on the device. "Best for me" order: compares the wanted job, skills and level; name and contacts are not sent.
+- Trip planner: sends the starting place, budget, time, transport, weather and if children come along.
 - AI receptionist (Business plan): drafts or sends answers to customer messages. The owner sets it up and can switch it off.
 
 USER CONTENT

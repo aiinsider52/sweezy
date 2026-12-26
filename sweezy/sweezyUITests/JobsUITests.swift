@@ -97,6 +97,7 @@ final class JobsUITests: XCTestCase {
     func testOneTapPutsASkillIntoTheCV() throws {
         let app = launch("search")
         open("warehouse", in: app)
+        app.swipeUp(velocity: .slow)
         let add = find("jobs.fit.add.forklift", in: app)
         XCTAssertTrue(add.isHittable)
         add.tap()
@@ -133,6 +134,8 @@ final class JobsUITests: XCTestCase {
         XCTAssertFalse(app.switches["jobs.apply.consent"].waitForExistence(timeout: 2))
         XCTAssertTrue(gap.exists)
         gap.tap()
+        // A new simulator explains its keyboard first.
+        if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
         app.typeText("sofort")
         XCTAssertTrue(gap.waitForNonExistence(timeout: 5), "Typing replaces the marked place")
         keep("apply-2-typing")
@@ -243,6 +246,9 @@ final class JobsUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 5))
         title.tap(); title.typeText("Koch")
         app.textFields["jobs.vacancy.place"].tap(); app.textFields["jobs.vacancy.place"].typeText("Bern")
+        XCTAssertFalse(app.buttons["jobs.vacancy.next"].isEnabled, "The canton is not guessed")
+        app.descendants(matching: .any)["jobs.employer.area"].firstMatch.tap()
+        app.buttons["Bern"].firstMatch.tap()
         keep("employer-new-1")
         app.buttons["jobs.vacancy.next"].tap()
         keep("employer-new-2")
@@ -255,7 +261,7 @@ final class JobsUITests: XCTestCase {
 
     @MainActor
     func testStates() throws {
-        for (screen, id) in [("guest", "careerHub.guestGate"), ("nocv", "careerHub.primaryAction"), ("old", "jobs.card.sample-kitchen"), ("none", "jobs.state.action"),
+        for (screen, id) in [("guest", "careerHub.guestGate"), ("nocv", "careerHub.primaryAction"), ("old", "jobs.card.sample-kitchen"), ("none", "jobs.state.empty"),
                              ("down", "jobs.state.action"), ("offline", "jobs.card.sample-kitchen")] {
             let app = launch(screen)
             XCTAssertTrue(app.descendants(matching: .any)[id].firstMatch.waitForExistence(timeout: 20), screen)

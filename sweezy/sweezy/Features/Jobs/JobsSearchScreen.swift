@@ -317,11 +317,13 @@ struct JobsSearchScreen: View {
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                Image(systemName: "arrow.right")
-                    .font(.system(size: 16, weight: .black))
-                    .foregroundColor(.black)
-                    .frame(width: 40, height: 40)
-                    .background(JourneyVisual.lime, in: Circle())
+                if !typeSize.isAccessibilitySize {
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 16, weight: .black))
+                        .foregroundColor(.black)
+                        .frame(width: 40, height: 40)
+                        .background(JourneyVisual.lime, in: Circle())
+                }
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -486,6 +488,8 @@ struct JobsSearchScreen: View {
             }
         }
         .padding(.top, 18)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("jobs.state.empty")
     }
 
     @ViewBuilder

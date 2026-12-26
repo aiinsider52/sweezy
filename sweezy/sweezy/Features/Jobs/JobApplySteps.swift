@@ -286,6 +286,7 @@ struct JobApplyLetterStep: View {
 // MARK: - 3. Sending
 
 struct JobApplySendStep: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ObservedObject var store: JobsStore
     @ObservedObject var model: JobApplyModel
     @ObservedObject var assistant: CVAssistant
@@ -358,9 +359,13 @@ struct JobApplySendStep: View {
                             .foregroundColor(item.isDone ? .black : JourneyVisual.secondaryText)
                             .frame(width: 32, height: 32)
                             .background(item.isDone ? JourneyVisual.lime : JourneyVisual.softSurface, in: Circle())
-                        Text(item.title).jobsFont(17, .bold).foregroundColor(JourneyVisual.primaryText).multilineTextAlignment(.leading)
-                        Spacer(minLength: 4)
-                        if let note = item.note { Text(note).jobsFont(14, .medium, relativeTo: .subheadline).foregroundColor(JourneyVisual.secondaryText) }
+                        let words = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 8))
+                        words {
+                            Text(item.title).jobsFont(17, .bold).foregroundColor(JourneyVisual.primaryText).multilineTextAlignment(.leading)
+                            if !typeSize.isAccessibilitySize { Spacer(minLength: 4) }
+                            if let note = item.note { Text(note).jobsFont(14, .medium, relativeTo: .subheadline).foregroundColor(JourneyVisual.secondaryText) }
+                        }
+                        Spacer(minLength: 0)
                         Image(systemName: "chevron.right").jobsFont(12, .bold, relativeTo: .subheadline).foregroundColor(JourneyVisual.secondaryText)
                     }
                     .frame(minHeight: 54)

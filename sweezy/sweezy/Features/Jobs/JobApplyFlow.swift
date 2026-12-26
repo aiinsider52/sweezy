@@ -307,7 +307,7 @@ struct JobApplyFlow: View {
             JobShareSheet(text: model.mail.body, files: [files.cv, files.letter].compactMap { $0 }) { model.leaves(by: "email") }
                 .ignoresSafeArea()
                 .presentationDetents([.medium, .large])
-        case .page(let url): JobSafariView(url: url) { cover = nil }.ignoresSafeArea()
+        case .page(let url): JobSafariView(url: url).ignoresSafeArea()
         case .question: JobReturnSheet(store: store) { answer in if answer == .sent { model.noted() } }
         case .reader: CVPaperReader(content: model.content(design: design))
         case .report: JobSearchReportView(applications: store.applications, applicantName: store.resume?.personal.fullName ?? "")

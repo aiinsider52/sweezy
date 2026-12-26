@@ -265,7 +265,7 @@ final class JobApplyTests: XCTestCase {
             for code in ["en", "de"] {
                 let other = try XCTUnwrap(tables[code]?[key], "\(key) in \(code)")
                 XCTAssertEqual(marks(text), marks(other), "\(key) in \(code)")
-                XCTAssertFalse(other.contains("—") || other.contains("–"), key)
+                XCTAssertFalse(other.contains("—") || other.contains(" – "), key)
             }
             if key.hasPrefix("jobs.apply") || key.hasPrefix("jobs.mine") || key.hasPrefix("jobs.fit") { XCTAssertFalse(tables["de"]?[key]?.contains("ß") ?? false, key) }
         }

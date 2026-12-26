@@ -4,17 +4,20 @@ import SwiftUI
 
 private struct JobsFont: ViewModifier {
     @ScaledMetric private var size: CGFloat
+    private let base: CGFloat
     private let weight: Font.Weight
     private let digits: Bool
 
     init(size: CGFloat, weight: Font.Weight, style: Font.TextStyle, digits: Bool) {
         _size = ScaledMetric(wrappedValue: size, relativeTo: style)
+        base = size
         self.weight = weight
         self.digits = digits
     }
 
     func body(content: Content) -> some View {
-        let font = Font.system(size: size, weight: weight)
+        // Large enough to read, and long German words still fit in one line.
+        let font = Font.system(size: min(size, max(base, min(base * 1.8, 42))), weight: weight)
         content.font(digits ? font.monospacedDigit() : font)
     }
 }

@@ -139,7 +139,7 @@ struct JobEmployerHubView: View {
                     HStack(spacing: 14) {
                         Text(verbatim: row.initial)
                             .jobsFont(19, .black, relativeTo: .headline)
-                            .foregroundColor(.black)
+                            .foregroundColor(row.isWithdrawn ? JourneyVisual.secondaryText : .black)
                             .frame(width: 50, height: 50)
                             .background(row.isWithdrawn ? JourneyVisual.softSurface : JourneyVisual.lime, in: Circle())
                             .accessibilityHidden(true)
@@ -224,7 +224,7 @@ struct JobEmployerHubView: View {
         case .company:
             JobCompanySheet(service: service, profile: profile, email: lockManager.userEmail, name: lockManager.userName) { profile = $0 }
         case .vacancy:
-            JobVacancySheet(service: service, country: profile?.country ?? APIClient.countryCode, canton: profile?.canton ?? "") { job in
+            JobVacancySheet(service: service, country: profile?.country ?? APIClient.countryCode) { job in
                 jobs.insert(job, at: 0)
                 note = "jobs.employer.submitted".localized
             }
@@ -439,11 +439,11 @@ private struct JobVacancySheet: View {
     @State private var isSending = false
     @State private var problem: String?
 
-    init(service: JobEmployerService, country: String, canton: String, onDone: @escaping (APIClient.JobItem) -> Void) {
+    init(service: JobEmployerService, country: String, onDone: @escaping (APIClient.JobItem) -> Void) {
         self.service = service
         self.country = country
         self.onDone = onDone
-        _draft = State(initialValue: JobVacancyDraft(canton: canton))
+        _draft = State(initialValue: JobVacancyDraft())
     }
 
     private static let titles = ["jobs.employer.step.what", "jobs.employer.step.conditions", "jobs.employer.step.text"]
@@ -493,7 +493,7 @@ private struct JobVacancySheet: View {
                 .padding(.vertical, 8)
                 .accessibilityIdentifier("jobs.vacancy.next")
         }
-        .interactiveDismissDisabled(draft != JobVacancyDraft(canton: draft.canton))
+        .interactiveDismissDisabled(draft != JobVacancyDraft())
     }
 
     @ViewBuilder

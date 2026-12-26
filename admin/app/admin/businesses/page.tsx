@@ -38,6 +38,12 @@ type BusinessRow = {
   plan: Plan
   effective_plan: Plan
   plan_expires_at?: string | null
+  plan_source?: "admin" | "apple" | null
+  plan_offer?: "trial" | "launch" | null
+  free_boost_used_at?: string | null
+  // Missing while an older API is still running during a deployment.
+  trial_used_before?: boolean
+  possible_duplicates?: string[]
   is_boosted: boolean
   boost_until?: string | null
   average_rating?: number | null
@@ -47,6 +53,27 @@ type BusinessRow = {
 const dateTime = (value?: string | null) => value
   ? new Intl.DateTimeFormat("de-CH", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
   : "—"
+
+const errorTexts: Record<string, string> = {
+  business_plan_paid_by_apple: "This business pays through Apple. Ask the owner to cancel there first.",
+  business_profile_required: "This business profile no longer exists.",
+}
+
+// The API answers with a text, with an object that carries a code, or with a list of invalid fields.
+function errorText(body: { detail?: unknown } | null, fallback: string) {
+  const detail = body?.detail
+  if (typeof detail === "string" && detail) return detail
+  const code = detail && typeof detail === "object" ? (detail as { code?: unknown }).code : undefined
+  return typeof code === "string" ? errorTexts[code] ?? `${fallback} (${code})` : fallback
+}
+
+const paysThroughApple = (row: BusinessRow) => row.plan_source === "apple" && row.effective_plan !== "free"
+
+function planSource(row: BusinessRow) {
+  if (row.effective_plan === "free") return "—"
+  if (row.plan_source !== "apple") return "Granted"
+  return row.plan_offer === "trial" ? "Trial" : row.plan_offer === "launch" ? "Launch price" : "Paid"
+}
 
 export default function BusinessesPage() {
   const [rows, setRows] = useState<BusinessRow[]>([])
@@ -62,7 +89,7 @@ export default function BusinessesPage() {
     try {
       const response = await fetch("/api/admin/businesses", { cache: "no-store" })
       const body = await response.json().catch(() => [])
-      if (!response.ok) throw new Error(body.detail || "Business profiles could not be loaded")
+      if (!response.ok) throw new Error(errorText(body, "Business profiles could not be loaded"))
       setRows(Array.isArray(body) ? body : [])
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Business profiles could not be loaded")
@@ -87,7 +114,7 @@ export default function BusinessesPage() {
         body: JSON.stringify({ decision, comment: comment.trim() || undefined }),
       })
       const body = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(body.detail || "Review failed")
+      if (!response.ok) throw new Error(errorText(body, "Review failed"))
       setRows(current => current.map(row => row.user_id === body.user_id ? body : row))
       setSelected(body)
       setComment("")
@@ -107,7 +134,7 @@ export default function BusinessesPage() {
         body: JSON.stringify({ plan, days }),
       })
       const body = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(body.detail || "Plan update failed")
+      if (!response.ok) throw new Error(errorText(body, "Plan update failed"))
       setRows(current => current.map(row => row.user_id === body.user_id ? body : row))
       setSelected(body)
       toast.success(plan === "free" ? "Plan removed" : `${plan} granted for ${days} days`)
@@ -118,7 +145,7 @@ export default function BusinessesPage() {
 
   const pending = rows.filter(row => row.status === "pending").length
   const approved = rows.filter(row => row.status === "approved").length
-  const paidPlans = rows.filter(row => row.effective_plan !== "free").length
+  const activePlans = rows.filter(row => row.effective_plan !== "free").length
 
   return <section className="space-y-6 pb-12">
     <header className="relative overflow-hidden rounded-[28px] border border-lime-300/20 bg-[#0d140e] p-6 md:p-8">
@@ -132,7 +159,7 @@ export default function BusinessesPage() {
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <Metric icon={<CalendarClock />} label="Waiting review" value={pending} accent />
       <Metric icon={<ShieldCheck />} label="Approved" value={approved} />
-      <Metric icon={<CheckCircle2 />} label="Paid plans" value={paidPlans} />
+      <Metric icon={<CheckCircle2 />} label="Active plans" value={activePlans} />
       <Metric icon={<Users />} label="CRM leads" value={rows.reduce((sum, row) => sum + row.leads_count, 0)} />
     </div>
 
@@ -146,7 +173,7 @@ export default function BusinessesPage() {
         {filtered.map(row => <button key={row.user_id} onClick={() => { setSelected(row); setComment("") }} className={`rounded-[22px] border p-5 text-left transition hover:border-lime-300/40 ${selected?.user_id === row.user_id ? "border-lime-300 bg-lime-300/[.06]" : "border-white/10 bg-white/[.03]"}`}>
           <div className="flex items-start justify-between gap-3"><div className="min-w-0"><h2 className="truncate text-lg font-bold">{row.display_name}</h2><p className="truncate text-xs text-white/40">{row.owner_email}</p></div><StatusBadge status={row.status} /></div>
           <p className="mt-4 line-clamp-2 text-sm leading-6 text-white/55">{row.description}</p>
-          <div className="mt-4 flex flex-wrap gap-2 text-[11px]"><Pill>{row.city} · {row.canton}</Pill><Pill>{row.services_count} services</Pill><Pill>{row.leads_count} leads</Pill><Pill>{row.kind}</Pill><Pill accent>{row.effective_plan}</Pill>{row.is_boosted && <Pill accent>boosted</Pill>}</div>
+          <div className="mt-4 flex flex-wrap gap-2 text-[11px]"><Pill>{row.city} · {row.canton}</Pill><Pill>{row.services_count} services</Pill><Pill>{row.leads_count} leads</Pill><Pill>{row.kind}</Pill><Pill accent>{row.effective_plan === "free" ? "free" : `${row.effective_plan} · ${planSource(row)}`}</Pill>{row.is_boosted && <Pill accent>boosted</Pill>}{!!row.possible_duplicates?.length && <Pill warning>possible duplicate</Pill>}{row.trial_used_before && <Pill warning>trial used before</Pill>}</div>
         </button>)}
         {!filtered.length && <div className="col-span-full rounded-[22px] border border-dashed border-white/10 p-12 text-center text-sm text-white/40">No businesses match filters.</div>}
       </div>
@@ -160,18 +187,24 @@ export default function BusinessesPage() {
 function ReviewPanel({ row, comment, setComment, saving, review, grantPlan }: { row: BusinessRow; comment: string; setComment: (value: string) => void; saving: boolean; review: (decision: "approve" | "reject" | "suspend") => Promise<void>; grantPlan: (plan: Plan, days: number) => Promise<void> }) {
   const [plan, setPlan] = useState<Plan>(row.effective_plan === "free" ? "pro" : row.effective_plan)
   const [days, setDays] = useState(90)
+  const applePlan = paysThroughApple(row)
+  const duplicates = row.possible_duplicates ?? []
   return <div className="space-y-5 rounded-[26px] border border-white/10 bg-[#101410] p-5 md:p-6">
     <div className="flex items-start justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-[.18em] text-lime-300">Moderation record</p><h2 className="mt-2 text-2xl font-black">{row.display_name}</h2></div><StatusBadge status={row.status} /></div>
-    <dl className="grid grid-cols-2 gap-3 text-xs"><Fact label="Owner" value={row.owner_email} /><Fact label="Location" value={`${row.city} · ${row.canton}`} /><Fact label="Submitted" value={dateTime(row.submitted_at)} /><Fact label="Reviewed" value={dateTime(row.reviewed_at)} /><Fact label="Plan" value={`${row.effective_plan} · ${dateTime(row.plan_expires_at)}`} /><Fact label="Boost" value={row.is_boosted ? `until ${dateTime(row.boost_until)}` : "—"} /><Fact label="Kind" value={row.kind} /><Fact label="Rating" value={row.review_count ? `${row.average_rating?.toFixed(1)} · ${row.review_count} reviews` : "No reviews"} /><Fact label="UID" value={row.uid_number || "—"} /></dl>
+    <dl className="grid grid-cols-2 gap-3 text-xs"><Fact label="Owner" value={row.owner_email} /><Fact label="Location" value={`${row.city} · ${row.canton}`} /><Fact label="Submitted" value={dateTime(row.submitted_at)} /><Fact label="Reviewed" value={dateTime(row.reviewed_at)} /><Fact label="Plan" value={`${row.effective_plan} · ${dateTime(row.plan_expires_at)}`} /><Fact label="Source" value={planSource(row)} /><Fact label="Free boost used" value={dateTime(row.free_boost_used_at)} /><Fact label="Boost" value={row.is_boosted ? `until ${dateTime(row.boost_until)}` : "—"} /><Fact label="Kind" value={row.kind} /><Fact label="Rating" value={row.review_count ? `${row.average_rating?.toFixed(1)} · ${row.review_count} reviews` : "No reviews"} /><Fact label="UID" value={row.uid_number || "—"} /></dl>
+    {(duplicates.length > 0 || row.trial_used_before) && <div className="space-y-2 rounded-2xl border border-amber-300/20 bg-amber-300/[.06] p-4 text-sm text-amber-100/80">
+      {duplicates.length > 0 && <p>Possible duplicate of {duplicates.join(", ")}: same UID or phone.</p>}
+      {row.trial_used_before && <p>Free trial already used by this business.</p>}
+    </div>}
     <div className="rounded-2xl border border-white/10 bg-black/20 p-4"><div className="flex items-center gap-2 font-semibold"><Bot size={17} className="text-lime-300" /> Product readiness</div><div className="mt-3 grid grid-cols-2 gap-2 text-xs text-white/55"><span>{row.services_count} services</span><span>{row.leads_count} CRM leads</span><span>{row.bookings_count} bookings</span><span>{row.clients_count} clients</span><span>{row.documents_count} documents</span><span>{row.team_members_count} team members</span><span className={row.ai_enabled ? "text-lime-300" : "text-white/35"}>AI {row.ai_enabled ? (row.ai_auto_reply ? "auto-reply" : "draft mode") : "off"}</span><span>{row.languages.join(", ") || "No languages"}</span><span>{row.delivery_modes.join(", ") || "No delivery mode"}</span></div></div>
     <div className="rounded-2xl border border-white/10 bg-black/20 p-4">
       <div className="flex items-center gap-2 font-semibold"><Crown size={17} className="text-lime-300" /> Launch plan grant</div>
-      <p className="mt-2 text-xs leading-5 text-white/45">Give early partners a free paid plan. A later App Store purchase replaces it.</p>
+      <p className="mt-2 text-xs leading-5 text-white/45">{applePlan ? errorTexts.business_plan_paid_by_apple : "Give early partners a free paid plan. An App Store purchase of the same or a higher plan replaces it."}</p>
       <div className="mt-3 grid grid-cols-[1fr_96px] gap-2">
-        <select aria-label="Plan" value={plan} onChange={event => setPlan(event.target.value as Plan)} className="h-11 rounded-xl border border-white/10 bg-[#111511] px-3 capitalize">{(["pro", "business", "free"] as Plan[]).map(value => <option key={value} value={value}>{value}</option>)}</select>
-        <input aria-label="Days" type="number" min={1} max={730} value={days} onChange={event => setDays(Math.max(1, Math.min(730, Number(event.target.value) || 1)))} className="h-11 rounded-xl border border-white/10 bg-black/20 px-3" />
+        <select aria-label="Plan" disabled={applePlan} value={plan} onChange={event => setPlan(event.target.value as Plan)} className="h-11 rounded-xl border border-white/10 bg-[#111511] px-3 capitalize disabled:opacity-40">{(["pro", "business", "free"] as Plan[]).map(value => <option key={value} value={value}>{value}</option>)}</select>
+        <input aria-label="Days" type="number" disabled={applePlan} min={1} max={730} value={days} onChange={event => setDays(Math.max(1, Math.min(730, Number(event.target.value) || 1)))} className="h-11 rounded-xl border border-white/10 bg-black/20 px-3 disabled:opacity-40" />
       </div>
-      <button disabled={saving} onClick={() => void grantPlan(plan, days)} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-lime-300/30 text-sm font-semibold text-lime-200 disabled:opacity-40">{plan === "free" ? <><Flame size={15} /> Remove plan</> : <><Star size={15} /> Grant {plan} for {days} days</>}</button>
+      <button disabled={saving || applePlan} onClick={() => void grantPlan(plan, days)} className="mt-2 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-lime-300/30 text-sm font-semibold text-lime-200 disabled:opacity-40">{plan === "free" ? <><Flame size={15} /> Remove plan</> : <><Star size={15} /> Grant {plan} for {days} days</>}</button>
     </div>
     {row.rejection_reason && <div className="rounded-2xl border border-amber-300/20 bg-amber-300/[.06] p-4 text-sm text-amber-100/70">{row.rejection_reason}</div>}
     <label className="block text-sm"><span className="mb-2 block text-white/50">Moderator comment</span><textarea value={comment} onChange={event => setComment(event.target.value)} maxLength={2000} placeholder="Required for reject or suspend" className="min-h-24 w-full rounded-xl border border-white/10 bg-black/20 p-3 outline-none focus:border-lime-300/60" /></label>
@@ -181,5 +214,5 @@ function ReviewPanel({ row, comment, setComment, saving, review, grantPlan }: { 
 
 function Metric({ icon, label, value, accent }: { icon: React.ReactNode; label: string; value: number; accent?: boolean }) { return <div className={`rounded-[20px] border p-4 ${accent ? "border-lime-300/30 bg-lime-300/[.08]" : "border-white/10 bg-white/[.035]"}`}><div className={accent ? "text-lime-300" : "text-white/35"}>{icon}</div><div className="mt-5 text-2xl font-black">{value}</div><div className="text-xs text-white/45">{label}</div></div> }
 function StatusBadge({ status }: { status: string }) { const colors: Record<string, string> = { approved: "bg-lime-300/15 text-lime-300", pending: "bg-amber-300/15 text-amber-200", rejected: "bg-red-300/15 text-red-200", suspended: "bg-red-500/20 text-red-200", draft: "bg-white/[.07] text-white/45" }; return <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${colors[status] ?? colors.draft}`}>{status}</span> }
-function Pill({ children, accent }: { children: React.ReactNode; accent?: boolean }) { return <span className={`rounded-full px-2.5 py-1 ${accent ? "bg-lime-300/15 text-lime-300" : "bg-white/[.06] text-white/50"}`}>{children}</span> }
+function Pill({ children, accent, warning }: { children: React.ReactNode; accent?: boolean; warning?: boolean }) { return <span className={`rounded-full px-2.5 py-1 ${warning ? "bg-amber-300/15 text-amber-200" : accent ? "bg-lime-300/15 text-lime-300" : "bg-white/[.06] text-white/50"}`}>{children}</span> }
 function Fact({ label, value }: { label: string; value: string }) { return <div><dt className="text-white/35">{label}</dt><dd className="mt-1 break-words font-medium text-white/70">{value}</dd></div> }

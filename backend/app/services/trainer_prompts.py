@@ -279,9 +279,10 @@ Return only the JSON."""
 
 def summary_instructions(payload: TrainerSummaryRequest) -> str:
     spoken, ui = LANGUAGES[payload.spoken_language], LANGUAGES[payload.language]
-    same_language_rule = (
-        " No quiz. prompt = a short description of the situation in which one says the sentence, without giving "
-        "the answer away." if payload.spoken_language == payload.language else ""
+    kinds_rule = (
+        "No quiz, at least one of each other kind. Here prompt = a short description of the situation in which one "
+        "says the sentence, without giving the answer away."
+        if payload.spoken_language == payload.language else "At least one of each kind."
     )
     score_rule = (
         "0 to 100, how ready this candidate is for a real interview for the JOB at this level; content counts more "
@@ -309,7 +310,7 @@ sentence each.
          Choose a sentence for which only one word order is possible. If another order of the same words is right
          too, list every such order in accepted.
   speak: prompt = the meaning in {ui}, german = the sentence to repeat, answer = the same sentence, options empty.
-  accepted is empty except for order. At least one of each kind.{same_language_rule}
+  accepted is empty except for order. {kinds_rule}
 interview_score: {score_rule}
 Never give medical, legal, tax or residence advice. Leave out names, addresses, numbers and marks like [1].
 {_conventions(payload)}
@@ -377,8 +378,9 @@ def _cut(text: str, limit: int) -> str:
 def _correction(output: TurnOutput, payload: TrainerTurnRequest, masker: Masker) -> TrainerCorrection | None:
     better = " ".join(masker.restore(output.better).split())
     why = _cut(masker.restore(output.why), 160)
+    made_up_mark = "…" in better and "…" not in output.better
     # A shortened sentence would be a wrong example, so a very long one is not shown at all.
-    if not output.has_mistake or not better or not why or len(better) > 400 or "…" in better:
+    if not output.has_mistake or not better or not why or len(better) > 400 or made_up_mark:
         return None
     said = payload.answers[-1]
     sentences = [said, *re.split(r"(?<=[.!?])\s+", said)]

@@ -294,6 +294,14 @@ def test_a_correction_of_an_uncertain_word_is_dropped(ai):
     assert sure["correction"]["better"] == "Ich habe seit drei Tagen Fieber."
 
 
+def test_a_mark_the_ai_made_up_is_no_correction(ai):
+    headers, _ = _headers(plus=True)
+    ai.answer = {**TURN, "better": "Meine Nummer ist [7]."}
+    assert _turn(headers).json()["correction"] is None
+    ai.answer = {**TURN, "better": "Also… ich habe seit drei Tagen Schmerzen."}
+    assert _turn(headers).json()["correction"] is not None
+
+
 def test_a_missing_word_is_corrected_whatever_was_uncertain(ai):
     headers, _ = _headers()
     ai.answer = {**TURN, "better": "Ich suche eine Wohnung."}
@@ -877,14 +885,17 @@ def test_a_french_interview_gives_french_words_and_tasks(ai):
 def test_no_quiz_when_there_is_nothing_to_translate(ai):
     headers, _ = _headers()
     _summary_of(ai, headers, {}, _body(language="de"))
-    assert "No quiz." in ai.calls[-1]["instructions"]
-    assert "only one word order is possible" in ai.calls[-1]["instructions"]
+    _summary_of(ai, headers, {}, _body(language="en"))
+    german, english = (call["instructions"] for call in ai.calls[1::2])
+    assert "No quiz, at least one of each other kind." in german and "At least one of each kind." not in german
+    assert "At least one of each kind." in english and "No quiz" not in english
+    assert "only one word order is possible" in english
 
 
 # --- Version 2.4 ---------------------------------------------------------------------------------
 
 def test_version_2_4_sees_no_difference(ai):
-    headers, user_id = _headers()
+    headers, _ = _headers()
     assert _turn(headers).status_code == 200
 
     entitlements = client.get("/api/v1/subscriptions/entitlements", headers=headers).json()

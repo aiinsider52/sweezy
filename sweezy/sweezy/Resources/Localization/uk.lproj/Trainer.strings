@@ -1,0 +1,230 @@
+/* Speaking trainer. Read with "key".trainer, see Core/Trainer/TrainerText.swift. */
+
+"trainer.section" = "Німецька і співбесіда";
+
+"trainer.tool.speak.title" = "Говорити німецькою";
+"trainer.tool.speak.note" = "Розмова на 5 хвилин";
+"trainer.tool.interview.title" = "Співбесіда";
+"trainer.tool.interview.note" = "Потренуйся вголос";
+"trainer.tool.tasks.note" = "Завдання і слова";
+
+"trainer.home.title" = "Заговори німецькою";
+"trainer.home.text" = "Ти говориш, я відповідаю й виправляю.";
+"trainer.home.words" = "Слова на сьогодні: %d";
+"trainer.home.text_tasks" = "Завдання, слова і гра дня.";
+
+"trainer.title" = "Тренажер німецької";
+
+"trainer.subtitle" = "Говори вголос. Помилятися тут можна.";
+
+"trainer.door.speak.text" = "Лікар, житло, установа, магазин, школа";
+"trainer.door.interview.text" = "Під вакансію або просто так";
+
+"trainer.week.title" = "Цей тиждень";
+"trainer.week.days" = "Днів із практикою: %d";
+"trainer.week.empty" = "Почни з однієї розмови.";
+"trainer.week.done" = "%@, день із практикою";
+
+"trainer.words.title" = "Слова з розмов";
+"trainer.words.due" = "Повторити сьогодні: %d";
+"trainer.words.none" = "На сьогодні все.";
+"trainer.words.empty" = "Після розмови слова з'являться тут.";
+"trainer.words.start" = "Повторити";
+"trainer.words.all" = "Усі слова";
+"trainer.words.next" = "Наступний раз: %@";
+"trainer.words.learned" = "Вивчено";
+"trainer.words.delete" = "Видалити";
+
+"trainer.tasks.title" = "Короткі завдання";
+"trainer.tasks.text" = "Працюють і без інтернету";
+
+"trainer.game.title" = "Слово дня";
+"trainer.game.text" = "Вгадай німецьке слово";
+
+"trainer.last.title" = "Остання розмова";
+"trainer.last.delete" = "Видалити розмову";
+
+"trainer.quota.free" = "Цього тижня лишилося розмов: %d з %d";
+"trainer.quota.plus" = "Сьогодні лишилося розмов: %d з %d";
+"trainer.quota.free_empty.title" = "Безкоштовні розмови на цей тиждень закінчилися";
+"trainer.quota.free_empty.text" = "Нові будуть у понеділок. З Plus розмов на день: %d.";
+"trainer.quota.plus_empty.title" = "На сьогодні розмов досить";
+"trainer.quota.plus_empty.text" = "Завтра будуть нові. Завдання й слова відкриті.";
+"trainer.quota.see_plus" = "Що дає Plus";
+"trainer.quota.do_tasks" = "До завдань";
+
+"trainer.scenes.title" = "Де ти сьогодні?";
+
+"trainer.level.title" = "Рівень";
+"trainer.level.a1" = "Перші фрази";
+"trainer.level.a2" = "Просте й щоденне";
+"trainer.level.b1" = "Більшість щоденних тем";
+"trainer.level.b2" = "Вільна розмова";
+
+"trainer.scene.doctor" = "У лікаря";
+"trainer.scene.landlord" = "Оренда житла";
+"trainer.scene.office.ch" = "У Gemeinde";
+"trainer.scene.office.de" = "У Bürgeramt";
+"trainer.scene.office.at" = "У Magistrat";
+"trainer.scene.work" = "На роботі";
+"trainer.scene.shop" = "У магазині";
+"trainer.scene.school" = "Садок і школа";
+"trainer.scene.phone" = "Дзвінок";
+"trainer.scene.done" = "Пройдено: %d";
+
+"trainer.brief.goal" = "Твоє завдання";
+"trainer.brief.phrases" = "Стане в пригоді";
+"trainer.brief.start" = "Почати розмову";
+"trainer.brief.tasks_first" = "Спершу завдання";
+"trainer.brief.note" = "Це гра за ролями. Вона не замінює пораду лікаря чи установи.";
+
+"trainer.interview.title" = "Тренажер співбесіди";
+"trainer.interview.text" = "Дай відповідь на кілька запитань. Підкажу, як сказати краще.";
+"trainer.interview.job" = "На яку роботу?";
+"trainer.interview.job_placeholder" = "Наприклад, продажі";
+"trainer.interview.job.sales" = "Продажі";
+"trainer.interview.job.care" = "Догляд";
+"trainer.interview.job.kitchen" = "Кухня";
+"trainer.interview.job.cleaning" = "Прибирання";
+"trainer.interview.job.warehouse" = "Склад";
+"trainer.interview.job.office" = "Офіс";
+"trainer.interview.language" = "Мова співбесіди";
+"trainer.interview.use_cv" = "Врахувати опис із мого CV";
+"trainer.interview.start" = "Почати співбесіду";
+"trainer.interview.written" = "Відповідати письмово";
+"trainer.interview.vacancy" = "Твоя вакансія";
+"trainer.interview.recommended" = "Радимо";
+
+"trainer.talk.tap" = "Торкнись і говори";
+"trainer.talk.listening" = "Слухаю… Торкнись, коли готово.";
+"trainer.talk.speaking" = "Можеш відповісти одразу.";
+"trainer.talk.thinking" = "Думаю…";
+"trainer.talk.slow" = "Ще мить…";
+"trainer.talk.seconds_left" = "Ще %d с";
+"trainer.talk.send" = "Надіслати";
+"trainer.talk.edit" = "Змінити текст";
+"trainer.talk.say_again" = "Сказати ще раз";
+"trainer.talk.type" = "Написати";
+"trainer.talk.type_placeholder" = "Напиши відповідь";
+"trainer.talk.speak" = "Говорити";
+"trainer.talk.hint" = "Що сказати?";
+"trainer.talk.translate" = "Переклад";
+"trainer.talk.replay" = "Ще раз";
+"trainer.talk.slower" = "Повільніше";
+"trainer.talk.voice_on" = "Голос увімкнено";
+"trainer.talk.voice_off" = "Голос вимкнено";
+"trainer.talk.progress" = "Відповідь %d з %d";
+"trainer.talk.partner" = "Співрозмовник";
+"trainer.talk.you" = "Ти";
+"trainer.talk.check" = "Телефон почув ось що. Усе так?";
+"trainer.talk.answer" = "Твоя відповідь";
+
+"trainer.leave.title" = "Завершити розмову?";
+"trainer.leave.text" = "Підсумок буде з того, що вже сказано.";
+"trainer.leave.summary" = "Показати підсумок";
+"trainer.leave.exit" = "Вийти без підсумку";
+"trainer.leave.stay" = "Говорити далі";
+
+"trainer.fix.title" = "Краще так";
+"trainer.fix.why" = "Чому";
+"trainer.fix.good" = "Добре сказано";
+"trainer.fix.tip" = "Порада";
+"trainer.fix.repeat" = "Повторити вголос";
+"trainer.fix.flag" = "Виправлення хибне";
+"trainer.fix.flagged" = "Дякую, прибрано.";
+"trainer.fix.more" = "Більше";
+
+"trainer.notice.advice" = "Це лише тренування. Справжню пораду дасть лікар або установа.";
+"trainer.notice.emergency" = "Це лише тренування. Якщо є небезпека, телефонуй 112.";
+"trainer.notice.call" = "Подзвонити 112";
+
+"trainer.mic.denied.title" = "Мікрофон вимкнено";
+"trainer.mic.denied.text" = "Увімкни його в Параметрах або пиши відповіді.";
+"trainer.mic.settings" = "Відкрити Параметри";
+
+"trainer.speech.downloading" = "Завантажую розпізнавання мови: %d %%";
+"trainer.speech.downloading.text" = "Це лише один раз. Поки що можна писати.";
+"trainer.speech.network" = "Для першого разу потрібен інтернет.";
+"trainer.speech.unsupported" = "Цей телефон не розпізнає цю мову. Пиши відповіді.";
+"trainer.speech.nothing" = "Нічого не чути. Спробуй ближче до мікрофона.";
+"trainer.speech.noise" = "Навколо гучно. Тримай телефон ближче або пиши.";
+"trainer.speech.paused" = "Пауза. Торкнись і говори далі.";
+
+"trainer.voice.missing" = "На телефоні немає голосу для цієї мови.";
+"trainer.voice.better" = "Кращий голос можна завантажити в Параметрах iPhone";
+"trainer.voice.listen" = "Послухати";
+
+"trainer.error.offline.title" = "Немає інтернету";
+"trainer.error.offline.text" = "Розмова зачекає. Завдання працюють і так.";
+"trainer.error.failed" = "Відповідь не прийшла. Твої слова на місці.";
+"trainer.error.unavailable" = "Тренажер зараз недоступний. Завдання працюють.";
+"trainer.error.closed" = "Ця розмова вже закінчилася.";
+"trainer.error.retry" = "Спробувати ще раз";
+
+"trainer.account.title" = "Для розмов потрібен акаунт";
+"trainer.account.text" = "Завдання відкриті всім.";
+
+"trainer.task.quiz" = "Як це сказати?";
+"trainer.task.gap" = "Встав слово";
+"trainer.task.order" = "Склади речення";
+"trainer.task.speak" = "Послухай і повтори";
+"trainer.task.check" = "Перевірити";
+"trainer.task.next" = "Далі";
+"trainer.task.skip" = "Пропустити";
+"trainer.task.right" = "Так, правильно";
+"trainer.task.almost" = "Майже. Правильно так:";
+"trainer.task.progress" = "Завдання %d з %d";
+"trainer.task.done.title" = "Готово!";
+"trainer.task.done.text" = "Правильно: %d з %d. Решту повторимо згодом.";
+"trainer.task.possible" = "Теж можливо? У нас було:";
+"trainer.task.order.hint" = "Торкайся слів по черзі";
+
+"trainer.heard.title" = "Так почув телефон";
+"trainer.heard.all" = "Усі слова зрозумілі";
+"trainer.heard.some" = "Сірі слова скажи ще раз";
+"trainer.heard.note" = "Це не оцінка вимови: шум теж заважає.";
+
+"trainer.summary.loading" = "Збираю підсумок…";
+"trainer.summary.title" = "Розмову завершено";
+"trainer.summary.answers" = "Відповіді";
+"trainer.summary.clean" = "Без виправлень";
+"trainer.summary.minutes" = "Хвилини";
+"trainer.summary.score" = "Готовність до співбесіди";
+"trainer.summary.well" = "Що вдалося";
+"trainer.summary.practise" = "Повтори це";
+"trainer.summary.words" = "Нові слова";
+"trainer.summary.words_note" = "Завтра повернуться на повторення.";
+"trainer.summary.ai_note" = "Це написав ШІ, можливі помилки.";
+"trainer.summary.tasks" = "Потренувати помилки";
+"trainer.summary.again" = "Ще одна розмова";
+"trainer.summary.failed" = "Підсумок не завантажився. Виправлення тут.";
+"trainer.summary.transcript" = "Уся розмова";
+
+"trainer.consent.title" = "Надіслати сказане до OpenAI?";
+"trainer.consent.text" = "Твій голос розпізнає сам телефон, запису ніхто не отримує. Текст твоїх відповідей іде через наш сервер до ШІ компанії OpenAI, щоб він відповів і виправив. Для співбесіди він отримує ще текст вакансії та опис із CV. OpenAI може зберігати текст до 30 днів, щоб виявляти зловживання. Ми розмову не зберігаємо. Не називай справжніх номерів документів, адрес і діагнозів.";
+
+"trainer.paywall.title" = "Говори щодня";
+"trainer.paywall.text" = "З Plus нові розмови чекають щодня.";
+"trainer.paywall.usage" = "Безкоштовні розмови на цей тиждень використано";
+"trainer.paywall.benefit" = "Німецька вголос";
+"trainer.paywall.benefit.text" = "Розмови й співбесіди щодня";
+
+"trainer.resume" = "Продовжити розмову";
+"trainer.resume.answers" = "Відповідей: %d з %d";
+
+"trainer.glossary" = "Словник";
+"trainer.glossary.text" = "Слова з довідника";
+"trainer.glossary.add" = "Додати слова зі словника: %d";
+
+"trainer.office_phrases" = "Фрази для установи";
+"trainer.office_phrases.text" = "Що сказати на місці";
+
+"trainer.not_yet.title" = "Розмови ще не відкриті";
+"trainer.not_yet.text" = "Завдання, слова і гра дня вже працюють.";
+"trainer.not_yet.written" = "На запитання можна відповісти письмово й отримати поради.";
+
+"trainer.language.de" = "Німецька";
+"trainer.language.fr" = "Французька";
+"trainer.language.it" = "Італійська";
+"trainer.language.en" = "Англійська";
+"trainer.language.uk" = "Українська";

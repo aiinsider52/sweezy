@@ -1,0 +1,230 @@
+/* Speaking trainer. Read with "key".trainer, see Core/Trainer/TrainerText.swift. */
+
+"trainer.section" = "Deutsch und Vorstellungs­gespräch";
+
+"trainer.tool.speak.title" = "Deutsch sprechen";
+"trainer.tool.speak.note" = "Ein Gespräch von 5 Minuten";
+"trainer.tool.interview.title" = "Vorstellungs­gespräch";
+"trainer.tool.interview.note" = "Übe es laut";
+"trainer.tool.tasks.note" = "Aufgaben und Wörter";
+
+"trainer.home.title" = "Sprich einfach Deutsch";
+"trainer.home.text" = "Du sprichst, ich antworte und korrigiere.";
+"trainer.home.words" = "Wörter für heute: %d";
+"trainer.home.text_tasks" = "Aufgaben, Wörter und das Wortspiel.";
+
+"trainer.title" = "Deutsch-Trainer";
+
+"trainer.subtitle" = "Sprich laut. Fehler sind hier okay.";
+
+"trainer.door.speak.text" = "Arzt, Wohnung, Amt, Laden, Schule";
+"trainer.door.interview.text" = "Für eine Stelle oder einfach so";
+
+"trainer.week.title" = "Diese Woche";
+"trainer.week.days" = "Tage geübt: %d";
+"trainer.week.empty" = "Fang mit einem Gespräch an.";
+"trainer.week.done" = "%@, geübt";
+
+"trainer.words.title" = "Wörter aus deinen Gesprächen";
+"trainer.words.due" = "Heute wiederholen: %d";
+"trainer.words.none" = "Für heute ist alles geschafft.";
+"trainer.words.empty" = "Nach einem Gespräch stehen hier Wörter.";
+"trainer.words.start" = "Wiederholen";
+"trainer.words.all" = "Alle Wörter";
+"trainer.words.next" = "Nächstes Mal: %@";
+"trainer.words.learned" = "Gelernt";
+"trainer.words.delete" = "Löschen";
+
+"trainer.tasks.title" = "Kurze Aufgaben";
+"trainer.tasks.text" = "Gehen auch ohne Internet";
+
+"trainer.game.title" = "Wort des Tages";
+"trainer.game.text" = "Errate das deutsche Wort";
+
+"trainer.last.title" = "Letztes Gespräch";
+"trainer.last.delete" = "Gespräch löschen";
+
+"trainer.quota.free" = "Gespräche übrig diese Woche: %d von %d";
+"trainer.quota.plus" = "Gespräche übrig heute: %d von %d";
+"trainer.quota.free_empty.title" = "Keine Gratis-Gespräche mehr diese Woche";
+"trainer.quota.free_empty.text" = "Am Montag gibt es neue. Mit Plus sind es pro Tag: %d.";
+"trainer.quota.plus_empty.title" = "Für heute reicht es mit Gesprächen";
+"trainer.quota.plus_empty.text" = "Morgen gibt es neue. Aufgaben und Wörter bleiben offen.";
+"trainer.quota.see_plus" = "Plus ansehen";
+"trainer.quota.do_tasks" = "Zu den Aufgaben";
+
+"trainer.scenes.title" = "Wo bist du heute?";
+
+"trainer.level.title" = "Niveau";
+"trainer.level.a1" = "Erste Sätze";
+"trainer.level.a2" = "Einfacher Alltag";
+"trainer.level.b1" = "Die meisten Alltagsthemen";
+"trainer.level.b2" = "Freies Gespräch";
+
+"trainer.scene.doctor" = "Beim Arzt";
+"trainer.scene.landlord" = "Wohnung mieten";
+"trainer.scene.office.ch" = "Auf der Gemeinde";
+"trainer.scene.office.de" = "Im Bürgeramt";
+"trainer.scene.office.at" = "Beim Magistrat";
+"trainer.scene.work" = "Bei der Arbeit";
+"trainer.scene.shop" = "Im Laden";
+"trainer.scene.school" = "Kita und Schule";
+"trainer.scene.phone" = "Am Telefon";
+"trainer.scene.done" = "Geübt: %d";
+
+"trainer.brief.goal" = "Deine Aufgabe";
+"trainer.brief.phrases" = "Das hilft dir";
+"trainer.brief.start" = "Gespräch starten";
+"trainer.brief.tasks_first" = "Zuerst Aufgaben";
+"trainer.brief.note" = "Das ist ein Rollenspiel. Es ersetzt keine Auskunft vom Arzt oder Amt.";
+
+"trainer.interview.title" = "Vorstellungs­gespräch üben";
+"trainer.interview.text" = "Beantworte ein paar Fragen. Ich zeige dir, wie es besser klingt.";
+"trainer.interview.job" = "Für welche Stelle?";
+"trainer.interview.job_placeholder" = "Zum Beispiel Verkauf";
+"trainer.interview.job.sales" = "Verkauf";
+"trainer.interview.job.care" = "Pflege";
+"trainer.interview.job.kitchen" = "Küche";
+"trainer.interview.job.cleaning" = "Reinigung";
+"trainer.interview.job.warehouse" = "Lager";
+"trainer.interview.job.office" = "Büro";
+"trainer.interview.language" = "Sprache des Gesprächs";
+"trainer.interview.use_cv" = "Text aus meinem Lebenslauf nutzen";
+"trainer.interview.start" = "Gespräch starten";
+"trainer.interview.written" = "Schriftlich antworten";
+"trainer.interview.vacancy" = "Deine Stelle";
+"trainer.interview.recommended" = "Empfohlen";
+
+"trainer.talk.tap" = "Tippen und sprechen";
+"trainer.talk.listening" = "Ich höre zu… Tippe, wenn du fertig bist.";
+"trainer.talk.speaking" = "Du kannst gleich antworten.";
+"trainer.talk.thinking" = "Ich überlege…";
+"trainer.talk.slow" = "Einen Moment noch…";
+"trainer.talk.seconds_left" = "Noch %d s";
+"trainer.talk.send" = "Senden";
+"trainer.talk.edit" = "Text ändern";
+"trainer.talk.say_again" = "Nochmal sagen";
+"trainer.talk.type" = "Schreiben";
+"trainer.talk.type_placeholder" = "Schreib deine Antwort";
+"trainer.talk.speak" = "Sprechen";
+"trainer.talk.hint" = "Was kann ich sagen?";
+"trainer.talk.translate" = "Übersetzung";
+"trainer.talk.replay" = "Nochmal";
+"trainer.talk.slower" = "Langsamer";
+"trainer.talk.voice_on" = "Stimme an";
+"trainer.talk.voice_off" = "Stimme aus";
+"trainer.talk.progress" = "Antwort %d von %d";
+"trainer.talk.partner" = "Gegenüber";
+"trainer.talk.you" = "Du";
+"trainer.talk.check" = "Das hat das Handy gehört. Stimmt es?";
+"trainer.talk.answer" = "Deine Antwort";
+
+"trainer.leave.title" = "Gespräch beenden?";
+"trainer.leave.text" = "Die Zusammenfassung geht bis hierher.";
+"trainer.leave.summary" = "Zusammenfassung zeigen";
+"trainer.leave.exit" = "Ohne Zusammenfassung gehen";
+"trainer.leave.stay" = "Weiterreden";
+
+"trainer.fix.title" = "Besser so";
+"trainer.fix.why" = "Warum";
+"trainer.fix.good" = "Gut gesagt";
+"trainer.fix.tip" = "Tipp";
+"trainer.fix.repeat" = "Nachsprechen";
+"trainer.fix.flag" = "Die Korrektur ist falsch";
+"trainer.fix.flagged" = "Danke, entfernt.";
+"trainer.fix.more" = "Mehr";
+
+"trainer.notice.advice" = "Das ist nur Übung. Echte Auskunft gibt dir der Arzt oder das Amt.";
+"trainer.notice.emergency" = "Das ist nur Übung. Bei Gefahr ruf die 112 an.";
+"trainer.notice.call" = "112 anrufen";
+
+"trainer.mic.denied.title" = "Das Mikrofon ist aus";
+"trainer.mic.denied.text" = "Schalte es in den Einstellungen ein oder schreib deine Antworten.";
+"trainer.mic.settings" = "Einstellungen öffnen";
+
+"trainer.speech.downloading" = "Spracherkennung wird geladen: %d %%";
+"trainer.speech.downloading.text" = "Nur dieses eine Mal. Solange kannst du schreiben.";
+"trainer.speech.network" = "Beim ersten Mal brauchst du Internet.";
+"trainer.speech.unsupported" = "Dieses Handy erkennt diese Sprache nicht. Schreib deine Antworten.";
+"trainer.speech.nothing" = "Ich konnte dich nicht hören. Sprich näher am Mikrofon.";
+"trainer.speech.noise" = "Hier ist es laut. Halte das Handy näher oder schreib.";
+"trainer.speech.paused" = "Pause. Tippe, um weiterzusprechen.";
+
+"trainer.voice.missing" = "Dieses Handy hat keine Stimme für diese Sprache.";
+"trainer.voice.better" = "Eine bessere Stimme gibt es in den iPhone-Einstellungen";
+"trainer.voice.listen" = "Anhören";
+
+"trainer.error.offline.title" = "Kein Internet";
+"trainer.error.offline.text" = "Das Gespräch kann warten. Aufgaben gehen auch so.";
+"trainer.error.failed" = "Es kam keine Antwort. Deine Worte sind noch da.";
+"trainer.error.unavailable" = "Der Trainer ist gerade nicht verfügbar. Aufgaben gehen.";
+"trainer.error.closed" = "Dieses Gespräch ist vorbei.";
+"trainer.error.retry" = "Nochmal versuchen";
+
+"trainer.account.title" = "Für Gespräche brauchst du ein Konto";
+"trainer.account.text" = "Aufgaben sind für alle offen.";
+
+"trainer.task.quiz" = "Wie sagt man das?";
+"trainer.task.gap" = "Setz das Wort ein";
+"trainer.task.order" = "Ordne die Wörter";
+"trainer.task.speak" = "Hör zu und sprich nach";
+"trainer.task.check" = "Prüfen";
+"trainer.task.next" = "Weiter";
+"trainer.task.skip" = "Überspringen";
+"trainer.task.right" = "Richtig";
+"trainer.task.almost" = "Fast. Richtig ist:";
+"trainer.task.progress" = "Aufgabe %d von %d";
+"trainer.task.done.title" = "Geschafft!";
+"trainer.task.done.text" = "Richtig: %d von %d. Den Rest üben wir später.";
+"trainer.task.possible" = "Auch möglich? Bei uns war es:";
+"trainer.task.order.hint" = "Tippe die Wörter nacheinander an";
+
+"trainer.heard.title" = "Das hat das Handy gehört";
+"trainer.heard.all" = "Alle Wörter waren klar";
+"trainer.heard.some" = "Sag die grauen Wörter nochmal";
+"trainer.heard.note" = "Das ist keine Note für die Aussprache: Auch Lärm stört.";
+
+"trainer.summary.loading" = "Ich fasse zusammen…";
+"trainer.summary.title" = "Gespräch beendet";
+"trainer.summary.answers" = "Antworten";
+"trainer.summary.clean" = "Ohne Korrektur";
+"trainer.summary.minutes" = "Minuten";
+"trainer.summary.score" = "Bereit fürs Gespräch";
+"trainer.summary.well" = "Das lief gut";
+"trainer.summary.practise" = "Übe das";
+"trainer.summary.words" = "Neue Wörter";
+"trainer.summary.words_note" = "Sie kommen morgen zum Üben zurück.";
+"trainer.summary.ai_note" = "Von einer KI geschrieben, Fehler sind möglich.";
+"trainer.summary.tasks" = "Fehler üben";
+"trainer.summary.again" = "Noch ein Gespräch";
+"trainer.summary.failed" = "Die Zusammenfassung wurde nicht geladen. Deine Korrekturen sind hier.";
+"trainer.summary.transcript" = "Das ganze Gespräch";
+
+"trainer.consent.title" = "Gesagtes an OpenAI senden?";
+"trainer.consent.text" = "Dein Handy erkennt deine Stimme selbst, niemand bekommt eine Aufnahme. Der Text deiner Antworten geht über unseren Server an die KI von OpenAI, damit sie antwortet und korrigiert. Beim Vorstellungsgespräch bekommt sie auch den Text der Stelle und den Kurztext aus deinem Lebenslauf. OpenAI darf den Text bis zu 30 Tage aufbewahren, um Missbrauch zu erkennen. Wir speichern das Gespräch nicht. Nenn bitte keine echten Ausweisnummern, Adressen oder Diagnosen.";
+
+"trainer.paywall.title" = "Sprich jeden Tag";
+"trainer.paywall.text" = "Mit Plus warten jeden Tag neue Gespräche.";
+"trainer.paywall.usage" = "Die Gratis-Gespräche dieser Woche sind aufgebraucht";
+"trainer.paywall.benefit" = "Deutsch laut üben";
+"trainer.paywall.benefit.text" = "Jeden Tag Gespräche und Interviews";
+
+"trainer.resume" = "Gespräch fortsetzen";
+"trainer.resume.answers" = "Antworten: %d von %d";
+
+"trainer.glossary" = "Glossar";
+"trainer.glossary.text" = "Wörter aus den Ratgebern";
+"trainer.glossary.add" = "Wörter aus dem Glossar holen: %d";
+
+"trainer.office_phrases" = "Sätze fürs Amt";
+"trainer.office_phrases.text" = "Was du dort sagst";
+
+"trainer.not_yet.title" = "Gespräche sind noch nicht offen";
+"trainer.not_yet.text" = "Aufgaben, Wörter und das Wortspiel gehen schon.";
+"trainer.not_yet.written" = "Du kannst die Fragen schriftlich beantworten und bekommst Tipps.";
+
+"trainer.language.de" = "Deutsch";
+"trainer.language.fr" = "Französisch";
+"trainer.language.it" = "Italienisch";
+"trainer.language.en" = "Englisch";
+"trainer.language.uk" = "Ukrainisch";

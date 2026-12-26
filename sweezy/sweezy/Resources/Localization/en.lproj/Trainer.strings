@@ -1,0 +1,230 @@
+/* Speaking trainer. Read with "key".trainer, see Core/Trainer/TrainerText.swift. */
+
+"trainer.section" = "German and interviews";
+
+"trainer.tool.speak.title" = "Speak German";
+"trainer.tool.speak.note" = "A 5-minute conversation";
+"trainer.tool.interview.title" = "Job interview";
+"trainer.tool.interview.note" = "Practise out loud";
+"trainer.tool.tasks.note" = "Tasks and words";
+
+"trainer.home.title" = "Start speaking German";
+"trainer.home.text" = "You talk, I answer and correct you.";
+"trainer.home.words" = "Words for today: %d";
+"trainer.home.text_tasks" = "Tasks, words and a daily word game.";
+
+"trainer.title" = "German trainer";
+
+"trainer.subtitle" = "Speak out loud. Mistakes are fine here.";
+
+"trainer.door.speak.text" = "Doctor, flat, office, shop, school";
+"trainer.door.interview.text" = "For a vacancy or just to practise";
+
+"trainer.week.title" = "This week";
+"trainer.week.days" = "Days practised: %d";
+"trainer.week.empty" = "Start with one conversation.";
+"trainer.week.done" = "%@, practised";
+
+"trainer.words.title" = "Words from your talks";
+"trainer.words.due" = "To repeat today: %d";
+"trainer.words.none" = "Nothing left for today.";
+"trainer.words.empty" = "Words show up here after a conversation.";
+"trainer.words.start" = "Repeat";
+"trainer.words.all" = "All words";
+"trainer.words.next" = "Next time: %@";
+"trainer.words.learned" = "Learned";
+"trainer.words.delete" = "Delete";
+
+"trainer.tasks.title" = "Short tasks";
+"trainer.tasks.text" = "They work offline too";
+
+"trainer.game.title" = "Word of the day";
+"trainer.game.text" = "Guess the German word";
+
+"trainer.last.title" = "Last conversation";
+"trainer.last.delete" = "Delete conversation";
+
+"trainer.quota.free" = "Conversations left this week: %d of %d";
+"trainer.quota.plus" = "Conversations left today: %d of %d";
+"trainer.quota.free_empty.title" = "No free conversations left this week";
+"trainer.quota.free_empty.text" = "You get new ones on Monday. With Plus, conversations a day: %d.";
+"trainer.quota.plus_empty.title" = "That's it for today's conversations";
+"trainer.quota.plus_empty.text" = "New ones tomorrow. Tasks and words stay open.";
+"trainer.quota.see_plus" = "See Plus";
+"trainer.quota.do_tasks" = "Go to tasks";
+
+"trainer.scenes.title" = "Where are you today?";
+
+"trainer.level.title" = "Level";
+"trainer.level.a1" = "First phrases";
+"trainer.level.a2" = "Simple everyday talk";
+"trainer.level.b1" = "Most everyday topics";
+"trainer.level.b2" = "Free conversation";
+
+"trainer.scene.doctor" = "At the doctor's";
+"trainer.scene.landlord" = "Renting a flat";
+"trainer.scene.office.ch" = "At the Gemeinde";
+"trainer.scene.office.de" = "At the Bürgeramt";
+"trainer.scene.office.at" = "At the Magistrat";
+"trainer.scene.work" = "At work";
+"trainer.scene.shop" = "In a shop";
+"trainer.scene.school" = "Kindergarten and school";
+"trainer.scene.phone" = "Phone call";
+"trainer.scene.done" = "Done: %d";
+
+"trainer.brief.goal" = "Your goal";
+"trainer.brief.phrases" = "Useful phrases";
+"trainer.brief.start" = "Start talking";
+"trainer.brief.tasks_first" = "Tasks first";
+"trainer.brief.note" = "This is a role play. It doesn't replace advice from a doctor or an office.";
+
+"trainer.interview.title" = "Interview trainer";
+"trainer.interview.text" = "Answer a few questions. I'll show you how to say it better.";
+"trainer.interview.job" = "For which job?";
+"trainer.interview.job_placeholder" = "For example, sales";
+"trainer.interview.job.sales" = "Sales";
+"trainer.interview.job.care" = "Care";
+"trainer.interview.job.kitchen" = "Kitchen";
+"trainer.interview.job.cleaning" = "Cleaning";
+"trainer.interview.job.warehouse" = "Warehouse";
+"trainer.interview.job.office" = "Office";
+"trainer.interview.language" = "Interview language";
+"trainer.interview.use_cv" = "Use the summary from my CV";
+"trainer.interview.start" = "Start the interview";
+"trainer.interview.written" = "Answer in writing";
+"trainer.interview.vacancy" = "Your vacancy";
+"trainer.interview.recommended" = "Recommended";
+
+"trainer.talk.tap" = "Tap and speak";
+"trainer.talk.listening" = "Listening… Tap when you're done.";
+"trainer.talk.speaking" = "You can answer right away.";
+"trainer.talk.thinking" = "Thinking…";
+"trainer.talk.slow" = "One moment…";
+"trainer.talk.seconds_left" = "%d s left";
+"trainer.talk.send" = "Send";
+"trainer.talk.edit" = "Edit text";
+"trainer.talk.say_again" = "Say it again";
+"trainer.talk.type" = "Type";
+"trainer.talk.type_placeholder" = "Type your answer";
+"trainer.talk.speak" = "Speak";
+"trainer.talk.hint" = "What can I say?";
+"trainer.talk.translate" = "Translation";
+"trainer.talk.replay" = "Again";
+"trainer.talk.slower" = "Slower";
+"trainer.talk.voice_on" = "Voice on";
+"trainer.talk.voice_off" = "Voice off";
+"trainer.talk.progress" = "Answer %d of %d";
+"trainer.talk.partner" = "Partner";
+"trainer.talk.you" = "You";
+"trainer.talk.check" = "This is what the phone heard. Is it right?";
+"trainer.talk.answer" = "Your answer";
+
+"trainer.leave.title" = "End the conversation?";
+"trainer.leave.text" = "The summary covers what you've said so far.";
+"trainer.leave.summary" = "Show summary";
+"trainer.leave.exit" = "Leave without summary";
+"trainer.leave.stay" = "Keep talking";
+
+"trainer.fix.title" = "Better like this";
+"trainer.fix.why" = "Why";
+"trainer.fix.good" = "Well said";
+"trainer.fix.tip" = "Tip";
+"trainer.fix.repeat" = "Repeat it";
+"trainer.fix.flag" = "This correction is wrong";
+"trainer.fix.flagged" = "Thanks, removed.";
+"trainer.fix.more" = "More";
+
+"trainer.notice.advice" = "This is only practice. Ask a doctor or the office for real advice.";
+"trainer.notice.emergency" = "This is only practice. If someone is in danger, call 112.";
+"trainer.notice.call" = "Call 112";
+
+"trainer.mic.denied.title" = "The microphone is off";
+"trainer.mic.denied.text" = "Turn it on in Settings or type your answers.";
+"trainer.mic.settings" = "Open Settings";
+
+"trainer.speech.downloading" = "Downloading speech recognition: %d%%";
+"trainer.speech.downloading.text" = "Only this once. You can type for now.";
+"trainer.speech.network" = "The first time needs internet.";
+"trainer.speech.unsupported" = "This phone can't recognise this language. Type your answers.";
+"trainer.speech.nothing" = "I couldn't hear you. Try closer to the microphone.";
+"trainer.speech.noise" = "It's noisy here. Hold the phone closer or type.";
+"trainer.speech.paused" = "Paused. Tap to go on.";
+
+"trainer.voice.missing" = "This phone has no voice for this language.";
+"trainer.voice.better" = "You can download a better voice in iPhone Settings";
+"trainer.voice.listen" = "Listen";
+
+"trainer.error.offline.title" = "No internet";
+"trainer.error.offline.text" = "The conversation can wait. Tasks work without it.";
+"trainer.error.failed" = "No answer came back. Your words are still here.";
+"trainer.error.unavailable" = "The trainer isn't available right now. Tasks still work.";
+"trainer.error.closed" = "This conversation is over.";
+"trainer.error.retry" = "Try again";
+
+"trainer.account.title" = "You need an account for conversations";
+"trainer.account.text" = "Tasks are open to everyone.";
+
+"trainer.task.quiz" = "How do you say this?";
+"trainer.task.gap" = "Fill in the word";
+"trainer.task.order" = "Put the words in order";
+"trainer.task.speak" = "Listen and repeat";
+"trainer.task.check" = "Check";
+"trainer.task.next" = "Next";
+"trainer.task.skip" = "Skip";
+"trainer.task.right" = "That's right";
+"trainer.task.almost" = "Almost. The right answer:";
+"trainer.task.progress" = "Task %d of %d";
+"trainer.task.done.title" = "Done!";
+"trainer.task.done.text" = "Right: %d of %d. We'll repeat the rest later.";
+"trainer.task.possible" = "Also possible? We had:";
+"trainer.task.order.hint" = "Tap the words one by one";
+
+"trainer.heard.title" = "What the phone heard";
+"trainer.heard.all" = "Every word was clear";
+"trainer.heard.some" = "Say the grey words again";
+"trainer.heard.note" = "This isn't a pronunciation grade: noise matters too.";
+
+"trainer.summary.loading" = "Putting the summary together…";
+"trainer.summary.title" = "Conversation finished";
+"trainer.summary.answers" = "Answers";
+"trainer.summary.clean" = "Without corrections";
+"trainer.summary.minutes" = "Minutes";
+"trainer.summary.score" = "Interview readiness";
+"trainer.summary.well" = "What went well";
+"trainer.summary.practise" = "Practise this";
+"trainer.summary.words" = "New words";
+"trainer.summary.words_note" = "They come back tomorrow for practice.";
+"trainer.summary.ai_note" = "Written by AI, so it can be wrong.";
+"trainer.summary.tasks" = "Practise the mistakes";
+"trainer.summary.again" = "Another conversation";
+"trainer.summary.failed" = "The summary didn't load. Your corrections are here.";
+"trainer.summary.transcript" = "The whole conversation";
+
+"trainer.consent.title" = "Send what you say to OpenAI?";
+"trainer.consent.text" = "Your phone recognises your voice itself, nobody gets a recording. The text of your answers goes through our server to the AI of OpenAI so it can answer and correct you. For an interview it also gets the vacancy text and the summary from your CV. OpenAI may keep the text for up to 30 days to detect abuse. We don't store the conversation. Please don't say real document numbers, addresses or diagnoses.";
+
+"trainer.paywall.title" = "Speak every day";
+"trainer.paywall.text" = "With Plus, new conversations wait for you every day.";
+"trainer.paywall.usage" = "This week's free conversations are used up";
+"trainer.paywall.benefit" = "German out loud";
+"trainer.paywall.benefit.text" = "Conversations and interviews every day";
+
+"trainer.resume" = "Continue the conversation";
+"trainer.resume.answers" = "Answers: %d of %d";
+
+"trainer.glossary" = "Glossary";
+"trainer.glossary.text" = "Words from the guides";
+"trainer.glossary.add" = "Add words from the glossary: %d";
+
+"trainer.office_phrases" = "Office phrases";
+"trainer.office_phrases.text" = "What to say there";
+
+"trainer.not_yet.title" = "Conversations aren't open yet";
+"trainer.not_yet.text" = "Tasks, words and the word game already work.";
+"trainer.not_yet.written" = "You can answer the questions in writing and get tips.";
+
+"trainer.language.de" = "German";
+"trainer.language.fr" = "French";
+"trainer.language.it" = "Italian";
+"trainer.language.en" = "English";
+"trainer.language.uk" = "Ukrainian";

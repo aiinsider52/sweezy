@@ -139,6 +139,9 @@ final class CVDraft: ObservableObject {
         stored(owner(email: email)).map { $0 != CVResume() } ?? false
     }
 
+    /// The CV as it lies on this phone, for pages that only read it.
+    static func saved(email: String) -> CVResume? { stored(owner(email: email)) }
+
     private static func stored(_ owner: String) -> CVResume? {
         let key = key(owner)
         guard var cv = ProtectedLocalStore.data(for: key, migratingFrom: key).flatMap({ try? JSONDecoder().decode(CVResume.self, from: $0) }) else { return nil }

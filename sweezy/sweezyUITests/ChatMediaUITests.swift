@@ -203,7 +203,9 @@ final class ChatMediaUITests: XCTestCase {
         XCTAssertEqual(voices.count, before)
 
         // To the left: gone.
-        let start = microphone.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        // A fixed place, like a finger that stays there: right after a recording XCTest still reads the frame of the moving row.
+        let place = microphone.frame
+        let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: place.midX, dy: place.midY))
         start.press(forDuration: 1.5, thenDragTo: start.withOffset(CGVector(dx: -180, dy: 0)))
         XCTAssertFalse(app.buttons["chat.voice.send"].exists)
         XCTAssertEqual(voices.count, before)
@@ -281,6 +283,8 @@ final class ChatMediaUITests: XCTestCase {
             keep(app, "\(screen)-2")
             app.buttons["chat.guard.help"].tap()
             XCTAssertTrue(app.staticTexts["116 111"].waitForExistence(timeout: 3))
+            // On a small phone too, without scrolling.
+            wait(for: [expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: app.staticTexts["116 111"])], timeout: 4)
             keep(app, "\(screen)-help")
             app.terminate()
         }
@@ -304,5 +308,7 @@ final class ChatMediaUITests: XCTestCase {
         let guardApp = launch("guard-received", large: true)
         XCTAssertTrue(guardApp.buttons["chat.guard.next"].waitForExistence(timeout: 20))
         keep(guardApp, "large-guard")
+        guardApp.buttons["chat.guard.help"].tap()
+        keep(guardApp, "large-guard-help")
     }
 }

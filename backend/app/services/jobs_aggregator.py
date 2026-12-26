@@ -34,6 +34,7 @@ log = get_logger(module="jobs")
 settings = get_settings()
 _TAG_RE = re.compile(r"<[^>]+>")
 _SPACE_RE = re.compile(r"\s+")
+_URL_PATH_RE = re.compile(r"(https?://[^/\s'\"]+)/[^\s'\"]*")
 _TRACKING_PARAMS = {
     "utm_source",
     "utm_medium",
@@ -373,7 +374,79 @@ def _csv_env(name: str) -> list[str]:
     ]
 
 
-async def _fetch_jooble(client: httpx.AsyncClient) -> list[NormalizedJob]:
+# A free Jooble key allows 100 requests per UTC day. The day is cut into four slots, one sync per
+# slot, and each sync asks for the next part of the list of queries. The slot number comes from the
+# clock and the last start is already stored, so a restart cannot spend the limit twice.
+_JOOBLE_SLOT_SECONDS = 6 * 3600
+_JOOBLE_SLOTS_PER_DAY = 86_400 // _JOOBLE_SLOT_SECONDS
+_JOOBLE_COUNTRIES = {"CH": "Switzerland", "DE": "Germany", "AT": "Austria"}
+
+
+def _jooble_slot(moment: datetime) -> int:
+    return int(_aware(moment).timestamp()) // _JOOBLE_SLOT_SECONDS
+
+
+def _jooble_requests_per_sync() -> int:
+    try:
+        daily = int(os.getenv("JOOBLE_DAILY_REQUESTS", "96"))
+    except ValueError:
+        daily = 96
+    return max(1, daily // _JOOBLE_SLOTS_PER_DAY)
+
+
+def _jooble_plan() -> list[tuple[str, str, int]]:
+    """Every (country, query, page) to ask, first pages first: they hold the newest vacancies."""
+    pages = max(1, min(int(os.getenv("JOOBLE_SYNC_PAGES", "5")), 20))
+    countries = [
+        code.upper()
+        for code in (_csv_env("JOBS_COUNTRIES") or ["CH", "DE", "AT"])
+        if code.upper() in _JOOBLE_COUNTRIES
+    ]
+    return [
+        (country, query, page)
+        for page in range(1, pages + 1)
+        for query in (_csv_env("JOOBLE_SYNC_QUERIES") or [""])
+        for country in countries
+    ]
+
+
+def _jooble_stale_after() -> timedelta:
+    """Two full rounds of the plan, at least three days: one missed sync must not hide a vacancy."""
+    rounds = math.ceil(len(_jooble_plan()) / _jooble_requests_per_sync())
+    return max(timedelta(hours=72), timedelta(seconds=2 * rounds * _JOOBLE_SLOT_SECONDS))
+
+
+def _aware(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def _without_secrets(text: str) -> str:
+    """Cut every address down to its host: Jooble's key is part of the path."""
+    text = _URL_PATH_RE.sub(r"\1/...", text)
+    key = (os.getenv("JOOBLE_API_KEY") or "").strip()
+    return text.replace(key, "***") if key else text
+
+
+def _clean_stored_errors(db: Session) -> None:
+    """Rows written before the texts were cleaned still hold the address with the key."""
+    for state in db.execute(select(JobProviderState)).scalars().all():
+        if state.last_error and _without_secrets(state.last_error) != state.last_error:
+            state.last_error = _without_secrets(state.last_error)
+    db.commit()
+
+
+def _error_text(exc: Exception) -> str:
+    """Text for logs, the database and the admin."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        code = exc.response.status_code
+        hint = ", request limit reached" if code == 429 else ""
+        return f"HTTP {code} from {exc.request.url.host}{hint}"
+    return _without_secrets(str(exc) or type(exc).__name__)
+
+
+async def _fetch_jooble(
+    client: httpx.AsyncClient, now: datetime | None = None
+) -> list[NormalizedJob]:
     key = (os.getenv("JOOBLE_API_KEY") or "").strip()
     if not key:
         raise RuntimeError("JOOBLE_API_KEY is not configured")
@@ -384,80 +457,91 @@ async def _fetch_jooble(client: httpx.AsyncClient) -> list[NormalizedJob]:
     )
     if not base_url.startswith("https://"):
         raise RuntimeError("JOOBLE_API_BASE_URL must use HTTPS")
-    pages = max(1, min(int(os.getenv("JOOBLE_SYNC_PAGES", "5")), 20))
     per_page = max(10, min(int(os.getenv("JOOBLE_RESULTS_PER_PAGE", "50")), 100))
-    queries = _csv_env("JOOBLE_SYNC_QUERIES") or [""]
-    countries = [
-        code.upper()
-        for code in (_csv_env("JOBS_COUNTRIES") or ["CH", "DE", "AT"])
-        if code.upper() in _COUNTRY_LOCATIONS
-    ]
-    country_locations = {"CH": "Switzerland", "DE": "Germany", "AT": "Austria"}
+    plan = _jooble_plan()
+    per_sync = min(_jooble_requests_per_sync(), len(plan))
+    start = _jooble_slot(now or datetime.now(timezone.utc)) * per_sync
     output: list[NormalizedJob] = []
-    for country in countries:
-        for query in queries:
-            for page in range(1, pages + 1):
-                response = await client.post(
-                    f"{base_url}/{key}",
-                    json={
-                        "keywords": query,
-                        "location": country_locations[country],
-                        "radius": "80",
-                        "page": str(page),
-                        "ResultOnPage": str(per_page),
-                        "SearchMode": "0",
-                        "companysearch": "false",
-                    },
+    problem: str | None = None
+    failures = 0
+    for offset in range(per_sync):
+        country, query, page = plan[(start + offset) % len(plan)]
+        try:
+            response = await client.post(
+                f"{base_url}/{key}",
+                json={
+                    "keywords": query,
+                    "location": _JOOBLE_COUNTRIES[country],
+                    "radius": "80",
+                    "page": str(page),
+                    "ResultOnPage": str(per_page),
+                    "SearchMode": "0",
+                    "companysearch": "false",
+                },
+            )
+            response.raise_for_status()
+            rows = response.json().get("jobs") or []
+        except (httpx.HTTPError, ValueError) as exc:
+            # What already came in is kept. A refused key or a dead service is not asked again.
+            problem = _error_text(exc)
+            failures += 1
+            refused = isinstance(exc, httpx.HTTPStatusError) and exc.response.status_code in {
+                401,
+                403,
+                429,
+            }
+            if refused or failures >= 3:
+                break
+            continue
+        failures = 0
+        for row in rows:
+            title = _clean_text(row.get("title"), 300) or ""
+            url = str(row.get("link") or "")
+            if not title or not url:
+                continue
+            description = _clean_text(row.get("snippet"), 30_000)
+            location = _clean_text(row.get("location"), 300)
+            salary_text = _clean_text(row.get("salary"), 180)
+            salary_min, salary_max, salary_period = _parse_salary(salary_text)
+            permits, no_experience, degree, recognition = _infer_requirements(
+                f"{title} {description or ''}"
+            )
+            output.append(
+                NormalizedJob(
+                    source="jooble",
+                    source_job_id=_source_id(
+                        "jooble", row.get("id"), url, title, row.get("company")
+                    ),
+                    title=title,
+                    company=_clean_text(row.get("company"), 250),
+                    apply_url=url,
+                    description=description,
+                    snippet=_clean_text(description, 1200),
+                    location=location,
+                    country=country,
+                    canton=_infer_subdivision(country, location),
+                    employment_type=_clean_text(row.get("type"), 60),
+                    workplace_type=_infer_workplace(f"{title} {description or ''}"),
+                    salary_text=salary_text,
+                    salary_min=salary_min,
+                    salary_max=salary_max,
+                    salary_currency=_salary_currency(
+                        salary_text, "CHF" if country == "CH" else "EUR"
+                    ),
+                    salary_period=salary_period,
+                    languages=_infer_languages(description or ""),
+                    permit_requirements=permits,
+                    no_experience_required=no_experience,
+                    degree_required=degree,
+                    recognition_required=recognition,
+                    posted_at=_parse_date(row.get("updated")),
+                    source_updated_at=_parse_date(row.get("updated")),
                 )
-                response.raise_for_status()
-                payload = response.json()
-                rows = payload.get("jobs") or []
-                for row in rows:
-                    title = _clean_text(row.get("title"), 300) or ""
-                    url = str(row.get("link") or "")
-                    if not title or not url:
-                        continue
-                    description = _clean_text(row.get("snippet"), 30_000)
-                    location = _clean_text(row.get("location"), 300)
-                    salary_text = _clean_text(row.get("salary"), 180)
-                    salary_min, salary_max, salary_period = _parse_salary(salary_text)
-                    permits, no_experience, degree, recognition = _infer_requirements(
-                        f"{title} {description or ''}"
-                    )
-                    output.append(
-                        NormalizedJob(
-                            source="jooble",
-                            source_job_id=_source_id(
-                                "jooble", row.get("id"), url, title, row.get("company")
-                            ),
-                            title=title,
-                            company=_clean_text(row.get("company"), 250),
-                            apply_url=url,
-                            description=description,
-                            snippet=_clean_text(description, 1200),
-                            location=location,
-                            country=country,
-                            canton=_infer_subdivision(country, location),
-                            employment_type=_clean_text(row.get("type"), 60),
-                            workplace_type=_infer_workplace(f"{title} {description or ''}"),
-                            salary_text=salary_text,
-                            salary_min=salary_min,
-                            salary_max=salary_max,
-                            salary_currency=_salary_currency(
-                                salary_text, "CHF" if country == "CH" else "EUR"
-                            ),
-                            salary_period=salary_period,
-                            languages=_infer_languages(description or ""),
-                            permit_requirements=permits,
-                            no_experience_required=no_experience,
-                            degree_required=degree,
-                            recognition_required=recognition,
-                            posted_at=_parse_date(row.get("updated")),
-                            source_updated_at=_parse_date(row.get("updated")),
-                        )
-                    )
-                if len(rows) < per_page:
-                    break
+            )
+    if problem and not output:
+        raise RuntimeError(problem)
+    if problem:
+        log.warning("jooble_sync_incomplete", error=problem, count=len(output))
     return output
 
 
@@ -668,8 +752,10 @@ _PROVIDERS = {
 }
 
 
-def _provider_state(db: Session, provider: str) -> JobProviderState:
-    state = db.get(JobProviderState, provider)
+def _provider_state(
+    db: Session, provider: str, *, lock: bool = False
+) -> JobProviderState:
+    state = db.get(JobProviderState, provider, with_for_update=lock, populate_existing=lock)
     if state is None:
         state = JobProviderState(provider=provider)
         db.add(state)
@@ -793,8 +879,13 @@ async def translate_job_description(
 
 
 def _expire_stale(db: Session, now: datetime) -> int:
-    stale_hours = max(24, int(os.getenv("JOBS_STALE_AFTER_HOURS", "48")))
-    cutoff = now - timedelta(hours=stale_hours)
+    stale = timedelta(hours=max(24, int(os.getenv("JOBS_STALE_AFTER_HOURS", "48"))))
+    cutoff = now - stale
+    states = {
+        state.provider: state
+        for state in db.execute(select(JobProviderState)).scalars().all()
+    }
+    jooble_stale = max(stale, _jooble_stale_after())
     rows = (
         db.execute(
             select(Job).where(
@@ -806,9 +897,21 @@ def _expire_stale(db: Session, now: datetime) -> int:
         .scalars()
         .all()
     )
+    expired = 0
     for job in rows:
-        job.status = "expired"
-    return len(rows)
+        provider = job.source.partition(":")[0]
+        state = states.get(provider)
+        # A vacancy ages only while its source answers: an outage says nothing about vacancies.
+        seen_until = now
+        if state is not None and state.configured:
+            if state.last_success_at is None:
+                continue
+            seen_until = min(now, _aware(state.last_success_at))
+        window = jooble_stale if provider == "jooble" else stale
+        if _aware(job.last_seen_at) < seen_until - window:
+            job.status = "expired"
+            expired += 1
+    return expired
 
 
 def _matches_alert(job: Job, alert: JobAlert) -> bool:
@@ -881,6 +984,7 @@ async def sync_jobs(
     names = provider_names or list(_PROVIDERS)
     result: dict[str, Any] = {"providers": {}, "expired": 0, "notifications": 0}
     new_jobs: list[Job] = []
+    _clean_stored_errors(db)
     async with httpx.AsyncClient(
         timeout=httpx.Timeout(30, connect=10), follow_redirects=True
     ) as client:
@@ -889,8 +993,22 @@ async def sync_jobs(
                 result["providers"][name] = {"status": "unknown"}
                 continue
             configured, fetcher = _PROVIDERS[name]
-            state = _provider_state(db, name)
+            state = _provider_state(db, name, lock=True)
             state.configured = configured()
+            if (
+                name == "jooble"
+                and state.configured
+                and state.last_started_at is not None
+                and _jooble_slot(state.last_started_at) >= _jooble_slot(now)
+            ):
+                next_slot = (_jooble_slot(now) + 1) * _JOOBLE_SLOT_SECONDS
+                result["providers"][name] = {
+                    "status": "waiting",
+                    "count": 0,
+                    "next_sync_at": datetime.fromtimestamp(next_slot, timezone.utc).isoformat(),
+                }
+                db.commit()
+                continue
             state.last_started_at = now
             if not state.configured:
                 state.status = "disabled"
@@ -922,14 +1040,15 @@ async def sync_jobs(
                 state.configured = True
                 state.status = "error"
                 state.last_error_at = now
-                state.last_error = str(exc)[:500]
+                error = _error_text(exc)
+                state.last_error = error[:500]
                 state.consecutive_failures += 1
                 db.commit()
-                log.error("job_provider_sync_failed", provider=name, error=str(exc))
+                log.error("job_provider_sync_failed", provider=name, error=error)
                 result["providers"][name] = {
                     "status": "error",
                     "count": 0,
-                    "error": str(exc)[:200],
+                    "error": error[:200],
                 }
     result["expired"] = _expire_stale(db, now)
     result["notifications"] = _enqueue_alerts(db, new_jobs, now)
@@ -957,7 +1076,11 @@ def provider_health(
                 else ("pending" if is_configured else "disabled"),
                 last_success_at=row.last_success_at if row else None,
                 last_item_count=row.last_item_count if row else 0,
-                message=(row.last_error if include_errors else "Provider sync failed")
+                message=(
+                    _without_secrets(row.last_error or "")
+                    if include_errors
+                    else "Provider sync failed"
+                )
                 if row and row.status == "error"
                 else None,
             )
@@ -1303,5 +1426,5 @@ async def jobs_sync_worker() -> None:
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001 - worker must survive transient provider failures
-            log.error("jobs_sync_failed", error=str(exc))
+            log.error("jobs_sync_failed", error=_error_text(exc))
         await asyncio.sleep(interval)

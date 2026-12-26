@@ -209,6 +209,7 @@ struct TrainerListenerLine: View {
 /// The lower half of the conversation: what the phone hears, and one big button.
 struct TrainerTalkPanel: View {
     @ObservedObject var conversation: TrainerConversation
+    let finish: () -> Void
     let openTasks: () -> Void
     let openPlus: () -> Void
     @State private var showsHints = false
@@ -218,17 +219,21 @@ struct TrainerTalkPanel: View {
 
     private typealias Phase = TrainerConversation.Phase
     private var phase: TrainerConversation.Phase { conversation.phase }
-    private var isTyping: Bool { phase == .typing }
+    /// Whoever types keeps the field and the keyboard, also while the partner thinks and speaks.
+    private var isTyping: Bool { phase == .typing || (conversation.answersByKeyboard && (phase == .sending || phase == .partnerSpeaking)) }
+    /// The correction is read first. The button brings the next question at once.
+    private var isHolding: Bool { conversation.heldID != nil }
 
     var body: some View {
         VStack(spacing: 14) {
             if conversation.listenerState.needsTyping, isTyping { TrainerListenerLine(state: conversation.listenerState) }
             if showsHints, !conversation.hints.isEmpty { hints }
-            switch phase {
-            case .typing: field
-            case .failed(let error): failure(error)
-            case .finished: end
-            default: talk
+            if isTyping { field } else {
+                switch phase {
+                case .failed(let error): failure(error)
+                case .finished: end
+                default: talk
+                }
             }
         }
         .padding(.horizontal, 20)
@@ -239,8 +244,8 @@ struct TrainerTalkPanel: View {
         .background { TrainerPanelBackground() }
         .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.86), value: phase)
         .animation(reduceMotion ? nil : .spring(response: 0.38, dampingFraction: 0.86), value: showsHints)
+        .onChange(of: isTyping) { _, isTyping in isWriting = isTyping }
         .onChange(of: phase) { _, phase in
-            isWriting = phase == .typing
             if phase == .sending || phase == .listening { showsHints = false }
         }
         .task(id: phase) {
@@ -306,7 +311,7 @@ struct TrainerTalkPanel: View {
         case .sending:
             big((conversation.isSlow ? "trainer.talk.slow" : "trainer.talk.thinking").trainer)
         case .partnerSpeaking:
-            big("trainer.talk.speaking".trainer)
+            big((isHolding ? "trainer.fix.title" : "trainer.talk.speaking").trainer)
         default:
             VStack(spacing: 6) {
                 if let note = conversation.note { big(text(note)) } else { big("trainer.talk.tap".trainer) }
@@ -346,7 +351,7 @@ struct TrainerTalkPanel: View {
         case .listening: return "stop.fill"
         case .reviewing: return "arrow.up"
         case .sending: return "ellipsis"
-        default: return "mic.fill"
+        default: return isHolding ? "arrow.right" : "mic.fill"
         }
     }
 
@@ -355,7 +360,7 @@ struct TrainerTalkPanel: View {
         case .listening: return "trainer.talk.listening".trainer
         case .reviewing: return "trainer.talk.send".trainer
         case .sending: return "trainer.talk.thinking".trainer
-        default: return "trainer.talk.tap".trainer
+        default: return isHolding ? "common.next".localized : "trainer.talk.tap".trainer
         }
     }
 
@@ -363,7 +368,7 @@ struct TrainerTalkPanel: View {
         if phase == .reviewing {
             TrainerSideButton(icon: "arrow.counterclockwise", title: "trainer.talk.say_again".trainer, action: conversation.sayAgain)
                 .accessibilityIdentifier("trainer.say_again")
-        } else if phase != .sending, !conversation.hints.isEmpty {
+        } else if phase != .sending, !isHolding, !conversation.hints.isEmpty {
             hintButton
         } else {
             Color.clear.frame(height: 1)
@@ -435,9 +440,11 @@ struct TrainerTalkPanel: View {
                     .frame(minHeight: 52)
                     .background(PaperworkStyle.inkRaised, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
                     .accessibilityIdentifier("trainer.field")
-                let isEmpty = conversation.draft.trimmed.isEmpty
+                let isWaiting = phase == .sending
+                let isEmpty = isWaiting || (!isHolding && conversation.draft.trimmed.isEmpty)
                 Button(action: conversation.mainButton) {
-                    Image(systemName: "arrow.up")
+                    Image(systemName: isWaiting ? "ellipsis" : isHolding ? "arrow.right" : "arrow.up")
+                        .contentTransition(.symbolEffect(.replace))
                         .font(.system(size: 21, weight: .heavy))
                         .foregroundColor(isEmpty ? PaperworkStyle.inkSecondary : .black)
                         .frame(width: 52, height: 52)
@@ -445,14 +452,16 @@ struct TrainerTalkPanel: View {
                 }
                 .buttonStyle(ScaleButtonStyle(scaleAmount: 0.92, hapticStyle: .medium))
                 .disabled(isEmpty)
-                .accessibilityLabel("trainer.talk.send".trainer)
+                .accessibilityLabel(isWaiting ? "trainer.talk.thinking".trainer : isHolding ? "common.next".localized : "trainer.talk.send".trainer)
                 .accessibilityIdentifier("trainer.send")
             }
+            // The same height while the partner thinks, so that nothing jumps.
             HStack(spacing: 10) {
-                if !conversation.hints.isEmpty {
+                if phase == .sending { Color.clear.frame(height: 44) }
+                if !conversation.hints.isEmpty, !isHolding {
                     pill("lightbulb.fill", "trainer.talk.hint".trainer, isOn: showsHints) { showsHints.toggle() }.accessibilityIdentifier("trainer.hint")
                 }
-                if !conversation.listenerState.needsTyping {
+                if !conversation.listenerState.needsTyping, phase != .sending {
                     pill("mic.fill", "trainer.talk.speak".trainer, isOn: false, action: conversation.listen).accessibilityIdentifier("trainer.speak")
                 }
             }
@@ -521,7 +530,7 @@ struct TrainerTalkPanel: View {
             .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .medium))
     }
 
-    private var summaryButton: some View { button("trainer.leave.summary".trainer, .lime, conversation.finish).accessibilityIdentifier("trainer.summary.open") }
+    private var summaryButton: some View { button("trainer.leave.summary".trainer, .lime, finish).accessibilityIdentifier("trainer.summary.open") }
 
     private var end: some View {
         VStack(spacing: 14) {

@@ -263,16 +263,129 @@ final class TrainerUITests: XCTestCase {
     func testNoInternetAndNoFreeConversationsLeaveTasks() throws {
         for script in ["offline", "week", "day"] {
             let app = launch("brief", script: script, more: ["--trainer-agreed"])
-            tap(app.buttons["trainer.brief.start"], timeout: 20)
-            XCTAssertTrue(app.buttons["trainer.obstacle.tasks"].waitForExistence(timeout: 6), script)
-            XCTAssertEqual(app.buttons["trainer.obstacle.plus"].exists, script == "week")
+            if script == "offline" {
+                tap(app.buttons["trainer.brief.start"], timeout: 20)
+                XCTAssertTrue(app.buttons["trainer.obstacle.tasks"].waitForExistence(timeout: 6))
+            } else {
+                // Nothing left: the big button leads to something that works.
+                XCTAssertTrue(app.buttons["trainer.brief.tasks"].waitForExistence(timeout: 20))
+                XCTAssertTrue(app.buttons["trainer.brief.start"].waitForNonExistence(timeout: 6), script)
+                XCTAssertEqual(app.buttons["trainer.brief.plus"].exists, script == "week")
+            }
             pause(0.8)
             keep(app, "obstacle-\(script)")
             if script == "week" {
-                app.buttons["trainer.obstacle.plus"].tap()
+                app.buttons["trainer.brief.plus"].tap()
                 pause(2)
                 keep(app, "paywall")
             }
+            app.terminate()
+            guard script == "day" else { continue }
+            let again = launch("brief", script: script, more: ["--trainer-agreed"])
+            XCTAssertTrue(again.buttons["trainer.brief.start"].waitForNonExistence(timeout: 20))
+            tap(again.buttons["trainer.brief.tasks"], timeout: 20)
+            XCTAssertTrue(again.buttons["trainer.tasks.close"].waitForExistence(timeout: 8))
+        }
+    }
+
+    @MainActor
+    func testAGuestSeesThatConversationsAreClosedBeforeSigningIn() throws {
+        let app = launch("brief", script: "guestclosed")
+        XCTAssertTrue(app.buttons["trainer.brief.tasks"].waitForExistence(timeout: 20))
+        pause(1)
+        keep(app, "guest-closed")
+        tap(app.buttons["trainer.brief.start"])
+        XCTAssertTrue(app.buttons["trainer.obstacle.tasks"].waitForExistence(timeout: 5))
+    }
+
+    // MARK: The stage
+
+    /// Opening, a good answer with the spark, a correction with time to read, and the way of the object to the summary.
+    @MainActor
+    func testFiveAnswersBringTheObjectToTheSummary() throws {
+        let app = launch("stage", script: "long", more: ["--trainer-agreed"])
+        let main = app.buttons["trainer.main"]
+        XCTAssertTrue(main.waitForExistence(timeout: 20))
+        pause(4.4)
+        keep(app, "stage-ready")
+        for answer in 1...5 {
+            main.tap()
+            pause(answer <= 2 ? 3.4 : 2)
+            if answer == 1 { keep(app, "stage-listening") }
+            main.tap()
+            XCTAssertTrue(app.buttons["trainer.heard"].waitForExistence(timeout: 5))
+            pause(0.9)
+            main.tap()
+            XCTAssertTrue(app.otherElements.matching(identifier: answer == 2 ? "trainer.fix" : "trainer.good").element(boundBy: answer == 2 ? 0 : answer > 2 ? answer - 2 : 0)
+                .waitForExistence(timeout: 6), "\(answer)")
+            if answer == 2 {
+                // The question waits until the better sentence has been read.
+                XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "trainer.partner").count, 2)
+                pause(0.9)
+                keep(app, "stage-reading")
+                pause(3)
+                XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "trainer.partner").count, 3)
+                keep(app, "stage-after-reading")
+            } else {
+                pause(1.4)
+                if answer == 1 { keep(app, "stage-speaking") }
+            }
+            pause(2.4)
+        }
+        keep(app, "stage-finished")
+        tap(app.buttons["trainer.summary.open"])
+        XCTAssertTrue(app.buttons["trainer.summary.close"].waitForExistence(timeout: 5))
+        pause(4)
+        keep(app, "stage-summary")
+        app.swipeUp()
+        pause(0.8)
+        keep(app, "stage-summary-scrolled")
+    }
+
+    @MainActor
+    func testTypingKeepsTheKeyboardAndTheStageStill() throws {
+        let app = launch("stage", script: "long", more: ["--trainer-agreed"])
+        tap(app.buttons["trainer.type"], timeout: 20)
+        let field = app.textViews["trainer.field"].exists ? app.textViews["trainer.field"] : app.textFields["trainer.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5) && app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        for answer in 1...2 {
+            field.typeText("Ja, gern.")
+            tap(app.buttons["trainer.send"])
+            XCTAssertTrue(app.keyboards.firstMatch.exists && field.exists)
+            XCTAssertTrue(app.staticTexts.matching(identifier: "trainer.you").element(boundBy: answer - 1).waitForExistence(timeout: 5))
+            pause(1.6)
+            XCTAssertTrue(app.keyboards.firstMatch.exists && field.exists)
+            keep(app, "stage-keyboard-\(answer)")
+        }
+    }
+
+    @MainActor
+    func testTheStageOfEveryScene() throws {
+        for scene in ["doctor", "landlord", "office", "work", "shop", "school", "phone", "interview"] {
+            let app = launch("stage", script: "talk", theme: scene == "shop" ? "dark" : "light", more: ["--trainer-agreed", "--trainer-scene-\(scene)"])
+            XCTAssertTrue(app.buttons["trainer.main"].waitForExistence(timeout: 20), scene)
+            pause(2.2)
+            keep(app, "scene-\(scene)")
+            app.terminate()
+        }
+    }
+
+    /// The pictures of the partner do not exist yet. Drawn shapes take their places here.
+    @MainActor
+    func testTheRigWithDrawnPictures() throws {
+        for (name, size) in [("art", TextSize.normal), ("art-largest", .largest)] {
+            let app = launch("art", script: "talk", size: size, more: ["--trainer-agreed"])
+            let main = app.buttons["trainer.main"]
+            XCTAssertTrue(main.waitForExistence(timeout: 20))
+            pause(2.2)
+            keep(app, "\(name)-ready")
+            main.tap()
+            pause(2)
+            main.tap()
+            XCTAssertTrue(app.buttons["trainer.heard"].waitForExistence(timeout: 5))
+            main.tap()
+            pause(4)
+            keep(app, "\(name)-correction")
             app.terminate()
         }
     }
@@ -324,6 +437,9 @@ final class TrainerUITests: XCTestCase {
             main.tap()
             pause(3)
             keep(app, "\(look.name)-talk-correction")
+            tap(app.buttons["trainer.type"])
+            pause(1.4)
+            keep(app, "\(look.name)-talk-keyboard")
             app.terminate()
 
             let tasks = launch("tasks", script: "talk", language: look.language, theme: look.theme, size: look.size)

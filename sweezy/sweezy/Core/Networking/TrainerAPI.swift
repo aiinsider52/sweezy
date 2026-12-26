@@ -15,8 +15,14 @@ struct TrainerTurn: Equatable {
 protocol TrainerServing {
     /// Also wakes the server while the person is still choosing a scene.
     func quota() async throws -> TrainerQuota
+    /// Asked without an account: is the trainer switched off?
+    func isClosedForEverybody() async -> Bool
     func turn(_ conversation: SavedConversation) async throws -> TrainerTurn
     func summary(_ conversation: SavedConversation) async throws -> TrainerSummary
+}
+
+extension TrainerServing {
+    func isClosedForEverybody() async -> Bool { false }
 }
 
 /// Speaking trainer. The server keeps counters only, so the phone sends the whole conversation every time.
@@ -170,6 +176,13 @@ struct TrainerAPI: TrainerServing {
         // A sleeping server needs up to a minute.
         let data = try await send(URLRequest(url: APIClient.url("ai/trainer"), timeoutInterval: 75), context: "trainer")
         return try JSONDecoder().decode(StatusAnswer.self, from: data).quota.quota
+    }
+
+    /// Without an account. The server answers 503 while the trainer is switched off and 401 otherwise.
+    func isClosedForEverybody() async -> Bool {
+        let request = URLRequest(url: APIClient.url("ai/trainer"), timeoutInterval: 20)
+        guard let (data, response) = try? await URLSession.shared.data(for: request), let status = (response as? HTTPURLResponse)?.statusCode else { return false }
+        return !(200..<300).contains(status) && Self.error(status: status, data: data) == .unavailable
     }
 
     func turn(_ conversation: SavedConversation) async throws -> TrainerTurn {

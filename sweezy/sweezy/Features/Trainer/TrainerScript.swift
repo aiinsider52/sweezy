@@ -8,6 +8,10 @@ struct TrainerScript {
         /// Everything works. Three answers, then the partner says goodbye.
         case talk
         case guest, offline, closed, denied, downloading
+        /// Nobody has signed in and conversations are not open yet.
+        case guestclosed
+        /// Five answers, one of them with a correction. Slow enough to watch.
+        case long
         /// The first request fails, the second one works.
         case failing
         /// The server never answers.
@@ -28,7 +32,7 @@ struct TrainerScript {
             .map { TrainerScript(mode: $0) }
     }()
 
-    var isSignedIn: Bool { mode != .guest }
+    var isSignedIn: Bool { mode != .guest && mode != .guestclosed }
     var isOnline: Bool { mode != .offline }
     var canListen: Bool { mode != .denied }
 
@@ -38,17 +42,26 @@ struct TrainerScript {
             HeardAnswer(text: "Nein, ich nehme keine Medikamente."),
             HeardAnswer(text: "Ja, ich brauche ein Krankschreibung.")
         ]
+        if mode == .long { return ScriptedListener(Self.longAnswers.map { HeardAnswer(text: $0) }, showsLiveText: true) }
         let state: ListenerState = mode == .denied ? .microphoneDenied : mode == .downloading ? .downloading(0.42) : .ready
         return ScriptedListener(answers, state: state, showsLiveText: true)
     }
 
     @MainActor func speaker() -> TrainerSpeaking {
         let speaker = ScriptedSpeaker()
-        speaker.seconds = 0.8
+        speaker.seconds = mode == .long ? 2.6 : 0.8
         return speaker
     }
 
     func server() -> TrainerServing { Server(mode: mode) }
+
+    private static let longAnswers = [
+        "Ich habe drei Jahre im Verkauf gearbeitet.",
+        "Ich kann gut mit Kunden sprechen und ich lerne schnell neue Sache.",
+        "Ich bleibe ruhig und höre zuerst gut zu.",
+        "Ja, am Samstag kann ich arbeiten.",
+        "Vielen Dank für das Gespräch."
+    ]
 
     private struct Server: TrainerServing {
         let mode: Mode
@@ -59,6 +72,8 @@ struct TrainerScript {
         private var quotaNow: TrainerQuota {
             TrainerQuota(isPlus: mode == .day, limit: mode == .day ? 3 : 2, left: mode == .week || mode == .day ? 0 : 2, plusDaily: 3, resetsAt: nil)
         }
+
+        func isClosedForEverybody() async -> Bool { mode == .guestclosed }
 
         func quota() async throws -> TrainerQuota {
             if mode == .closed { throw TrainerError.unavailable }
@@ -72,7 +87,11 @@ struct TrainerScript {
                 throw TrainerError.failed
             }
             var turn = Self.turns[min(conversation.answers.count, Self.turns.count - 1)]
-            if conversation.topic.scene == .interview { turn = Self.interview }
+            if mode == .long {
+                turn = Self.long[min(conversation.answers.count, Self.long.count - 1)]
+            } else if conversation.topic.scene == .interview {
+                turn = Self.interview
+            }
             turn.quota = quotaNow
             return turn
         }
@@ -97,6 +116,28 @@ struct TrainerScript {
                             translation: TrainerSample.text(uk: "Звісно. Одужуйте, до побачення!", en: "Of course. Get well soon, goodbye!", de: ""),
                             correction: TrainerCorrection(better: "Ja, ich brauche eine Krankschreibung.",
                                                           why: TrainerSample.text(uk: "die Krankschreibung, тому «eine».", en: "It is die Krankschreibung, so \"eine\".", de: "Es heisst die Krankschreibung, also «eine».")),
+                            isDone: true)
+            ]
+        }
+
+        private static var long: [TrainerTurn] {
+            [
+                TrainerTurn(reply: "Das klingt gut. Was können Sie besonders gut?",
+                            translation: TrainerSample.text(uk: "Звучить добре. Що ви вмієте особливо добре?", en: "That sounds good. What are you especially good at?", de: ""),
+                            hints: ["Ich kann gut mit Kunden sprechen."]),
+                TrainerTurn(reply: "Schön. Was machen Sie, wenn ein Kunde unzufrieden ist?",
+                            translation: TrainerSample.text(uk: "Чудово. Що ви робите, коли клієнт незадоволений?", en: "Nice. What do you do when a customer is unhappy?", de: ""),
+                            correction: TrainerCorrection(better: "Ich kann gut mit Kunden sprechen und ich lerne schnell neue Sachen.",
+                                                          why: TrainerSample.text(uk: "Кілька речей: neue Sachen.", en: "More than one thing: neue Sachen.", de: "Mehrere Dinge: neue Sachen.")),
+                            hints: ["Ich bleibe ruhig und höre zu."]),
+                TrainerTurn(reply: "Sehr gut. Können Sie auch am Samstag arbeiten?",
+                            translation: TrainerSample.text(uk: "Дуже добре. Ви можете працювати й у суботу?", en: "Very good. Can you also work on Saturdays?", de: ""),
+                            hints: ["Ja, am Samstag kann ich arbeiten."]),
+                TrainerTurn(reply: "Danke. Haben Sie noch eine Frage an uns?",
+                            translation: TrainerSample.text(uk: "Дякую. Маєте ще запитання до нас?", en: "Thank you. Do you have a question for us?", de: ""),
+                            hints: ["Nein, vielen Dank für das Gespräch."]),
+                TrainerTurn(reply: "Danke für das Gespräch. Wir melden uns bald. Auf Wiedersehen!",
+                            translation: TrainerSample.text(uk: "Дякую за розмову. Ми скоро напишемо. До побачення!", en: "Thank you for the talk. We will be in touch soon. Goodbye!", de: ""),
                             isDone: true)
             ]
         }

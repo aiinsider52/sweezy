@@ -6,6 +6,8 @@ struct TrainerSpeakPanel: View {
     /// The conversation has no other place for the sentence. A task shows it on the page.
     var showsSentence = true
     let doneTitle: String
+    /// The partner on the stage listens, too.
+    var onPhase: (SpeakPractice.Phase) -> Void = { _ in }
     /// `nil` if nothing was said.
     let done: (SpokenMatch?) -> Void
     @State private var best: SpokenMatch?
@@ -48,6 +50,7 @@ struct TrainerSpeakPanel: View {
         .onAppear { practice.open(playsFirst: !UIAccessibility.isVoiceOverRunning) }
         .onDisappear { practice.stop() }
         .onChange(of: practice.phase) { _, phase in
+            onPhase(phase)
             guard case .result(let match) = phase else { return }
             // The best of several tries counts.
             if best?.isGood != true || match.isPerfect { best = match }

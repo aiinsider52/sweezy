@@ -22,7 +22,12 @@ final class TrainerQuotaStore: ObservableObject {
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.quota = nil } }
     }
 
-    /// Only for signed-in people: the server tells a guest nothing.
+    /// A guest only learns whether conversations are closed.
+    func lookAsGuest() async {
+        if await server.isClosedForEverybody() { close() } else if availability == .closed { availability = .unknown }
+    }
+
+    /// Only for signed-in people.
     func refresh() async {
         if let asking { return await asking.value }
         let task = Task {

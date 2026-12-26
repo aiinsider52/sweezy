@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 /// One conversation. The page takes the store from the app and watches it itself: `AppContainer` does not pass
@@ -24,33 +25,53 @@ struct ChatPage: View {
     @State private var draft = ChatDraft()
     @State private var tool: ChatTool?
     @State private var typingTask: Task<Void, Never>?
-    @State private var reported: ChatMessage?
+    @State private var desk: ChatMediaDesk
+    @State private var hold: VoiceHold
+    @State private var isPicking = false
+    @State private var picked: [PhotosPickerItem] = []
+    @State private var isCameraOpen = false
+    @State private var batch: ChatPhotoBatch?
+    /// Refused by iOS: "voice" or "camera".
+    @State private var refused: String?
+    @State private var other: ChatConversation?
     @State private var isBlocking = false
     @State private var isReviewing = false
     @State private var isShowingProfile = false
     @State private var isShowingListing = false
     @State private var link: URL?
-    @State private var note: String?
     @StateObject private var calendar = EventCalendarService()
+
+    init(store: ChatStore, conversation: ChatConversation, isListingBehind: Bool = false) {
+        self.store = store
+        self.conversation = conversation
+        self.isListingBehind = isListingBehind
+        _desk = State(initialValue: ChatMediaDesk(store: store, conversationID: conversation.id, name: conversation.displayName))
+        _hold = State(initialValue: VoiceHold(recorder: .shared, conversationID: conversation.id))
+    }
 
     private var current: ChatConversation { store.conversations.first { $0.id == conversation.id } ?? conversation }
     private var messages: [ChatMessage] { store.messages[conversation.id] ?? [] }
     private var isTyping: Bool { store.typingConversationIDs.contains(conversation.id) }
-    private var isNew: Bool { !messages.contains { $0.kind == "text" } && current.lastMessageAt == nil }
+    private var isNew: Bool { !messages.contains { !$0.isNotice } && current.lastMessageAt == nil }
+    private var composerMedia: ChatComposerMedia? {
+        guard let attachments = current.attachments, attachments.isOn else { return nil }
+        return ChatComposerMedia(attachments: attachments, hold: hold, sendTake: sendTake)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
             head
+            ChatPlayerBar(hiddenIn: conversation.id) { id in other = store.conversations.first { $0.id == id } }
             if isNew {
                 ChatGreeting(conversation: current) { draft.suggest($0) }
             } else {
-                ChatThreadView(store: store, conversationID: conversation.id, me: store.userID, act: act) { reported = $0 }
+                ChatThreadView(store: store, conversationID: conversation.id, me: store.userID, desk: desk, act: act)
             }
             if current.isClosed {
                 closedBar
             } else {
                 replies
-                ChatComposer(draft: draft, openTool: { tool = $0 }, typing: typingChanged, send: send)
+                ChatComposer(draft: draft, media: composerMedia, openTool: open, typing: typingChanged, send: send)
             }
         }
         .background(JourneyVisual.pageBackground.ignoresSafeArea())
@@ -63,6 +84,12 @@ struct ChatPage: View {
         })
         .task {
             store.keep(conversation)
+            hold.onOutcome = { outcome in
+                switch outcome {
+                case .take(let take): send(take)
+                case .denied: refused = "voice"
+                }
+            }
             store.setActiveConversation(conversation.id)
             if draft.text.isEmpty { draft.text = store.drafts[conversation.id] ?? "" }
             if await !store.loadMessages(conversationID: conversation.id, force: true) { dismiss() }
@@ -72,6 +99,9 @@ struct ChatPage: View {
             typingTask?.cancel()
             store.setTyping(false, conversationID: conversation.id)
             store.setDraft(draft.text, conversationID: conversation.id)
+            // A recording waits in the composer. A voice message of the other person plays on.
+            VoiceRecorder.shared.leave(conversation.id)
+            if VoicePlayer.shared.track?.isTake == true { VoicePlayer.shared.stop() }
             if store.activeConversationID == conversation.id { store.setActiveConversation(nil) }
         }
         .sheet(item: $tool) { tool in
@@ -87,11 +117,37 @@ struct ChatPage: View {
         .fullScreenCover(isPresented: $isShowingListing) {
             if let id = current.listingID { ListingDetailView(listingId: id) }
         }
-        .confirmationDialog("chat.report.title".localized, isPresented: isPresented($reported), titleVisibility: .visible, presenting: reported) { message in
-            ForEach(["fraud", "harassment", "spam", "unsafe"], id: \.self) { reason in
-                Button("chat.report.\(reason)".localized) { report(message, reason: reason) }
+        .onChange(of: current.isClosed) { _, isClosed in
+            // The composer is gone, and nothing can be sent any more.
+            if isClosed { VoiceRecorder.shared.discard(in: conversation.id) }
+        }
+        .chatMedia(desk)
+        .photosPicker(isPresented: $isPicking, selection: $picked, maxSelectionCount: ChatPhotoBatch.limit, matching: .images, preferredItemEncoding: .current)
+        .onChange(of: picked) { _, items in
+            guard !items.isEmpty else { return }
+            picked = []
+            prepare { await $0.add(items) }
+        }
+        .fullScreenCover(isPresented: $isCameraOpen) {
+            ChatCamera { image in
+                isCameraOpen = false
+                if let image { prepare { await $0.add(camera: image) } }
+            }
+            .ignoresSafeArea()
+        }
+        .fullScreenCover(item: $batch) { batch in
+            ChatPhotoSheet(batch: batch, isFirst: !messages.contains { $0.senderID == store.userID && $0.media?.kind == .photo }) {
+                batch.send(with: store.outbox, to: conversation.id)
+            }
+        }
+        .fullScreenCover(item: $other) { ChatConversationView(conversation: $0) }
+        .alert("chat.\(refused ?? "voice").denied.title".localized, isPresented: isPresented($refused)) {
+            Button("map.open_settings".localized) {
+                if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
             }
             Button("common.cancel".localized, role: .cancel) {}
+        } message: {
+            Text("chat.\(refused ?? "voice").denied.body".localized)
         }
         .confirmationDialog("chat.block.title".localized, isPresented: $isBlocking, titleVisibility: .visible) {
             Button("chat.action.block".localized, role: .destructive) { block() }
@@ -105,9 +161,6 @@ struct ChatPage: View {
         } message: { url in
             Text("chat.link.body".localized(with: url.host() ?? url.absoluteString))
         }
-        .alert("Sweezy", isPresented: isPresented($note), presenting: note) { _ in
-            Button("common.ok".localized, role: .cancel) {}
-        } message: { Text($0) }
         .interactiveSwipeBackEnabled()
     }
 
@@ -258,7 +311,7 @@ struct ChatPage: View {
     }
 
     private var quickReplies: [String] {
-        guard !isNew, let last = messages.last(where: { $0.deletedAt == nil }), last.kind == "text", last.senderID != store.userID else { return [] }
+        guard !isNew, let last = messages.last(where: { $0.deletedAt == nil }), last.kind == "text", last.media == nil, last.senderID != store.userID else { return [] }
         switch ChatCard(last.body) {
         case .time: return []
         case .agreed: return ["chat.reply.see_you".localized, "chat.reply.thanks".localized]
@@ -295,6 +348,44 @@ struct ChatPage: View {
         Binding(get: { value.wrappedValue != nil }, set: { if !$0 { value.wrappedValue = nil } })
     }
 
+    private func open(_ tool: ChatTool) {
+        switch tool {
+        case .photo:
+            #if DEBUG
+            if store.isSample { return prepare(after: .zero) { await $0.add(ChatSamples.pickedPhotos()) } }
+            #endif
+            isPicking = true
+        case .camera:
+            Task { if await ChatCamera.askForAccess() { isCameraOpen = true } else { refused = "camera" } }
+        default: self.tool = tool
+        }
+    }
+
+    /// The preview opens at once and fills up while the photos are made smaller.
+    private func prepare(after pause: Duration = .milliseconds(600), _ fill: @escaping (ChatPhotoBatch) async -> Void) {
+        draft.isToolsOpen = false
+        let batch = ChatPhotoBatch()
+        Task { await fill(batch) }
+        Task {
+            // The picker or the camera has to be gone before the next screen can come.
+            try? await Task.sleep(for: pause)
+            self.batch = batch
+        }
+    }
+
+    private func sendTake() {
+        let recorder = VoiceRecorder.shared
+        // Straight from the locked recording, or after listening to it.
+        let take = recorder.phase(in: conversation.id) == .recording(locked: true) ? recorder.finish() : recorder.take(in: conversation.id)
+        recorder.notes[conversation.id] = nil
+        if let take { send(take) }
+    }
+
+    private func send(_ take: VoiceTake) {
+        if VoicePlayer.shared.track?.messageID == take.id { VoicePlayer.shared.stop() }
+        store.outbox.add(voice: take, to: conversation.id)
+    }
+
     private func send() {
         guard draft.canSend else { return }
         let text = draft.text
@@ -319,14 +410,14 @@ struct ChatPage: View {
     }
 
     private func addToCalendar(_ date: Date) {
-        let place = messages.last { if case .place = ChatCard($0.body) { true } else { false } }.flatMap { ChatCard($0.body) }
+        let place = messages.last { if $0.media == nil, case .place = ChatCard($0.body) { true } else { false } }.flatMap { ChatCard($0.body) }
         var address = ""
         if case .place(let line) = place { address = line }
         Task {
             do {
                 try await calendar.add(title: "\(current.displayName) · \(current.listingTitle)", startsAt: date, location: address)
-                note = "chat.meeting.saved".localized
-            } catch { note = error.localizedDescription }
+                desk.note = "chat.meeting.saved".localized
+            } catch { desk.note = error.localizedDescription }
         }
     }
 
@@ -341,21 +432,12 @@ struct ChatPage: View {
         }
     }
 
-    private func report(_ message: ChatMessage, reason: String) {
-        Task {
-            do {
-                try await store.report(messageID: message.id, reason: reason)
-                note = "chat.report.sent".localized
-            } catch { note = error.localizedDescription }
-        }
-    }
-
     private func block() {
         Task {
             do {
                 try await store.block(conversationID: conversation.id)
                 dismiss()
-            } catch { note = error.localizedDescription }
+            } catch { desk.note = error.localizedDescription }
         }
     }
 
@@ -363,8 +445,8 @@ struct ChatPage: View {
         Task {
             do {
                 try await store.closeDeal(conversationID: conversation.id)
-                note = "chat.deal.closed.confirmation".localized
-            } catch { note = error.localizedDescription }
+                desk.note = "chat.deal.closed.confirmation".localized
+            } catch { desk.note = error.localizedDescription }
         }
     }
 }
@@ -375,8 +457,8 @@ private struct ChatThreadView: View {
     @ObservedObject var store: ChatStore
     let conversationID: String
     let me: String
+    let desk: ChatMediaDesk
     let act: (ChatCardAction) -> Void
-    let report: (ChatMessage) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isAtEnd = true
@@ -443,8 +525,9 @@ private struct ChatThreadView: View {
             if atEnd, missed > 0 { missed = 0 }
         }
         .onChange(of: items.last) { old, new in
-            guard let new, old?.id != new.id else { return }
-            if case .bubble(let bubble) = new.kind, !bubble.isMine, !isAtEnd { missed += 1 } else { toEnd(scroll) }
+            // A photo can join the grid that stands there already.
+            guard let new, old?.id != new.id || old?.bubbles.count != new.bubbles.count else { return }
+            if let bubble = new.bubbles.last, !bubble.isMine, !isAtEnd { missed += 1 } else { toEnd(scroll) }
         }
         .overlay(alignment: .bottomTrailing) {
             if !isAtEnd {
@@ -514,15 +597,19 @@ private struct ChatThreadView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
         case .bubble(let bubble):
-            ChatBubble(bubble: bubble) { Task { await store.retry(bubble.message) } } act: { act($0) }
-                .contextMenu {
-                    Button { UIPasteboard.general.string = bubble.message.body } label: { Label("chat.action.copy".localized, systemImage: "doc.on.doc") }
-                    if !bubble.isMine {
-                        Button(role: .destructive) { report(bubble.message) } label: { Label("chat.action.report".localized, systemImage: "exclamationmark.bubble") }
-                    }
-                }
-                .transition(.scale(scale: 0.85, anchor: bubble.isMine ? .bottomTrailing : .bottomLeading).combined(with: .opacity))
+            let row = ChatBubble(bubble: bubble) { Task { await store.retry(bubble.message) } } act: { act($0) }
+            Group {
+                // A photo or a voice message brings its own menu.
+                if bubble.message.media != nil { row } else { row.contextMenu { ChatMessageMenu(message: bubble.message, desk: desk) } }
+            }
+            .transition(Self.transition(isMine: bubble.isMine))
+        case .photos(let bubbles):
+            ChatPhotosBubble(bubbles: bubbles).transition(Self.transition(isMine: bubbles.first?.isMine == true))
         }
+    }
+
+    private static func transition(isMine: Bool) -> AnyTransition {
+        .scale(scale: 0.85, anchor: isMine ? .bottomTrailing : .bottomLeading).combined(with: .opacity)
     }
 }
 

@@ -53,24 +53,48 @@ struct ChatBubble: View {
         VStack(alignment: isMine ? .trailing : .leading, spacing: 6) {
             content
             if message.deliveryState == .failed {
-                Button(action: retry) {
-                    Label("chat.failed".localized, systemImage: "arrow.clockwise")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundStyle(JourneyVisual.coral)
-                        .frame(minHeight: 36)
-                        .contentShape(Rectangle())
+                if message.media == nil {
+                    Button(action: retry) { ChatFailedLabel(text: "chat.failed".localized, icon: "arrow.clockwise") }.buttonStyle(.plain)
+                } else {
+                    ChatMediaFailure(message: message, retry: retry)
                 }
-                .buttonStyle(.plain)
             }
             if bubble.isRisky { ChatRiskNote() }
         }
-        .padding(isMine ? .leading : .trailing, 52)
-        .frame(maxWidth: .infinity, alignment: isMine ? .trailing : .leading)
-        .padding(.top, bubble.startsGroup ? 10 : 3)
+        .chatRow(isMine: isMine, startsGroup: bubble.startsGroup)
     }
 
     @ViewBuilder
     private var content: some View {
+        if let media = message.media {
+            if media.removed {
+                ChatRemovedLine(bubble: bubble, media: media)
+            } else if media.kind == .photo {
+                ChatPhotoBubble(bubbles: [bubble])
+            } else {
+                ChatVoiceContent(message: message, isMine: isMine)
+                    .padding(.leading, 9)
+                    .padding(.trailing, 12)
+                    .padding(.top, 9)
+                    .padding(.bottom, 5)
+                    .frame(width: ChatPhotoSize.width)
+                    .overlay(alignment: .bottomTrailing) {
+                        ChatStamp(message: message, isMine: isMine)
+                            .foregroundStyle(isMine ? BusinessInk.ink.opacity(0.62) : JourneyVisual.secondaryText)
+                            .padding(.trailing, 13)
+                            .padding(.bottom, 9)
+                    }
+                    .background(isMine ? JourneyVisual.lime : JourneyVisual.softSurface, in: bubble.shape)
+                    .contentShape(bubble.shape)
+                    .modifier(ChatMediaMenu(message: message))
+            }
+        } else {
+            words
+        }
+    }
+
+    @ViewBuilder
+    private var words: some View {
         switch bubble.card {
         case .time(let date):
             ChatMeetingTicket(date: date, isMine: isMine, isAgreed: bubble.isAgreed, offersOtherTime: offersOtherTime, act: act)
@@ -84,7 +108,7 @@ struct ChatBubble: View {
             if ChatText.isOnlyEmoji(message.body) {
                 Text(message.body.trimmed)
                     .font(.system(size: 46))
-                    .overlay(alignment: .bottomTrailing) { stamp.foregroundStyle(JourneyVisual.secondaryText).offset(y: 14) }
+                    .overlay(alignment: .bottomTrailing) { ChatStamp(message: message, isMine: isMine).foregroundStyle(JourneyVisual.secondaryText).offset(y: 14) }
                     .padding(.bottom, 14)
                     .accessibilityElement(children: .combine)
             } else {
@@ -94,7 +118,83 @@ struct ChatBubble: View {
     }
 
     private func text(_ body: String) -> some View {
-        var words = ChatText.linked(body)
+        ChatWords(message: message, isMine: isMine, text: body)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(isMine ? JourneyVisual.lime : JourneyVisual.softSurface, in: bubble.shape)
+            .opacity(message.deliveryState == .sending ? 0.72 : 1)
+            .accessibilityElement(children: .ignore)
+            .accessibilityAddTraits(.isStaticText)
+            .accessibilityLabel(body)
+            .accessibilityValue(ChatStamp.spoken(message, isMine: isMine))
+    }
+}
+
+/// Several photos sent together, in one bubble.
+struct ChatPhotosBubble: View {
+    let bubbles: [ChatThreadItem.Bubble]
+
+    var body: some View {
+        if let first = bubbles.first {
+            VStack(alignment: first.isMine ? .trailing : .leading, spacing: 6) {
+                ChatPhotoBubble(bubbles: bubbles)
+                if bubbles.contains(where: \.isRisky) { ChatRiskNote() }
+            }
+            .chatRow(isMine: first.isMine, startsGroup: first.startsGroup)
+        }
+    }
+}
+
+/// One photo or a grid, with the words of the last one below and the time in the corner.
+private struct ChatPhotoBubble: View {
+    let bubbles: [ChatThreadItem.Bubble]
+
+    var body: some View {
+        if let first = bubbles.first, let last = bubbles.last {
+            let message = last.message, words = message.words
+            VStack(alignment: .leading, spacing: 0) {
+                Group {
+                    if bubbles.count == 1 {
+                        ChatPhotoTile(message: message, size: CGSize(width: ChatPhotoSize.width, height: ChatPhotoSize.height(message.media)))
+                            .modifier(ChatMediaMenu(message: message))
+                    } else {
+                        ChatPhotoGrid(bubbles: bubbles)
+                    }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    if words.isEmpty {
+                        ChatStamp(message: message, isMine: last.isMine, readColor: JourneyVisual.lime)
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 8)
+                            .frame(height: 22)
+                            .background(.black.opacity(0.52), in: Capsule())
+                            .padding(7)
+                            .allowsHitTesting(false)
+                    }
+                }
+                if !words.isEmpty {
+                    ChatWords(message: message, isMine: last.isMine, text: words)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 9)
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(width: ChatPhotoSize.width)
+            .background(last.isMine ? JourneyVisual.lime : JourneyVisual.softSurface)
+            .clipShape(first.shape)
+        }
+    }
+}
+
+/// Words with the time at the end of the last line.
+private struct ChatWords: View {
+    let message: ChatMessage
+    let isMine: Bool
+    let text: String
+
+    var body: some View {
+        var words = ChatText.linked(text)
         // Room for the time at the end of the last line; it moves to a line of its own when there is none.
         var room = AttributedString(" \(String(repeating: "\u{00A0}", count: isMine ? 10 : 3))\(ChatText.stamp(message.createdAt))")
         room.font = .system(size: 12, weight: .semibold)
@@ -106,19 +206,86 @@ struct ChatBubble: View {
             .tint(isMine ? BusinessInk.ink : JourneyVisual.accentText)
             .fixedSize(horizontal: false, vertical: true)
             .overlay(alignment: .bottomTrailing) {
-                stamp.foregroundStyle(isMine ? BusinessInk.ink.opacity(0.62) : JourneyVisual.secondaryText)
+                ChatStamp(message: message, isMine: isMine).foregroundStyle(isMine ? BusinessInk.ink.opacity(0.62) : JourneyVisual.secondaryText)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 9)
-            .background(isMine ? JourneyVisual.lime : JourneyVisual.softSurface, in: shape)
-            .opacity(message.deliveryState == .sending ? 0.72 : 1)
-            .accessibilityElement(children: .ignore)
-            .accessibilityAddTraits(.isStaticText)
-            .accessibilityLabel(body)
-            .accessibilityValue("\(isMine ? "chat.you".localized : ""), \(ChatText.stamp(message.createdAt)) \(isMine ? stateText : "")")
     }
+}
 
-    private var stamp: some View {
+/// "Photo deleted", where the photo was.
+private struct ChatRemovedLine: View {
+    let bubble: ChatThreadItem.Bubble
+    let media: ChatMedia
+
+    var body: some View {
+        HStack(spacing: 7) {
+            Image(systemName: "trash").font(.system(size: 13, weight: .semibold))
+            Text(media.label).font(.system(size: 15, weight: .medium))
+            ChatStamp(message: bubble.message, isMine: bubble.isMine, readColor: JourneyVisual.secondaryText).padding(.leading, 4)
+        }
+        .foregroundStyle(JourneyVisual.secondaryText)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+        .overlay(bubble.shape.stroke(JourneyVisual.softBorder, lineWidth: 1))
+        .contentShape(bubble.shape)
+        .modifier(ChatMediaMenu(message: bubble.message))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(media.label)
+        .accessibilityValue(ChatStamp.spoken(bubble.message, isMine: bubble.isMine))
+        .accessibilityIdentifier("chat.removed")
+    }
+}
+
+/// Why a photo or voice message was not sent, and what can be done about it.
+private struct ChatMediaFailure: View {
+    let message: ChatMessage
+    let retry: () -> Void
+    @Environment(ChatMediaDesk.self) private var desk
+
+    var body: some View {
+        let item = desk.store.outbox.item(message.clientMessageID)
+        let canRetry = item?.canRetry ?? false
+        VStack(alignment: .trailing, spacing: 0) {
+            if let text = item?.failureText {
+                Text(text)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(JourneyVisual.coral)
+                    .multilineTextAlignment(.trailing)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: ChatPhotoSize.width, alignment: .trailing)
+            }
+            HStack(spacing: 18) {
+                Button { desk.remove(message) } label: { ChatFailedLabel(text: "common.delete".localized, icon: "trash") }
+                    .accessibilityIdentifier("chat.media.failed.delete")
+                if canRetry {
+                    Button(action: retry) { ChatFailedLabel(text: (item?.failureText == nil ? "chat.failed" : "common.retry").localized, icon: "arrow.clockwise") }
+                        .accessibilityIdentifier("chat.media.failed.retry")
+                }
+            }
+            .buttonStyle(.plain)
+        }
+    }
+}
+
+private struct ChatFailedLabel: View {
+    let text: String
+    let icon: String
+
+    var body: some View {
+        Label(text, systemImage: icon)
+            .font(.system(size: 14, weight: .bold))
+            .foregroundStyle(JourneyVisual.coral)
+            .frame(minHeight: 36)
+            .contentShape(Rectangle())
+    }
+}
+
+/// The time of a message and how far it has come.
+struct ChatStamp: View {
+    let message: ChatMessage
+    let isMine: Bool
+    var readColor = BusinessInk.ink
+
+    var body: some View {
         HStack(spacing: 3) {
             Text(ChatText.stamp(message.createdAt)).monospacedDigit()
             if isMine {
@@ -126,7 +293,7 @@ struct ChatBubble: View {
                 case .sending: Image(systemName: "clock").font(.system(size: 10, weight: .bold))
                 case .sent: ChatTicks(count: 1)
                 case .delivered: ChatTicks(count: 2)
-                case .read: ChatTicks(count: 2).foregroundStyle(BusinessInk.ink)
+                case .read: ChatTicks(count: 2).foregroundStyle(readColor)
                 case .failed: Image(systemName: "exclamationmark.circle.fill").foregroundStyle(JourneyVisual.coral)
                 }
             }
@@ -137,7 +304,11 @@ struct ChatBubble: View {
         .accessibilityHidden(true)
     }
 
-    private var stateText: String {
+    static func spoken(_ message: ChatMessage, isMine: Bool) -> String {
+        "\(isMine ? "chat.you".localized : ""), \(ChatText.stamp(message.createdAt)) \(isMine ? state(message) : "")"
+    }
+
+    private static func state(_ message: ChatMessage) -> String {
         switch message.deliveryState {
         case .sending: "chat.state.sending".localized
         case .sent: "chat.state.sent".localized
@@ -146,13 +317,23 @@ struct ChatBubble: View {
         case .failed: "chat.failed".localized
         }
     }
+}
 
-    private var shape: UnevenRoundedRectangle {
+extension ChatThreadItem.Bubble {
+    var shape: UnevenRoundedRectangle {
         let near: CGFloat = 7, far: CGFloat = 20
-        let top = bubble.startsGroup ? far : near
+        let top = startsGroup ? far : near
         return isMine
             ? UnevenRoundedRectangle(topLeadingRadius: far, bottomLeadingRadius: far, bottomTrailingRadius: near, topTrailingRadius: top, style: .continuous)
             : UnevenRoundedRectangle(topLeadingRadius: top, bottomLeadingRadius: near, bottomTrailingRadius: far, topTrailingRadius: far, style: .continuous)
+    }
+}
+
+private extension View {
+    func chatRow(isMine: Bool, startsGroup: Bool) -> some View {
+        padding(isMine ? .leading : .trailing, 52)
+            .frame(maxWidth: .infinity, alignment: isMine ? .trailing : .leading)
+            .padding(.top, startsGroup ? 10 : 3)
     }
 }
 

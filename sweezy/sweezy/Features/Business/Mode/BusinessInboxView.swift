@@ -430,7 +430,7 @@ struct BusinessLeadView: View {
 
     private func customerLanguage(_ lead: BusinessLead) -> AppLanguage {
         let mine = KeychainStore.get("user_id")
-        let theirs = lead.conversationID.flatMap { chatStore.messages[$0] }?.last { $0.senderID != mine }?.body
+        let theirs = lead.conversationID.flatMap { chatStore.messages[$0] }?.last { $0.senderID != mine && !$0.words.isEmpty }?.words
         return BusinessReply.language(of: theirs ?? lead.lastMessage, known: lead.customerLanguage)
     }
 
@@ -518,6 +518,15 @@ struct BusinessThread: View {
     let footerID: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var calendar = EventCalendarService()
+    @State private var desk: ChatMediaDesk
+
+    init(chatStore: ChatStore, lead: BusinessLead, footer: AnyView, footerID: String) {
+        self.chatStore = chatStore
+        self.lead = lead
+        self.footer = footer
+        self.footerID = footerID
+        _desk = State(initialValue: ChatMediaDesk(store: chatStore, conversationID: lead.conversationID ?? "", name: lead.customerName))
+    }
 
     private var messages: [ChatMessage] { lead.conversationID.flatMap { chatStore.messages[$0] } ?? [] }
     private var isTheirTurn: Bool { lead.conversationID.map(chatStore.typingConversationIDs.contains) ?? false }
@@ -537,6 +546,8 @@ struct BusinessThread: View {
                             // Another time is chosen from the free hours below.
                             ChatBubble(bubble: bubble, offersOtherTime: false) { Task { await chatStore.retry(bubble.message) } } act: { act($0) }
                                 .transition(.scale(scale: 0.85, anchor: bubble.isMine ? .bottomTrailing : .bottomLeading).combined(with: .opacity))
+                        case .photos(let bubbles):
+                            ChatPhotosBubble(bubbles: bubbles).transition(.opacity)
                         }
                     }
                     if isTheirTurn { BusinessTypingDots().padding(.top, 10) }
@@ -553,6 +564,8 @@ struct BusinessThread: View {
                 withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { proxy.scrollTo("end", anchor: .bottom) }
             }
         }
+        // What the customer has sent can be seen and heard here. The business answers with words.
+        .chatMedia(desk)
     }
 
     private func act(_ action: ChatCardAction) {

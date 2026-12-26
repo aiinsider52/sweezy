@@ -1,5 +1,5 @@
+import AVFoundation
 import Combine
-import Foundation
 
 /// Time from outside, so that tests need not wait.
 struct TrainerClock {
@@ -20,7 +20,59 @@ final class VoiceMeter: ObservableObject {
 /// The word the partner is saying. An object of its own for the same reason: only a moving mouth has to follow it.
 @MainActor
 final class TrainerVoice: ObservableObject {
-    @Published fileprivate(set) var word: SpokenWord?
+    @Published private(set) var word: SpokenWord?
+    /// Bluetooth headphones play the sound later than the phone sends it. Lips and marked word wait for it together.
+    private let latency: () -> TimeInterval
+    private var delay: TimeInterval = 0
+    private var isInSentence = false
+    private var hasHeardWord = false
+    private var waiting: [Task<Void, Never>] = []
+    /// This voice has read a whole sentence without telling a single word.
+    @Published private(set) var isDeaf = false
+
+    init(latency: @escaping () -> TimeInterval = { AVAudioSession.sharedInstance().outputLatency }) { self.latency = latency }
+
+    func hear(_ word: SpokenWord?) {
+        guard let word else {
+            waiting.forEach { $0.cancel() }
+            waiting = []
+            isInSentence = false
+            self.word = nil
+            return
+        }
+        if !isInSentence {
+            isInSentence = true
+            delay = latency()
+        }
+        hasHeardWord = true
+        guard delay > 0.05 else { return self.word = word }
+        waiting.append(Task { [weak self, delay] in
+            guard (try? await Task.sleep(nanoseconds: UInt64(min(delay, 1) * 1_000_000_000))) != nil, !Task.isCancelled else { return }
+            self?.word = word
+        })
+    }
+
+    fileprivate func begins() { hasHeardWord = false }
+
+    /// Only for a sentence that nobody stopped.
+    fileprivate func ends(_ text: String) {
+        if hasHeardWord { isDeaf = false } else if text.split(whereSeparator: \.isWhitespace).count > 2 { isDeaf = true }
+    }
+}
+
+/// Short waits before the partner speaks. All 0 by default.
+struct TrainerBeats {
+    var opening: TimeInterval = 0
+    var answer: (TrainerTurn) -> TimeInterval = { _ in 0 }
+    /// Between a question that was held back and its voice.
+    var afterHold: TimeInterval = 0
+
+    static func standard(isFirstInScene: Bool) -> TrainerBeats {
+        TrainerBeats(opening: isFirstInScene ? 0.6 : 0.25, answer: { $0.correction.map { readingTime(for: $0.better) } ?? 0.55 }, afterHold: 0.25)
+    }
+
+    /// Enough to see what was better.
+    static func readingTime(for better: String) -> TimeInterval { min(3, 1.2 + 0.15 * Double(better.split(whereSeparator: \.isWhitespace).count)) }
 }
 
 /// One conversation from the first line to the summary. The screens only draw it.
@@ -58,6 +110,12 @@ final class TrainerConversation: ObservableObject {
     @Published private(set) var isVoiceOn: Bool
     /// The message that is being read out.
     @Published private(set) var speakingID: UUID?
+    /// The voice is about to begin.
+    @Published private(set) var isInBeat = false
+    /// The next sentence, not shown yet, so that the correction can be read first.
+    @Published private(set) var heldID: UUID?
+    /// The person types the answers by choice. Field and keyboard stay between two answers.
+    @Published private(set) var answersByKeyboard = false
     @Published private(set) var summaryState = SummaryState.none
     let meter = VoiceMeter()
     let voice = TrainerVoice()
@@ -74,12 +132,18 @@ final class TrainerConversation: ObservableObject {
     /// Two voices must not talk over each other.
     private let isVoiceOverOn: () -> Bool
     private let track: (String, [String: String]) -> Void
+    private let beats: TrainerBeats
 
     private let owner: String
+    /// The partner takes a little more time to look up.
+    let isFirstInScene: Bool
     /// Goes up with every step, so that a late answer of an earlier one changes nothing.
     private var step = 0
     private var timers: [Task<Void, Never>] = []
     private var work: Task<Void, Never>?
+    /// Goes up with every sentence and every stop, so that an old sentence ends nothing. Two readings can be of the same message.
+    private var reading = 0
+    private var beat: Task<Void, Never>?
     private var isEndingAnswer = false
     /// Text from before a phone call. The next words are added to it.
     private var kept = HeardAnswer()
@@ -89,6 +153,7 @@ final class TrainerConversation: ObservableObject {
 
     init(_ saved: SavedConversation, content: TrainerContent = .shared, listener: TrainerListening, speaker: TrainerSpeaking, server: TrainerServing,
          store: TrainerStore, quotaStore: TrainerQuotaStore, country: ResidenceCountry, clock: TrainerClock = TrainerClock(),
+         beats: TrainerBeats? = nil,
          sendsOnlyOnTap: @escaping () -> Bool = { false }, isVoiceOverOn: @escaping () -> Bool = { false },
          track: @escaping (String, [String: String]) -> Void = { _, _ in }) {
         var saved = saved
@@ -101,10 +166,12 @@ final class TrainerConversation: ObservableObject {
         self.quotaStore = quotaStore
         self.country = country
         self.clock = clock
+        self.beats = beats ?? TrainerBeats()
         self.sendsOnlyOnTap = sendsOnlyOnTap
         self.isVoiceOverOn = isVoiceOverOn
         self.track = track
         owner = store.owner
+        isFirstInScene = !store.progress.finished.keys.contains { $0.hasPrefix(saved.topic.scene.rawValue + ".") }
         listenerState = listener.state
         isVoiceOn = !store.progress.isVoiceOff
         // Until the server has answered, two phrases of the scene help. They are German.
@@ -115,6 +182,8 @@ final class TrainerConversation: ObservableObject {
     var messages: [TrainerMessage] { saved.messages }
     var answersDone: Int { saved.answers.count }
     var hasVoice: Bool { speaker.hasVoice(language: topic.language) }
+    /// The object from the partner's desk goes home with everybody who has said something five times.
+    var earnsGift: Bool { answersDone >= 5 }
     /// Text from before the interruption, while the conversation is paused.
     var keptText: String { kept.text }
 
@@ -134,7 +203,7 @@ final class TrainerConversation: ObservableObject {
         } else if messages.last?.role == .learner {
             phase = .failed(.failed)
         } else if answersDone == 0, let opening = messages.first {
-            read(opening)
+            read(opening, after: beats.opening)
         } else {
             rest()
         }
@@ -146,14 +215,14 @@ final class TrainerConversation: ObservableObject {
         listener.onText = { [weak self] settled, open in self?.take(settled: settled, open: open) }
         listener.onLevel = { [weak self] in self?.take(level: $0) }
         listener.onInterruption = { [weak self] in self?.pause() }
-        speaker.onWord = { [voice] in voice.word = $0 }
+        speaker.onWord = { [voice] in voice.hear($0) }
         take(state: listener.state)
     }
 
     func close() {
         nextStep()
         work?.cancel()
-        speaker.stop()
+        stopReading()
         listener.cancel()
     }
 
@@ -161,7 +230,10 @@ final class TrainerConversation: ObservableObject {
 
     /// The big button. What it does depends on where the conversation is.
     func mainButton() {
+        // Nobody should answer a question that is not there yet.
+        guard heldID == nil else { return skipBeat() }
         switch phase {
+        case .partnerSpeaking where answersByKeyboard: send()
         case .partnerSpeaking, .ready: listen()
         case .listening: endAnswer()
         case .reviewing, .typing: send()
@@ -170,13 +242,17 @@ final class TrainerConversation: ObservableObject {
         }
     }
 
+    /// The next sentence comes now. Its reading goes on.
+    func skipBeat() { beat?.cancel() }
+
     func listen() {
         guard [.partnerSpeaking, .ready, .reviewing, .typing].contains(phase) else { return }
         guard !listenerState.needsTyping else { return type() }
         // What was typed stays, the spoken words are added to it.
         if phase == .typing, !draft.trimmed.isEmpty { kept = HeardAnswer(text: draft.trimmed) }
         let current = nextStep()
-        speaker.stop()
+        stopReading()
+        answersByKeyboard = false
         draft = ""
         note = nil
         live = (kept.text, "")
@@ -213,9 +289,11 @@ final class TrainerConversation: ObservableObject {
 
     /// Phone call, headphones out or the app in the background: nothing starts again by itself, and no word is lost.
     func pause() {
+        // Also the goodbye, which is read when the conversation is already over.
+        stopReading()
         switch phase {
         case .partnerSpeaking:
-            speaker.stop()
+            rest()
         case .listening where !isEndingAnswer:
             finishListening { [self] heard in
                 kept = heard
@@ -245,6 +323,7 @@ final class TrainerConversation: ObservableObject {
                 showField()
             }
         }
+        if phase == .ready || phase == .partnerSpeaking { answersByKeyboard = true }
         if case .failed = phase { takeBack() }
         if draft.isEmpty { draft = kept.text }
         showField()
@@ -260,7 +339,7 @@ final class TrainerConversation: ObservableObject {
 
     func send() {
         let text = draft.trimmed.cutAtWord(TrainerAPI.longestAnswer)
-        guard !text.isEmpty, phase == .reviewing || phase == .typing else { return }
+        guard !text.isEmpty, phase == .reviewing || phase == .typing || (phase == .partnerSpeaking && answersByKeyboard) else { return }
         // A person who typed or read the text knows what it says. Only what went through unseen can be misheard.
         let doubts = phase == .reviewing ? uncertain : []
         saved.messages.append(TrainerMessage(role: .learner, text: text, uncertain: doubts))
@@ -276,7 +355,8 @@ final class TrainerConversation: ObservableObject {
         ask()
     }
 
-    func read(_ message: TrainerMessage, slowly: Bool = false, onRequest: Bool = false) {
+    /// Reads a message after `delay` seconds. With `holds` it is not shown before.
+    func read(_ message: TrainerMessage, slowly: Bool = false, onRequest: Bool = false, after delay: TimeInterval = 0, holds: Bool = false) {
         guard onRequest || (isVoiceOn && !isVoiceOverOn()), hasVoice else { return rest(unless: onRequest) }
         // Reading again must not throw away what is in the field.
         let changesPhase = !saved.isDone && (!onRequest || phase == .ready || phase == .partnerSpeaking)
@@ -285,27 +365,66 @@ final class TrainerConversation: ObservableObject {
             stopTimers()
             reviewTime = nil
         }
-        speaker.stop()
+        stopReading()
         let current = changesPhase ? nextStep() : step
+        let token = reading
         if changesPhase { phase = .partnerSpeaking }
-        speakingID = message.id
+        if delay > 0 {
+            isInBeat = true
+            if holds { heldID = message.id }
+            beat = Task { [clock] in try? await clock.sleep(delay) }
+        } else {
+            speakingID = message.id
+        }
+        let wait = beat
         run { [self] in
+            await wait?.value
+            // Stopped before the voice began.
+            guard token == reading else { return }
+            if heldID != nil {
+                heldID = nil
+                if beats.afterHold > 0 { try? await clock.sleep(beats.afterHold) }
+                guard token == reading else { return }
+            }
+            isInBeat = false
+            speakingID = message.id
+            voice.begins()
             await speaker.speak(message.text, language: topic.language, country: country, pace: slowly ? .slow : .level(topic.level))
-            if speakingID == message.id { speakingID = nil }
+            guard token == reading else { return }
+            voice.ends(message.text)
+            speakingID = nil
             if current == step, phase == .partnerSpeaking { rest() }
         }
     }
 
     /// Reads a corrected sentence or a hint.
     func read(_ text: String) {
+        stopReading()
+        if phase == .partnerSpeaking { rest() }
+        let token = reading
+        run { [self] in
+            guard token == reading else { return }
+            await speaker.speak(text, language: topic.language, country: country, pace: .level(topic.level))
+        }
+    }
+
+    /// Ends every sentence, also one that has not begun, and shows a question that was held back.
+    private func stopReading() {
+        reading += 1
+        beat?.cancel()
+        beat = nil
+        isInBeat = false
+        heldID = nil
+        speakingID = nil
         speaker.stop()
-        run { [self] in await speaker.speak(text, language: topic.language, country: country, pace: .level(topic.level)) }
     }
 
     func toggleVoice() {
         isVoiceOn.toggle()
         store.set(isVoiceOff: !isVoiceOn)
-        if !isVoiceOn { speaker.stop() }
+        guard !isVoiceOn else { return }
+        stopReading()
+        if phase == .partnerSpeaking { rest() }
     }
 
     /// The person says that the correction is wrong. Only a counter leaves the phone, no text.
@@ -368,6 +487,8 @@ final class TrainerConversation: ObservableObject {
     private func take(state: ListenerState) {
         let wasReady = !listenerState.needsTyping
         listenerState = state
+        // The keyboard was no choice, so the microphone comes back with the permission.
+        if !state.needsTyping, !wasReady { answersByKeyboard = false }
         if state.needsTyping, wasReady { track("trainer_typing_only", ["reason": state.reason]) }
         if state.needsTyping, phase == .ready {
             showField()
@@ -440,7 +561,7 @@ final class TrainerConversation: ObservableObject {
 
     private func showField() {
         nextStep()
-        speaker.stop()
+        stopReading()
         phase = .typing
     }
 
@@ -448,19 +569,20 @@ final class TrainerConversation: ObservableObject {
     private func rest(unless isUnchanged: Bool = false) {
         guard !isUnchanged else { return }
         nextStep()
-        phase = saved.isDone ? .finished : (listenerState.needsTyping ? .typing : .ready)
+        phase = saved.isDone ? .finished : (listenerState.needsTyping || answersByKeyboard ? .typing : .ready)
     }
 
     /// Puts an answer that did not get through back into the field.
     private func takeBack() {
         guard let last = messages.last, last.role == .learner, !last.isAnswered else { return }
         saved.messages.removeLast()
-        draft = last.text
+        // With the keyboard the next answer may have been begun already.
+        draft = [last.text, draft.trimmed].filter { !$0.isEmpty }.joined(separator: " ")
     }
 
     private func ask() {
         let current = nextStep()
-        speaker.stop()
+        stopReading()
         phase = .sending
         isSlow = false
         hints = []
@@ -496,9 +618,10 @@ final class TrainerConversation: ObservableObject {
         if turn.notice != .none { notice = turn.notice }
         if let quota = turn.quota { quotaStore.update(quota) }
         keep()
+        if listenerState.needsTyping { answersByKeyboard = true }
         nextStep()
         rest()
-        read(reply)
+        read(reply, after: beats.answer(turn), holds: turn.correction != nil)
     }
 
     /// After every answer, so that nothing is lost when iOS closes the app.

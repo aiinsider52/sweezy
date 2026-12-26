@@ -133,6 +133,9 @@ struct TrainerStartButtons: View {
     let start: () -> Void
     var tasks: (() -> Void)?
 
+    /// Nothing left this week or today. Then "start" would only lead to an explanation.
+    private var isUsedUp: Bool { launcher.isSignedIn && quotaStore.availability == .open && (quotaStore.quota?.left ?? 1) <= 0 }
+
     var body: some View {
         VStack(spacing: 6) {
             if launcher.isSignedIn {
@@ -148,6 +151,16 @@ struct TrainerStartButtons: View {
                 Button(action: tasks) { TrainerButtonLabel(title: "trainer.quota.do_tasks".trainer, icon: "square.stack.3d.up.fill") }
                     .accessibilityIdentifier("trainer.brief.tasks")
                 quiet(title, start).accessibilityIdentifier("trainer.brief.start")
+            } else if isUsedUp {
+                let canBuy = quotaStore.quota?.isPlus == false
+                if let tasks {
+                    Button(action: tasks) { TrainerButtonLabel(title: "trainer.quota.do_tasks".trainer, icon: "square.stack.3d.up.fill") }
+                        .accessibilityIdentifier("trainer.brief.tasks")
+                    if canBuy { quiet("trainer.quota.see_plus".trainer) { launcher.showsPlus = true }.accessibilityIdentifier("trainer.brief.plus") }
+                } else if canBuy {
+                    Button { launcher.showsPlus = true } label: { TrainerButtonLabel(title: "trainer.quota.see_plus".trainer) }
+                        .accessibilityIdentifier("trainer.brief.plus")
+                }
             } else {
                 Button(action: start) {
                     TrainerButtonLabel(title: title, icon: launcher.isChecking ? "ellipsis" : "mic.fill")

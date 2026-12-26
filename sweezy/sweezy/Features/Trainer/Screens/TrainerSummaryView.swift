@@ -3,6 +3,11 @@ import SwiftUI
 /// What the conversation has brought. The numbers and the corrections come from the phone, so there is always something to see.
 struct TrainerSummaryView: View {
     @ObservedObject var conversation: TrainerConversation
+    /// The object from the desk, for everybody who gave at least five answers.
+    var gift: TrainerSet?
+    /// It has landed, or it never flew.
+    var isGiftHere = true
+    var giftPlace: (CGRect) -> Void = { _ in }
     let close: () -> Void
     @ObservedObject private var store = TrainerStore.shared
     @State private var tasks: TrainerTaskSession?
@@ -15,7 +20,7 @@ struct TrainerSummaryView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 26) {
-                TrainerSummaryHeader(saved: saved)
+                TrainerSummaryHeader(saved: saved, gift: gift, isGiftHere: isGiftHere, giftPlace: giftPlace)
                 switch conversation.summaryState {
                 case .none, .loading: loading
                 case .failed: failed
@@ -25,31 +30,46 @@ struct TrainerSummaryView: View {
                 if showsVoiceHint { voiceHint }
             }
             .padding(.horizontal, Editorial.pagePadding)
-            .padding(.top, 64)
+            .padding(.top, 8)
             .padding(.bottom, 24)
             .frame(maxWidth: 640)
             .frame(maxWidth: .infinity)
         }
-        .overlay(alignment: .topLeading) {
+        // A place of its own: the page goes away under it and the button never covers a line.
+        .safeAreaInset(edge: .top, spacing: 0) {
             TrainerRoundButton(icon: "xmark", label: "common.close".localized, action: close)
-                .padding(.leading, 16)
-                .padding(.top, 6)
                 .accessibilityIdentifier("trainer.summary.close")
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+                .padding(.bottom, 14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background {
+                    VStack(spacing: 0) {
+                        JourneyVisual.pageBackground
+                        LinearGradient(colors: [JourneyVisual.pageBackground, JourneyVisual.pageBackground.opacity(0)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 14)
+                    }
+                    .ignoresSafeArea(edges: .top)
+                }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { buttons }
         .overlay { ConfettiBurst(trigger: confetti).ignoresSafeArea() }
         .background { Color.clear.fullScreenCover(item: $tasks) { TrainerTasksView(session: $0) } }
         .onAppear {
-            // The usual confetti belongs to the tabs, which lie under this page.
-            if saved.isDone, conversation.answersDone >= 5 {
-                confetti += 1
-                UINotificationFeedbackGenerator().notificationOccurred(.success)
-            }
+            if isGiftHere { celebrate() }
             showsVoiceHint = !store.progress.hasSeenVoiceHint && conversation.speaker.hasOnlyBasicVoice(language: conversation.topic.language)
             if showsVoiceHint { store.markVoiceHintSeen() }
         }
+        .onChange(of: isGiftHere) { _, isHere in if isHere { celebrate() } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("trainer.summary")
+    }
+
+    /// The usual confetti belongs to the tabs, which lie under this page.
+    private func celebrate() {
+        guard saved.isDone, conversation.earnsGift else { return }
+        confetti += 1
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
     }
 
     private var loading: some View {
@@ -127,15 +147,25 @@ struct TrainerBottomButtons: ViewModifier {
     }
 }
 
-/// Mascot and three numbers.
+/// Mascot or the object from the desk, and three numbers.
 struct TrainerSummaryHeader: View {
+    static let circle: CGFloat = 148
     let saved: SavedConversation
+    var gift: TrainerSet?
+    var isGiftHere = true
+    var giftPlace: (CGRect) -> Void = { _ in }
 
     var body: some View {
         VStack(spacing: 18) {
-            ZStack {
-                Circle().fill(JourneyVisual.lime).frame(width: 148, height: 148).paperworkPops()
-                PaperworkMascot(pose: .celebrate, size: 156).paperworkPops(after: 0.12)
+            if let gift {
+                TrainerGift(set: gift, size: Self.circle, lit: saved.isDone ? SavedConversation.answersTotal : saved.answers.count)
+                    .opacity(isGiftHere ? 1 : 0)
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { giftPlace($0) }
+            } else {
+                ZStack {
+                    Circle().fill(JourneyVisual.lime).frame(width: Self.circle, height: Self.circle).paperworkPops()
+                    PaperworkMascot(pose: .celebrate, size: 156).paperworkPops(after: 0.12)
+                }
             }
             Text("trainer.summary.title".trainer).trainerHeading(30).foregroundColor(JourneyVisual.primaryText).multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)

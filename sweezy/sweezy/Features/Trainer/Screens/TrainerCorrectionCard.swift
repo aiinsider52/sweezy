@@ -5,20 +5,49 @@ struct TrainerMarkedSentence: View {
     let old: String
     let new: String
     var size: CGFloat = 18
+    /// The changed words turn lime one after the other.
+    var reveals = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hasBegun = false
 
     var body: some View {
+        let words = SpokenMatch.changedWords(from: old, to: new)
         FlowLayout(spacing: 5) {
-            ForEach(Array(SpokenMatch.changedWords(from: old, to: new).enumerated()), id: \.offset) { _, word in
+            ForEach(Array(words.enumerated()), id: \.offset) { index, word in
+                let isLit = word.isNew && (hasBegun || !reveals || reduceMotion)
                 Text(word.text)
                     .trainerFont(size, .bold)
-                    .foregroundColor(word.isNew ? .black : JourneyVisual.primaryText)
+                    .foregroundColor(isLit ? .black : JourneyVisual.primaryText)
                     .padding(.horizontal, word.isNew ? 6 : 0)
                     .padding(.vertical, 2)
-                    .background(word.isNew ? JourneyVisual.lime : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .background {
+                        if word.isNew {
+                            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(JourneyVisual.lime)
+                                .scaleEffect(x: isLit ? 1 : 0, anchor: .leading)
+                        }
+                    }
+                    .animation(reveals && !reduceMotion ? .easeOut(duration: 0.22).delay(0.35 + 0.06 * Double(words.prefix(index).filter(\.isNew).count)) : nil, value: isLit)
             }
         }
+        .onAppear { hasBegun = true }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(new)
+    }
+}
+
+/// The card falls the last bit onto the page.
+private struct TrainerCardDrop: ViewModifier {
+    let isOn: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hasLanded = false
+
+    func body(content: Content) -> some View {
+        let isUp = isOn && !hasLanded && !reduceMotion
+        content
+            .offset(y: isUp ? -28 : 0)
+            .rotationEffect(.degrees(isUp ? -2 : 0))
+            .opacity(isOn && !hasLanded ? 0 : 1)
+            .onAppear { withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .spring(response: 0.5, dampingFraction: 0.78)) { hasLanded = true } }
     }
 }
 
@@ -27,6 +56,8 @@ struct TrainerCorrectionCard: View {
     let message: TrainerMessage
     let canRepeat: Bool
     let canPlay: Bool
+    /// The answer has been checked just now.
+    var isFresh = false
     let play: (String) -> Void
     let practise: (String) -> Void
     let flag: () -> Void
@@ -45,7 +76,7 @@ struct TrainerCorrectionCard: View {
             .padding(.vertical, message.correction == nil && message.tip == nil ? 10 : 16)
             .frame(maxWidth: message.correction == nil && message.tip == nil ? nil : .infinity, alignment: .leading)
             .trainerCard(JourneyVisual.softSurface, radius: 18, border: false)
-            .paperworkRises()
+            .modifier(TrainerCardDrop(isOn: isFresh))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(message.correction == nil ? "trainer.good" : "trainer.fix")
         }
@@ -75,7 +106,7 @@ struct TrainerCorrectionCard: View {
                 .accessibilityLabel("trainer.fix.more".trainer)
                 .accessibilityIdentifier("trainer.fix.more")
             }
-            TrainerMarkedSentence(old: message.text, new: correction.better)
+            TrainerMarkedSentence(old: message.text, new: correction.better, reveals: isFresh)
             Text(correction.why)
                 .trainerFont(15).foregroundColor(JourneyVisual.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)

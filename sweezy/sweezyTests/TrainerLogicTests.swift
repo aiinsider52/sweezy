@@ -496,11 +496,11 @@ struct TrainerConversationTests {
     private let speaker = ScriptedSpeaker()
 
     private func conversation(_ listener: ScriptedListener, topic: TrainerTopic = TrainerTopic(scene: .doctor, level: .b1), store: TrainerStore? = nil,
-                              tapOnly: Bool = false, voiceOver: Bool = false) -> TrainerConversation {
+                              tapOnly: Bool = false, voiceOver: Bool = false, beats: TrainerBeats? = nil) -> TrainerConversation {
         let clock = clock
         let store = store ?? account.store { MainActor.assumeIsolated { clock.time } }
         return TrainerConversation(SavedConversation(topic: topic, startedAt: clock.time), listener: listener, speaker: speaker, server: server, store: store,
-                                   quotaStore: TrainerQuotaStore(server: server), country: .switzerland, clock: clock.clock,
+                                   quotaStore: TrainerQuotaStore(server: server), country: .switzerland, clock: clock.clock, beats: beats,
                                    sendsOnlyOnTap: { tapOnly }, isVoiceOverOn: { voiceOver })
     }
 
@@ -910,6 +910,250 @@ struct TrainerConversationTests {
         talk.mainButton()
         await settle()
         #expect(talk.voice.word == nil && talk.spokenText == nil && talk.phase == .listening)
+    }
+
+    // MARK: One reading at a time
+
+    /// Both readings are the same message. The end of the old one must not end the new one.
+    @Test func hearingTheSentenceAgainKeepsItMarked() async {
+        defer { account.clean() }
+        speaker.seconds = 30
+        let talk = conversation(ScriptedListener())
+        talk.open()
+        await settle()
+        talk.read(talk.messages[0], onRequest: true)
+        await settle()
+        #expect(speaker.spoken.count == 2 && talk.speakingID == talk.messages[0].id && talk.phase == .partnerSpeaking)
+        talk.pause()
+        await settle()
+        #expect(!speaker.isSpeaking && talk.speakingID == nil && talk.phase == .ready)
+    }
+
+    @Test func theGoodbyeStopsInTheBackground() async {
+        defer { account.clean() }
+        let talk = conversation(ScriptedListener())
+        talk.open()
+        await settle()
+        speaker.seconds = 30
+        server.turns = [.success(TrainerTurn(reply: "Auf Wiedersehen!", isDone: true))]
+        talk.type()
+        talk.draft = "Danke"
+        talk.send()
+        await settle()
+        #expect(talk.phase == .finished && speaker.isSpeaking)
+        talk.pause()
+        await settle()
+        #expect(!speaker.isSpeaking && talk.speakingID == nil && talk.phase == .finished)
+    }
+
+    /// The tap comes before the voice has begun. It must not begin any more.
+    @Test func aReadingThatWasStoppedBeforeItBeganStaysSilent() async {
+        defer { account.clean() }
+        let talk = conversation(ScriptedListener("Ja"))
+        talk.open()
+        talk.mainButton()
+        await settle()
+        #expect(speaker.spoken.isEmpty && talk.phase == .listening)
+    }
+
+    // MARK: Beats
+
+    private static let better = "Ich habe seit drei Tagen Fieber."
+    private func turn(corrected: Bool, isDone: Bool = false) -> TrainerTurn {
+        TrainerTurn(reply: "Und seit wann?", correction: corrected ? TrainerCorrection(better: Self.better, why: "Dativ") : nil, isDone: isDone)
+    }
+
+    private func answer(_ talk: TrainerConversation, _ text: String = "Ja") async {
+        talk.use(hint: text)
+        talk.send()
+        await settle()
+    }
+
+    @Test func thePartnerLooksUpBeforeTheFirstSentence() async {
+        defer { account.clean() }
+        let talk = conversation(ScriptedListener(), beats: .standard(isFirstInScene: true))
+        #expect(talk.isFirstInScene)
+        talk.open()
+        await clock.advance(0.5)
+        #expect(talk.phase == .partnerSpeaking && talk.isInBeat && speaker.spoken.isEmpty && talk.heldID == nil && talk.speakingID == nil)
+        await clock.advance(0.2)
+        #expect(speaker.spoken.count == 1 && !talk.isInBeat)
+    }
+
+    @Test func theCorrectionIsReadBeforeTheNextQuestion() async {
+        defer { account.clean() }
+        server.turns = [.success(turn(corrected: true))]
+        let talk = conversation(ScriptedListener("Ja"), beats: .standard(isFirstInScene: false))
+        talk.open()
+        await clock.advance(1)
+        await answer(talk)
+        #expect(TrainerBeats.readingTime(for: Self.better) == 1.2 + 0.15 * 6 && TrainerBeats.readingTime(for: Self.better + Self.better + Self.better) == 3)
+        #expect(talk.heldID == talk.messages.last?.id && talk.answersDone == 1 && speaker.spoken.count == 1)
+        await clock.advance(2)
+        #expect(talk.heldID != nil)
+        // First the question is there, a moment later the voice.
+        await clock.advance(0.2)
+        #expect(talk.heldID == nil && speaker.spoken.count == 1)
+        await clock.advance(0.3)
+        #expect(speaker.spoken.last?.text == "Und seit wann?")
+    }
+
+    @Test func aTapBringsTheQuestionAndTheNextTapTheMicrophone() async {
+        defer { account.clean() }
+        server.turns = [.success(turn(corrected: true))]
+        let listener = ScriptedListener("Ja")
+        let talk = conversation(listener, beats: .standard(isFirstInScene: false))
+        talk.open()
+        await clock.advance(1)
+        await answer(talk)
+        speaker.seconds = 30
+        talk.mainButton()
+        await settle()
+        #expect(talk.heldID == nil && listener.starts == 0 && talk.phase == .partnerSpeaking)
+        await clock.advance(0.3)
+        #expect(speaker.spoken.count == 2 && talk.speakingID == talk.messages.last?.id)
+        talk.mainButton()
+        await settle()
+        #expect(listener.starts == 1 && talk.phase == .listening)
+    }
+
+    @Test func aStopDuringEveryBeatStaysSilent() async {
+        defer { account.clean() }
+        for corrected in [true, false] {
+            for isDone in [true, false] {
+                for stop in 0..<3 {
+                    server.turns = [.success(turn(corrected: corrected, isDone: isDone))]
+                    let talk = conversation(ScriptedListener(), beats: .standard(isFirstInScene: false))
+                    talk.open()
+                    await clock.advance(1)
+                    await answer(talk)
+                    #expect(talk.isInBeat)
+                    let before = speaker.spoken.count
+                    if stop == 0 { talk.pause() } else if stop == 1 { talk.toggleVoice() } else { talk.close() }
+                    await clock.advance(5)
+                    #expect(speaker.spoken.count == before && talk.heldID == nil && !talk.isInBeat && talk.speakingID == nil)
+                    if !talk.isVoiceOn { talk.toggleVoice() }
+                    talk.close()
+                }
+            }
+        }
+        // Also before the first sentence.
+        let talk = conversation(ScriptedListener(), beats: .standard(isFirstInScene: true))
+        let before = speaker.spoken.count
+        talk.open()
+        await settle()
+        talk.pause()
+        await clock.advance(5)
+        #expect(speaker.spoken.count == before && talk.phase == .ready)
+    }
+
+    @Test func withoutAVoiceNobodyWaits() async {
+        defer { account.clean() }
+        server.turns = [.success(turn(corrected: true))]
+        let talk = conversation(ScriptedListener(), voiceOver: true, beats: .standard(isFirstInScene: true))
+        talk.open()
+        await settle()
+        #expect(talk.phase == .ready)
+        await answer(talk)
+        #expect(talk.phase == .ready && talk.heldID == nil && !talk.isInBeat)
+    }
+
+    @Test func aVoiceWithoutWordsIsNoticed() async {
+        defer { account.clean() }
+        let talk = conversation(ScriptedListener())
+        talk.open()
+        await settle()
+        #expect(!talk.voice.isDeaf)
+        speaker.tellsWords = false
+        talk.read(talk.messages[0], onRequest: true)
+        await settle()
+        #expect(talk.voice.isDeaf)
+        // A sentence that was stopped says nothing about the voice.
+        speaker.tellsWords = true
+        talk.read(talk.messages[0], onRequest: true)
+        await settle()
+        speaker.tellsWords = false
+        speaker.seconds = 30
+        talk.read(talk.messages[0], onRequest: true)
+        await settle()
+        talk.pause()
+        await settle()
+        #expect(!talk.voice.isDeaf)
+    }
+
+    // MARK: The keyboard by choice
+
+    @Test func whoeverTypesKeepsTheField() async {
+        defer { account.clean() }
+        let talk = conversation(ScriptedListener("Ja"))
+        talk.open()
+        await settle()
+        talk.type()
+        #expect(talk.answersByKeyboard && talk.phase == .typing)
+        speaker.seconds = 30
+        for _ in 0..<3 {
+            talk.draft = "Seit gestern"
+            talk.send()
+            #expect(talk.phase == .sending && talk.answersByKeyboard)
+            await settle()
+            #expect(talk.phase == .partnerSpeaking && talk.answersByKeyboard)
+        }
+        // Without waiting for the end of the sentence.
+        let stops = speaker.stops
+        talk.draft = "Ja"
+        talk.mainButton()
+        #expect(talk.phase == .sending && speaker.stops > stops)
+        await settle()
+        talk.pause()
+        #expect(talk.phase == .typing)
+        talk.listen()
+        await settle()
+        #expect(talk.phase == .listening && !talk.answersByKeyboard)
+    }
+
+    @Test func aHintOrACorrectedWordIsNotTyping() async {
+        defer { account.clean() }
+        let talk = conversation(ScriptedListener("Ja", "Nein"), tapOnly: true)
+        talk.open()
+        await settle()
+        await answer(talk)
+        #expect(!talk.answersByKeyboard && talk.phase == .ready)
+        talk.mainButton()
+        await settle()
+        talk.mainButton()
+        await settle()
+        #expect(talk.phase == .reviewing)
+        talk.type()
+        #expect(!talk.answersByKeyboard && talk.draft == "Ja")
+    }
+
+    @Test func theNextAnswerSurvivesAFailure() async {
+        defer { account.clean() }
+        server.turns = [.failure(.failed)]
+        let talk = conversation(ScriptedListener())
+        talk.open()
+        await settle()
+        talk.type()
+        talk.draft = "Seit gestern."
+        talk.send()
+        talk.draft = "Und Husten."
+        await settle()
+        #expect(talk.phase == .failed(.failed))
+        talk.type()
+        #expect(talk.draft == "Seit gestern. Und Husten.")
+    }
+
+    @Test func fiveAnswersEarnTheObject() async {
+        defer { account.clean() }
+        let talk = conversation(ScriptedListener())
+        talk.open()
+        await settle()
+        for number in 1...5 {
+            await answer(talk)
+            #expect(talk.answersDone == number && talk.earnsGift == (number == 5))
+        }
+        talk.finish()
+        #expect(talk.earnsGift && !talk.saved.isDone)
     }
 
     // MARK: Languages

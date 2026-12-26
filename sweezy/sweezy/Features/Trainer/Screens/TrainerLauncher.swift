@@ -78,7 +78,8 @@ final class TrainerLauncher: ObservableObject {
 
     /// Asks the server how many conversations are left. That also wakes it while the person is still reading.
     func prepare() async {
-        if isSignedIn, isOnline { await quotaStore.refresh() }
+        guard isOnline else { return }
+        if isSignedIn { await quotaStore.refresh() } else { await quotaStore.lookAsGuest() }
     }
 
     private func begin(_ saved: SavedConversation) {
@@ -117,7 +118,7 @@ final class TrainerLauncher: ObservableObject {
     private func open(_ saved: SavedConversation) {
         conversation = TrainerConversation(
             saved, listener: TrainerDesk.listener(), speaker: TrainerDesk.speaker(), server: TrainerDesk.server(), store: store, quotaStore: quotaStore,
-            country: Self.country,
+            country: Self.country, beats: .standard(isFirstInScene: !store.progress.finished.keys.contains { $0.hasPrefix(saved.topic.scene.rawValue + ".") }),
             sendsOnlyOnTap: { UIAccessibility.isVoiceOverRunning || UIAccessibility.isSwitchControlRunning || UIAccessibility.isReduceMotionEnabled },
             isVoiceOverOn: { UIAccessibility.isVoiceOverRunning }, track: track
         )

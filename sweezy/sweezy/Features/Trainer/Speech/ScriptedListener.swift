@@ -78,6 +78,8 @@ final class ScriptedSpeaker: TrainerSpeaking {
     private(set) var stops = 0
     /// How long a sentence takes. Zero ends it at once.
     var seconds: TimeInterval = 0
+    /// Some voices say a sentence without telling its words.
+    var tellsWords = true
     var voices: Set<String> = ["de", "fr", "it", "en", "uk"]
     private var speaking: Task<Void, Never>?
 
@@ -89,12 +91,14 @@ final class ScriptedSpeaker: TrainerSpeaking {
         let task = Task { [weak self] in
             for word in words {
                 guard !Task.isCancelled else { return }
-                self?.onWord?(SpokenWord(text: text, range: word.startIndex..<word.endIndex))
+                if self?.tellsWords == true { self?.onWord?(SpokenWord(text: text, range: word.startIndex..<word.endIndex)) }
                 if pause > 0 { try? await Task.sleep(nanoseconds: pause) }
             }
         }
         speaking = task
         await task.value
+        // A new sentence has taken over.
+        guard speaking == task else { return }
         isSpeaking = false
         onWord?(nil)
     }

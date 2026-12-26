@@ -28,6 +28,8 @@ struct MainTabView: View {
     @State private var showWhatsNew = false
     @State private var showDeadlines = false
     @State private var deepLinkedListingID: DeepLinkedListing?
+    @State private var deepLinkedJob: DeepLinkedJob?
+    @State private var showJobEmployer = false
     @State private var celebrationCount = 0
     #if DEBUG
     @State private var debugRoute: DebugRoute?
@@ -170,6 +172,18 @@ struct MainTabView: View {
                 .environmentObject(lockManager)
                 .environmentObject(sessionManager)
         }
+        .sheet(item: $deepLinkedJob) { link in
+            JobLinkView(id: link.id)
+                .environmentObject(appContainer)
+                .environmentObject(lockManager)
+                .environmentObject(sessionManager)
+        }
+        .fullScreenCover(isPresented: $showJobEmployer) {
+            JobEmployerHubView()
+                .environmentObject(appContainer)
+                .environmentObject(lockManager)
+                .environmentObject(sessionManager)
+        }
     }
 
     @MainActor
@@ -185,6 +199,14 @@ struct MainTabView: View {
             router.consumeDeepLink()
             return
         case .events:
+            router.consumeDeepLink()
+            return
+        case .job(let id):
+            deepLinkedJob = DeepLinkedJob(id: id)
+            router.consumeDeepLink()
+            return
+        case .jobEmployer:
+            showJobEmployer = true
             router.consumeDeepLink()
             return
         default:
@@ -218,7 +240,7 @@ struct MainTabView: View {
         case .privacy: showPrivacy = true
         case .language: showLanguage = true
         case .whatsNew: showWhatsNew = true
-        case .deadlines, .listing, .events: break
+        case .deadlines, .listing, .events, .job, .jobEmployer: break
         case .onboarding:
             appContainer.restartOnboarding()
         case .passwordReset, .chat, .business:
@@ -233,6 +255,7 @@ struct MainTabView: View {
 }
 
 private struct DeepLinkedListing: Identifiable { let id: String }
+private struct DeepLinkedJob: Identifiable { let id: String }
 
 enum DovidnykRouteSection: String {
     case guides

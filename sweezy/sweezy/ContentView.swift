@@ -98,6 +98,8 @@ struct MainAppContent: View {
                 SuggestPlaceView()
             } else if let chatUITest {
                 chatUITest
+            } else if let jobsUITest {
+                jobsUITest
             } else if let businessScreen = businessUITestScreen {
                 BusinessUITestHost(screen: businessScreen)
             } else if isCareerHubUITest || isJobsGateUITest {
@@ -310,6 +312,14 @@ struct MainAppContent: View {
     private var chatUITest: AnyView? {
         #if DEBUG
         ChatUITestHost.requested.map { AnyView(ChatUITestHost(screen: $0)) }
+        #else
+        nil
+        #endif
+    }
+
+    private var jobsUITest: AnyView? {
+        #if DEBUG
+        JobsUITestHost.requested.map { AnyView(JobsUITestHost(screen: $0)) }
         #else
         nil
         #endif

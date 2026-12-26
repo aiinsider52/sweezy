@@ -314,9 +314,19 @@ enum APIClient {
     }
 
     static func authorizedData(for request: URLRequest, context: String) async throws -> (Data, URLResponse) {
+        try await authorized(request) { request, attempt in
+            try await timedData(for: request, context: attempt == 0 ? context : "\(context)-retry")
+        }
+    }
+
+    /// Signs the request, and once more with a fresh token if the server answers 401.
+    static func authorized(
+        _ request: URLRequest,
+        send: (_ request: URLRequest, _ attempt: Int) async throws -> (Data, URLResponse)
+    ) async throws -> (Data, URLResponse) {
         var req = request
         attachAuth(&req)
-        let result = try await timedData(for: req, context: context)
+        let result = try await send(req, 0)
         if let http = result.1 as? HTTPURLResponse, http.statusCode == 401 {
             do {
                 _ = try await TokenRefreshCoordinator.shared.refresh { try await refreshAccessToken() }
@@ -328,7 +338,7 @@ enum APIClient {
             }
             var retryReq = request
             attachAuth(&retryReq)
-            let retryResult = try await timedData(for: retryReq, context: "\(context)-retry")
+            let retryResult = try await send(retryReq, 1)
             if let retryHTTP = retryResult.1 as? HTTPURLResponse, retryHTTP.statusCode == 401 {
                 invalidateSession()
             }

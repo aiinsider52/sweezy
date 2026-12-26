@@ -50,6 +50,9 @@ struct ChatInboxPage: View {
             .environment(\.defaultMinListRowHeight, 1)
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await store.refresh() }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                ChatPlayerBar { id in opened = store.conversations.first { $0.id == id } }
+            }
             .background(JourneyPageBackground(garland: false, isCalm: true))
             .statusBarScrim()
             .overlay(alignment: .top) { FestiveStatusGarland() }
@@ -287,6 +290,8 @@ private struct ChatRow: View {
             }
         } else if let draft {
             line("chat.draft".localized, JourneyVisual.coral, draft)
+        } else if let media = conversation.lastMedia {
+            line(isMine ? "chat.you".localized : nil, JourneyVisual.secondaryText, media)
         } else if let words = conversation.lastMessagePreview {
             line(isMine ? "chat.you".localized : nil, JourneyVisual.secondaryText, words)
         } else {
@@ -306,12 +311,21 @@ private struct ChatRow: View {
     }
 
     private func line(_ lead: String?, _ color: Color, _ words: String) -> some View {
+        let (icon, plain) = Self.summary(words)
+        return line(lead, color, icon: icon, plain)
+    }
+
+    /// In the language of the app, whatever words the server has.
+    private func line(_ lead: String?, _ color: Color, _ media: ChatMedia) -> some View {
+        line(lead, color, icon: media.removed ? nil : (media.kind == .photo ? "photo" : "mic.fill"), media.previewText)
+    }
+
+    private func line(_ lead: String?, _ color: Color, icon: String?, _ plain: String) -> some View {
         var text = AttributedString()
         if let lead {
             text = AttributedString("\(lead): ")
             text.foregroundColor = color
         }
-        let (icon, plain) = Self.summary(words)
         let mark = icon.map { Text("\(Image(systemName: $0)) ") } ?? Text(verbatim: "")
         return Text("\(Text(text))\(mark)\(Text(verbatim: plain))")
             .font(.system(size: 16, weight: isUnread ? .semibold : .regular))

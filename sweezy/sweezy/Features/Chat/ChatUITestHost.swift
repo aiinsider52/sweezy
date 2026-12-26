@@ -3,7 +3,16 @@ import SwiftUI
 
 /// Conversations for UI tests and pictures (`UITESTS=1`). The people are invented and nothing leaves the phone.
 struct ChatUITestHost: View {
-    enum Screen: String { case inbox, empty, thread, new, long, market, business }
+    enum Screen: String {
+        case inbox, empty, thread, new, long, market, business
+        /// Photos and voice messages, hidden photos, not answered yet, the list, and the inbox of a business.
+        case media, covered, waiting
+        case mediaInbox = "media-inbox", mediaBusiness = "media-business"
+        /// The two steps for children, for a photo they received and for one of their own.
+        case guardReceived = "guard-received", guardOwn = "guard-own"
+
+        var hasMedia: Bool { [.media, .covered, .waiting, .mediaInbox, .mediaBusiness].contains(self) }
+    }
 
     let screen: Screen
     @EnvironmentObject private var appContainer: AppContainer
@@ -25,7 +34,13 @@ struct ChatUITestHost: View {
                 case .new: ChatConversationView(conversation: ChatSamples.conversations[3])
                 case .long: ChatConversationView(conversation: ChatSamples.conversations[4])
                 case .market: JourneyMarketplaceView()
-                case .business:
+                case .media: ChatConversationView(conversation: ChatSamples.mediaConversation)
+                case .covered: ChatConversationView(conversation: ChatSamples.friendConversation)
+                case .waiting: ChatConversationView(conversation: ChatSamples.waitingConversation)
+                case .mediaInbox: ChatInboxView()
+                case .guardReceived: ChatGuardView(purpose: .received)
+                case .guardOwn: ChatGuardView(purpose: .own)
+                case .business, .mediaBusiness:
                     BusinessThread(
                         chatStore: appContainer.chatStore, lead: ChatSamples.lead,
                         footer: AnyView(BusinessTicket(date: ChatSamples.meeting(inDays: 3, hour: 14), service: "Стрижка", isFresh: false).padding(.top, 18)), footerID: "sample"
@@ -35,6 +50,14 @@ struct ChatUITestHost: View {
         }
         .task {
             let store = appContainer.chatStore
+            if screen.hasMedia {
+                let friend = screen == .waiting ? ChatSamples.waitingConversation : ChatSamples.friendConversation
+                store.loadSample(
+                    [ChatSamples.mediaConversation, friend] + ChatSamples.conversations.dropFirst(),
+                    messages: ["c1": ChatSamples.mediaMessages, "c8": screen == .waiting ? [ChatSamples.friendMessages[0]] : ChatSamples.friendMessages], userID: ChatSamples.me
+                )
+                return isReady = true
+            }
             // The new one comes from outside: the list does not know it yet.
             let known = ChatSamples.conversations.filter { screen != .new || $0.id != "c4" }
             store.loadSample(screen == .empty ? [] : known, messages: screen == .empty ? [:] : ChatSamples.messages, userID: ChatSamples.me)

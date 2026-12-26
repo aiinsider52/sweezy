@@ -124,6 +124,7 @@ struct MainAppContent: View {
                         // Guest users can access all public (non-account-based) content from the main app.
                         VStack(spacing: 0) {
                             OfflineBanner()
+                            ChatPlayerBar { handleDeepLink(.chat(id: $0)) }
                             AppModeShell()
                         }
                     } else {

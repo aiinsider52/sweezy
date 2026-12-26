@@ -30,9 +30,14 @@ struct ChatConversation: Codable, Identifiable, Hashable {
     var muted: Bool
     var archived: Bool
     let createdAt: Date
+    /// What may be attached here. `nil` from a server that does not know photos and voice messages.
+    var attachments: ChatAttachments? = nil
+    /// The latest message, if it is a photo or a voice message.
+    var lastMedia: ChatMedia? = nil
 
     private enum CodingKeys: String, CodingKey {
-        case id, status, muted, archived
+        case id, status, muted, archived, attachments
+        case lastMedia = "last_media"
         case listingID = "listing_id"
         case jobID = "job_id"
         case networkProfileID = "network_profile_id"
@@ -58,19 +63,112 @@ struct ChatConversation: Codable, Identifiable, Hashable {
     var isListingUnavailable: Bool { ["removed", "sold", "completed"].contains(listingStatus) }
 }
 
+/// What this person may attach in a conversation right now.
+struct ChatAttachments: Codable, Equatable {
+    var photo = false
+    var voice = false
+    /// The other person has to answer first.
+    var waitForReply = false
+
+    private enum CodingKeys: String, CodingKey {
+        case photo, voice
+        case waitForReply = "wait_for_reply"
+    }
+
+    /// Photos and voice messages are switched on at the server.
+    var isOn: Bool { photo || voice }
+}
+
+/// The photo or voice message that belongs to a message. The file itself is loaded separately.
+struct ChatMedia: Codable, Equatable {
+    enum Kind: String, Codable { case photo, voice }
+
+    let kind: Kind
+    var caption: String?
+    var width: Int?
+    var height: Int?
+    /// The average colour, "7A6F5B". Shown until the photo is there.
+    var tone: String?
+    var durationMS: Int?
+    /// 48 hexadecimal digits, one for each bar.
+    var waveform: String?
+    var playedAt: Date?
+    var removed = false
+
+    static let barCount = 48
+
+    private enum CodingKeys: String, CodingKey {
+        case kind, caption, width, height, tone, waveform, removed
+        case durationMS = "duration_ms"
+        case playedAt = "played_at"
+    }
+
+    /// Width divided by height, kept between 0.6 and 1.8 so that no bubble gets out of hand.
+    var aspect: CGFloat {
+        guard let width, let height, width > 0, height > 0 else { return 1 }
+        return min(max(CGFloat(width) / CGFloat(height), 0.6), 1.8)
+    }
+
+    var seconds: Double { Double(max(durationMS ?? 0, 0)) / 1000 }
+
+    /// 48 values from 0 to 15.
+    var levels: [Int] {
+        let digits = (waveform ?? "").compactMap(\.hexDigitValue)
+        return digits.count == Self.barCount ? digits : Array(repeating: 1, count: Self.barCount)
+    }
+
+    /// "Photo", "Voice message 0:12", or that it was deleted, in the language of the app.
+    var label: String {
+        switch (kind, removed) {
+        case (.photo, true): "chat.photo.removed".localized
+        case (.voice, true): "chat.voice.removed".localized
+        case (.photo, false): "chat.photo".localized
+        case (.voice, false): "\("chat.voice".localized) \(Self.clock(seconds.rounded()))"
+        }
+    }
+
+    /// For one line of text: the caption, or what it is.
+    var previewText: String {
+        guard !removed, let caption = caption?.trimmed, !caption.isEmpty else { return label }
+        return caption
+    }
+
+    /// 0:07
+    static func clock(_ seconds: Double) -> String {
+        let whole = Int(max(seconds, 0))
+        return String(format: "%d:%02d", whole / 60, whole % 60)
+    }
+}
+
+extension ChatMedia {
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        kind = try container.decode(Kind.self, forKey: .kind)
+        caption = try container.decodeIfPresent(String.self, forKey: .caption)
+        width = try container.decodeIfPresent(Int.self, forKey: .width)
+        height = try container.decodeIfPresent(Int.self, forKey: .height)
+        tone = try container.decodeIfPresent(String.self, forKey: .tone)
+        durationMS = try container.decodeIfPresent(Int.self, forKey: .durationMS)
+        waveform = try container.decodeIfPresent(String.self, forKey: .waveform)
+        playedAt = try container.decodeIfPresent(Date.self, forKey: .playedAt)
+        removed = try container.decodeIfPresent(Bool.self, forKey: .removed) ?? false
+    }
+}
+
 struct ChatMessage: Codable, Identifiable, Equatable {
     let id: String
     let conversationID: String
     let senderID: String
     let clientMessageID: String
     let kind: String
-    let body: String
+    var body: String
     let createdAt: Date
-    let deliveredAt: Date?
-    let readAt: Date?
+    var deliveredAt: Date?
+    var readAt: Date?
     let editedAt: Date?
     let deletedAt: Date?
     var deliveryState: ChatDeliveryState
+    var media: ChatMedia?
 
     init(
         id: String,
@@ -84,7 +182,8 @@ struct ChatMessage: Codable, Identifiable, Equatable {
         readAt: Date? = nil,
         editedAt: Date? = nil,
         deletedAt: Date? = nil,
-        deliveryState: ChatDeliveryState = .sent
+        deliveryState: ChatDeliveryState = .sent,
+        media: ChatMedia? = nil
     ) {
         self.id = id
         self.conversationID = conversationID
@@ -98,10 +197,11 @@ struct ChatMessage: Codable, Identifiable, Equatable {
         self.editedAt = editedAt
         self.deletedAt = deletedAt
         self.deliveryState = deliveryState
+        self.media = media
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, kind, body
+        case id, kind, body, media
         case conversationID = "conversation_id"
         case senderID = "sender_id"
         case clientMessageID = "client_message_id"
@@ -128,7 +228,20 @@ struct ChatMessage: Codable, Identifiable, Equatable {
         deletedAt = try container.decodeIfPresent(Date.self, forKey: .deletedAt)
         deliveryState = try container.decodeIfPresent(ChatDeliveryState.self, forKey: .deliveryState)
             ?? (readAt != nil ? .read : (deliveredAt != nil ? .delivered : .sent))
+        // A kind that a later server invents must not make the whole page unreadable: then `body` is shown.
+        media = (try? container.decodeIfPresent(ChatMedia.self, forKey: .media)) ?? nil
     }
+}
+
+extension ChatMessage {
+    /// What the person wrote. With media, `body` holds words for older apps only.
+    var words: String { media == nil ? body : (media?.removed == true ? "" : media?.caption ?? "") }
+
+    /// One line for the banner and the list.
+    var previewText: String { media?.previewText ?? body }
+
+    /// A photo or voice message that is still there.
+    func has(_ kind: ChatMedia.Kind) -> Bool { media?.kind == kind && media?.removed == false }
 }
 
 struct ChatConversationPage: Decodable {
@@ -160,14 +273,18 @@ struct ChatSocketEvent: Decodable {
     let deliveredAt: Date?
     let readAt: Date?
     let isTyping: Bool?
+    let playedAt: Date?
+    /// The new words of a message whose photo or voice was deleted.
+    let body: String?
 
     private enum CodingKeys: String, CodingKey {
-        case type, message
+        case type, message, body
         case conversationID = "conversation_id"
         case messageID = "message_id"
         case readerID = "reader_id"
         case deliveredAt = "delivered_at"
         case readAt = "read_at"
         case isTyping = "is_typing"
+        case playedAt = "played_at"
     }
 }

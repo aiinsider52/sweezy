@@ -37,6 +37,7 @@ final class ReadAloud: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
 
     func speak(_ text: String) {
         guard let voice = Self.voice, !text.isEmpty else { return }
+        AudioFocus.take(self) { [weak self] in self?.stop() }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
         let utterance = AVSpeechUtterance(string: text)
@@ -50,6 +51,7 @@ final class ReadAloud: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     /// Speaks a fixed-language phrase, e.g. German for the office visit phrasebook.
     func speak(_ text: String, languageCode: String) {
         guard let voice = AVSpeechSynthesisVoice(language: languageCode), !text.isEmpty else { return }
+        AudioFocus.take(self) { [weak self] in self?.stop() }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [.duckOthers])
         try? AVAudioSession.sharedInstance().setActive(true)
         let utterance = AVSpeechUtterance(string: text)

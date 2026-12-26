@@ -12,6 +12,19 @@ final class ChatDraft {
     static let limit = 2000
     var canSend: Bool { !text.trimmed.isEmpty && text.count <= Self.limit }
 
+    /// "You can send photos once this person has replied."
+    private(set) var isWaitHintShown = false
+    @ObservationIgnored private var hint: Task<Void, Never>?
+
+    func showWaitHint() {
+        isWaitHintShown = true
+        hint?.cancel()
+        hint = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { self?.isWaitHintShown = false }
+        }
+    }
+
     func suggest(_ words: String) {
         text = words
         isToolsOpen = false
@@ -20,11 +33,15 @@ final class ChatDraft {
 }
 
 enum ChatTool: String, CaseIterable, Identifiable {
-    case time, place, phone
+    case photo, camera, time, place, phone
+    static let cards: [ChatTool] = [.time, .place, .phone]
+
     var id: String { rawValue }
     var title: String { "chat.tool.\(rawValue)".localized }
     var icon: String {
         switch self {
+        case .photo: "photo.fill"
+        case .camera: "camera.fill"
         case .time: "calendar"
         case .place: "mappin.and.ellipse"
         case .phone: "phone.fill"
@@ -32,6 +49,8 @@ enum ChatTool: String, CaseIterable, Identifiable {
     }
     var swatch: JourneyCategorySwatch {
         switch self {
+        case .photo: JourneyCategoryPalette.lilac
+        case .camera: JourneyCategoryPalette.teal
         case .time: JourneyCategoryPalette.lime
         case .place: JourneyCategoryPalette.sky
         case .phone: JourneyCategoryPalette.sand
@@ -39,84 +58,38 @@ enum ChatTool: String, CaseIterable, Identifiable {
     }
 }
 
+/// Photos and voice messages in the composer. Without it the composer is the one for words only.
+@MainActor
+struct ChatComposerMedia {
+    let attachments: ChatAttachments
+    let hold: VoiceHold
+    let sendTake: () -> Void
+
+    var tools: [ChatTool] { attachments.photo ? [.photo] + (ChatCamera.isAvailable ? [.camera] : []) : [] }
+}
+
 struct ChatComposer: View {
     @Bindable var draft: ChatDraft
+    var media: ChatComposerMedia?
     let openTool: (ChatTool) -> Void
     let typing: (Bool) -> Void
     let send: () -> Void
 
-    @FocusState private var isFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 10) {
-            if draft.isToolsOpen {
-                HStack(spacing: 10) {
-                    ForEach(ChatTool.allCases) { tool in
-                        Button { openTool(tool) } label: {
-                            VStack(spacing: 8) {
-                                Image(systemName: tool.icon).font(.system(size: 21, weight: .bold))
-                                Text(tool.title).font(.system(size: 14, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
-                            }
-                            .foregroundStyle(tool.swatch.ink)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 82)
-                            .background(tool.swatch.fill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-                        }
-                        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.94, hapticStyle: .light))
-                        .accessibilityIdentifier("chat.tool.\(tool.rawValue)")
-                    }
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
+            if let media {
+                ChatComposerNote(recorder: media.hold.recorder, hold: media.hold, isWaiting: draft.isWaitHintShown)
             }
-            HStack(alignment: .bottom, spacing: 8) {
-                Button { draft.isToolsOpen.toggle() } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 19, weight: .bold))
-                        .foregroundStyle(JourneyVisual.primaryText)
-                        .rotationEffect(.degrees(draft.isToolsOpen ? 45 : 0))
-                        .frame(width: 46, height: 46)
-                        .background(JourneyVisual.softSurface, in: Circle())
-                        .contentShape(Circle())
+            if draft.isToolsOpen { tools.transition(.move(edge: .bottom).combined(with: .opacity)) }
+            if let media {
+                ChatMediaRow(draft: draft, recorder: media.hold.recorder, hold: media.hold, media: media, typing: typing, send: send)
+            } else {
+                HStack(alignment: .bottom, spacing: 8) {
+                    ChatWordsRow(draft: draft, typing: typing)
+                    ChatSendButton(canSend: draft.canSend, send: send)
                 }
-                .buttonStyle(ScaleButtonStyle(scaleAmount: 0.92, hapticStyle: .light))
-                .accessibilityLabel((draft.isToolsOpen ? "common.close" : "chat.tools").localized)
-                .accessibilityIdentifier("chat.tools")
-
-                TextField("chat.composer.placeholder".localized, text: $draft.text, axis: .vertical)
-                    .font(.system(size: 17))
-                    .foregroundStyle(JourneyVisual.primaryText)
-                    .lineLimit(1...6)
-                    .focused($isFocused)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 12)
-                    .frame(minHeight: 46)
-                    .background(JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 23, style: .continuous))
-                    .overlay(alignment: .topTrailing) {
-                        if draft.text.count > ChatDraft.limit - 200 {
-                            Text("\(ChatDraft.limit - draft.text.count)")
-                                .font(.system(size: 12, weight: .bold)).monospacedDigit()
-                                .foregroundStyle(draft.text.count > ChatDraft.limit ? JourneyVisual.coral : JourneyVisual.secondaryText)
-                                .offset(x: -14, y: -16)
-                        }
-                    }
-                    .onChange(of: draft.text) { _, text in typing(!text.isEmpty) }
-                    .accessibilityIdentifier("chat.field")
-
-                Button(action: send) {
-                    Image(systemName: "arrow.up")
-                        .font(.system(size: 19, weight: .black))
-                        .foregroundStyle(draft.canSend ? BusinessInk.ink : JourneyVisual.secondaryText)
-                        .frame(width: 46, height: 46)
-                        .background(draft.canSend ? JourneyVisual.lime : JourneyVisual.softSurface, in: Circle())
-                        .scaleEffect(draft.canSend || reduceMotion ? 1 : 0.88)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(ScaleButtonStyle(scaleAmount: 0.88, hapticStyle: .medium))
-                .disabled(!draft.canSend)
-                .accessibilityLabel("a11y.send".localized)
-                .accessibilityIdentifier("chat.send")
             }
         }
         .padding(.horizontal, 12)
@@ -125,9 +98,206 @@ struct ChatComposer: View {
         .overlay(alignment: .top) { Rectangle().fill(JourneyVisual.softBorder).frame(height: 1) }
         .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.78), value: draft.canSend)
         .animation(reduceMotion ? nil : .spring(response: 0.36, dampingFraction: 0.82), value: draft.isToolsOpen)
-        .onChange(of: draft.focusRequests) { isFocused = true }
-        .onChange(of: isFocused) { _, focused in if focused { draft.isToolsOpen = false } }
-        .onChange(of: draft.isToolsOpen) { _, open in if open { isFocused = false } }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: draft.isWaitHintShown)
+    }
+
+    private var tools: some View {
+        VStack(spacing: 10) {
+            if let media, !media.tools.isEmpty {
+                HStack(spacing: 10) { ForEach(media.tools) { tile($0, isPale: media.attachments.waitForReply) } }
+            }
+            HStack(spacing: 10) { ForEach(ChatTool.cards) { tile($0, isPale: false) } }
+        }
+    }
+
+    private func tile(_ tool: ChatTool, isPale: Bool) -> some View {
+        Button { isPale ? draft.showWaitHint() : openTool(tool) } label: {
+            VStack(spacing: 8) {
+                Image(systemName: tool.icon).font(.system(size: 21, weight: .bold))
+                Text(tool.title).font(.system(size: 14, weight: .heavy)).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(tool.swatch.ink)
+            .frame(maxWidth: .infinity)
+            .frame(height: 82)
+            .background(tool.swatch.fill, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .opacity(isPale ? 0.4 : 1)
+            .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        }
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.94, hapticStyle: .light))
+        .accessibilityHint(isPale ? "chat.media.wait_reply".localized : "")
+        .accessibilityIdentifier("chat.tool.\(tool.rawValue)")
+    }
+}
+
+/// Plus and the field.
+private struct ChatWordsRow: View {
+    @Bindable var draft: ChatDraft
+    let typing: (Bool) -> Void
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        Button { draft.isToolsOpen.toggle() } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 19, weight: .bold))
+                .foregroundStyle(JourneyVisual.primaryText)
+                .rotationEffect(.degrees(draft.isToolsOpen ? 45 : 0))
+                .frame(width: 46, height: 46)
+                .background(JourneyVisual.softSurface, in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.92, hapticStyle: .light))
+        .accessibilityLabel((draft.isToolsOpen ? "common.close" : "chat.tools").localized)
+        .accessibilityIdentifier("chat.tools")
+
+        TextField("chat.composer.placeholder".localized, text: $draft.text, axis: .vertical)
+            .font(.system(size: 17))
+            .foregroundStyle(JourneyVisual.primaryText)
+            .lineLimit(1...6)
+            .focused($isFocused)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(minHeight: 46)
+            .background(JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 23, style: .continuous))
+            .overlay(alignment: .topTrailing) {
+                if draft.text.count > ChatDraft.limit - 200 {
+                    Text("\(ChatDraft.limit - draft.text.count)")
+                        .font(.system(size: 12, weight: .bold)).monospacedDigit()
+                        .foregroundStyle(draft.text.count > ChatDraft.limit ? JourneyVisual.coral : JourneyVisual.secondaryText)
+                        .offset(x: -14, y: -16)
+                }
+            }
+            .onChange(of: draft.text) { _, text in typing(!text.isEmpty) }
+            .onChange(of: draft.focusRequests) { isFocused = true }
+            .onChange(of: isFocused) { _, focused in if focused { draft.isToolsOpen = false } }
+            .onChange(of: draft.isToolsOpen) { _, open in if open { isFocused = false } }
+            .accessibilityIdentifier("chat.field")
+    }
+}
+
+private struct ChatSendButton: View {
+    let canSend: Bool
+    let send: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: send) {
+            Image(systemName: "arrow.up")
+                .font(.system(size: 19, weight: .black))
+                .foregroundStyle(canSend ? BusinessInk.ink : JourneyVisual.secondaryText)
+                .frame(width: 46, height: 46)
+                .background(canSend ? JourneyVisual.lime : JourneyVisual.softSurface, in: Circle())
+                .scaleEffect(canSend || reduceMotion ? 1 : 0.88)
+                .contentShape(Circle())
+        }
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.88, hapticStyle: .medium))
+        .disabled(!canSend)
+        .accessibilityLabel("a11y.send".localized)
+        .accessibilityIdentifier("chat.send")
+    }
+}
+
+/// The row with the microphone: words, a recording, or a take that waits to be sent. It watches the recorder itself,
+/// so the time running does not draw the whole page again.
+private struct ChatMediaRow: View {
+    @Bindable var draft: ChatDraft
+    @ObservedObject var recorder: VoiceRecorder
+    let hold: VoiceHold
+    let media: ChatComposerMedia
+    let typing: (Bool) -> Void
+    let send: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var phase: VoiceRecorder.Phase { recorder.phase(in: hold.conversationID) }
+    private var isHeld: Bool { phase == .recording(locked: false) }
+    private var hasMicrophone: Bool { media.attachments.voice && draft.text.trimmed.isEmpty }
+
+    var body: some View {
+        let isIdle = phase == .idle
+        ZStack(alignment: .bottom) {
+            // Hidden and not removed: the keyboard stays up, and the finger stays on the microphone.
+            HStack(alignment: .bottom, spacing: 8) {
+                HStack(alignment: .bottom, spacing: 8) { ChatWordsRow(draft: draft, typing: typing) }
+                    .opacity(isIdle ? 1 : 0)
+                    .allowsHitTesting(isIdle)
+                    .accessibilityHidden(!isIdle)
+                Group {
+                    if hasMicrophone { microphone } else { ChatSendButton(canSend: draft.canSend, send: send) }
+                }
+                .opacity(isIdle || isHeld ? 1 : 0)
+                .allowsHitTesting(isIdle || isHeld)
+                .accessibilityHidden(!isIdle)
+            }
+            if !isIdle {
+                ChatRecordingRow(recorder: recorder, conversationID: hold.conversationID, slide: hold.slide, send: media.sendTake)
+                    .padding(.trailing, isHeld ? 54 : 0)
+                    .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: phase)
+    }
+
+    private var microphone: some View {
+        let isPale = media.attachments.waitForReply
+        return Image(systemName: "mic.fill")
+            .font(.system(size: 19, weight: .bold))
+            .foregroundStyle(isHeld ? BusinessInk.ink : JourneyVisual.primaryText)
+            .frame(width: 46, height: 46)
+            .background(isHeld ? JourneyVisual.lime : JourneyVisual.softSurface, in: Circle())
+            .scaleEffect(isHeld && !reduceMotion ? 1.35 : 1)
+            .opacity(isPale ? 0.4 : 1)
+            .contentShape(Circle())
+            .overlay(alignment: .bottom) {
+                if isHeld { ChatLockHint(progress: hold.lift / VoiceHold.lockDistance).offset(y: -66 - hold.lift * 0.3).transition(.opacity) }
+            }
+            .gesture(ChatHoldGesture { event in
+                guard !isPale else {
+                    if case .up = event { draft.showWaitHint() }
+                    return
+                }
+                if case .down = event { draft.isToolsOpen = false }
+                hold.act(event)
+            })
+            .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.7), value: isHeld)
+            .accessibilityElement()
+            .accessibilityLabel("chat.voice.record".localized)
+            .accessibilityHint(isPale ? "chat.media.wait_reply".localized : "")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { isPale ? draft.showWaitHint() : hold.tap() }
+            .accessibilityIdentifier("chat.voice")
+    }
+}
+
+/// One sentence above the row: why nothing happened, or why the recording stopped.
+private struct ChatComposerNote: View {
+    @ObservedObject var recorder: VoiceRecorder
+    let hold: VoiceHold
+    let isWaiting: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var key: String? {
+        if hold.isHintShown { return "chat.voice.too_short" }
+        if isWaiting { return "chat.media.wait_reply" }
+        return recorder.notes[hold.conversationID]
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if let key {
+                Text(key.localized)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(JourneyVisual.primaryText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .background(JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .frame(maxWidth: .infinity)
+                    .transition(.opacity)
+                    .accessibilityIdentifier("chat.composer.note")
+            }
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: key)
+        .onChange(of: key) { _, key in if let key { AccessibilityNotification.Announcement(key.localized).post() } }
     }
 }
 
@@ -161,6 +331,8 @@ struct ChatToolSheet: View {
             case .time: ChatTimeForm(finish: finish)
             case .place: ChatPlaceForm(known: store.lastCard { if case .place = $0 { true } else { false } }, finish: finish)
             case .phone: ChatPhoneForm(known: store.lastCard { if case .phone = $0 { true } else { false } }, finish: finish)
+            // They have their own screens.
+            case .photo, .camera: EmptyView()
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)

@@ -70,6 +70,50 @@ struct ChatThreadTests {
         #expect(items.last?.kind == .notice)
     }
 
+    // MARK: Photos
+
+    private func photo(_ id: String, _ sender: String, seconds: Double, caption: String? = nil, state: ChatDeliveryState = .sent, removed: Bool = false) -> ChatMessage {
+        ChatMessage(id: id, conversationID: "c", senderID: sender, clientMessageID: "client-\(id)", body: "Фото", createdAt: noon.addingTimeInterval(seconds),
+                    deliveryState: state, media: ChatMedia(kind: .photo, caption: caption, removed: removed))
+    }
+
+    private func grids(_ messages: [ChatMessage]) -> [Int] {
+        ChatThread.items(messages, me: "me", calendar: calendar).filter { !$0.bubbles.isEmpty }.map(\.bubbles.count)
+    }
+
+    @Test func photosSentTogetherStandInOneGrid() {
+        #expect(grids([photo("1", "o", seconds: 0), photo("2", "o", seconds: 20), photo("3", "o", seconds: 70, caption: "Ось")]) == [3])
+        // A minute apart, another person, words in between, or a caption: a new bubble.
+        #expect(grids([photo("1", "o", seconds: 0), photo("2", "o", seconds: 61)]) == [1, 1])
+        #expect(grids([photo("1", "o", seconds: 0), photo("2", "me", seconds: 5)]) == [1, 1])
+        #expect(grids([photo("1", "o", seconds: 0), message("w", "o", "a", minutes: 0.1), photo("2", "o", seconds: 10)]) == [1, 1, 1])
+        #expect(grids([photo("1", "o", seconds: 0, caption: "Ось"), photo("2", "o", seconds: 10)]) == [1, 1])
+        #expect(grids([photo("1", "o", seconds: 0, removed: true), photo("2", "o", seconds: 10), photo("3", "o", seconds: 11)]) == [1, 2])
+        #expect(grids([photo("1", "me", seconds: 0, state: .failed), photo("2", "me", seconds: 10)]) == [1, 1])
+        #expect(grids((0..<13).map { photo("\($0)", "o", seconds: Double($0)) }) == [10, 3])
+    }
+
+    @Test func aGridDoesNotFallApartWhileItIsSent() {
+        // The first photo already has the time of the server, whose clock is two minutes ahead.
+        let messages = [photo("1", "me", seconds: 120), photo("2", "me", seconds: 1, state: .sending), photo("3", "me", seconds: 2, state: .sending)]
+        #expect(grids(messages.sorted(by: ChatStore.inOrder)) == [3])
+        #expect(ChatThread.items(messages.sorted(by: ChatStore.inOrder), me: "me").last?.id == ChatThread.items([messages[0]], me: "me").last?.id)
+    }
+
+    @Test func anAutomaticAnswerIsABubble() {
+        let items = ChatThread.items([message("1", "o", "Ми відкриті до 18:00", minutes: 0, kind: "assistant")], me: "me", calendar: calendar)
+        #expect(items.last?.bubbles.first?.message.body == "Ми відкриті до 18:00")
+    }
+
+    @Test func aCaptionIsNeverACardButCanBeRisky() {
+        let date = noon.addingTimeInterval(86_400)
+        let tricky = photo("1", "o", seconds: 0, caption: ChatCard.time(date).text)
+        #expect(bubbles([tricky])[0].card == nil)
+        #expect(bubbles([photo("1", "o", seconds: 0, caption: "Зроби передоплату на картку")])[0].isRisky)
+        #expect(!bubbles([photo("1", "o", seconds: 0)])[0].isRisky)
+        #expect(ChatThread.nextMeeting([tricky, message("2", "me", ChatCard.agreed(date).text, minutes: 1)], now: noon) == nil)
+    }
+
     @Test func onlyTheOtherSideCanAgree() {
         let date = noon.addingTimeInterval(86_400), other = noon.addingTimeInterval(2 * 86_400)
         let proposal = message("1", "o", ChatCard.time(date).text, minutes: 0)

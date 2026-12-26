@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+from datetime import date
 from functools import lru_cache
 from typing import List, Optional
 
 import json
 import re
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -102,7 +103,23 @@ class Settings(BaseSettings):
     APPLE_IAP_ALLOW_SANDBOX: bool = True
     APPLE_IAP_PRODUCT_IDS: str = "sweezy_plus_monthly,sweezy_plus_yearly"
     # Business placement products: auto-renewable plans (*_pro_*, *_max_*) and consumable boosts (*boost*).
-    APPLE_IAP_BUSINESS_PRODUCT_IDS: str = "sweezy_business_pro_monthly,sweezy_business_max_monthly,sweezy_business_boost_7d"
+    # The plan and its length come from the id: _pro_ or _max_, _monthly or _yearly.
+    APPLE_IAP_BUSINESS_PRODUCT_IDS: str = (
+        "sweezy_business_pro_monthly,sweezy_business_max_monthly,"
+        "sweezy_business_pro_yearly,sweezy_business_max_yearly,sweezy_business_boost_7d"
+    )
+    # Launch price of the business plans (App Store offer codes). Turn on once the codes work.
+    BUSINESS_LAUNCH_OFFER_ENABLED: bool = False
+    # First and last day on which the price is shown, in Zurich. An offer that would be shown for more than
+    # two months stays hidden: Swiss price rules (PBV Art. 16) allow no more for an introductory price.
+    BUSINESS_LAUNCH_STARTS_ON: date = date(2027, 1, 1)
+    BUSINESS_LAUNCH_MONTHLY_ENDS_ON: date = date(2027, 2, 28)
+    BUSINESS_LAUNCH_YEARLY_ENDS_ON: date = date(2027, 1, 31)
+    # Secret for the marks that keep the free boost "once per business", at least 32 bytes. Without it the free
+    # boost is unavailable. Never change it later, or everybody can claim again.
+    FREE_CLAIM_HASH_KEY: str | None = None
+    # Automatic answers of the AI receptionist per business and calendar month. Each one costs money.
+    BUSINESS_AI_REPLIES_PER_MONTH: int = Field(default=300, ge=0)
 
     # Incident management / Telegram operations channel
     INCIDENTS_ENABLED: bool = True
@@ -137,6 +154,15 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_IDS: str | None = Field(default=None, description="Comma-separated Google OAuth client IDs")
     APPLE_CLIENT_IDS: str | None = Field(default=None, description="Comma-separated Apple Sign-In audience values")
 
+
+    @field_validator(
+        "BUSINESS_LAUNCH_STARTS_ON", "BUSINESS_LAUNCH_MONTHLY_ENDS_ON", "BUSINESS_LAUNCH_YEARLY_ENDS_ON", mode="before"
+    )
+    @classmethod
+    def blank_date_means_default(cls, value, info):
+        if isinstance(value, str) and not value.strip():
+            return cls.model_fields[info.field_name].default
+        return value
 
     def parsed_cors_origins(self) -> List[str]:
         raw = self.CORS_ORIGINS

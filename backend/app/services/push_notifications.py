@@ -91,11 +91,14 @@ def enqueue_chat_push(
     conversation_id: str,
     sender_name: str,
     message_preview: str,
+    label: str | None = None,
 ) -> None:
+    """`label` says what kind of message it is ("Photo") and nothing private, so it may be shown even
+    when previews are off."""
     settings = get_settings()
     if not settings.PUSH_NOTIFICATIONS_ENABLED:
         return
-    body = message_preview[:120] if settings.PUSH_SHOW_MESSAGE_PREVIEW else "У вас нове повідомлення"
+    body = message_preview[:120] if settings.PUSH_SHOW_MESSAGE_PREVIEW else label or "У вас нове повідомлення"
     unread_count = db.scalar(
         select(func.count(ChatMessage.id))
         .select_from(ChatMessage)

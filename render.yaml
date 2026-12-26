@@ -26,6 +26,10 @@ services:
         value: production
       - key: CHAT_ENABLED
         value: "true"
+      # Photos and voice messages in the chat. Off while unset. Set in the dashboard, so that a sync of
+      # this file does not switch them off or on again.
+      - key: CHAT_MEDIA_ENABLED
+        sync: false
       - key: CORS_ORIGINS
         value: '["https://sweezy-admin-0twt.onrender.com"]'
       # Use postgresql+psycopg2:// — the default postgresql:// dialect needs psycopg 3.

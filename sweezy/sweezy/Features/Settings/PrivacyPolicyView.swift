@@ -34,7 +34,7 @@ struct PrivacyPolicyView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             LegalPoints(points: points)
-            LegalSection(title: "privacy.server.title", items: ["privacy.server.account", "privacy.server.content", "privacy.server.device"])
+            LegalSection(title: "privacy.server.title", items: ["privacy.server.account", "privacy.server.content", "privacy.server.chat_media", "privacy.server.device"])
             LegalSection(title: "privacy.others.title", items: ["privacy.others.openai", "privacy.others.apple", "privacy.others.hosting"])
             LegalSection(title: "privacy.location.title", items: ["privacy.location.text"])
             VStack(alignment: .leading, spacing: 16) {

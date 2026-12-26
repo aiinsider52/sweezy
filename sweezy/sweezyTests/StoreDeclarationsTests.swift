@@ -17,7 +17,8 @@ struct StoreDeclarationsTests {
 
     @Test(arguments: [
         "NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "NSFaceIDUsageDescription",
-        "NSLocationWhenInUseUsageDescription", "NSCalendarsFullAccessUsageDescription"
+        "NSLocationWhenInUseUsageDescription", "NSCalendarsFullAccessUsageDescription", "NSMicrophoneUsageDescription",
+        "NSPhotoLibraryAddUsageDescription"
     ])
     func permissionQuestionIsAskedInEveryLanguage(key: String) throws {
         let texts = try Self.languages.map { language in
@@ -41,7 +42,7 @@ struct StoreDeclarationsTests {
         #expect(types.count == Set(types).count)
         #expect(Set(types) == [
             "Name", "EmailAddress", "PhoneNumber", "PhysicalAddress", "CoarseLocation", "EmailsOrTextMessages",
-            "PhotosorVideos", "OtherUserContent", "SearchHistory", "UserID", "DeviceID", "PurchaseHistory",
+            "PhotosorVideos", "AudioData", "OtherUserContent", "SearchHistory", "UserID", "DeviceID", "PurchaseHistory",
             "ProductInteraction", "AdvertisingData", "CrashData", "PerformanceData", "OtherDataTypes"
         ])
         #expect(manifest["NSPrivacyTracking"] as? Bool == false)

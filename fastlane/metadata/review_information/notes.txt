@@ -20,7 +20,7 @@ WHAT TO TEST
 3. CV builder: Directory → Tools → CV builder.
 4. Application kit and interview practice: Directory → Tools → Career Hub → open a job. The kit needs a saved CV.
 5. Trip planner (Plus, profile country Switzerland): Directory → Tools → Discover Switzerland.
-6. Chat requires two accounts and an approved listing.
+6. Chat requires two accounts and an approved listing. Photo and voice message: buttons next to the message field. Hold the microphone or tap it once.
 
 HOW THE AI FEATURES WORK
 - They need an account. Our server sends the text to OpenAI and returns the answer.
@@ -34,6 +34,8 @@ HOW THE AI FEATURES WORK
 
 USER CONTENT
 New listings, events and business pages are checked before they are published. Listings, events and chat messages can be reported, and a person can be blocked in the chat.
+Chat photos: between people who only became friends, photos and voice messages work after the other person has answered. Photos from people you don't know are covered until you tap them, and Apple's Sensitive Content Analysis is used. Moderators see a photo or voice message only after a report.
+Background audio is used for one thing: a voice message goes on playing when the screen is locked. The microphone never records in the background.
 
 Privacy Policy: https://www.sweezy.world/privacy
 Terms: https://www.sweezy.world/terms

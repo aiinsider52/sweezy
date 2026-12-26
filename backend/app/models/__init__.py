@@ -38,6 +38,7 @@ from .chat import (
     NotificationOutbox,
     PushDevice,
 )
+from .chat_media import ChatMedia, ChatMediaFile
 from .discovery_review import DiscoveryReview, DiscoveryReviewReport
 from .place_suggestion import PlaceSuggestion
 from .media_upload import MediaUpload
@@ -113,6 +114,8 @@ __all__ = [
     "ChatConversation",
     "ChatMessage",
     "ChatMessageReport",
+    "ChatMedia",
+    "ChatMediaFile",
     "ChatParticipant",
     "MarketplaceReview",
     "NotificationOutbox",

@@ -1,6 +1,8 @@
 /* Localized Info.plist permission strings */
 "NSCalendarsFullAccessUsageDescription" = "Sweezy додає вибрані події до твого календаря лише після підтвердження.";
 "NSLocationWhenInUseUsageDescription" = "Sweezy використовує твоє приблизне місцезнаходження, щоб показати найближчі сервіси та місця на карті.";
-"NSCameraUsageDescription" = "Sweezy використовує камеру, щоб відсканувати лист, який треба пояснити. Текст читається на цьому пристрої, фото нікуди не завантажується.";
+"NSCameraUsageDescription" = "Sweezy використовує камеру, щоб відсканувати лист або зробити фото для чату. Фото листа лишається на цьому пристрої, фото для чату бачить лише твій співрозмовник.";
 "NSFaceIDUsageDescription" = "Sweezy використовує Face ID, щоб розблокувати застосунок, якщо ти ввімкнеш цей захист у налаштуваннях.";
-"NSPhotoLibraryUsageDescription" = "Sweezy бере лише фото, які ти вибереш: лист, який треба пояснити, або світлину для CV, оголошення чи сторінки бізнесу.";
+"NSPhotoLibraryUsageDescription" = "Sweezy бере лише фото, які ти вибереш: для чату, листа, який треба пояснити, CV, оголошення чи сторінки бізнесу.";
+"NSPhotoLibraryAddUsageDescription" = "Sweezy зберігає фото з чату у твою галерею, коли ти про це попросиш.";
+"NSMicrophoneUsageDescription" = "Sweezy записує голосове повідомлення, коли ти натискаєш на мікрофон у чаті.";

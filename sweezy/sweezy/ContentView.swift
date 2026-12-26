@@ -495,8 +495,9 @@ struct MainAppContent: View {
     private func startAccountServicesIfNeeded() async {
         guard sessionManager.isAuthenticated else { return }
         await SubscriptionManager.shared.load()
-        // Starts the business transaction listener so interrupted boosts/plans get credited.
-        _ = BusinessStoreManager.shared
+        // Starts the business transaction listener so interrupted boosts/plans get credited, and looks once
+        // for plans that were bought with a code in the App Store. Says nothing when there is nothing.
+        Task { await BusinessStoreManager.shared.checkAtStart() }
         await appContainer.chatStore.start()
         if NotificationPreference.isEnabled {
             await SweezyAppDelegate.registerForChatPush()

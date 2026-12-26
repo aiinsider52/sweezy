@@ -1,0 +1,259 @@
+{
+  "identifier" : "3F7C21B8",
+  "nonRenewingSubscriptions" : [],
+  "products" : [
+    {
+      "displayPrice" : "9.00",
+      "familyShareable" : false,
+      "internalID" : "6749800105",
+      "localizations" : [
+        {
+          "description" : "Сторінка вгорі 7 днів, позначка «Реклама»",
+          "displayName" : "Підняти в топ на 7 днів",
+          "locale" : "uk"
+        },
+        {
+          "description" : "On top for 7 days, marked as an ad",
+          "displayName" : "Boost for 7 days",
+          "locale" : "en_US"
+        },
+        {
+          "description" : "Seite 7 Tage oben, mit «Anzeige»",
+          "displayName" : "7 Tage nach oben",
+          "locale" : "de_CH"
+        }
+      ],
+      "productID" : "sweezy_business_boost_7d",
+      "referenceName" : "Boost 7 days",
+      "type" : "Consumable"
+    }
+  ],
+  "settings" : {
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_disableDialogs" : true,
+    "_failTransactionsEnabled" : false,
+    "_locale" : "de_CH",
+    "_renewalBillingIssuesEnabled" : false,
+    "_storefront" : "CHE",
+    "_storeKitErrors" : [],
+    "_timeRate" : 0
+  },
+  "subscriptionGroups" : [
+    {
+      "id" : "5B19C0D4",
+      "localizations" : [],
+      "name" : "Sweezy Business",
+      "subscriptions" : [
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [
+            {
+              "displayPrice" : "5.80",
+              "eligibility" : [
+                "new"
+              ],
+              "internalID" : "6749800301",
+              "isStackable" : true,
+              "numberOfPeriods" : 1,
+              "paymentMode" : "payAsYouGo",
+              "referenceName" : "launch-business-month",
+              "subscriptionPeriod" : "P1M"
+            }
+          ],
+          "displayPrice" : "29.00",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6749800101",
+          "introductoryOffer" : {
+            "displayPrice" : "0",
+            "internalID" : "6749800201",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "Усе з Pro, AI-рецепціоніст і команда",
+              "displayName" : "Business на місяць",
+              "locale" : "uk"
+            },
+            {
+              "description" : "Pro plus AI receptionist and a team",
+              "displayName" : "Business Monthly",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Alles aus Pro, KI-Empfang und Team",
+              "displayName" : "Business 1 Monat",
+              "locale" : "de_CH"
+            }
+          ],
+          "productID" : "sweezy_business_max_monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Business Monthly",
+          "subscriptionGroupID" : "5B19C0D4",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [
+            {
+              "displayPrice" : "29.00",
+              "eligibility" : [
+                "new"
+              ],
+              "internalID" : "6749800302",
+              "isStackable" : true,
+              "numberOfPeriods" : 1,
+              "paymentMode" : "payUpFront",
+              "referenceName" : "launch-business-year",
+              "subscriptionPeriod" : "P1Y"
+            }
+          ],
+          "displayPrice" : "290.00",
+          "familyShareable" : false,
+          "groupNumber" : 1,
+          "internalID" : "6749800102",
+          "introductoryOffer" : {
+            "displayPrice" : "0",
+            "internalID" : "6749800202",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "Усе з Pro, AI-рецепціоніст і команда",
+              "displayName" : "Business на рік",
+              "locale" : "uk"
+            },
+            {
+              "description" : "Pro plus AI receptionist and a team",
+              "displayName" : "Business Yearly",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Alles aus Pro, KI-Empfang und Team",
+              "displayName" : "Business 1 Jahr",
+              "locale" : "de_CH"
+            }
+          ],
+          "productID" : "sweezy_business_max_yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Business Yearly",
+          "subscriptionGroupID" : "5B19C0D4",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [
+            {
+              "displayPrice" : "3.80",
+              "eligibility" : [
+                "new"
+              ],
+              "internalID" : "6749800303",
+              "isStackable" : true,
+              "numberOfPeriods" : 1,
+              "paymentMode" : "payAsYouGo",
+              "referenceName" : "launch-pro-month",
+              "subscriptionPeriod" : "P1M"
+            }
+          ],
+          "displayPrice" : "19.00",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6749800103",
+          "introductoryOffer" : {
+            "displayPrice" : "0",
+            "internalID" : "6749800203",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "Більше видимості, послуг та акцій",
+              "displayName" : "Pro на місяць",
+              "locale" : "uk"
+            },
+            {
+              "description" : "More visibility, services and offers",
+              "displayName" : "Pro Monthly",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Mehr Sichtbarkeit, Leistungen, Aktionen",
+              "displayName" : "Pro 1 Monat",
+              "locale" : "de_CH"
+            }
+          ],
+          "productID" : "sweezy_business_pro_monthly",
+          "recurringSubscriptionPeriod" : "P1M",
+          "referenceName" : "Pro Monthly",
+          "subscriptionGroupID" : "5B19C0D4",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        },
+        {
+          "adHocOffers" : [],
+          "codeOffers" : [
+            {
+              "displayPrice" : "19.00",
+              "eligibility" : [
+                "new"
+              ],
+              "internalID" : "6749800304",
+              "isStackable" : true,
+              "numberOfPeriods" : 1,
+              "paymentMode" : "payUpFront",
+              "referenceName" : "launch-pro-year",
+              "subscriptionPeriod" : "P1Y"
+            }
+          ],
+          "displayPrice" : "190.00",
+          "familyShareable" : false,
+          "groupNumber" : 2,
+          "internalID" : "6749800104",
+          "introductoryOffer" : {
+            "displayPrice" : "0",
+            "internalID" : "6749800204",
+            "numberOfPeriods" : 1,
+            "paymentMode" : "free",
+            "subscriptionPeriod" : "P2W"
+          },
+          "localizations" : [
+            {
+              "description" : "Більше видимості, послуг та акцій",
+              "displayName" : "Pro на рік",
+              "locale" : "uk"
+            },
+            {
+              "description" : "More visibility, services and offers",
+              "displayName" : "Pro Yearly",
+              "locale" : "en_US"
+            },
+            {
+              "description" : "Mehr Sichtbarkeit, Leistungen, Aktionen",
+              "displayName" : "Pro 1 Jahr",
+              "locale" : "de_CH"
+            }
+          ],
+          "productID" : "sweezy_business_pro_yearly",
+          "recurringSubscriptionPeriod" : "P1Y",
+          "referenceName" : "Pro Yearly",
+          "subscriptionGroupID" : "5B19C0D4",
+          "type" : "RecurringSubscription",
+          "winbackOffers" : []
+        }
+      ]
+    }
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

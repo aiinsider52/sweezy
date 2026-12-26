@@ -271,11 +271,42 @@ struct BusinessPlanInfo: Codable {
     let limits: Limits
     let usage: [String: Int]
     let productIDs: [String]
+    // Optional from here on: a server from before the launch does not send them.
+    /// "trial" or "launch" while such a period runs.
+    var planOffer: String?
+    /// "month" or "year".
+    var billingPeriod: String?
+    /// This business already had its free days, with any Apple Account.
+    var trialUsed: Bool?
+    var freeBoost: FreeBoost?
+    var launchOffer: BusinessLaunchOffer?
+    var aiReplies: AIReplies?
+
     var tier: BusinessPlanTier { BusinessPlanTier(rawValue: effectivePlan) ?? .free }
+    var period: BusinessPlanPeriod? { billingPeriod.flatMap(BusinessPlanPeriod.init) }
+    /// Automatic answers of this month, only on a plan that has them.
+    var receptionistReplies: AIReplies? { limits.aiReceptionist ? aiReplies : nil }
+
+    struct FreeBoost: Codable, Equatable {
+        /// `available`, `needs_approval`, `used` or `unavailable`.
+        let state: String
+        let days: Int
+        /// The page has neither a phone number nor a UID, the server would refuse.
+        var contactRequired: Bool?
+        enum CodingKeys: String, CodingKey { case state, days; case contactRequired = "contact_required" }
+    }
+
+    struct AIReplies: Codable, Equatable {
+        let used: Int
+        let limit: Int
+    }
+
     enum CodingKeys: String, CodingKey {
         case plan, limits, usage
         case effectivePlan = "effective_plan", planExpiresAt = "plan_expires_at", planSource = "plan_source"
         case boostUntil = "boost_until", isBoosted = "is_boosted", productIDs = "product_ids"
+        case planOffer = "plan_offer", billingPeriod = "billing_period", trialUsed = "trial_used"
+        case freeBoost = "free_boost", launchOffer = "launch_offer", aiReplies = "ai_replies"
     }
 }
 

@@ -4569,7 +4569,7 @@
 "paywall.member.sync.retry" = "Try again";
 "paywall.sticker.career" = "Job applications";
 "paywall.sticker.promo" = "Promotion";
-"paywall.default.subtitle" = "Letters, jobs and CV without limits. Guides, your plan and deadlines stay free.";
+"paywall.default.subtitle" = "Letters, CV and application kits without limits. Guides, your plan and deadlines stay free.";
 "a11y.refresh" = "Refresh";
 "a11y.send" = "Send";
 "lock.unlock_with" = "Unlock with %@";
@@ -5824,7 +5824,7 @@
 "privacy.point.phone.title" = "Personal things stay on the phone";
 "privacy.point.phone.text" = "Your CV, letters, deadlines and tax answers are kept here. Appointments are also copied to your iCloud.";
 "privacy.point.ai.title" = "AI gets only what you ask about";
-"privacy.point.ai.text" = "The text of a letter, a CV or a question goes through our server to OpenAI. The photo of a letter stays on the phone.";
+"privacy.point.ai.text" = "The text of a letter, a CV, a question or a trainer conversation goes through our server to OpenAI. The photo of a letter stays on the phone. So does your voice in the trainer.";
 "privacy.point.stats.title" = "Statistics only if you agree";
 "privacy.point.stats.text" = "No name, email or exact location. Turn it off in the settings under Analytics.";
 "privacy.point.pay.title" = "Apple handles payments";

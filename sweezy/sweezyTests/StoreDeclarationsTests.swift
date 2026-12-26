@@ -17,7 +17,8 @@ struct StoreDeclarationsTests {
 
     @Test(arguments: [
         "NSCameraUsageDescription", "NSPhotoLibraryUsageDescription", "NSFaceIDUsageDescription",
-        "NSLocationWhenInUseUsageDescription", "NSCalendarsFullAccessUsageDescription"
+        "NSLocationWhenInUseUsageDescription", "NSCalendarsFullAccessUsageDescription",
+        "NSMicrophoneUsageDescription", "NSSpeechRecognitionUsageDescription"
     ])
     func permissionQuestionIsAskedInEveryLanguage(key: String) throws {
         let texts = try Self.languages.map { language in

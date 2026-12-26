@@ -18,7 +18,7 @@ Fill ASC **App Privacy** to match `sweezy/sweezy/Resources/PrivacyInfo.xcprivacy
 | Location | Coarse Location | App Functionality | Country, canton and city from the profile, listings and events |
 | User Content | Emails or Text Messages | App Functionality | Chat messages. With the AI receptionist on, recent messages also go to OpenAI |
 | User Content | Photos or Videos | App Functionality | Photos of listings, avatar, logo and cover of a business. Not the photo of a letter |
-| User Content | Other User Content | App Functionality | Listings, events, bookings, reviews, reports, job applications, suggested places, questions to experts, texts sent to AI |
+| User Content | Other User Content | App Functionality | Listings, events, bookings, reviews, reports, job applications, suggested places, questions to experts, texts sent to AI (also what is said in the speaking trainer, as text) |
 | Search History | Search History | App Functionality | Keywords of saved job alerts |
 | Identifiers | User ID | App Functionality, Analytics | Account ID, Apple or Google sign-in ID |
 | Identifiers | Device ID | App Functionality, Analytics | Push token, random install ID in the statistics |
@@ -31,8 +31,10 @@ Fill ASC **App Privacy** to match `sweezy/sweezy/Resources/PrivacyInfo.xcprivacy
 
 Notes:
 
-- **Texts sent to AI** (letter, CV, application kit, interview answers) are not stored by our server. They are declared
+- **Texts sent to AI** (letter, CV, application kit, interview answers, conversations in the speaking trainer) are not stored by our server. They are declared
   because they leave the phone and we do not control how long OpenAI keeps them.
+- **Speaking trainer:** speech becomes text on the phone. No audio is written to a file or sent, so Audio Data stays "No". The
+  server keeps counters only: scene, level, number of answers and times, with the account. This belongs to Product Interaction.
 - **Crash Data:** the Sentry package is not linked in the project now, so no crash report leaves the phone. The type stays
   declared because the code sends the user ID as soon as the package is added.
 - **Residence status:** Apple's list has no exact type for it. It is declared as Other Data. Decide with a lawyer whether it
@@ -44,9 +46,11 @@ Notes:
 - Contacts: the address book is never read
 - Payment Info: Apple handles payments, we never see a card
 - Financial Info: tax and Krankenkasse answers stay on the phone
-- Health, Browsing History, Audio Data
+- Health, Browsing History
+- Audio Data: the microphone is only used in the speaking trainer, and its sound never leaves the phone. Voice messages in the
+  chat would change this answer
 
-CV, letters, deadlines and documents stay on the phone. Appointments are also copied to the user's own iCloud.
+CV, letters, deadlines and documents stay on the phone. So do level, words and the last conversation of the speaking trainer. Appointments are also copied to the user's own iCloud.
 
 ## Third parties that receive data
 

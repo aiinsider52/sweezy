@@ -4,3 +4,5 @@
 "NSCameraUsageDescription" = "Sweezy uses the camera to scan a letter you want explained. The text is read on this device and the photo is not uploaded.";
 "NSFaceIDUsageDescription" = "Sweezy uses Face ID to unlock the app if you turn on this lock in Settings.";
 "NSPhotoLibraryUsageDescription" = "Sweezy uses only the photos you choose: a letter you want explained, or a picture for your CV, your listing or your business page.";
+"NSMicrophoneUsageDescription" = "Sweezy listens to you in the speaking trainer. This phone turns your speech into text, and the recording is not saved or sent.";
+"NSSpeechRecognitionUsageDescription" = "Sweezy recognises your speech on this phone to show what you say as text in the speaking trainer.";

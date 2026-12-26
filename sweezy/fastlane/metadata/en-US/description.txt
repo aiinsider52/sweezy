@@ -11,6 +11,10 @@ YOUR NEXT STEPS
 • Help with the tax return, and in Switzerland with the Krankenkasse and the premium reduction.
 • Public holidays for your canton or state.
 
+GERMAN OUT LOUD
+• Talk German with the trainer: at the doctor's, renting a flat, at an office, in a shop, at school or in a job interview. After an answer you see how to say it better.
+• Short tasks, words from your conversations and a word of the day.
+
 WORK
 • A CV builder that makes a PDF.
 • Job search, an application kit for a job and interview practice.
@@ -24,8 +28,8 @@ YOUR BUSINESS
 • Switch the same account to business mode for your page, requests, bookings and customers. The start is free.
 
 SWEEZY PLUS (OPTIONAL)
-Guides, your plan and deadlines stay free. Letter explanations, CV help, application kits and interview practice include a few free uses. Plus adds:
-• These tools without the free limit
+Guides, your plan and deadlines stay free. Letter explanations, CV help, application kits and practice conversations include a few free uses. Plus adds:
+• These tools without the free limit, and 3 practice conversations a day
 • Trip planner, offline routes and more saved places in Discover Switzerland
 • A 7-day promotion for your listings, and up to 20 listings instead of 3
 
@@ -40,7 +44,7 @@ SUBSCRIPTIONS
 Payment is charged to your Apple Account when you confirm the purchase. A subscription renews automatically for the same period unless you cancel at least 24 hours before the current period ends. You can manage or cancel it in your Apple Account settings. The app shows the price before you buy.
 
 PRIVACY
-The photo of a letter stays on your device. Only its text goes to OpenAI for the explanation, and the app asks you first. We do not sell your data and do not track you in other apps.
+The photo of a letter stays on your device. So does your voice in the trainer. Only text goes to OpenAI, and the app asks you first. We do not sell your data and do not track you in other apps.
 
 Sweezy is an independent app, not a public authority. Guides and AI answers help you find your way. They are not legal advice.
 

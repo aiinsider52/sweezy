@@ -31,6 +31,10 @@
 	<string>$(GOOGLE_CLIENT_ID)</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Sweezy adds selected events to your calendar only after you confirm.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Sweezy listens to you in the speaking trainer. This phone turns your speech into text, and the recording is not saved or sent.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Sweezy recognises your speech on this phone to show what you say as text in the speaking trainer.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Sweezy uses your approximate location to show nearby services and map places when you ask.</string>
 	<key>UIBackgroundModes</key>

@@ -18,16 +18,18 @@ WHAT TO TEST
 1. Home, Directory (Guides and Tools), Map, Market and Settings tabs.
 2. Explain a letter: Directory → Tools, or the card on Home. Sign in, then "Scan a letter" or "Choose a photo" with a picture of any letter in German.
 3. CV builder: Directory → Tools → CV builder.
-4. Application kit and interview practice: Directory → Tools → Career Hub → open a job. The kit needs a saved CV.
+4. Application kit: Directory → Tools → Career Hub → open a job. The kit needs a saved CV.
 5. Trip planner (Plus, profile country Switzerland): Directory → Tools → Discover Switzerland.
-6. Chat requires two accounts and an approved listing.
+6. German trainer: Home → "Start speaking German", or Directory → Tools → "Speak German" and "Job interview". Sign in, choose a scene, then "Start talking". Typing works as well as speaking.
+7. Chat requires two accounts and an approved listing.
 
 HOW THE AI FEATURES WORK
 - They need an account. Our server sends the text to OpenAI and returns the answer.
 - Letters: the text is recognised on the device. The photo is not uploaded, only the text is sent.
-- CV: better wording and a German version. Application kit: a motivation letter and advice for one job. Interview practice: questions and feedback on typed answers.
-- Before the first letter, CV text, application kit or interview answer is sent, the app names OpenAI and asks for permission. After "Cancel" nothing is sent.
-- Free uses: 3 letters, 3 CV actions, 3 application kits, 14 interview answers. After that the Plus screen opens.
+- CV: better wording and a German version. Application kit: a motivation letter and advice for one job.
+- German trainer and interview practice: a role play with one correction per answer. Speech is recognised on the device with Apple's Speech framework. No audio is recorded, stored or sent, only the text. We do not store the conversation.
+- Before the first letter, CV text, application kit or trainer answer is sent, the app names OpenAI and asks for permission. After "Cancel" nothing is sent.
+- Free uses: 3 letters, 3 CV actions, 3 application kits, 2 trainer conversations a week. After that the Plus screen is offered. With Plus: 3 trainer conversations a day.
 - Job matching (Career Hub): compares the wanted job, skills and level with vacancies. Name and contacts are not sent.
 - Trip planner: sends the starting place, budget, time, transport, weather and whether children come along.
 - AI receptionist (Business plan): drafts or sends answers to customer messages. The owner sets it up and can switch it off.

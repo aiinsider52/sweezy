@@ -1,9 +1,10 @@
 Sweezy 2.5 bringt ein helles Design und viele neue Werkzeuge.
 
+• Deutschtrainer: Sprich laut über Arzt, Wohnung, Arbeit oder ein Interview und sieh, wie es besser klingt. Mit kurzen Aufgaben und Wörtern zum Wiederholen.
 • Brief erklären: Scanne einen Brief und sieh, worum es geht, was zu tun ist und bis wann.
 • Briefe auf Deutsch für die Schweiz, Deutschland und Österreich als PDF: Kündigung von Stelle und Wohnung, Krankenkasse, Jobcenter, Vollmacht und mehr.
 • Hilfe bei der Steuererklärung für alle drei Länder, für die Schweiz auch bei Krankenkasse und Prämienverbilligung.
-• Neuer Lebenslauf-Editor, Bewerbungspaket zu jeder Stelle und Interview-Training.
+• Neuer Lebenslauf-Editor und Bewerbungspaket zu jeder Stelle.
 • Meine Situationen: Pläne für neue Stelle, Baby, Umzug, Schule, Führerschein und mehr.
 • Feiertage für jeden Kanton und jedes Bundesland in Deutschland und Österreich, 2026 bis 2028.
 • Amtsdeutsch in den Ratgebern: Tippe auf ein unterstrichenes Wort, lies die Erklärung, hör die Aussprache und speichere es in «Meine Wörter».

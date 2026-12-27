@@ -228,3 +228,8 @@
 "trainer.language.it" = "Italian";
 "trainer.language.en" = "English";
 "trainer.language.uk" = "Ukrainian";
+"trainer.task.streak" = "%d in a row";
+"trainer.word.hint" = "Tap a word to see what it means";
+"trainer.word.keep" = "Add to my words";
+"trainer.word.kept" = "In your words";
+"trainer.word.none" = "No translation for this word right now";

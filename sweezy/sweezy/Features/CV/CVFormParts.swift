@@ -36,7 +36,7 @@ struct CVField: View {
                     .keyboardType(keyboard)
                     .textContentType(content)
                     .textInputAutocapitalization(isLatinOnly ? .never : (field == .name || field == .city || field == .place ? .words : .sentences))
-                    .autocorrectionDisabled(isLatinOnly || field == .name)
+                    .autocorrectionDisabled(isLatinOnly || field == .name || field == .school)
                     .submitLabel(submit)
                     .focused(focus, equals: field)
                     .onSubmit(onSubmit)
@@ -112,6 +112,29 @@ extension View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
             withAnimation(.easeOut(duration: 0.25)) { isUp.wrappedValue = false }
         }
+    }
+}
+
+/// Puts the keyboard away. It stands in the app's own bar: a button in the system's bar above the keyboard
+/// was the only way out of a form, and with a hardware keyboard it could stop answering.
+struct KeyboardAwayButton: View {
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "keyboard.chevron.compact.down")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundColor(JourneyVisual.primaryText)
+                .frame(width: 58, height: 58)
+                .background(JourneyVisual.softSurface, in: Circle())
+                .overlay { Circle().strokeBorder(JourneyVisual.softBorder, lineWidth: 1.5) }
+                .contentShape(Circle())
+        }
+        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.92, hapticStyle: .light))
+        .accessibilityLabel("keyboard.hide".localized)
+        .accessibilityIdentifier(identifier)
+        .transition(.scale(scale: 0.5).combined(with: .opacity))
     }
 }
 

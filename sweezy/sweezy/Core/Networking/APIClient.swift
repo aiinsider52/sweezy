@@ -1047,7 +1047,11 @@ extension APIClient {
         let meta: [String: String]?
     }
     
-    static func sendTelemetryBatch(events: [TelemetryEventPayload]) async throws {
+    /// The server will never take this batch, so sending it again would only block the ones behind it.
+    struct TelemetryRefused: Error { let status: Int }
+
+    /// People without an account need `guestID`, or the server refuses the whole batch.
+    static func sendTelemetryBatch(events: [TelemetryEventPayload], guestID: String, sessionID: String?) async throws {
         guard AnalyticsConsentStore.isGranted, !events.isEmpty else { return }
         let url = url("telemetry/batch")
         var req = URLRequest(url: url)
@@ -1055,7 +1059,7 @@ extension APIClient {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("granted", forHTTPHeaderField: "X-Analytics-Consent")
         attachAuth(&req)
-        let body = ["events": events.map { e -> [String: Any] in
+        var body: [String: Any] = ["events": events.map { e -> [String: Any] in
             var dict: [String: Any] = [
                 "id": e.id, "ts": e.ts, "level": e.level, "source": e.source, "type": e.type
             ]
@@ -1063,11 +1067,14 @@ extension APIClient {
             if let meta = e.meta { dict["meta"] = meta }
             return dict
         }]
+        body["guest_id"] = guestID
+        body["session_id"] = sessionID
+        body["app_version"] = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (_, resp) = try await URLSession.shared.data(for: req)
-        guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw URLError(.badServerResponse)
-        }
+        guard let http = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        if [400, 409, 413, 422].contains(http.statusCode) { throw TelemetryRefused(status: http.statusCode) }
+        guard (200..<300).contains(http.statusCode) else { throw URLError(.badServerResponse) }
     }
     
     private static func isoNow() -> String {
@@ -1080,7 +1087,8 @@ extension APIClient {
         guard AnalyticsConsentStore.isGranted else { return }
         Task.detached {
             let payload = TelemetryEventPayload(id: UUID().uuidString, ts: isoNow(), level: level, source: source, type: type, message: message, meta: meta)
-            try? await sendTelemetryBatch(events: [payload])
+            guard let guest = UserDefaults.standard.string(forKey: TelemetryService.installKey) else { return }
+            try? await sendTelemetryBatch(events: [payload], guestID: guest, sessionID: nil)
         }
     }
 

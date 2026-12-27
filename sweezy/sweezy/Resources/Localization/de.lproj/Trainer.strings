@@ -228,3 +228,8 @@
 "trainer.language.it" = "Italienisch";
 "trainer.language.en" = "Englisch";
 "trainer.language.uk" = "Ukrainisch";
+"trainer.task.streak" = "%d in Folge";
+"trainer.word.hint" = "Tippe auf ein Wort, um die Übersetzung zu sehen";
+"trainer.word.keep" = "Zu meinen Wörtern";
+"trainer.word.kept" = "In deinen Wörtern";
+"trainer.word.none" = "Für dieses Wort gibt es gerade keine Übersetzung";

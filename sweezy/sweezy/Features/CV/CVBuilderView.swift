@@ -124,7 +124,7 @@ struct CVBuilderView: View {
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { if !keyboardIsUp { fullHeight = $0 } }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !keyboardIsUp { if draft.other == nil { bottomBar } else { twoVersions } }
+            if draft.other == nil || keyboardIsUp { bottomBar } else { twoVersions }
         }
         .navigationBarHidden(true)
         .interactiveSwipeBackEnabled()
@@ -141,12 +141,6 @@ struct CVBuilderView: View {
         .onChange(of: lockManager.userEmail) { _, email in
             draft.signIn(email: email, name: lockManager.userName)
             Task { await assistant.prepare(email: email) { sessionManager.isAuthenticated } }
-        }
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Готово".localized) { focus = nil }.accessibilityIdentifier("cv.keyboard.done")
-            }
         }
         .sheet(item: $editing) { entry in
             switch entry {
@@ -271,7 +265,9 @@ struct CVBuilderView: View {
 
     private var bottomBar: some View {
         HStack(spacing: 10) {
-            if let previous = CVStep(rawValue: step.rawValue - 1) {
+            if keyboardIsUp {
+                KeyboardAwayButton(identifier: "cv.keyboard.done") { focus = nil }
+            } else if let previous = CVStep(rawValue: step.rawValue - 1) {
                 Button { go(previous) } label: {
                     Image(systemName: "arrow.left")
                         .font(.system(size: 18, weight: .bold))
@@ -300,7 +296,7 @@ struct CVBuilderView: View {
             .accessibilityIdentifier("cv.navigation.next")
         }
         .padding(.horizontal, 16)
-        .padding(.top, 10)
+        .padding(.top, keyboardIsUp ? 8 : 10)
         .padding(.bottom, 8)
         .background(JourneyVisual.pageBackground.ignoresSafeArea(edges: .bottom))
     }

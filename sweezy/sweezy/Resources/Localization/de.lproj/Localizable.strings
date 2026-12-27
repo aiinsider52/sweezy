@@ -5750,6 +5750,8 @@
 "cv.school.degree" = "Abschluss oder Kurs";
 "cv.school.degree.placeholder" = "Bachelor, Wirtschaft";
 "cv.school.name" = "Schule oder Universität";
+"cv.school.keep" = "So lassen: %@";
+"keyboard.hide" = "Tastatur ausblenden";
 "cv.school.details" = "Details (freiwillig)";
 "cv.school.details.placeholder" = "Thema der Arbeit, Note, Schwerpunkt";
 "cv.degree.bachelor" = "Bachelor";

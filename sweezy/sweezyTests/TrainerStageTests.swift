@@ -383,11 +383,13 @@ private func spoken(_ word: String, in text: String) -> SpokenWord { SpokenWord(
             let full = TrainerSet(scene: scene, gender: .male, rigs: rigs, has: { _ in true })
             #expect(scene == .phone ? full.art == nil : full.art?.person == .jonas)
             #expect(TrainerSet(scene: scene, rigs: rigs, has: { !$0.contains("desk") }).art == nil)
-            #expect(TrainerSet(scene: scene, rigs: rigs, has: { !$0.contains("room") }).art == nil)
+            // Without a room of its own a still picture stands behind the partner.
+            let photo = TrainerSet(scene: scene, rigs: rigs, has: { !$0.contains("trainer-room") }).art
+            #expect(scene == .phone ? photo == nil : photo?.isPhoto == true && photo?.room == "trainer-view-\(scene.rawValue)")
         }
         #expect(TrainerSet(scene: .office, gender: .male, rigs: rigs, has: { !$0.contains("jonas") }).art?.person == .klara)
         // What is in the app today.
-        for scene in TrainerScene.allCases { #expect((TrainerSet(scene: scene).art != nil) == (scene == .interview), "\(scene)") }
+        for scene in TrainerScene.allCases { #expect((TrainerSet(scene: scene).art != nil) == (scene != .phone), "\(scene)") }
     }
 
     @Test func missingPatchesHaveAnAnswer() {
@@ -436,7 +438,7 @@ private func spoken(_ word: String, in text: String) -> SpokenWord { SpokenWord(
         for screen in [CGSize(width: 375, height: 812), CGSize(width: 402, height: 874), CGSize(width: 834, height: 1194)] {
             for size in [TrainerStageSize.full, .compact] {
                 let layout = TrainerStageLayout(TrainerStageInput(screen: screen, safeTop: 50, safeBottom: 34), size: size)
-                let rim = CGPoint(x: layout.desk.minX + 0.313 * layout.desk.width, y: layout.desk.minY + 0.4 * layout.desk.height)
+                let rim = CGPoint(x: layout.desk.minX + TrainerStageLayout.cup.x * layout.desk.width, y: layout.desk.minY + TrainerStageLayout.cup.y * layout.desk.height)
                 #expect(abs(layout.steam.midX - rim.x) < 0.001 && abs(layout.steam.maxY - rim.y) < 0.001)
                 #expect(rim.x > 20 && layout.gift.minX > rim.x + 0.05 * layout.desk.width, "\(screen) \(size)")
             }

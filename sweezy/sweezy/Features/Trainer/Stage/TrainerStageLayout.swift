@@ -37,10 +37,12 @@ struct TrainerStageLayout: Equatable {
     static let button: CGFloat = 46
     static let margin: CGFloat = 16
     static let gap: CGFloat = 10
-    /// The desk picture is 500 x 120 beside a partner of 267 points. Its far edge is at 30 percent of its height.
-    static let deskPicture: CGFloat = 0.3
+    /// The desk picture beside a partner of 267 points, with the flowers and the cup that stand on it.
+    static let deskSize = CGSize(width: 500, height: 170)
+    /// The far edge of the desk in that picture, 0 to 1 from the top.
+    static let deskPicture: CGFloat = 80 / 170
     /// The rim of the cup in the oak desk picture, 0 to 1. The steam begins there.
-    static let cup = CGPoint(x: 0.313, y: 0.40)
+    static let cup = CGPoint(x: 0.276, y: 0.405)
     /// A photo is at most this high below the clock.
     static let highestPhoto: CGFloat = 180
 
@@ -85,7 +87,8 @@ struct TrainerStageLayout: Equatable {
         partner = CGRect(x: middle - input.headX * side, y: top, width: side, height: side)
         showsDesk = !isLow
         let scale = max(side / 267, (width + 16) / 500)
-        desk = CGRect(x: width / 2 - 250 * scale, y: top + 0.715 * side - Self.deskPicture * 120 * scale, width: 500 * scale, height: 120 * scale)
+        desk = CGRect(x: width / 2 - 250 * scale, y: top + 0.715 * side - Self.deskPicture * Self.deskSize.height * scale,
+                      width: Self.deskSize.width * scale, height: Self.deskSize.height * scale)
 
         let gift: CGFloat = size == .compact ? (isLow ? 52 : 60) : input.isWide ? 104 : input.isTall ? (0.208 * width).rounded() : 60
         // On a low screen it would lie under the voice button, so it stands beside it.

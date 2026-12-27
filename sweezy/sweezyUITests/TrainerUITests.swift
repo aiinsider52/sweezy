@@ -144,6 +144,24 @@ final class TrainerUITests: XCTestCase {
 
     // MARK: Tasks and words
 
+    /// One tap on a word of the partner shows the word alone. The conversation waits behind it.
+    @MainActor
+    func testAWordOfThePartnerCanBeLookedUp() throws {
+        let app = launch("talk", script: "talk", more: ["--trainer-agreed"])
+        tap(app.buttons["trainer.brief.start"], timeout: 20)
+        XCTAssertTrue(app.buttons["trainer.main"].waitForExistence(timeout: 8))
+        pause(4)
+        let bubble = app.descendants(matching: .any)["trainer.partner"].firstMatch
+        XCTAssertTrue(bubble.waitForExistence(timeout: 5))
+        bubble.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: 38, dy: 26)).tap()
+        XCTAssertTrue(app.descendants(matching: .any)["trainer.word.card"].waitForExistence(timeout: 5))
+        pause(1.5)
+        keep(app, "word-card")
+        app.swipeDown(velocity: .fast)
+        XCTAssertTrue(app.buttons["trainer.main"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["trainer.main"].isHittable, "The conversation goes on")
+    }
+
     @MainActor
     func testAllFourTasks() throws {
         let app = launch("tasks", script: "talk")

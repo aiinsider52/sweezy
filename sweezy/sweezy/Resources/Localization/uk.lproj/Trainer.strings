@@ -228,3 +228,8 @@
 "trainer.language.it" = "Італійська";
 "trainer.language.en" = "Англійська";
 "trainer.language.uk" = "Українська";
+"trainer.task.streak" = "%d поспіль";
+"trainer.word.hint" = "Торкніться слова, щоб побачити переклад";
+"trainer.word.keep" = "Додати до моїх слів";
+"trainer.word.kept" = "Є у ваших словах";
+"trainer.word.none" = "Переклад слова зараз недоступний";

@@ -61,16 +61,10 @@ struct JobApplyFlow: View {
             }
         }
         .background(JourneyPageBackground(garland: false, isCalm: true, hills: false))
-        .safeAreaInset(edge: .bottom, spacing: 0) { if model.done == nil, !keyboardIsUp { bottomBar } }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if model.done == nil { bottomBar } }
         .animation(reduceMotion ? .easeOut(duration: 0.2) : JobsMotion.spring, value: model.done)
         .jobNotices(store, isShown: sheet == nil && cover == nil)
         .onKeyboard($keyboardIsUp)
-        .toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button("Готово".localized) { focus = nil }.accessibilityIdentifier("jobs.apply.keyboard.done")
-            }
-        }
         .sheet(item: $sheet, onDismiss: closed) { content(of: $0) }
         .fullScreenCover(item: $cover, onDismiss: closed) { content(of: $0) }
         .fullScreenCover(isPresented: $model.showsPaywall) { SubscriptionView(source: .jobs) }
@@ -171,16 +165,20 @@ struct JobApplyFlow: View {
     // MARK: Bottom
 
     private var bottomBar: some View {
-        VStack(spacing: 6) {
-            switch model.step {
-            case .cv:
-                main("jobs.apply.next") { go(.letter) }
-                    .disabled(!model.hasContact)
-                    .opacity(model.hasContact ? 1 : 0.4)
-            case .letter:
-                main(model.hasLetter || model.isLetterOff || model.isLetterRequired ? "jobs.apply.next" : "jobs.apply.letter.skip") { go(.send) }
-            case .send: send
+        HStack(alignment: .top, spacing: 10) {
+            if keyboardIsUp { KeyboardAwayButton(identifier: "jobs.apply.keyboard.done") { focus = nil } }
+            VStack(spacing: 6) {
+                switch model.step {
+                case .cv:
+                    main("jobs.apply.next") { go(.letter) }
+                        .disabled(!model.hasContact)
+                        .opacity(model.hasContact ? 1 : 0.4)
+                case .letter:
+                    main(model.hasLetter || model.isLetterOff || model.isLetterRequired ? "jobs.apply.next" : "jobs.apply.letter.skip") { go(.send) }
+                case .send: send
+                }
             }
+            .frame(maxWidth: .infinity)
         }
         .padding(.horizontal, 16)
         .padding(.top, 10)

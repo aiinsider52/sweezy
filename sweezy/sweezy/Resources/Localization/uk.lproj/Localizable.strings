@@ -4792,6 +4792,8 @@
 "cv.school.degree" = "Диплом або курс";
 "cv.school.degree.placeholder" = "Бакалавр, економіка";
 "cv.school.name" = "Навчальний заклад";
+"cv.school.keep" = "Залишити мій варіант: %@";
+"keyboard.hide" = "Сховати клавіатуру";
 "cv.school.details" = "Подробиці (необов’язково)";
 "cv.school.details.placeholder" = "Тема роботи, оцінка, спеціалізація";
 "cv.degree.bachelor" = "Бакалавр";

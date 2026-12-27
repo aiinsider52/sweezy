@@ -89,7 +89,7 @@ private struct FixedRandom: RandomNumberGenerator {
 
 /// An account of its own for every test, removed afterwards.
 @MainActor
-private final class Account {
+final class Account {
     var name = "trainer-test-\(UUID().uuidString)"
     private var used: Set<String> = []
 

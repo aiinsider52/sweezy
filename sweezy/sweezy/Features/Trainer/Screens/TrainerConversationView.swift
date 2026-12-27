@@ -16,6 +16,8 @@ struct TrainerConversationView: View {
     @State private var asksToLeave = false
     @State private var showsPlus = false
     @State private var tasks: TrainerTaskSession?
+    @State private var pick: TrainerWordPick?
+    @AppStorage("trainer.word.known") private var knowsWords = false
 
     // The stage
     private let stageSet: TrainerSet
@@ -105,6 +107,13 @@ struct TrainerConversationView: View {
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         .fullScreenCover(isPresented: $showsPlus) { SubscriptionView(source: .trainer) }
         .background { Color.clear.fullScreenCover(item: $tasks) { TrainerTasksView(session: $0) } }
+        .background {
+            Color.clear.sheet(item: $pick) { pick in
+                TrainerWordCard(pick: pick, canPlay: conversation.hasVoice) { conversation.read($0) }
+                    .presentationDetents([.height(390), .large])
+                    .presentationDragIndicator(.visible)
+            }
+        }
     }
 
     // MARK: The page
@@ -172,7 +181,7 @@ struct TrainerConversationView: View {
     private var layout: TrainerStageLayout { TrainerStageLayout(input, size: stageSize) }
 
     private var stage: some View {
-        let isRunning: Bool = motion.runs(isActive: scenePhase == .active, isCovered: showsPlus || tasks != nil, mood: mood,
+        let isRunning: Bool = motion.runs(isActive: scenePhase == .active, isCovered: showsPlus || tasks != nil || pick != nil, mood: mood,
                                           isSpeaking: conversation.speakingID != nil, isBusy: isBusy)
         let isOffered: Bool = mood == .done && conversation.saved.isDone && conversation.earnsGift
         let skip: (() -> Void)? = conversation.heldID == nil ? nil : { conversation.skipBeat() }
@@ -408,7 +417,8 @@ struct TrainerConversationView: View {
         return VStack(alignment: .leading, spacing: 8) {
             VStack(alignment: .leading, spacing: 8) {
                 Group {
-                    if isSpoken { SpokenBubbleText(text: message.text, voice: conversation.voice) } else { Text(message.text) }
+                    if isSpoken { SpokenBubbleText(text: message.text, voice: conversation.voice) } else if hasTwoLanguages { TrainerTapText(text: message.text) { look(at: $0, in: message) } }
+                    else { Text(message.text) }
                 }
                 .trainerFont(18, .semibold)
                 .foregroundColor(JourneyVisual.primaryText)
@@ -446,6 +456,12 @@ struct TrainerConversationView: View {
                     }
                     .accessibilityIdentifier("trainer.translate")
                 }
+            }
+            if hasTwoLanguages, !knowsWords, message.id == conversation.messages.first?.id {
+                Label("trainer.word.hint".trainer, systemImage: "hand.tap.fill")
+                    .trainerFont(13, .semibold, most: 1.6)
+                    .foregroundColor(JourneyVisual.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -514,6 +530,18 @@ struct TrainerConversationView: View {
         } else {
             TrainerTalkPanel(conversation: conversation, finish: finish, openTasks: openTasks) { showsPlus = true }
         }
+    }
+
+    /// In the German app a German word has no other meaning to show.
+    private var hasTwoLanguages: Bool { conversation.topic.language != AppLanguage.current.rawValue }
+
+    private func look(at word: String, in message: TrainerMessage) {
+        guard conversation.phase != .sending, !isMicrophoneOpen else { return }
+        conversation.pause()
+        knowsWords = true
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        pick = TrainerWordPick(word: word, sentence: message.text, sentenceMeaning: message.translation, language: conversation.topic.language)
+        if conversation.isVoiceOn, !UIAccessibility.isVoiceOverRunning { conversation.read(word) }
     }
 
     private func practise(_ sentence: String) {

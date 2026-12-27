@@ -26,8 +26,12 @@ struct TrainerStage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var hasArrived = false
+    @State private var hour = TrainerDaylight.now
+    @StateObject private var tilt = TrainerTilt()
 
     private var isStrip: Bool { layout.size == .strip }
+    /// The still pictures show the day.
+    private var light: TrainerDaylight { self.set.art?.isPhoto == true ? .day : hour }
     private var hasMoved: Bool { hasArrived || reduceMotion || !isFirstInScene }
 
     var body: some View {
@@ -35,7 +39,7 @@ struct TrainerStage: View {
             ZStack(alignment: .topLeading) {
                 scenery(page.size.width)
                     .frame(width: page.size.width, height: layout.height)
-                    .overlay { if colorScheme == .dark { Color.black.opacity(0.13) } }
+                    .overlay { if colorScheme == .dark, set.art == nil || light == .day { Color.black.opacity(0.13) } }
                     .clipped()
                     .overlay(alignment: .top) { clockShade }
                     .opacity(isStrip ? 0 : 1)
@@ -54,6 +58,8 @@ struct TrainerStage: View {
             // The place comes to rest, then the partner looks up.
             withAnimation(.easeOut(duration: 0.8)) { hasArrived = true }
         }
+        .onChange(of: steams && !isStrip, initial: true) { _, isAlive in tilt.run(isAlive) }
+        .onDisappear { tilt.run(false) }
     }
 
     // MARK: The place
@@ -66,26 +72,34 @@ struct TrainerStage: View {
 
     private func living(_ art: TrainerSet.Art, _ width: CGFloat) -> some View {
         ZStack(alignment: .topLeading) {
-            if let room = TrainerArt.image(art.room) {
-                Image(uiImage: room).resizable().scaledToFill()
-                    .frame(width: width, height: layout.height).clipped()
-                    .scaleEffect(hasMoved ? 1.06 : 1.12)
+            Group {
+                if art.isPhoto {
+                    Image(art.room).resizable().scaledToFill().frame(width: width, height: layout.height, alignment: .top).clipped()
+                } else {
+                    TrainerRoom(name: art.room, light: light, size: CGSize(width: width, height: layout.height), isRunning: steams)
+                }
             }
+            .scaleEffect(hasMoved ? 1.06 : 1.12)
+            .depth(7, tilt)
+            if !isStrip { TrainerDust(light: light, isRunning: steams).frame(width: width, height: layout.height).opacity(steams ? 1 : 0) }
             if !isStrip {
                 TrainerLivingPartner(actor: actor, art: art, size: layout.partner.width, isRunning: isRunning, mood: mood)
+                    .colorMultiply(light.tint)
                     .scaleEffect(hasMoved ? 1 : 1.06, anchor: .bottom)
+                    .depth(-1.5, tilt)
                     .place(layout.partner)
                 if layout.showsDesk {
                     Group {
                         Ellipse().fill(Color.black.opacity(0.18)).blur(radius: 8)
                             .place(CGRect(x: layout.partner.minX + layout.partner.width * 0.12, y: layout.deskEdge - 7, width: layout.partner.width * 0.76, height: 16))
-                        if let desk = TrainerArt.image(art.desk) { Image(uiImage: desk).resizable().place(layout.desk) }
+                        if let desk = TrainerArt.image(art.desk) { Image(uiImage: desk).resizable().colorMultiply(light.tint).place(layout.desk) }
                         if art.hasSteam {
                             TrainerSteam(isRunning: steams).place(layout.steam)
                                 .opacity(steams ? 1 : 0)
                                 .animation(.easeInOut(duration: 1), value: steams)
                         }
                     }
+                    .depth(-5, tilt)
                     .offset(y: hasMoved ? 0 : 18)
                     .animation(reduceMotion ? nil : .spring(response: 0.55, dampingFraction: 0.85), value: hasMoved)
                 }
@@ -111,6 +125,7 @@ struct TrainerStage: View {
             .offset(y: isOffered && !isStrip && !reduceMotion ? -6 : 0)
             .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.6), value: swells)
             .animation(reduceMotion ? nil : .spring(response: 0.5, dampingFraction: 0.7), value: isOffered)
+            .background { if !isStrip { TrainerSparkBurst(trigger: swells ? lit : 0).frame(width: layout.gift.width * 2.6, height: layout.gift.width * 2.6) } }
             .place(layout.gift)
             .opacity(showsGift && (!isStrip || showsFace) ? 1 : 0)
             .allowsHitTesting(false)

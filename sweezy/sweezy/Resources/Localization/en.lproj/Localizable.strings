@@ -5799,6 +5799,8 @@
 "cv.school.degree" = "Degree or course";
 "cv.school.degree.placeholder" = "Bachelor, Economics";
 "cv.school.name" = "School or university";
+"cv.school.keep" = "Keep what I typed: %@";
+"keyboard.hide" = "Hide keyboard";
 "cv.school.details" = "Details (optional)";
 "cv.school.details.placeholder" = "Thesis topic, grade, main subject";
 "cv.degree.bachelor" = "Bachelor";

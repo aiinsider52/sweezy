@@ -69,6 +69,8 @@ struct TrainerSet: Equatable {
         let room: String
         let desk: String
         let hasSteam: Bool
+        /// A still picture without people, already out of focus, as long as there is no room made for the stage.
+        var isPhoto = false
 
         var base: String { "trainer-\(person.rawValue)-base" }
         func patch(_ part: String) -> String { "trainer-\(person.rawValue)-\(part)" }
@@ -89,9 +91,9 @@ struct TrainerSet: Equatable {
         // Without a picture of the right person the other one speaks, not nobody.
         let wanted = TrainerPerson.of(gender)
         let person = [wanted, wanted == .klara ? .jonas : .klara].first { rigs[$0.rawValue] != nil && has("trainer-\($0.rawValue)-base") }
-        let room = "trainer-room-\(scene.rawValue)"
+        let own = "trainer-room-\(scene.rawValue)", hasOwn = has(own), room = hasOwn ? own : "trainer-view-\(scene.rawValue)"
         if let person, let rig = rigs[person.rawValue], let desk = Self.desk(scene), has(room), has("trainer-desk-\(desk)") {
-            art = Art(person: person, rig: rig, room: room, desk: "trainer-desk-\(desk)", hasSteam: desk == "oak")
+            art = Art(person: person, rig: rig, room: room, desk: "trainer-desk-\(desk)", hasSteam: true, isPhoto: !hasOwn)
         } else {
             art = nil
         }
@@ -113,9 +115,8 @@ struct TrainerSet: Equatable {
     /// On the phone nobody shares a desk.
     private static func desk(_ scene: TrainerScene) -> String? {
         switch scene {
-        case .interview, .office, .work: return "oak"
-        case .doctor: return "white"
-        case .landlord, .shop, .school: return "wood"
+        case .interview: return "oak"
+        case .doctor, .office, .work, .landlord, .shop, .school: return "wood"
         case .phone: return nil
         }
     }

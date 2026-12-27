@@ -11,6 +11,13 @@ struct TrainerTasksView: View {
     @State private var placed: [Int] = []
     @Environment(\.colorScheme) private var colorScheme
     @State private var confetti = 0
+    @StateObject private var voice = TrainerVoice()
+    @State private var chime = TrainerChime()
+    @State private var isTalking = false
+    @State private var isListening = false
+    @State private var sparks = 0
+    @State private var height: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var tiles
@@ -22,7 +29,12 @@ struct TrainerTasksView: View {
 
     var body: some View {
         Group {
-            if session.isDone { done } else if let task = session.task { page(task).id(session.index) }
+            if session.isDone { done } else if let task = session.task {
+                VStack(spacing: 0) {
+                    if showsCoach { coach(task) }
+                    page(task).id(session.index)
+                }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(JourneyPageBackground(garland: false, isCalm: true, hills: false))
@@ -34,12 +46,34 @@ struct TrainerTasksView: View {
             UINotificationFeedbackGenerator().notificationOccurred(.success)
             track("trainer_tasks_done", ["right": "\(session.right)", "tasks": "\(session.tasks.count)"])
         }
+        .background { Color.clear.onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 } }
+        .onAppear {
+            speaker.onWord = { [voice] word in
+                voice.hear(word)
+                isTalking = word != nil
+            }
+        }
         .onDisappear {
             speaker.stop()
             listener.cancel()
+            chime.stop()
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("trainer.tasks")
+    }
+
+    /// Small phones and large texts need the room for the task.
+    private var showsCoach: Bool { height >= 640 && !textSize.isAccessibilitySize && TrainerCoachCard.art != nil }
+
+    private func coach(_ task: TrainerTask) -> some View {
+        let says = session.result.flatMap { result in
+            task.language == "de" && result != .possible ? TrainerCoachCard.praise(result == .right ? session.right - 1 : session.index, isRight: result == .right) : nil
+        }
+        return TrainerCoachCard(voice: voice, mood: isListening ? .listening : isTalking ? .speaking : session.result == .right ? .done : .waiting,
+                                says: says, streak: session.streak, sparks: sparks, height: min(172, height * 0.23))
+            .padding(.horizontal, 16)
+            .padding(.top, 4)
+            .frame(maxWidth: 640)
     }
 
     private var top: some View {
@@ -130,10 +164,19 @@ struct TrainerTasksView: View {
                     let filled = session.result == nil ? nil : task.answer
                     Text(filled ?? task.options.max { $0.count < $1.count } ?? "")
                         .trainerFont(24, .heavy, most: 1.7)
-                        .foregroundColor(filled == nil ? .clear : .black)
+                        .foregroundColor(.clear)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 4)
-                        .background(filled == nil ? JourneyVisual.softSurface : JourneyVisual.lime, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        .background(JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                        // The right word flies from its button into the sentence.
+                        .overlay {
+                            if let filled {
+                                Text(filled).trainerFont(24, .heavy, most: 1.7).foregroundColor(.black)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .background(JourneyVisual.lime, in: RoundedRectangle(cornerRadius: 11, style: .continuous))
+                                    .matchedGeometryEffect(id: "gap", in: tiles, properties: .position)
+                            }
+                        }
                         .overlay {
                             if filled == nil {
                                 RoundedRectangle(cornerRadius: 11, style: .continuous).strokeBorder(JourneyVisual.secondaryText.opacity(0.6), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
@@ -152,6 +195,7 @@ struct TrainerTasksView: View {
                     choice(option, in: task, radius: 26) {
                         Text(option).trainerFont(19, .bold, most: 1.8).padding(.horizontal, 22).padding(.vertical, 13)
                     }
+                    .background { if session.result == nil, option == task.answer, !reduceMotion { Color.clear.matchedGeometryEffect(id: "gap", in: tiles, properties: .position) } }
                     .accessibilityIdentifier("trainer.option.\(index)")
                 }
             }
@@ -238,8 +282,12 @@ struct TrainerTasksView: View {
         if task.kind == .speak {
             TrainerSpeakPanel(
                 practice: SpeakPractice(sentence: task.german, language: task.language, level: .a1, country: TrainerLauncher.country, listener: listener, speaker: speaker),
-                showsSentence: false, doneTitle: "trainer.task.next".trainer
+                showsSentence: false, doneTitle: "trainer.task.next".trainer, onPhase: { phase in
+                    isListening = phase == .listening
+                    if case .result(let match) = phase, match.isGood { cheer(session.streak + 1) }
+                }
             ) { match in
+                isListening = false
                 if let match { session.answer(match.isGood ? .right : .wrong) }
                 next()
             }
@@ -299,10 +347,26 @@ struct TrainerTasksView: View {
 
     private func finish(_ result: TrainerTask.Result, _ task: TrainerTask) {
         withAnimation(reduceMotion ? nil : .spring(response: 0.4, dampingFraction: 0.84)) { session.answer(result) }
-        if result == .right { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        if result == .right {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            cheer(session.streak)
+        }
         UIAccessibility.post(notification: .screenChanged, argument: nil)
         // The right sentence in the ear is half of the exercise.
-        if !UIAccessibility.isVoiceOverRunning, !TrainerStore.shared.progress.isVoiceOff { play(task) }
+        if !UIAccessibility.isVoiceOverRunning, !TrainerStore.shared.progress.isVoiceOff {
+            Task {
+                // First the note, then the voice.
+                if result == .right { try? await Task.sleep(for: .milliseconds(420)) }
+                if session.task?.id == task.id, session.result != nil { play(task) }
+            }
+        }
+    }
+
+    /// Sparks and a note that climbs with every right answer in a row.
+    private func cheer(_ streak: Int) {
+        sparks += 1
+        guard !UIAccessibility.isVoiceOverRunning, !TrainerStore.shared.progress.isVoiceOff else { return }
+        chime.play(min(streak, SavedConversation.answersTotal) - 1, volume: 0.5)
     }
 
     private func play(_ task: TrainerTask) {

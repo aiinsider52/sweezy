@@ -299,6 +299,71 @@ final class CriticalFlowsUITests: XCTestCase {
         XCTAssertTrue(next.isHittable)
     }
 
+    /// A job and a school in a row, each closed with one tap while the keyboard is still up. Then the way on must be open.
+    @MainActor
+    func testCVGoesOnAfterEducation() throws {
+        let app = launchCVBuilder()
+        let any = app.descendants(matching: .any)
+        let next = app.buttons["cv.navigation.next"]
+        let done = app.buttons["cv.entry.done"]
+        XCTAssertTrue(app.textFields["cv.field.name"].waitForExistence(timeout: 10))
+        next.tap()
+        XCTAssertTrue(any["cv.jobs.add"].waitForExistence(timeout: 5))
+        any["cv.jobs.add"].tap()
+        let role = app.textFields["cv.field.role"]
+        XCTAssertTrue(role.waitForExistence(timeout: 5))
+        role.tap()
+        role.typeText("Маркетолог")
+        XCTAssertTrue(done.isHittable, "the big button stays in reach while typing")
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Маркетолог'")).firstMatch.waitForExistence(timeout: 5))
+        next.tap()
+        XCTAssertTrue(any["cv.education.add"].waitForExistence(timeout: 5))
+        any["cv.education.add"].tap()
+        let school = app.textFields["cv.field.school"]
+        XCTAssertTrue(school.waitForExistence(timeout: 5))
+        school.tap()
+        school.typeText("Моя власна школа")
+        app.switches["cv.period.current"].firstMatch.tap()
+        let details = any["cv.textarea.details"]
+        details.tap()
+        details.typeText("Маркетинг")
+        keepScreenshot(app, name: "cv-3-school-details")
+        XCTAssertTrue(done.isHittable)
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Моя власна школа'")).firstMatch.waitForExistence(timeout: 5), "an own name is kept as it is")
+        XCTAssertTrue(next.isHittable)
+        next.tap()
+        XCTAssertTrue(app.textFields["cv.field.skill"].waitForExistence(timeout: 5), "the skills follow the education")
+    }
+
+    /// Real institutions drop down while typing; one tap takes the name over.
+    @MainActor
+    func testCVOffersRealSchools() throws {
+        let app = launchCVBuilder()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(app.textFields["cv.field.name"].waitForExistence(timeout: 10))
+        app.buttons["cv.step.3"].tap()
+        XCTAssertTrue(any["cv.education.add"].waitForExistence(timeout: 5))
+        any["cv.education.add"].tap()
+        let school = app.textFields["cv.field.school"]
+        XCTAssertTrue(school.waitForExistence(timeout: 5))
+        school.tap()
+        school.typeText("КНЕУ")
+        let offer = app.buttons.matching(NSPredicate(format: "identifier == 'cv.school.offer' AND label CONTAINS 'Гетьмана'")).firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 5))
+        keepScreenshot(app, name: "cv-3-school-offers")
+        XCTAssertTrue(offer.isHittable, "the list is in sight, not under the keyboard")
+        offer.tap()
+        XCTAssertTrue(offer.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(school.value as? String, "Київський національний економічний університет імені Вадима Гетьмана")
+        keepScreenshot(app, name: "cv-3-school-chosen")
+        app.buttons["cv.entry.done"].tap()
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Гетьмана'")).firstMatch.waitForExistence(timeout: 5))
+    }
+
     /// From an empty form to a CV with a job, a skill and a language, mostly by tapping.
     @MainActor
     func testCVIsBuiltStepByStep() throws {

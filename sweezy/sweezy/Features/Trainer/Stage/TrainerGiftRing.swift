@@ -11,14 +11,18 @@ struct TrainerGift: View {
 
     var body: some View {
         ZStack {
-            if showsRing { TrainerRing(lit: lit, size: size) }
+            if showsRing {
+                // A calm ground, so that the object does not mix with what stands behind it.
+                Circle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark).padding(3)
+                TrainerRing(lit: lit, size: size)
+            }
             object.frame(width: size * inner, height: size * inner)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
     }
 
-    private var inner: CGFloat { showsRing ? 0.72 : 1 }
+    private var inner: CGFloat { showsRing ? (set.gift == nil ? 0.72 : 0.9) : 1 }
 
     @ViewBuilder private var object: some View {
         if let gift = set.gift, let image = TrainerArt.image(gift) {

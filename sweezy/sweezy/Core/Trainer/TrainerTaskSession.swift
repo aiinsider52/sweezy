@@ -13,6 +13,8 @@ final class TrainerTaskSession: ObservableObject, Identifiable {
     /// Answered right or wrong. An order that may also be possible counts for neither side.
     @Published private(set) var counted = 0
     @Published private(set) var isDone = false
+    /// Right answers in a row. An order that may also be possible does not end it.
+    @Published private(set) var streak = 0
 
     private let store: TrainerStore
     private var answered = 0
@@ -44,6 +46,7 @@ final class TrainerTaskSession: ObservableObject, Identifiable {
         answered += 1
         if result != .possible { counted += 1 }
         if result == .right { right += 1 }
+        if result != .possible { streak = result == .right ? streak + 1 : 0 }
         if let word = task.wordID {
             store.review(wordID: word, result == .right ? .right : result == .wrong ? .wrong : .open)
         } else {

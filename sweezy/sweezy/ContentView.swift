@@ -102,6 +102,8 @@ struct MainAppContent: View {
                 JobsView()
             } else if isCareerToolsUITest {
                 JourneyDirectoryView(requestedSection: .tools, routeID: UUID())
+            } else if isPublicProfileUITest {
+                publicProfileSample
             } else if isFriendsUITest {
                 FriendNetworkView()
             } else if let createListingType = createListingUITestType {
@@ -403,6 +405,22 @@ struct MainAppContent: View {
         return nil
         #else
         nil
+        #endif
+    }
+
+    private var isPublicProfileUITest: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["UITESTS"] == "1" &&
+            ProcessInfo.processInfo.arguments.contains("--ui-test-public-profile")
+        #else
+        false
+        #endif
+    }
+
+    @ViewBuilder
+    private var publicProfileSample: some View {
+        #if DEBUG
+        PublicProfileView(sample: .sample())
         #endif
     }
 

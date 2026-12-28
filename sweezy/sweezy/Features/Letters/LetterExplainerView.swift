@@ -247,7 +247,7 @@ struct LetterExplainerView: View {
             // The free-letter note only matters before Plus.
             Text(subscription.isPremium
                  ? "letters.privacy".localized
-                 : "letters.privacy".localized + " " + "letters.free_note".localized)
+                 : "letters.privacy".localized + " " + (Sales.isOpen ? "letters.free_note" : "letters.free_note.only").localized)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(JourneyVisual.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)

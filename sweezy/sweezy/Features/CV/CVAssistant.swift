@@ -86,11 +86,12 @@ final class CVAssistant: ObservableObject {
 
     /// Makes a file on the phone. Nothing is sent.
     func makeFile(_ work: () throws -> Void) {
-        guard mayGoOn() else { return }
+        // It costs nothing, so it only counts as a try when there is something to buy.
+        guard !Sales.isOpen || mayGoOn() else { return }
         problem = nil
         do {
             try work()
-            if left != nil { note(used: used + 1) }
+            if left != nil, Sales.isOpen { note(used: used + 1) }
         } catch {
             problem = (.file, "Не вдалося створити PDF. Перевірте, чи CV містить текст.".localized)
         }
@@ -124,7 +125,7 @@ final class CVAssistant: ObservableObject {
         case 402:
             note(used: Self.freeTries)
             showsGate = true
-            return "Безкоштовний ліміт використано. Відкрий Sweezy Plus для продовження.".localized
+            return (Sales.isOpen ? "Безкоштовний ліміт використано. Відкрий Sweezy Plus для продовження." : "free_uses.none").localized
         case 409: return "CV змінився під час перекладу. Запустіть переклад ще раз.".localized
         case 422: return "Перевірте заповнені поля CV та спробуйте ще раз.".localized
         default: return "Сервіс AI тимчасово недоступний. Спробуйте пізніше.".localized
@@ -142,9 +143,15 @@ private struct CVAssistantQuestions: ViewModifier {
                 AuthEntryView(showsCloseButton: true) { assistant.asksToSignIn = false }
             }
             .sheet(isPresented: mine($assistant.showsGate)) {
-                CVPlusGateSheet(freeActionsUsed: assistant.used, openPlus: assistant.openPlus) { assistant.showsGate = false }
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.hidden)
+                Group {
+                    if Sales.isOpen {
+                        CVPlusGateSheet(freeActionsUsed: assistant.used, openPlus: assistant.openPlus) { assistant.showsGate = false }
+                    } else {
+                        FreeLimitView(source: .cv) { assistant.showsGate = false }
+                    }
+                }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.hidden)
             }
             .fullScreenCover(isPresented: mine($assistant.showsPlus)) { SubscriptionView(source: .cv) }
             .alert("ai.consent.title".localized, isPresented: mine($assistant.asksPrivacy)) {

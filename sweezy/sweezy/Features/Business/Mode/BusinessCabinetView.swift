@@ -23,31 +23,38 @@ struct BusinessCabinetView: View {
                 row(.reviews, "star", JourneyCategoryPalette.sand, reviews)
                 row(.replies, "text.bubble", JourneyCategoryPalette.coral, count(store.model.quickReplies.count, of: store.growth.plan?.limits.quickReplies))
                 if store.profile?.businessKind == .club { row(.club, "person.3", JourneyCategoryPalette.lilac, "\(store.growth.clubMembers.count)") }
-                row(.documents, "doc.text", JourneyCategoryPalette.graphite, store.growth.tier >= .pro ? "\(store.model.documents.count)" : BusinessPlanTier.pro.title)
-                row(.receptionist, "sparkles", JourneyCategoryPalette.graphite, store.growth.tier >= .business ? receptionistValue : BusinessPlanTier.business.title)
-                row(.team, "person.badge.plus", JourneyCategoryPalette.graphite, store.growth.tier >= .business ? "\(store.model.team.count)" : BusinessPlanTier.business.title)
+                if shows(.pro) { row(.documents, "doc.text", JourneyCategoryPalette.graphite, store.growth.tier >= .pro ? "\(store.model.documents.count)" : BusinessPlanTier.pro.title) }
+                if shows(.business) { row(.receptionist, "sparkles", JourneyCategoryPalette.graphite, store.growth.tier >= .business ? receptionistValue : BusinessPlanTier.business.title) }
+                if shows(.business) { row(.team, "person.badge.plus", JourneyCategoryPalette.graphite, store.growth.tier >= .business ? "\(store.model.team.count)" : BusinessPlanTier.business.title) }
             }
             .padding(.top, 8)
             .businessRise(2)
-            Button { editor = .plans } label: {
-                HStack(spacing: 12) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("bm.cabinet.plan".localized(with: store.growth.tier.title)).font(.system(size: 17, weight: .heavy)).foregroundStyle(JourneyVisual.primaryText)
-                        Text("bm.cabinet.compare".localized).font(.system(size: 15)).foregroundStyle(JourneyVisual.secondaryText)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold)).foregroundStyle(JourneyVisual.secondaryText)
-                }
-                .padding(18)
-                .background(JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-                .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            }
-            .buttonStyle(CardPressStyle())
-            .padding(.top, 20)
-            .businessRise(3)
+            if Sales.isOpen { planRow }
         }
         .businessEditor($editor)
         .navigationDestination(item: $opened) { BusinessListPage(page: $0) }
+    }
+
+    /// What needs a bigger plan is only listed when there is a way to get one.
+    private func shows(_ tier: BusinessPlanTier) -> Bool { Sales.isOpen || store.growth.tier >= tier }
+
+    private var planRow: some View {
+        Button { editor = .plans } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("bm.cabinet.plan".localized(with: store.growth.tier.title)).font(.system(size: 17, weight: .heavy)).foregroundStyle(JourneyVisual.primaryText)
+                    Text("bm.cabinet.compare".localized).font(.system(size: 15)).foregroundStyle(JourneyVisual.secondaryText)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.system(size: 14, weight: .bold)).foregroundStyle(JourneyVisual.secondaryText)
+            }
+            .padding(18)
+            .background(JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        }
+        .buttonStyle(CardPressStyle())
+        .padding(.top, 20)
+        .businessRise(3)
     }
 
     private var shopCard: some View {
@@ -86,7 +93,7 @@ struct BusinessCabinetView: View {
 
     private var status: String {
         switch store.stage {
-        case .approved: return "bm.cabinet.published".localized(with: store.growth.tier.title)
+        case .approved: return Sales.isOpen ? "bm.cabinet.published".localized(with: store.growth.tier.title) : "business.status.approved".localized
         case .rejected: return "bm.status.rejected".localized
         case .suspended: return "bm.status.suspended".localized
         default: return "bm.status.review".localized

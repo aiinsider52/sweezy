@@ -2507,7 +2507,8 @@
 "profile.error.title" = "Profil nicht verfügbar";
 "profile.verified" = "Verifiziertes Profil";
 "profile.community" = "Sweezy Community";
-"profile.member_since.format" = "Mitglied seit %@";
+"profile.fact.listings" = "Inserate";
+"profile.fact.since" = "Dabei seit";
 "profile.listings.title" = "Aktive Inserate";
 "profile.listings.empty.title" = "Keine aktiven Inserate";
 "profile.listings.empty.body" = "Dieses Mitglied hat derzeit keine genehmigten Inserate.";
@@ -6571,3 +6572,32 @@
 "api.error.code.invalid_form" = "Prüf die Felder und versuch es nochmal.";
 "api.error.code.apply_limit" = "Für heute sind es genug Bewerbungen. Versuch es morgen wieder.";
 "api.error.code.email_not_verified" = "Bestätige zuerst deine E-Mail.";
+
+// While nothing is for sale (Sales.isOpen)
+"limit.tries.title" = "Alle Versuche sind verbraucht";
+"limit.tries.text" = "Du hast alle Versuche für diese Funktion genutzt. Der Rest der App läuft wie gewohnt.";
+"limit.trainer.title" = "Keine Gespräche mehr in dieser Woche";
+"limit.trainer.text" = "Am Montag gibt es neue. Aufgaben und Wörter sind offen.";
+"limit.listings.title" = "Mehr Anzeigen passen nicht";
+"limit.listings.text" = "Du kannst 3 Anzeigen gleichzeitig haben. Entferne eine alte, um eine neue zu erstellen.";
+"limit.other.title" = "Zurzeit nicht verfügbar";
+"limit.other.text" = "Diese Funktion ist für dein Konto nicht verfügbar. Der Rest der App läuft wie gewohnt.";
+"limit.close" = "Verstanden";
+"api.error.limit" = "Das Limit für diese Funktion ist erreicht.";
+"letters.free_note.only" = "Du kannst dir 3 Briefe erklären lassen.";
+"business.full.no_sale" = "Hier sind höchstens %@ möglich. Entferne etwas, um Neues hinzuzufügen.";
+"business.onboarding.intro.free.only" = "Seite, Verzeichnis und Buchung sind kostenlos.";
+
+// Dates the server sends in English (SwissMoment.key)
+"moment.kk_switching.title" = "Krankenkasse wechseln";
+"moment.kk_switching.text" = "Bis zum 30. November kannst du die Grundversicherung wechseln. Die neuen Prämien werden Ende September bekannt. Vergleiche auf Priminfo und schick die Kündigung eingeschrieben.";
+"moment.tax_season_b.title" = "Steuererklärung: Frist prüfen";
+"moment.tax_season_b.text" = "In vielen Kantonen ist die Steuererklärung bis 15. oder 31. März fällig. Das verbindliche Datum steht auf deinem Formular. Brauchst du mehr Zeit, frag das Steueramt vor diesem Datum. Leg Lohnausweis, Kontoauszüge und Belege früh bereit.";
+"moment.quellensteuer_recalc.title" = "Nachträgliche ordentliche Veranlagung";
+"moment.quellensteuer_recalc.text" = "Zahlst du Quellensteuer und verdienst weniger als CHF 120’000 im Jahr, kannst du sie bis 31. März beantragen. Rechne vorher nach: Der Antrag lässt sich nicht zurückziehen.";
+"moment.school_registration.title" = "Kind für die Schule anmelden";
+"moment.school_registration.text" = "Die meisten Kantone nehmen Anmeldungen im März und April für den Start im August an. Wende dich an dein Schulamt.";
+"moment.end_of_year_deductions.title" = "Abzüge bis Jahresende";
+"moment.end_of_year_deductions.text" = "Säule 3a, Einkauf in die Pensionskasse, Spenden und Weiterbildung müssen bis 31. Dezember bezahlt sein, damit sie für dieses Steuerjahr zählen.";
+"moment.c_permit_eligibility.title" = "Ausweis C: Ist es so weit?";
+"moment.c_permit_eligibility.text" = "Nach 5 bis 10 Jahren mit Ausweis B (je nach Nationalität und Integration) kannst du eventuell den Ausweis C (Niederlassungsbewilligung) beantragen.";

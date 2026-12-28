@@ -150,7 +150,7 @@ struct BusinessOnboardingFlow: View {
                 benefit("chart.bar.xaxis", JourneyCategoryPalette.sand, "business.onboarding.benefit.stats")
             }
             .businessCard()
-            Text("business.onboarding.intro.free".localized)
+            Text((Sales.isOpen ? "business.onboarding.intro.free" : "business.onboarding.intro.free.only").localized)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(JourneyVisual.secondaryText)
             Button { move(1) } label: {

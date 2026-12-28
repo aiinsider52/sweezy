@@ -93,10 +93,12 @@ struct BusinessPromotionPanel: View {
         VStack(alignment: .leading, spacing: 16) {
             pageStatusCard
             statsCard
-            BusinessBoostCard(growth: growth, store: store, isApproved: profile.status == "approved", editProfile: editProfile)
-            planCard
+            if Sales.isOpen {
+                BusinessBoostCard(growth: growth, store: store, isApproved: profile.status == "approved", editProfile: editProfile)
+                planCard
+            }
         }
-        .task { await store.load() }
+        .task { if Sales.isOpen { await store.load() } }
     }
 
     private var pageStatusCard: some View {
@@ -165,7 +167,7 @@ struct BusinessPromotionPanel: View {
                 Text("business.growth.stats".localized).font(.system(size: 18, weight: .bold)).foregroundStyle(JourneyVisual.primaryText)
                 Spacer()
                 Menu {
-                    ForEach([7, 30, 90, 365].filter { $0 <= max(90, growth.stats?.maxDays ?? 0) }, id: \.self) { days in
+                    ForEach([7, 30, 90, 365].filter { $0 <= max(Sales.isOpen ? 90 : 7, growth.stats?.maxDays ?? 0) }, id: \.self) { days in
                         Button("business.growth.days".localized(with: days)) {
                             growth.statsDays = days
                             Task { await growth.reloadStats() }
@@ -212,7 +214,7 @@ struct BusinessPromotionPanel: View {
                     }
                 }
             }
-            if let stats = growth.stats, stats.maxDays < 90 {
+            if Sales.isOpen, let stats = growth.stats, stats.maxDays < 90 {
                 Button(action: openPlans) {
                     Label("business.growth.stats_locked".localized(with: stats.maxDays), systemImage: "lock.fill")
                         .font(.system(size: 12, weight: .semibold))

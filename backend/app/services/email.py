@@ -8,7 +8,6 @@ local development and tests keep working without a real email provider.
 from __future__ import annotations
 
 import hashlib
-import html
 import time
 import uuid
 
@@ -18,6 +17,7 @@ import sentry_sdk
 from ..core.config import get_settings
 from ..core.email_metrics import EMAIL_DELIVERY_ATTEMPTS, EMAIL_DELIVERY_OUTCOMES
 from ..core.logging import get_logger
+from . import email_design
 
 RESEND_API_URL = "https://api.resend.com/emails"
 MAX_DELIVERY_ATTEMPTS = 3
@@ -58,6 +58,7 @@ def _send_email(
     text_body: str,
     email_type: str,
     html_body: str | None = None,
+    images: tuple[str, ...] = (),
 ) -> bool:
     """True when the provider accepted the message, False when it was skipped in development."""
     settings = get_settings()
@@ -94,6 +95,8 @@ def _send_email(
     }
     if html_body:
         payload["html"] = html_body
+    if images:
+        payload["attachments"] = email_design.attachments(images)
 
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -163,102 +166,27 @@ def _send_email(
     raise delivery_error from last_error
 
 
-def _code_email_html(*, heading: str, intro: str, code: str, expires_minutes: int, footer: str) -> str:
-    escaped_heading = html.escape(heading)
-    escaped_intro = html.escape(intro)
-    escaped_code = html.escape(code)
-    escaped_footer = html.escape(footer)
-    return (
-        "<div style=\"font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;"
-        "background:#f6f7f9;padding:32px;color:#111827;\">"
-        "<div style=\"max-width:520px;margin:0 auto;background:#ffffff;border-radius:18px;"
-        "padding:32px;border:1px solid #e5e7eb;\">"
-        f"<h1 style=\"margin:0 0 12px;font-size:24px;\">{escaped_heading}</h1>"
-        f"<p style=\"margin:0 0 20px;font-size:15px;line-height:1.6;\">{escaped_intro}</p>"
-        "<div style=\"margin:24px 0;padding:18px;border-radius:16px;background:#f0fdf4;"
-        "border:1px solid #bbf7d0;text-align:center;\">"
-        f"<div style=\"font-size:32px;font-weight:700;letter-spacing:8px;\">{escaped_code}</div>"
-        "</div>"
-        f"<p style=\"margin:0 0 16px;font-size:14px;color:#4b5563;\">Код дійсний {expires_minutes} хвилин.</p>"
-        f"<p style=\"margin:0;font-size:13px;color:#6b7280;line-height:1.6;\">{escaped_footer}</p>"
-        "</div></div>"
+def _send_mail(to_email: str, mail: email_design.Mail, *, email_type: str) -> bool:
+    return _send_email(
+        to_email,
+        subject=mail.subject,
+        text_body=mail.text,
+        html_body=mail.html,
+        images=mail.images,
+        email_type=email_type,
     )
 
 
-def send_verification_code_email(to_email: str, code: str, expires_minutes: int) -> None:
+def send_verification_code_email(to_email: str, code: str, expires_minutes: int, locale: str = "uk") -> None:
     # The code in the subject keeps every email its own thread in Gmail and shows the
     # code in the notification; with one fixed subject a resent code hid in the old thread.
-    subject = f"{code} — код підтвердження Sweezy"
-    text_body = (
-        "Вітаємо в Sweezy.\n\n"
-        "Введіть цей код у додатку, щоб підтвердити електронну пошту:\n"
-        f"{code}\n\n"
-        f"Код дійсний {expires_minutes} хвилин.\n\n"
-        "Якщо ви не створювали акаунт у Sweezy, просто проігноруйте цей лист.\n"
-    )
-    html_body = _code_email_html(
-        heading="Підтвердьте вашу пошту",
-        intro="Введіть цей код у додатку Sweezy, щоб завершити реєстрацію.",
-        code=code,
-        expires_minutes=expires_minutes,
-        footer="Якщо ви не створювали акаунт у Sweezy, просто проігноруйте цей лист.",
-    )
-    _send_email(
-        to_email,
-        subject=subject,
-        text_body=text_body,
-        html_body=html_body,
-        email_type="verification",
-    )
+    _send_mail(to_email, email_design.verification(code, expires_minutes, locale), email_type="verification")
 
 
-def send_password_reset_code_email(to_email: str, code: str, expires_minutes: int) -> None:
-    subject = f"{code} — код для нового пароля Sweezy"
-    text_body = (
-        "Ви запросили відновлення пароля для акаунта Sweezy.\n\n"
-        "Введіть цей код у додатку, щоб встановити новий пароль:\n"
-        f"{code}\n\n"
-        f"Код дійсний {expires_minutes} хвилин.\n\n"
-        "Якщо ви не запитували зміну пароля, просто проігноруйте цей лист.\n"
-    )
-    html_body = _code_email_html(
-        heading="Код для відновлення пароля",
-        intro="Введіть цей код у додатку Sweezy, щоб встановити новий пароль.",
-        code=code,
-        expires_minutes=expires_minutes,
-        footer="Якщо ви не запитували зміну пароля, просто проігноруйте цей лист.",
-    )
-    _send_email(
-        to_email,
-        subject=subject,
-        text_body=text_body,
-        html_body=html_body,
-        email_type="password_reset",
-    )
-
-
-_NEW_APPLICATION = {
-    "uk": (
-        "Нова заявка на «{}»",
-        "Відкрий Sweezy, розділ «Робота», «Для роботодавців». CV і лист чекають там.",
-    ),
-    "en": (
-        'New application for "{}"',
-        'Open Sweezy, "Jobs", "For employers". The CV and letter are waiting there.',
-    ),
-    "de": (
-        "Neue Bewerbung für «{}»",
-        "Öffne Sweezy, «Arbeit», «Für Firmen». CV und Brief liegen dort.",
-    ),
-}
+def send_password_reset_code_email(to_email: str, code: str, expires_minutes: int, locale: str = "uk") -> None:
+    _send_mail(to_email, email_design.password_reset(code, expires_minutes, locale), email_type="password_reset")
 
 
 def send_new_application_email(to_email: str, job_title: str, locale: str) -> bool:
     """Only that there is an application. No name, no letter and no file leave Sweezy by e-mail."""
-    subject, text = _NEW_APPLICATION.get(locale, _NEW_APPLICATION["uk"])
-    return _send_email(
-        to_email,
-        subject=subject.format(" ".join(job_title.split())[:120]),
-        text_body=f"{text}\n",
-        email_type="job_application",
-    )
+    return _send_mail(to_email, email_design.new_application(job_title, locale), email_type="job_application")

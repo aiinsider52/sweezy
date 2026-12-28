@@ -2265,7 +2265,7 @@ struct GuideRow: View {
                             .cornerRadius(4)
                     }
                     
-                    if guide.isPremium {
+                    if Sales.isOpen, guide.isPremium {
                         Text("PLUS")
                             .font(.caption2.bold())
                             .padding(.horizontal, 6)

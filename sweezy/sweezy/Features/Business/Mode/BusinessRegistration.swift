@@ -20,7 +20,6 @@ struct BusinessRegistration: View {
     @State private var email = ""
     @State private var prefersEmail = false
     @State private var isWorking = false
-    @State private var showsInside = false
     @FocusState private var field: Field?
     @State private var visibleHeight = 0
 
@@ -138,7 +137,7 @@ struct BusinessRegistration: View {
                     name: page.displayName,
                     category: category,
                     address: step == 3 ? address.street : nil,
-                    lights: BusinessShopLights(sign: hasName, windows: showsInside || (hasPlace && step == 3)),
+                    lights: BusinessShopLights(sign: hasName, windows: step == 1 || (hasPlace && step == 3)),
                     width: 900 * 0.53 * k
                 )
                 .scaleEffect(camera.zoom / 0.53, anchor: .topLeading)
@@ -154,13 +153,6 @@ struct BusinessRegistration: View {
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
         .padding(.horizontal, 20)
         .accessibilityHidden(true)
-        .task(id: "\(step) \(page.category)") {
-            // A freshly picked trade switches its windows on for a moment, so one can look inside.
-            guard step == 1 else { return showsInside = false }
-            showsInside = true
-            guard (try? await Task.sleep(for: .seconds(2.4))) != nil else { return }
-            showsInside = false
-        }
     }
 
     /// While something is missing the button names it and leads there.

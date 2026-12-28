@@ -17,22 +17,22 @@ enum BusinessShopDoor {
     case plain, checking, open
 }
 
-/// How the building looks for a trade. All pictures share one grid, so the sign, the garland and the door
-/// decorations sit in the same place on each of them.
-enum BusinessShopLook: String, CaseIterable {
-    case store, salon, cafe, workshop, office
+/// How the building looks for a trade: every trade has a shop of its own. All pictures share one grid, so the sign,
+/// the garland and the door decorations sit in the same place on each of them.
+struct BusinessShopLook: Hashable {
+    private let asset: String
 
     init(_ category: BusinessCategory) {
         switch category {
-        case .beauty: self = .salon
-        case .food: self = .cafe
-        case .repair, .auto, .moving, .cleaning: self = .workshop
-        case .health, .legal, .translation, .finance, .education, .it: self = .office
-        case .retail, .events, .community, .other: self = .store
+        case .retail: asset = "business-shop"
+        case .beauty: asset = "business-shop-salon"
+        case .food: asset = "business-shop-cafe"
+        case .repair: asset = "business-shop-workshop"
+        case .legal: asset = "business-shop-office"
+        default: asset = "business-shop-\(category.rawValue)"
         }
     }
 
-    private var asset: String { self == .store ? "business-shop" : "business-shop-\(rawValue)" }
     /// In the snow with the windows lit.
     var lit: String { "\(asset)-on" }
     /// In the snow with the windows dark.

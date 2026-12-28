@@ -43,13 +43,13 @@ enum TrainerScene: String, Codable, CaseIterable, Identifiable {
 
     var picture: String {
         switch self {
-        case .doctor: return "business-cover-health"
-        case .landlord: return "story-housing"
+        case .doctor: return "scene-reception"
+        case .landlord: return "scene-flat"
         case .office: return "story-registration"
-        case .work: return "journey-place-employment"
-        case .shop: return "business-cover-retail"
+        case .work: return "scene-workshop"
+        case .shop: return "scene-bakery"
         case .school: return "business-cover-education"
-        case .phone: return "story-chat"
+        case .phone: return "scene-phone"
         case .interview: return "story-jobs"
         }
     }

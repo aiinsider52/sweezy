@@ -60,13 +60,15 @@ struct CityPaper<Content: View>: View {
 struct FittedAssetImage: View {
     let name: String
     let height: CGFloat
+    /// The part that stays when the picture is taller than its place.
+    var alignment: Alignment = .center
 
     var body: some View {
         GeometryReader { geometry in
             Image(name)
                 .resizable()
                 .scaledToFill()
-                .frame(width: geometry.size.width, height: height)
+                .frame(width: geometry.size.width, height: height, alignment: alignment)
                 .clipped()
         }
         .frame(height: height)

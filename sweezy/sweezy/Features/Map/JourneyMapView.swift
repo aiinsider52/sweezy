@@ -902,7 +902,7 @@ struct JourneyMapView: View {
             savedHighlights.remove(place.id)
         } else {
             // Same limit as the Discovery screen, so the map is not a way around it.
-            guard subscription.isPremium || savedHighlights.count < SwissDiscoveryProgressStore.freeSavedLimit else {
+            guard subscription.hasFreeExtras || savedHighlights.count < SwissDiscoveryProgressStore.freeSavedLimit else {
                 showsPaywall = true
                 return
             }

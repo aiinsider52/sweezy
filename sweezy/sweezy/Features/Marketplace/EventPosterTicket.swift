@@ -29,7 +29,7 @@ struct EventPosterTicket: View {
             onTitleSubmit: onTitleSubmit,
             onStubTap: onStubTap
         ) {
-            BundledPicture(name: EventCoverImage.pictureName(for: category), size: .card)
+            EventScene(name: EventCoverImage.pictureName(for: category))
                 .id(EventCoverImage.pictureName(for: category))
                 .transition(.opacity)
         } stub: {

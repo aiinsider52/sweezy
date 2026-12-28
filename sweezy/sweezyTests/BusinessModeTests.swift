@@ -187,20 +187,22 @@ struct BusinessModeTests {
         #expect(store.isBusiness == false)
     }
 
-    /// Every trade has its building in all three states, and the four drawn trades really differ.
+    /// Every trade has a building of its own, in all three states.
     @Test func everyTradeHasItsShop() {
-        for look in BusinessShopLook.allCases {
+        let looks = BusinessCategory.allCases.map(BusinessShopLook.init)
+        #expect(Set(looks).count == BusinessCategory.allCases.count)
+        for look in looks {
             for name in [look.lit, look.dark, look.plain] {
                 let picture = UIImage(named: name)
                 #expect(picture?.cgImage.map { "\($0.width)x\($0.height)" } == "900x619", "\(name)")
             }
         }
-        #expect(Set(BusinessCategory.allCases.map(BusinessShopLook.init)) == Set(BusinessShopLook.allCases))
-        #expect(BusinessShopLook(.beauty) == .salon)
-        #expect(BusinessShopLook(.food) == .cafe)
-        #expect(BusinessShopLook(.auto) == .workshop)
-        #expect(BusinessShopLook(.legal) == .office)
-        #expect(BusinessShopLook(.retail) == .store)
+        // The first five keep the names they were drawn under.
+        #expect(BusinessShopLook(.retail).lit == "business-shop-on")
+        #expect(BusinessShopLook(.beauty).lit == "business-shop-salon-on")
+        #expect(BusinessShopLook(.food).lit == "business-shop-cafe-on")
+        #expect(BusinessShopLook(.repair).lit == "business-shop-workshop-on")
+        #expect(BusinessShopLook(.legal).lit == "business-shop-office-on")
     }
 
     /// A guest may look at the invitation, and after signing in goes on from there.

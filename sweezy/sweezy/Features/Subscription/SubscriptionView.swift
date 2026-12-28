@@ -33,12 +33,19 @@ struct SubscriptionView: View {
     @State private var isRestoring = false
 
     let source: SubscriptionSource
+    private let isOnSale: Bool
 
-    init(source: SubscriptionSource = .profile) {
+    init(source: SubscriptionSource = .profile, isOnSale: Bool = Sales.isOpen) {
         self.source = source
+        self.isOnSale = isOnSale
     }
 
     var body: some View {
+        // A member keeps the page that shows what they have and how to end it.
+        if isOnSale || manager.isPremium { store } else { FreeLimitView(source: source) { dismiss() } }
+    }
+
+    private var store: some View {
         GeometryReader { geometry in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {

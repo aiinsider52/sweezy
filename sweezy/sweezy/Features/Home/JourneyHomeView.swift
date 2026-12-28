@@ -82,7 +82,7 @@ struct JourneyHomeView: View {
                         guidesList(guides)
                     }
 
-                    if !subscriptionManager.isPremium {
+                    if Sales.isOpen, !subscriptionManager.isPremium {
                         SweezyPlusHomeCard(country: selectedCountry) {
                             showSubscription = true
                             APIClient.logPaywall(eventType: "cta_click", context: SubscriptionSource.home.rawValue)

@@ -405,11 +405,44 @@ final class CompanionUITests: XCTestCase {
         }
     }
 
+    /// The version without sales: no price, no way to buy, and a plain word instead of the paywall.
+    @MainActor
+    func testNothingIsForSale() throws {
+        for (theme, locale, more) in [("light", "uk", [String]()), ("dark", "de", []), ("light", "en", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-screenshotPaywall", "YES", "-selectedTheme", theme, "-AppleInterfaceStyle", theme == "dark" ? "Dark" : "Light",
+                "-selected_locale", locale, "-pending_initial_auth_entry", "NO"] + more
+            app.launchEnvironment["UITESTS"] = "1"
+            app.launch()
+            XCTAssertTrue(app.buttons["limit.close"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.buttons["limit.close"].isHittable)
+            XCTAssertTrue(app.staticTexts["limit.title"].exists)
+            for id in ["subscription.purchase", "subscription.restore", "subscription.close"] { XCTAssertFalse(app.buttons[id].exists, id) }
+            keep(app, "no-sale-limit-\(locale)")
+            app.terminate()
+        }
+        let app = XCUIApplication()
+        app.launchArguments = ["-onboarding_completed", "YES", "-initial_auth_choice_completed", "YES", "--skip-feature-onboarding", "-selected_locale", "uk", "-pending_initial_auth_entry", "NO"]
+        app.launchEnvironment["UITESTS"] = "1"
+        app.launch()
+        XCTAssertTrue(app.buttons["home.myPlan"].waitForExistence(timeout: 20))
+        for _ in 0..<8 { app.swipeUp(velocity: .fast) }
+        XCTAssertFalse(app.buttons["home.plusCard"].exists)
+        keep(app, "no-sale-home-end")
+        app.terminate()
+        app.launchArguments = ["--ui-test-discovery", "-selected_locale", "uk", "-pending_initial_auth_entry", "NO"]
+        app.launch()
+        XCTAssertTrue(app.buttons["swiss.discovery.back"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["swiss.discovery.hidden"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["PLUS"].exists)
+        keep(app, "no-sale-discovery")
+    }
+
     @MainActor
     func testPaywallFitsViewportAndKeepsLegalReachable() throws {
         for (name, theme, large) in [("light", "light", false), ("dark", "dark", false), ("large", "light", true)] {
             let app = XCUIApplication()
-            app.launchArguments = ["-screenshotPaywall", "YES", "-selectedTheme", theme,
+            app.launchArguments = ["-screenshotPaywall", "YES", "--sales-open", "-selectedTheme", theme,
                 "-AppleInterfaceStyle", theme == "dark" ? "Dark" : "Light", "-selected_locale", "uk"]
             if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
             // Earlier flows can persist a pending auth sheet that would cover this screen.

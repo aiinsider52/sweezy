@@ -2681,7 +2681,8 @@
 "profile.error.title" = "Профіль недоступний";
 "profile.verified" = "Перевірений профіль";
 "profile.community" = "Спільнота Sweezy";
-"profile.member_since.format" = "У Sweezy з %@";
+"profile.fact.listings" = "Оголошень";
+"profile.fact.since" = "У Sweezy з";
 "profile.listings.title" = "Активні оголошення";
 "profile.listings.empty.title" = "Немає активних оголошень";
 "profile.listings.empty.body" = "Зараз у цього користувача немає схвалених оголошень.";
@@ -5613,3 +5614,32 @@
 "api.error.code.invalid_form" = "Перевір поля й спробуй ще раз.";
 "api.error.code.apply_limit" = "На сьогодні заявок досить. Спробуй завтра.";
 "api.error.code.email_not_verified" = "Спершу підтвердь свій email.";
+
+// While nothing is for sale (Sales.isOpen)
+"limit.tries.title" = "Спроби закінчилися";
+"limit.tries.text" = "Усі спроби для цієї функції використано. Решта застосунку працює, як і раніше.";
+"limit.trainer.title" = "Розмови на цей тиждень закінчилися";
+"limit.trainer.text" = "Нові будуть у понеділок. Завдання й слова відкриті.";
+"limit.listings.title" = "Більше оголошень не вміститься";
+"limit.listings.text" = "Одночасно можна мати 3 оголошення. Прибери старе, щоб додати нове.";
+"limit.other.title" = "Зараз недоступно";
+"limit.other.text" = "Ця функція недоступна для твого акаунта. Решта застосунку працює, як завжди.";
+"limit.close" = "Зрозуміло";
+"api.error.limit" = "Ліміт для цієї функції вичерпано.";
+"letters.free_note.only" = "Можна пояснити 3 листи.";
+"business.full.no_sale" = "Максимум тут: %@. Прибери зайве, щоб додати нове.";
+"business.onboarding.intro.free.only" = "Сторінка, каталог і запис безкоштовні.";
+
+// Dates the server sends in English (SwissMoment.key)
+"moment.kk_switching.title" = "Час змінити медичну страховку";
+"moment.kk_switching.text" = "До 30 листопада можна змінити базове страхування (Grundversicherung). Нові внески оголошують наприкінці вересня. Порівняй на Priminfo й надішли рекомендований лист (Einschreiben).";
+"moment.tax_season_b.title" = "Податкова декларація: перевір свій строк";
+"moment.tax_season_b.text" = "У багатьох кантонах декларацію подають до 15 або 31 березня. Точна дата стоїть на твоєму бланку. Потрібно більше часу — попроси податкову до цієї дати. Збери Lohnausweis, банківські виписки й чеки заздалегідь.";
+"moment.quellensteuer_recalc.title" = "Добровільна податкова декларація";
+"moment.quellensteuer_recalc.text" = "Якщо податок утримують із зарплати й ти заробляєш менше ніж CHF 120’000 на рік, до 31 березня можна подати запит на добровільну декларацію (nachträgliche ordentliche Veranlagung). Спершу порахуй: відкликати запит не можна.";
+"moment.school_registration.title" = "Запис дитини до школи";
+"moment.school_registration.text" = "Більшість кантонів приймають записи в березні–квітні на початок навчання в серпні. Звернися до свого Schulamt.";
+"moment.end_of_year_deductions.title" = "Податкові відрахування до кінця року";
+"moment.end_of_year_deductions.text" = "Внески в Pillar 3a, докупівлю пенсії (Einkauf), пожертви й навчання треба оплатити до 31 грудня, щоб їх врахували за цей рік.";
+"moment.c_permit_eligibility.title" = "Чи можна вже подати на дозвіл C";
+"moment.c_permit_eligibility.text" = "Після 5–10 років із дозволом B (залежить від громадянства й інтеграції) можна подати на дозвіл C (Niederlassungsbewilligung).";

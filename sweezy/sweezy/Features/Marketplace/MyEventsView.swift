@@ -224,7 +224,7 @@ private struct MyEventTicket: View {
             onEdit: onEdit,
             onDelete: onDelete
         ) {
-            BundledPicture(name: EventCoverImage.fallbackName(for: event), size: .card)
+            EventScene(name: EventCoverImage.fallbackName(for: event))
         } stub: {
             EventTicketStub(
                 timing: event.startsAt.map { EventTiming(start: $0, end: event.endsAt) },

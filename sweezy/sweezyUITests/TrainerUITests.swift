@@ -279,8 +279,8 @@ final class TrainerUITests: XCTestCase {
 
     @MainActor
     func testNoInternetAndNoFreeConversationsLeaveTasks() throws {
-        for script in ["offline", "week", "day"] {
-            let app = launch("brief", script: script, more: ["--trainer-agreed"])
+        for (script, isSelling) in [("offline", true), ("week", false), ("week", true), ("day", true)] {
+            let app = launch("brief", script: script, more: ["--trainer-agreed"] + (isSelling ? ["--sales-open"] : []))
             if script == "offline" {
                 tap(app.buttons["trainer.brief.start"], timeout: 20)
                 XCTAssertTrue(app.buttons["trainer.obstacle.tasks"].waitForExistence(timeout: 6))
@@ -288,11 +288,11 @@ final class TrainerUITests: XCTestCase {
                 // Nothing left: the big button leads to something that works.
                 XCTAssertTrue(app.buttons["trainer.brief.tasks"].waitForExistence(timeout: 20))
                 XCTAssertTrue(app.buttons["trainer.brief.start"].waitForNonExistence(timeout: 6), script)
-                XCTAssertEqual(app.buttons["trainer.brief.plus"].exists, script == "week")
+                XCTAssertEqual(app.buttons["trainer.brief.plus"].exists, script == "week" && isSelling)
             }
             pause(0.8)
-            keep(app, "obstacle-\(script)")
-            if script == "week" {
+            keep(app, "obstacle-\(script)\(isSelling ? "" : "-no-sale")")
+            if script == "week", isSelling {
                 app.buttons["trainer.brief.plus"].tap()
                 pause(2)
                 keep(app, "paywall")

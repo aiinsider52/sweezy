@@ -49,7 +49,7 @@ struct SettingsView: View {
                         // It takes nothing from this page, so it would keep the old language after a change.
                         BusinessModeCard()
                             .id(appContainer.currentLocale.identifier)
-                        editorialPlanCard
+                        if Sales.isOpen || subscriptionManager.isPremium { editorialPlanCard }
                         editorialSettingsSections
                             .padding(.top, 10)
                     }

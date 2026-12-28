@@ -38,7 +38,7 @@ final class BusinessUITests: XCTestCase {
         XCTAssertTrue(next.isEnabled)
     }
 
-    /// The little shop turns into a salon, a café, a workshop or an office with the trade that is picked.
+    /// The little shop is rebuilt for the trade that is picked: every trade has its own.
     @MainActor
     func testShopFollowsTheTrade() throws {
         for (theme, season) in [("light", "on"), ("dark", "off")] {
@@ -48,9 +48,12 @@ final class BusinessUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 2)
             keepScreenshot(app, name: "shop-welcome-\(theme)")
             start.tap()
-            for trade in ["beauty", "food", "repair", "legal", "retail"] {
+            let trades = ["beauty", "food", "health", "legal", "translation", "finance", "education", "it",
+                          "repair", "cleaning", "moving", "auto", "retail", "events", "community", "other"]
+            for trade in trades {
                 let tile = app.buttons["business.category.\(trade)"]
                 XCTAssertTrue(tile.waitForExistence(timeout: 5), trade)
+                if !tile.isHittable { app.swipeUp(velocity: .slow) }
                 tile.tap()
                 XCTAssertTrue(tile.isSelected, trade)
                 Thread.sleep(forTimeInterval: 0.9)
@@ -334,10 +337,16 @@ final class BusinessUITests: XCTestCase {
         let app = launch(["--ui-test-business-service", "-festiveSeason", "on"], environment: ["UITEST_PLAN_FULL": "1"], theme: "dark")
         XCTAssertTrue(app.staticTexts["Місця для послуг зайняті"].waitForExistence(timeout: 20))
         keepScreenshot(app, name: "suggest-service-full")
-        app.buttons["business.service.plans"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["business.service.title"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["business.service.plans"].exists, "nothing is for sale")
+        XCTAssertTrue(app.buttons["business.service.full.close"].isHittable)
+        app.terminate()
+
+        let selling = launch(["--ui-test-business-service", "-festiveSeason", "on", "--sales-open"], environment: ["UITEST_PLAN_FULL": "1"], theme: "dark")
+        XCTAssertTrue(selling.buttons["business.service.plans"].waitForExistence(timeout: 20))
+        selling.buttons["business.service.plans"].tap()
+        XCTAssertTrue(selling.descendants(matching: .any)["business.service.title"].firstMatch.waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 1.5)
-        keepScreenshot(app, name: "suggest-service-plans")
+        keepScreenshot(selling, name: "suggest-service-plans")
     }
 
     // Every form: how it opens, that its button leads through what is missing, and that it can be saved.

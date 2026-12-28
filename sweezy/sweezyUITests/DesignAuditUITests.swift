@@ -16,6 +16,24 @@ final class DesignAuditUITests: XCTestCase {
         app.swipeUp(); keep(app, "people-4")
     }
 
+    /// The page of a person: filters change what is on offer, and the photos stay reachable by name.
+    @MainActor
+    func testPublicProfileShowsAndFiltersTheOffers() throws {
+        let app = launch(["--ui-test-public-profile", "-selected_locale", "uk"])
+        let sofa = app.buttons["profile.listing.sofa"], tutor = app.buttons["profile.listing.tutor"]
+        XCTAssertTrue(app.buttons["profile.filter.item"].waitForExistence(timeout: 20))
+        keep(app, "profile-1")
+        app.swipeUp(); Thread.sleep(forTimeInterval: 1); keep(app, "profile-2")
+        app.swipeUp(); Thread.sleep(forTimeInterval: 1); keep(app, "profile-3")
+        XCTAssertTrue(sofa.waitForExistence(timeout: 5))
+        while !app.buttons["profile.filter.item"].isHittable { app.swipeDown() }
+        app.buttons["profile.filter.item"].tap()
+        XCTAssertTrue(tutor.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(sofa.exists)
+        XCTAssertTrue(app.buttons["profile.filter.item"].isSelected)
+        XCTAssertTrue(app.buttons["profile.back"].isHittable)
+    }
+
     @MainActor
     func testCaptureCreateService() throws { try captureCreate("--ui-test-create-service", name: "create-service") }
 

@@ -17,7 +17,7 @@ struct MountainRoadmapView: View {
     @State private var showSkipConfirmation = false
     @State private var levelToSkip: RoadmapLevel?
     
-    private var isPremium: Bool { subscriptionManager.isPremium }
+    private var isPremium: Bool { subscriptionManager.hasFreeExtras }
     
     var body: some View {
         ZStack {
@@ -734,7 +734,7 @@ struct LevelDetailSheet: View {
                         .font(.caption)
                         .foregroundColor(.secondary)
                     
-                    if level.tasks.contains(where: { $0.isPremiumOnly }) {
+                    if Sales.isOpen, level.tasks.contains(where: { $0.isPremiumOnly }) {
                         Text("PLUS")
                             .font(.caption2.bold())
                             .foregroundColor(JourneyVisual.accentText)
@@ -950,7 +950,7 @@ struct TaskCard: View {
                             .strikethrough(isCompleted, color: .green)
                             .lineLimit(2)
                         
-                        if task.isPremiumOnly {
+                        if Sales.isOpen, task.isPremiumOnly {
                             Image(systemName: "star.fill")
                                 .font(.caption2)
                                 .foregroundColor(JourneyVisual.accentStrong)

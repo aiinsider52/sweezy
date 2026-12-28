@@ -25,7 +25,7 @@ struct GuidesView: View {
         _selectedCategory = State(initialValue: initialCategory)
     }
     
-    private var isPremium: Bool { subscriptionManager.isPremium }
+    private var isPremium: Bool { subscriptionManager.hasFreeExtras }
     
     private let freeGuidesLimit: Int = .max
     
@@ -553,7 +553,7 @@ struct GuideDetailView: View {
     
     private let freeGuidesLimit: Int = .max
 
-    private var isPremium: Bool { subscriptionManager.isPremium }
+    private var isPremium: Bool { subscriptionManager.hasFreeExtras }
     
     private var isLocked: Bool {
         guide.isPremium && !isPremium
@@ -859,7 +859,7 @@ struct GuideDetailView: View {
                             .padding(.vertical, 4)
                             .background(Capsule().fill(Color.red))
                     }
-                    if guide.isPremium {
+                    if Sales.isOpen, guide.isPremium {
                         Text("PRO")
                             .font(.system(size: 10, weight: .bold))
                             .foregroundColor(.black)

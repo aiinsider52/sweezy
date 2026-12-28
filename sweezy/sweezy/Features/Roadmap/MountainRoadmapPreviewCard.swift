@@ -21,7 +21,7 @@ struct MountainRoadmapPreviewCard: View {
     @StateObject private var roadmapService = RoadmapService()
     @StateObject private var subscriptionManager = SubscriptionManager.shared
 
-    private var isPremium: Bool { subscriptionManager.isPremium }
+    private var isPremium: Bool { subscriptionManager.hasFreeExtras }
 
     private let cardCornerRadius: CGFloat = 28
 

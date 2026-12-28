@@ -152,7 +152,7 @@ struct TrainerStartButtons: View {
                     .accessibilityIdentifier("trainer.brief.tasks")
                 quiet(title, start).accessibilityIdentifier("trainer.brief.start")
             } else if isUsedUp {
-                let canBuy = quotaStore.quota?.isPlus == false
+                let canBuy = Sales.isOpen && quotaStore.quota?.isPlus == false
                 if let tasks {
                     Button(action: tasks) { TrainerButtonLabel(title: "trainer.quota.do_tasks".trainer, icon: "square.stack.3d.up.fill") }
                         .accessibilityIdentifier("trainer.brief.tasks")

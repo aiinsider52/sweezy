@@ -25,7 +25,7 @@ struct FreeUsesBadge: View {
                      : "free_uses.none".localized)
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(left > 0 ? JourneyVisual.secondaryText : JourneyVisual.accentText)
-                if let onUpgrade {
+                if let onUpgrade, Sales.isOpen {
                     Button("Plus", action: onUpgrade)
                         .font(.system(size: 12, weight: .heavy))
                         .foregroundColor(JourneyVisual.lime)

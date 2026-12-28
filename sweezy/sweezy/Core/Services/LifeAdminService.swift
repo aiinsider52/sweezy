@@ -283,8 +283,8 @@ final class LifeAdminService: ObservableObject {
         for moment in moments {
             add(
                 id: "moment.\(moment.id)",
-                title: moment.title,
-                detail: moment.descriptionMd.split(separator: "\n").first.map(String.init) ?? "",
+                title: moment.localizedTitle,
+                detail: moment.localizedText.split(separator: "\n").first.map(String.init) ?? "",
                 date: moment.endsAt,
                 category: .personal,
                 sourceTitle: "life.source.verified_moment".localized,

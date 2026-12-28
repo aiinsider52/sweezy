@@ -320,7 +320,7 @@ enum DataErasure: String, Identifiable {
             : ["data.goes.account", "data.goes.chats", "data.goes.phone"]
     }
 
-    var stays: [String] { self == .phone ? ["data.stays.account"] : ["data.stays.places", "data.stays.plus"] }
+    var stays: [String] { self == .phone ? ["data.stays.account"] : ["data.stays.places"] + (Sales.isOpen ? ["data.stays.plus"] : []) }
 }
 
 /// Says what goes and what stays before anything is deleted.

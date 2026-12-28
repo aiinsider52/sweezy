@@ -7,7 +7,7 @@ struct TermsOfUseView: View {
         LegalPoint(id: "terms.point.info", icon: "book.fill", swatch: JourneyCategoryPalette.sky),
         LegalPoint(id: "terms.point.use", icon: "checkmark.seal.fill", swatch: JourneyCategoryPalette.lime),
         LegalPoint(id: "terms.point.plus", icon: "star.fill", swatch: JourneyCategoryPalette.sand)
-    ]
+    ].filter { Sales.isOpen || $0.id != "terms.point.plus" }
 
     var body: some View {
         SettingsSheet(isCalm: true, hills: false, spacing: 30) {

@@ -491,9 +491,9 @@ struct TrainerTalkPanel: View {
     @ViewBuilder private func failure(_ error: TrainerError) -> some View {
         switch error {
         case .plusRequired:
-            obstacle("trainer.quota.free_empty.title".trainer, "trainer.quota.free_empty.text".trainer(TrainerQuotaStore.shared.quota?.plusDaily ?? 3)) {
+            obstacle("trainer.quota.free_empty.title".trainer, TrainerObstacle.weekText(plusDaily: TrainerQuotaStore.shared.quota?.plusDaily ?? 3)) {
                 button("trainer.quota.do_tasks".trainer, .lime, openTasks)
-                button("trainer.quota.see_plus".trainer, .onBlack, openPlus)
+                if Sales.isOpen { button("trainer.quota.see_plus".trainer, .onBlack, openPlus) }
             }
         case .dayUsedUp:
             obstacle("trainer.quota.plus_empty.title".trainer, "trainer.quota.plus_empty.text".trainer) { button("trainer.quota.do_tasks".trainer, .lime, openTasks) }

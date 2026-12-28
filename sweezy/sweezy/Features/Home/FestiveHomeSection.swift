@@ -161,7 +161,7 @@ struct FestiveMarketCard: View {
                 }
             }
         } placeholder: {
-            FittedAssetImage(name: EventCoverImage.fallbackName(for: event), height: Self.coverHeight)
+            FittedAssetImage(name: EventCoverImage.fallbackName(for: event), height: Self.coverHeight, alignment: .top)
         }
         .frame(width: Self.width, height: Self.coverHeight)
         .clipped()

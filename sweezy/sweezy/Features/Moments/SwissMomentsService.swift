@@ -60,7 +60,7 @@ final class SwissMomentsService: ObservableObject {
                       triggerDate > Date() else { continue }
                 let id = "moment.\(moment.key).\(suffix)"
                 if already.contains(id) { continue }
-                let title = moment.title
+                let title = moment.localizedTitle
                 let body = String(format: "moments.deadline.in_days".localized, abs(offsetDays))
                 let ok = await notifications.scheduleReminder(id: id, title: title, body: body, at: triggerDate)
                 if ok {
@@ -69,7 +69,7 @@ final class SwissMomentsService: ObservableObject {
                         type: .deadlineTracked,
                         metadata: [
                             "entityId": id,
-                            "title": moment.title,
+                            "title": moment.localizedTitle,
                             "momentKey": moment.key
                         ]
                     ))

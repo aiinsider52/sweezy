@@ -47,7 +47,7 @@ struct CVFinishStep: View {
             if design.template != .plain { colours }
             if !isJustBegun, !missing.isEmpty { missingCard }
             copyButton
-            if let left = assistant.left {
+            if Sales.isOpen, let left = assistant.left {
                 Text("cv.free.note".localized(with: "\(left)"))
                     .font(.system(size: 14, weight: .medium))
                     .foregroundColor(JourneyVisual.secondaryText)

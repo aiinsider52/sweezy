@@ -47,7 +47,7 @@ def mails(monkeypatch):
     """What would go to the mail service. accept decides whether it takes the message."""
     box = {"sent": [], "accept": True}
 
-    def send(to_email: str, *, subject: str, text_body: str, email_type: str, html_body: str | None = None) -> bool:
+    def send(to_email: str, *, subject: str, text_body: str, email_type: str, html_body: str | None = None, images=()) -> bool:
         box["sent"].append({"to": to_email, "subject": subject, "text": text_body, "html": html_body})
         if isinstance(box["accept"], Exception):
             raise box["accept"]

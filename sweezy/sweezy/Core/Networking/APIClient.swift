@@ -127,6 +127,7 @@ enum APIClient {
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(AppLanguage.current.rawValue, forHTTPHeaderField: "X-App-Language") // language of the email
         req.timeoutInterval = 15
         let body = ["email": email, "password": password]
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
@@ -159,6 +160,7 @@ enum APIClient {
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(AppLanguage.current.rawValue, forHTTPHeaderField: "X-App-Language") // language of the email
         req.timeoutInterval = 15
         req.httpBody = try JSONSerialization.data(withJSONObject: ["email": email])
         let (data, resp) = try await URLSession.shared.data(for: req)
@@ -704,6 +706,7 @@ enum APIClient {
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(AppLanguage.current.rawValue, forHTTPHeaderField: "X-App-Language") // language of the email
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["email": email])
         let (data, resp) = try await URLSession.shared.data(for: req)
         guard let http = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }

@@ -173,7 +173,7 @@ struct BusinessPlaceView: View {
             Spot(id: "guides", isOn: isApproved && Self.guideTrades.contains(store.category), note: (Self.guideTrades.contains(store.category) ? (isPending ? "bm.place.after_review" : "bm.place.guides.on") : "bm.place.guides.off").localized),
             Spot(id: "offers", isOn: offers > 0, note: (offers > 0 ? "bm.place.offers.on" : "bm.place.offers.off").localized, action: store.growth.tier == .free ? "bm.with_pro".localized : "") { opened = .offers },
             Spot(id: "boost", isOn: boosted, note: (boosted ? "bm.place.boost.on" : "bm.place.boost.off").localized, action: "bm.place.terms".localized) { opened = .promotion }
-        ]
+        ].filter { Sales.isOpen || !["offers", "boost"].contains($0.id) || $0.isOn || ($0.id == "offers" && store.growth.tier >= .pro) }
     }
 
     private func row(_ place: Spot) -> some View {

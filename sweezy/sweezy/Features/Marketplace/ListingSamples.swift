@@ -9,7 +9,7 @@ extension ServiceListing {
                    ["price_info": "35 CHF/год", "view_count": 212]),
             sample("sofa", .item, "Диван IKEA, майже новий", "furniture", .approved,
                    ["price_chf": 180, "price_minor": 18000, "negotiable": true, "condition": "like_new", "view_count": 64,
-                    "image_urls": [photo("cityhub-zurich-chinagarten"), photo("cityhub-zurich-lake")]]),
+                    "image_urls": [samplePhoto("cityhub-zurich-chinagarten"), samplePhoto("cityhub-zurich-lake")]]),
             sample("stroller", .item, "Дитячий візочок", "kids", .rejected,
                    ["is_free": true, "condition": "used", "rejection_reason": "Додай хоча б одне фото й напиши, де можна забрати."]),
             sample("moving", .service, "Допоможу з переїздом", "moving", .pending, ["subdivision_code": "BE", "canton": "BE"])
@@ -17,7 +17,7 @@ extension ServiceListing {
     }
 
     /// A picture of the app under an address that is never asked for: it is in the memory already.
-    private static func photo(_ asset: String) -> String {
+    static func samplePhoto(_ asset: String) -> String {
         let address = "https://sample.invalid/\(asset).jpg"
         if let image = UIImage(named: asset), let url = URL(string: address) {
             for size in RemoteImageSize.allCases { ImageMemoryCache.shared.insert(image, for: url, size: size) }

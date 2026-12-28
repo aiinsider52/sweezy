@@ -178,18 +178,6 @@ struct JourneyGuideArticleView: View {
         }
     }
 
-    /// Illustration that matches the guide's topic; falls back to the civic-square scene.
-    private var heroSceneAsset: String {
-        switch guide.category {
-        case .housing: return "story-housing"
-        case .documents, .legal: return "story-documents"
-        case .work, .finance, .banking: return "story-jobs"
-        case .education, .integration: return "story-language"
-        case .transport, .lifestyle: return CityArtwork.name("map")
-        default: return CityArtwork.name("directory")
-        }
-    }
-
     private var overscrollBackdrop: some View {
         JourneyPageBackground(garland: false, isCalm: true)
     }
@@ -229,7 +217,7 @@ struct JourneyGuideArticleView: View {
         VStack(alignment: .leading, spacing: 16) {
             // Room for the floating back/share controls, then the topic scene.
             Spacer().frame(height: 64)
-            FocusedSceneImage(name: heroSceneAsset, focusY: 0.28)
+            FocusedSceneImage(name: guide.coverAsset, focusY: 0.28)
                 .frame(width: contentWidth, height: 170)
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .overlay(

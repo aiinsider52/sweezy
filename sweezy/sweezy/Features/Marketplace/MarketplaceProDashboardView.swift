@@ -292,23 +292,31 @@ struct MarketplaceProDashboardView: View {
             proGroup("Послуги".localized, count: model.services.count, icon: "square.grid.2x2.fill", action: { editor = .service }) { ForEach(model.services.prefix(4)) { item in ProCompactRow(title: item.title, subtitle: "%@ хв · %@".localized(with: "\(item.durationMinutes)", "\(item.priceText)"), active: item.isActive) } }
             Button { editor = .availability } label: { proAction("Графік роботи".localized, "clock.fill", "%@ активних часових вікон".localized(with: "\(model.availability.count)")) }.buttonStyle(.plain)
             proGroup("Швидкі відповіді".localized, count: model.quickReplies.count, icon: "text.bubble.fill", action: { editor = .quickReply }) { ForEach(model.quickReplies.prefix(3)) { item in ProCompactRow(title: item.title, subtitle: item.body, active: item.isActive) } }
-            proGroup("Команда".localized, count: model.team.count, icon: "person.3.fill", action: { editor = .team }) { ForEach(model.team.prefix(3)) { item in ProCompactRow(title: item.displayName, subtitle: "\(item.role) · \(item.status)", active: item.status == "active") } }
-            VStack(alignment: .leading, spacing: 12) {
-                HStack { Label("Документи".localized, systemImage: "doc.text.fill").font(.headline).foregroundStyle(JourneyVisual.primaryText); Spacer(); Text("\(model.documents.count)").foregroundStyle(Theme.Colors.textPrimary); plusButton { editor = .document } }
-                Text("Пропозиції, підтвердження та рахунки зберігаються тут.".localized).font(.caption).foregroundStyle(JourneyVisual.secondaryText)
-                ForEach(model.documents.prefix(3)) { item in
-                    ProCompactRow(
-                        title: item.title,
-                        subtitle: "\(item.number) · CHF \(String(format: "%.2f", Double(item.totalCents) / 100))",
-                        active: item.status == "paid"
-                    )
-                }
-            }.padding(17).proCard()
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Просування".localized).font(.headline).foregroundStyle(JourneyVisual.primaryText)
-                ForEach(listings.filter { $0.status == .approved }) { listing in HStack { Text(listing.title).foregroundStyle(JourneyVisual.primaryText).lineLimit(1); Spacer(); Button(listing.isFeatured ? "Активне".localized : "Підняти".localized) { Task { await promote(listing) } }.font(.caption.bold()).foregroundStyle(.black).padding(.horizontal, 12).padding(.vertical, 8).background(JourneyVisual.lime, in: Capsule()).disabled(listing.isFeatured) } }
-            }.padding(17).proCard()
+            if Sales.isOpen || growth.tier >= .business { proGroup("Команда".localized, count: model.team.count, icon: "person.3.fill", action: { editor = .team }) { ForEach(model.team.prefix(3)) { item in ProCompactRow(title: item.displayName, subtitle: "\(item.role) · \(item.status)", active: item.status == "active") } } }
+            if Sales.isOpen || growth.tier >= .pro { documentsGroup }
+            if Sales.isOpen || SubscriptionManager.shared.isPremium { promotionGroup }
         }
+    }
+
+    private var documentsGroup: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack { Label("Документи".localized, systemImage: "doc.text.fill").font(.headline).foregroundStyle(JourneyVisual.primaryText); Spacer(); Text("\(model.documents.count)").foregroundStyle(Theme.Colors.textPrimary); plusButton { editor = .document } }
+            Text("Пропозиції, підтвердження та рахунки зберігаються тут.".localized).font(.caption).foregroundStyle(JourneyVisual.secondaryText)
+            ForEach(model.documents.prefix(3)) { item in
+                ProCompactRow(
+                    title: item.title,
+                    subtitle: "\(item.number) · CHF \(String(format: "%.2f", Double(item.totalCents) / 100))",
+                    active: item.status == "paid"
+                )
+            }
+        }.padding(17).proCard()
+    }
+
+    private var promotionGroup: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Просування".localized).font(.headline).foregroundStyle(JourneyVisual.primaryText)
+            ForEach(listings.filter { $0.status == .approved }) { listing in HStack { Text(listing.title).foregroundStyle(JourneyVisual.primaryText).lineLimit(1); Spacer(); Button(listing.isFeatured ? "Активне".localized : "Підняти".localized) { Task { await promote(listing) } }.font(.caption.bold()).foregroundStyle(.black).padding(.horizontal, 12).padding(.vertical, 8).background(JourneyVisual.lime, in: Capsule()).disabled(listing.isFeatured) } }
+        }.padding(17).proCard()
     }
 
     private func proGroup<Content: View>(_ title: String, count: Int, icon: String, action: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
@@ -321,11 +329,18 @@ struct MarketplaceProDashboardView: View {
     private var todayHeadline: String { (model.dashboard?.openLeads ?? 0) > 0 ? "Є клієнти, які чекають".localized : "Бізнес під контролем".localized }
     private var todayAdvice: String { (model.dashboard?.openLeads ?? 0) > 0 ? "Відповідай швидше — це напряму впливає на конверсію.".localized : "Нові заявки, записи й важливі дії з’являться тут.".localized }
     private var profileCompletion: Int { guard let p = model.profile else { return 0 }; return [!p.displayName.isEmpty, !p.description.isEmpty, !p.languages.isEmpty, !p.deliveryModes.isEmpty, p.phone != nil || p.email != nil, p.logoURL != nil].filter { $0 }.count * 100 / 6 }
-    private var profileStatus: String { switch model.profile?.status { case "approved": "business.status.approved_plan".localized(with: growth.tier.title); case "pending": "Профіль на перевірці".localized; case "rejected": "Потрібні зміни".localized; case "suspended": "Профіль призупинено".localized; default: "Чернетка профілю".localized } }
+    private var profileStatus: String { switch model.profile?.status { case "approved": (Sales.isOpen ? "business.status.approved_plan".localized(with: growth.tier.title) : "business.status.approved".localized); case "pending": "Профіль на перевірці".localized; case "rejected": "Потрібні зміни".localized; case "suspended": "Профіль призупинено".localized; default: "Чернетка профілю".localized } }
     private var profileStatusColor: Color { model.profile?.status == "approved" ? JourneyVisual.accentText : .orange }
     private var availableTabs: [ProTab] {
         guard workspace == nil else { return [.today, .leads, .calendar, .clients] }
-        return ProTab.allCases.filter { $0 != .club || model.profile?.businessKind == .club }
+        return ProTab.allCases.filter { tab in
+            switch tab {
+            case .club: return model.profile?.businessKind == .club
+            case .offers: return Sales.isOpen || growth.tier >= .pro
+            case .receptionist: return Sales.isOpen || growth.tier >= .business
+            default: return true
+            }
+        }
     }
     private func openConversation(_ lead: BusinessLead) async { guard let id = lead.conversationID else { return }; do { selectedConversation = try await ChatAPI.conversation(id: id) } catch { model.error = error.localizedDescription } }
     /// Promotion is a Plus feature: without it (or before the server confirms it) open the paywall,

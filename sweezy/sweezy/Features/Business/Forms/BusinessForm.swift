@@ -28,7 +28,7 @@ struct BusinessPlanNote: Equatable {
     init?(_ kind: String, used: Int, limit: Int?) {
         guard let limit, used >= limit else { return nil }
         title = "\(kind).title".localized
-        text = BusinessText.plural("\(kind).text", limit)
+        text = Sales.isOpen ? BusinessText.plural("\(kind).text", limit) : "business.full.no_sale".localized(with: "\(limit)")
     }
 }
 
@@ -148,11 +148,16 @@ struct BusinessForm<Field: Hashable, Ticket: View, Sections: View>: View {
         let isReady = missing.isEmpty
         return VStack(spacing: 10) {
             if note != nil {
-                PostingBarButton(title: "business.service.full.action".localized, look: .ready) {
-                    focused.wrappedValue = nil
-                    showPlans = true
+                if Sales.isOpen {
+                    PostingBarButton(title: "business.service.full.action".localized, look: .ready) {
+                        focused.wrappedValue = nil
+                        showPlans = true
+                    }
+                    .accessibilityIdentifier("\(identifier).plans")
+                } else {
+                    PostingBarButton(title: "limit.close".localized, look: .ready) { dismiss() }
+                        .accessibilityIdentifier("\(identifier).full.close")
                 }
-                .accessibilityIdentifier("\(identifier).plans")
             } else {
                 // One bar alone says nothing.
                 if steps.count > 1 {

@@ -351,9 +351,13 @@ enum TrainerObstacle: Equatable {
         case .offline: return "trainer.error.offline.text".trainer
         case .notYet: return "trainer.not_yet.text".trainer
         case .unavailable: return nil
-        case .weekUsedUp(let plusDaily): return "trainer.quota.free_empty.text".trainer(plusDaily)
+        case .weekUsedUp(let plusDaily): return Self.weekText(plusDaily: plusDaily)
         case .dayUsedUp: return "trainer.quota.plus_empty.text".trainer
         }
+    }
+
+    static func weekText(plusDaily: Int) -> String {
+        Sales.isOpen ? "trainer.quota.free_empty.text".trainer(plusDaily) : "limit.trainer.text".localized
     }
 
     var pose: SweezyCompanionPose {
@@ -388,7 +392,7 @@ struct TrainerObstacleCard: View {
                     Button(action: openTasks) { label("trainer.quota.do_tasks".trainer, isLime: true) }
                         .accessibilityIdentifier("trainer.obstacle.tasks")
                 }
-                if case .weekUsedUp = obstacle {
+                if Sales.isOpen, case .weekUsedUp = obstacle {
                     Button(action: openPlus) { label("trainer.quota.see_plus".trainer, isLime: false) }
                         .accessibilityIdentifier("trainer.obstacle.plus")
                 }

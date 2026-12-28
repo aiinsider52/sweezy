@@ -35,6 +35,7 @@ from ..schemas.user import UserCreate, UserLogin, UserOut
 from ..services import AuthService
 from ..services.auth_email_codes import AuthEmailCodeService
 from ..services.email import EmailDeliveryError, send_password_reset_code_email, send_verification_code_email
+from ..services.email_design import language as email_language
 from ..services.oauth_id_tokens import OAuthIDTokenService, OAuthIdentityError, VerifiedOAuthIdentity
 from ..services.users import UserService, seed_admin_user
 
@@ -47,9 +48,13 @@ class RefreshTokenRequest(BaseModel):
     refresh_token: str = Field(..., min_length=10)
 
 
-def _send_verification_email(email: str, code: str) -> None:
+def _app_language(request: Request) -> str:
+    return email_language(request.headers.get("X-App-Language"))
+
+
+def _send_verification_email(email: str, code: str, locale: str) -> None:
     try:
-        send_verification_code_email(email, code, OTP_TTL_MINUTES)
+        send_verification_code_email(email, code, OTP_TTL_MINUTES, locale)
     except EmailDeliveryError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
@@ -216,7 +221,7 @@ def register(
             purpose=AuthEmailCodeService.VERIFY_EMAIL,
             ttl_minutes=OTP_TTL_MINUTES,
         )
-        _send_verification_email(existing_user.email, code)
+        _send_verification_email(existing_user.email, code, _app_language(request))
         return AuthStatus(status="verification_required", email=existing_user.email, message="Verification code sent")
 
     user = UserService.create(db, email=user_in.email, password=user_in.password, email_verified=False)
@@ -226,7 +231,7 @@ def register(
         purpose=AuthEmailCodeService.VERIFY_EMAIL,
         ttl_minutes=OTP_TTL_MINUTES,
     )
-    _send_verification_email(user.email, code)
+    _send_verification_email(user.email, code, _app_language(request))
     return AuthStatus(status="verification_required", email=user.email, message="Verification code sent")
 
 
@@ -364,7 +369,7 @@ def request_email_verification(
         purpose=AuthEmailCodeService.VERIFY_EMAIL,
         ttl_minutes=OTP_TTL_MINUTES,
     )
-    _send_verification_email(user.email, code)
+    _send_verification_email(user.email, code, _app_language(request))
     return AuthStatus(status="verification_required", email=user.email, message="Verification code sent")
 
 
@@ -432,7 +437,7 @@ def forgot_password(
         ttl_minutes=OTP_TTL_MINUTES,
     )
     try:
-        send_password_reset_code_email(user.email, code, OTP_TTL_MINUTES)
+        send_password_reset_code_email(user.email, code, OTP_TTL_MINUTES, _app_language(request))
     except EmailDeliveryError:
         # Keep response indistinguishable from unknown-account flow.
         pass

@@ -847,6 +847,17 @@ private struct EventDetailCover: View {
     }
 }
 
+/// The painted scene on an event ticket. The faces are in the upper part, so a wide ticket cuts the picture from below.
+struct EventScene: View {
+    let name: String
+
+    var body: some View {
+        Color.clear
+            .overlay(alignment: .top) { BundledPicture(name: name, size: .card) }
+            .clipped()
+    }
+}
+
 /// The event's own photo when the server has one, otherwise the illustrated city picture.
 /// The picture only stands in when there is no photo or it failed, never while the photo loads.
 struct EventCoverImage: View {
@@ -856,7 +867,7 @@ struct EventCoverImage: View {
 
     var body: some View {
         CachedAsyncImage(url: event.imageURL, size: height > 300 ? .cover : .card, showsPlaceholderWhileLoading: false) {
-            FittedAssetImage(name: EventCoverImage.fallbackName(for: event), height: height)
+            FittedAssetImage(name: EventCoverImage.fallbackName(for: event), height: height, alignment: .top)
         }
         .frame(width: width, height: height)
         .clipped()
@@ -873,12 +884,12 @@ struct EventCoverImage: View {
         case .community: "story-events"
         case .kids: "city-scene-people-" + (["AT", "DE"].contains(countryCode) ? countryCode.lowercased() : "ch")
         case .education: "journey-place-education"
-        case .career: "story-jobs"
-        case .legal: "business-cover-legal"
-        case .health: "business-cover-health"
-        case .language: "story-language"
+        case .career: "scene-jobfair"
+        case .legal: "scene-lawyer"
+        case .health: "scene-healthday"
+        case .language: "scene-langcafe"
         case .culture: "business-cover-events"
-        case .sports: "cityhub-zurich-lake"
+        case .sports: "scene-run"
         case .other: "story-find-people"
         }
         return SeasonalImage.assetName(name, festiveDecor: FestiveSeason.isActiveNow)

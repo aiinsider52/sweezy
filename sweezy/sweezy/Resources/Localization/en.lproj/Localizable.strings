@@ -2644,7 +2644,8 @@
 "profile.error.title" = "Profile unavailable";
 "profile.verified" = "Verified profile";
 "profile.community" = "Sweezy community";
-"profile.member_since.format" = "Member since %@";
+"profile.fact.listings" = "Listings";
+"profile.fact.since" = "Member since";
 "profile.listings.title" = "Active listings";
 "profile.listings.empty.title" = "No active listings";
 "profile.listings.empty.body" = "This member has no approved listings right now.";
@@ -6620,3 +6621,32 @@
 "api.error.code.invalid_form" = "Check the fields and try again.";
 "api.error.code.apply_limit" = "That's enough applications for today. Try again tomorrow.";
 "api.error.code.email_not_verified" = "Confirm your email first.";
+
+// While nothing is for sale (Sales.isOpen)
+"limit.tries.title" = "No tries left";
+"limit.tries.text" = "You have used all tries for this feature. The rest of the app works as before.";
+"limit.trainer.title" = "No conversations left this week";
+"limit.trainer.text" = "You get new ones on Monday. Tasks and words are open.";
+"limit.listings.title" = "No room for more listings";
+"limit.listings.text" = "You can have 3 listings at a time. Remove an old one to add a new one.";
+"limit.other.title" = "Not available right now";
+"limit.other.text" = "This feature is not available for your account. The rest of the app works as always.";
+"limit.close" = "Got it";
+"api.error.limit" = "You have reached the limit for this feature.";
+"letters.free_note.only" = "You can have 3 letters explained.";
+"business.full.no_sale" = "The most you can have here is %@. Remove one to add a new one.";
+"business.onboarding.intro.free.only" = "The page, the directory and bookings are free.";
+
+// Dates the server sends in English (SwissMoment.key)
+"moment.kk_switching.title" = "Time to switch health insurance";
+"moment.kk_switching.text" = "Until 30 November you can switch your basic health insurance (Grundversicherung). New premiums are announced at the end of September. Compare on Priminfo and send a registered letter (Einschreiben).";
+"moment.tax_season_b.title" = "Tax return: check your deadline";
+"moment.tax_season_b.text" = "In many cantons the tax return is due by 15 or 31 March. The binding date is printed on your form. If you need longer, ask the tax office before that date. Collect your Lohnausweis, bank statements and receipts in advance.";
+"moment.quellensteuer_recalc.title" = "Voluntary tax return";
+"moment.quellensteuer_recalc.text" = "If you are taxed at source and earn less than CHF 120,000 a year, you can request a voluntary tax return (nachträgliche ordentliche Veranlagung) until 31 March. Work it out first: the request cannot be withdrawn.";
+"moment.school_registration.title" = "Register your child for school";
+"moment.school_registration.text" = "Most cantons collect registrations in March and April for the August start. Contact your Schulamt.";
+"moment.end_of_year_deductions.title" = "Deductions before the year ends";
+"moment.end_of_year_deductions.text" = "Pillar 3a, pension purchases (Einkauf), donations and training must be paid by 31 December to count for this tax year.";
+"moment.c_permit_eligibility.title" = "C permit: could it be time?";
+"moment.c_permit_eligibility.text" = "After 5–10 years of B permit (depending on nationality and integration) you may be able to apply for a C permit (Niederlassungsbewilligung).";

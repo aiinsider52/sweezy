@@ -41,7 +41,7 @@ struct MyListingsView: View {
                         PostingCircleButton("plus", label: "marketplace.create_title".localized, action: create)
                             .accessibilityIdentifier("listings.mine.create")
                     }
-                    cabinet
+                    if showsPro || workspaces.contains(where: { $0.role != "owner" }) { cabinet }
                     content
                 }
                 .padding(.horizontal, 16)
@@ -104,20 +104,24 @@ struct MyListingsView: View {
 
     // MARK: - Business
 
+    private var showsPro: Bool { Sales.isOpen || subscription.isPremium }
+
     /// The way to one's own business page, and to the teams one works with.
     private var cabinet: some View {
         let teams = workspaces.filter { $0.role != "owner" }
         return VStack(alignment: .leading, spacing: 0) {
-            cabinetRow(
-                icon: "chart.line.uptrend.xyaxis",
-                title: "Marketplace Pro",
-                subtitle: "Перегляди · клієнти · просування · швидкі відповіді".localized,
-                isPro: true
-            ) {
-                if subscription.isPremium { showProDashboard = true } else { showPaywall = true }
+            if showsPro {
+                cabinetRow(
+                    icon: "chart.line.uptrend.xyaxis",
+                    title: "Marketplace Pro",
+                    subtitle: "Перегляди · клієнти · просування · швидкі відповіді".localized,
+                    isPro: true
+                ) {
+                    if subscription.isPremium { showProDashboard = true } else { showPaywall = true }
+                }
             }
             ForEach(teams) { team in
-                PostingDivider()
+                if showsPro || team.id != teams.first?.id { PostingDivider() }
                 cabinetRow(
                     icon: "person.3.fill",
                     title: team.displayName,

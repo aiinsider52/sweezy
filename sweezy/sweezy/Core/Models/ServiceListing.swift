@@ -592,7 +592,9 @@ extension ServiceListing {
 
     /// Stable local artwork for listings without uploaded media.
     /// Uses category-aware pools and a deterministic ID seed, so nearby cards do not repeat one placeholder.
-    var marketplaceFallbackAsset: String {
+    var marketplaceFallbackAsset: String { Self.fallbackAsset(for: category, id: id) }
+
+    static func fallbackAsset(for category: ServiceCategory, id: String) -> String {
         let pool: [String]
         switch category {
         case .moving, .repair, .cleaning:

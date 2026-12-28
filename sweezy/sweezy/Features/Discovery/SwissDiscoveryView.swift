@@ -327,7 +327,7 @@ struct SwissDiscoveryView: View {
     /// The Plus extras: the AI planner as a proper card, hidden places as a quiet toggle row under it.
     private var plusTravelCard: some View {
         VStack(spacing: 10) {
-            plannerCard
+            if Sales.isOpen || subscription.isPremium { plannerCard }
             hiddenPlacesRow
         }
     }
@@ -415,7 +415,7 @@ struct SwissDiscoveryView: View {
     private var hiddenPlacesRow: some View {
         let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
         return Button {
-            guard subscription.isPremium else { showPaywall = true; return }
+            guard subscription.hasFreeExtras else { showPaywall = true; return }
             withAnimation(.easeInOut(duration: 0.2)) {
                 showsHiddenOnly.toggle()
                 showsSavedOnly = false
@@ -440,7 +440,7 @@ struct SwissDiscoveryView: View {
                         .minimumScaleFactor(0.85)
                 }
                 Spacer(minLength: 8)
-                if !subscription.isPremium { plusBadge }
+                if !subscription.hasFreeExtras { plusBadge }
                 Image(systemName: showsHiddenOnly ? "xmark" : "chevron.right")
                     .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(JourneyVisual.secondaryText)
@@ -533,7 +533,7 @@ struct SwissDiscoveryView: View {
         if savedPlaceIDs.contains(place.id) {
             savedPlaceIDs.remove(place.id)
         } else {
-            if !subscription.isPremium && savedPlaceIDs.count >= SwissDiscoveryProgressStore.freeSavedLimit {
+            if !subscription.hasFreeExtras && savedPlaceIDs.count >= SwissDiscoveryProgressStore.freeSavedLimit {
                 showPaywall = true
                 return
             }
@@ -1254,7 +1254,7 @@ struct SwissDiscoveryDetailView: View {
         if ids.contains(other.id) {
             ids.remove(other.id)
         } else {
-            guard subscription.isPremium || ids.count < SwissDiscoveryProgressStore.freeSavedLimit else {
+            guard subscription.hasFreeExtras || ids.count < SwissDiscoveryProgressStore.freeSavedLimit else {
                 showPaywall = true
                 return
             }
@@ -1576,7 +1576,7 @@ struct SwissDiscoveryDetailView: View {
 
     private var offlineButton: some View {
         Button {
-            guard subscription.isPremium else { showPaywall = true; return }
+            guard subscription.hasFreeExtras else { showPaywall = true; return }
             Task {
                 downloadingOffline = true
                 defer { downloadingOffline = false }
@@ -1590,12 +1590,14 @@ struct SwissDiscoveryDetailView: View {
                 Image(systemName: offlineCache.hasSnapshot(for: place.id) ? "checkmark.circle.fill" : "arrow.down.circle.fill")
                 Text(offlineCache.hasSnapshot(for: place.id) ? "Доступно офлайн".localized : "Зберегти офлайн".localized)
                 Spacer()
-                Text("PLUS")
-                    .font(.system(size: 10, weight: .black))
-                    .foregroundStyle(.black)
-                    .padding(.horizontal, 7)
-                    .frame(height: 20)
-                    .background(JourneyVisual.lime, in: Capsule())
+                if Sales.isOpen {
+                    Text("PLUS")
+                        .font(.system(size: 10, weight: .black))
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 7)
+                        .frame(height: 20)
+                        .background(JourneyVisual.lime, in: Capsule())
+                }
             }
             .font(.system(size: 15, weight: .bold))
             .foregroundStyle(JourneyVisual.primaryText)

@@ -178,7 +178,7 @@ final class BusinessPlansUITests: XCTestCase {
     private func open(_ state: String, language: String = "uk", theme: String = "light", size: Size = .normal, width: Int? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchArguments = [
-            "--ui-test-business-plans", "-onboarding_completed", "YES", "-initial_auth_choice_completed", "YES", "--skip-feature-onboarding",
+            "--ui-test-business-plans", "--sales-open", "-onboarding_completed", "YES", "-initial_auth_choice_completed", "YES", "--skip-feature-onboarding",
             "-selected_locale", language, "-AppleLanguages", "(\(language))", "-selectedTheme", theme, "-pending_initial_auth_entry", "NO",
             "-UIPreferredContentSizeCategoryName", size.rawValue
         ]

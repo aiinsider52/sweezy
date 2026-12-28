@@ -497,7 +497,7 @@ final class CriticalFlowsUITests: XCTestCase {
     @MainActor
     func testFriendsHubFitsPhoneViewport() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test-friends", "-selectedTheme", "light", "-AppleInterfaceStyle", "Light"]
+        app.launchArguments = ["--ui-test-friends", "-selectedTheme", "light", "-AppleInterfaceStyle", "Light", "-selected_locale", "uk"]
         // Earlier flows can persist a pending auth sheet that would cover this screen.
         app.launchArguments += ["-pending_initial_auth_entry", "NO"]
         app.launchEnvironment["UITESTS"] = "1"
@@ -586,7 +586,7 @@ final class CriticalFlowsUITests: XCTestCase {
             "-screenshotDirectoryWorkspace", "tools",
             "--skip-feature-onboarding",
             // Nobody's own CV, and nothing left over from an earlier run.
-            "-userEmail", "", "-cvFresh", "YES",
+            "-userEmail", "", "-cvFresh", "YES", "-selected_locale", "uk",
             "--ui-test-cv-builder"
         ]
         // Earlier flows can persist a pending auth sheet that would cover this screen.

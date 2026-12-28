@@ -8,6 +8,8 @@ final class FeatureOnboardingUITests: XCTestCase {
     /// The map introduces itself with its own first screen instead of the slides.
     @MainActor
     func testMapIntroducesItself() throws {
+        // Whoever already shares the location goes straight to the places, and an earlier test may have allowed it.
+        XCUIApplication().resetAuthorizationStatus(for: .location)
         let app = open(tab: "tab.map")
         let city = app.buttons["map.start.city"]
         XCTAssertTrue(city.waitForExistence(timeout: 15))

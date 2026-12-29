@@ -87,6 +87,8 @@ final class TrainerConversation: ObservableObject {
 
     static let longestListening = 60
     static let turnLimit: TimeInterval = 26
+    /// The first answer may have to wake a sleeping server.
+    static let wakingLimit: TimeInterval = 70
     static let summaryLimit: TimeInterval = 45
     static let slowAfter: TimeInterval = 6
 
@@ -141,6 +143,7 @@ final class TrainerConversation: ObservableObject {
     private var step = 0
     private var timers: [Task<Void, Never>] = []
     private var work: Task<Void, Never>?
+    private var asking: Task<Void, Never>?
     /// Goes up with every sentence and every stop, so that an old sentence ends nothing. Two readings can be of the same message.
     private var reading = 0
     private var beat: Task<Void, Never>?
@@ -207,6 +210,21 @@ final class TrainerConversation: ObservableObject {
         } else {
             rest()
         }
+        askWhetherAnybodyIsThere()
+    }
+
+    /// A sleeping server had not answered yet when the page opened. If the trainer turns out to be closed, say so
+    /// before anybody has spoken an answer for nothing.
+    private func askWhetherAnybodyIsThere() {
+        guard !saved.isDone, quotaStore.availability == .unknown else { return }
+        asking = Task { [self] in
+            await quotaStore.refresh()
+            guard !Task.isCancelled, quotaStore.availability == .closed, [.partnerSpeaking, .ready, .listening, .reviewing, .typing].contains(phase) else { return }
+            nextStep()
+            stopReading()
+            listener.cancel()
+            phase = .failed(.unavailable)
+        }
     }
 
     /// Takes the listener back, for example after "listen and repeat" used it.
@@ -222,6 +240,7 @@ final class TrainerConversation: ObservableObject {
     func close() {
         nextStep()
         work?.cancel()
+        asking?.cancel()
         stopReading()
         listener.cancel()
     }
@@ -593,7 +612,7 @@ final class TrainerConversation: ObservableObject {
         let request = saved
         run { [self] in
             do {
-                let turn = try await limited(Self.turnLimit) { [server] in try await server.turn(request) }
+                let turn = try await limited(quotaStore.availability == .open ? Self.turnLimit : Self.wakingLimit) { [server] in try await server.turn(request) }
                 guard current == step else { return }
                 take(turn)
             } catch {

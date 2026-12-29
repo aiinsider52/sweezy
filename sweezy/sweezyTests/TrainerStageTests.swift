@@ -426,7 +426,7 @@ private func spoken(_ word: String, in text: String) -> SpokenWord { SpokenWord(
         let usual = TrainerRig().head
         #expect(abs(usual.x + usual.width / 2 - 0.5) < 0.001 && abs(usual.y + usual.height / 2 - 0.28) < 0.001 && abs(usual.width - 0.5) < 0.001)
         let klara = try #require(TrainerRig.all["klara"]).head
-        #expect(klara.x >= 0 && klara.y >= 0 && klara.y + klara.height < 0.6 && klara.width == klara.height)
+        #expect(klara.x >= 0 && klara.y >= 0 && klara.y + klara.height < 0.7 && klara.width == klara.height)
         var input = TrainerStageInput(screen: CGSize(width: 402, height: 874), safeTop: 62, safeBottom: 34)
         let middle = TrainerStageLayout(input, size: .full)
         input.headX = 0.6

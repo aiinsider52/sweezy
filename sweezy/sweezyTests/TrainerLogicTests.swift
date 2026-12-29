@@ -59,7 +59,13 @@ private final class ScriptedServer: TrainerServing {
     private(set) var summarised: [SavedConversation] = []
     private(set) var cancelled = 0
 
-    func quota() async throws -> TrainerQuota { TrainerQuota(isPlus: false, limit: 2, left: 2, plusDaily: 3, resetsAt: nil) }
+    /// Switched off on the server.
+    var isClosed = false
+
+    func quota() async throws -> TrainerQuota {
+        if isClosed { throw TrainerError.unavailable }
+        return TrainerQuota(isPlus: false, limit: 2, left: 2, plusDaily: 3, resetsAt: nil)
+    }
 
     func turn(_ conversation: SavedConversation) async throws -> TrainerTurn {
         asked.append(conversation)
@@ -502,6 +508,16 @@ struct TrainerConversationTests {
         return TrainerConversation(SavedConversation(topic: topic, startedAt: clock.time), listener: listener, speaker: speaker, server: server, store: store,
                                    quotaStore: TrainerQuotaStore(server: server), country: .switzerland, clock: clock.clock, beats: beats,
                                    sendsOnlyOnTap: { tapOnly }, isVoiceOverOn: { voiceOver })
+    }
+
+    /// The server slept while the page opened. Nobody speaks an answer for nothing.
+    @Test func aClosedTrainerSaysSoBeforeTheFirstAnswer() async {
+        defer { account.clean() }
+        server.isClosed = true
+        let talk = conversation(ScriptedListener())
+        talk.open()
+        await settle()
+        #expect(talk.phase == .failed(.unavailable) && server.asked.isEmpty && talk.answersDone == 0)
     }
 
     @Test func aWholeAnswerFromTheVoiceToTheCorrection() async {

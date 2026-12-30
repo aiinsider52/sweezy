@@ -834,17 +834,21 @@ def block_chat_user(conversation_id: str, db: DBSession, user: CurrentUser) -> M
 
 @devices_router.post("/push", response_model=PushDeviceResponse)
 def register_push_device(payload: PushDeviceCreate, db: DBSession, user: CurrentUser) -> PushDeviceResponse:
-    token = payload.token.lower()
+    token = payload.token
     device = db.execute(select(PushDevice).where(PushDevice.token == token)).scalar_one_or_none()
     if device:
         if device.user_id != user.id:
-            raise HTTPException(status_code=409, detail="Push token is already bound to another account")
+            if device.enabled:
+                raise HTTPException(status_code=409, detail="Push token is already bound to another account")
+            # The other person signed out on this phone, so it is free for the next one.
+            device.user_id = user.id
+        device.platform = payload.platform
         device.environment = payload.environment
         device.enabled = True
         device.revoked_at = None
         device.last_seen_at = _now()
     else:
-        device = PushDevice(user_id=user.id, token=token, environment=payload.environment)
+        device = PushDevice(user_id=user.id, token=token, platform=payload.platform, environment=payload.environment)
         db.add(device)
     db.commit()
     db.refresh(device)
@@ -854,8 +858,8 @@ def register_push_device(payload: PushDeviceCreate, db: DBSession, user: Current
 @devices_router.delete("/push/{token}", status_code=204)
 def unregister_push_device(token: str, db: DBSession, user: CurrentUser) -> None:
     device = db.execute(
-        select(PushDevice).where(PushDevice.token == token.lower(), PushDevice.user_id == user.id)
-    ).scalar_one_or_none()
+        select(PushDevice).where(PushDevice.token.in_({token, token.lower()}), PushDevice.user_id == user.id)
+    ).scalars().first()
     if device:
         device.enabled = False
         device.revoked_at = _now()

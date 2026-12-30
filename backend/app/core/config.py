@@ -63,6 +63,9 @@ class Settings(BaseSettings):
     APNS_TEAM_ID: str | None = Field(default=None)
     APNS_PRIVATE_KEY: str | None = Field(default=None)
     APNS_BUNDLE_ID: str | None = Field(default=None)
+    FCM_SERVICE_ACCOUNT_JSON: str | None = Field(
+        default=None, description="Google service account key (JSON) that sends pushes to Android phones"
+    )
     PUSH_SHOW_MESSAGE_PREVIEW: bool = Field(default=False)
     # The people search is switched off in the app, so nothing may invite users back to it.
     PEOPLE_SEARCH_ENABLED: bool = Field(default=False)
@@ -252,6 +255,11 @@ class Settings(BaseSettings):
                         raise ValueError("APNs key must use P-256")
                 except Exception as exc:
                     raise RuntimeError("APNS_PRIVATE_KEY must contain a valid Apple AuthKey .p8 key") from exc
+            if self.FCM_SERVICE_ACCOUNT_JSON:
+                try:
+                    self.parsed_fcm_service_account()
+                except ValueError as exc:
+                    raise RuntimeError("FCM_SERVICE_ACCOUNT_JSON must be a Google service account key") from exc
             if self.APPLE_IAP_ENABLED:
                 if not self.APPLE_IAP_BUNDLE_ID or not re.fullmatch(r"[A-Za-z0-9.-]+", self.APPLE_IAP_BUNDLE_ID):
                     raise RuntimeError("APPLE_IAP_BUNDLE_ID is invalid")
@@ -261,6 +269,20 @@ class Settings(BaseSettings):
                     raise RuntimeError("APPLE_IAP_ROOT_CERTIFICATES_BASE64 is required when Apple IAP is enabled")
                 if not self.parsed_apple_iap_product_ids():
                     raise RuntimeError("APPLE_IAP_PRODUCT_IDS must contain at least one product")
+
+    def parsed_fcm_service_account(self) -> dict[str, str] | None:
+        """The key as Google hands it out. ValueError never repeats the key itself."""
+        raw = (self.FCM_SERVICE_ACCOUNT_JSON or "").strip()
+        if not raw:
+            return None
+        try:
+            key = json.loads(raw)
+        except json.JSONDecodeError:
+            raise ValueError("not JSON") from None
+        fields = ("project_id", "client_email", "private_key")
+        if not isinstance(key, dict) or not all(isinstance(key.get(name), str) and key[name] for name in fields):
+            raise ValueError("incomplete key")
+        return {name: key[name] for name in fields}
 
     def parsed_google_client_ids(self) -> List[str]:
         raw = (self.GOOGLE_CLIENT_IDS or "").strip()

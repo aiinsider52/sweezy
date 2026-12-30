@@ -15517,10 +15517,19 @@
             "title": "Environment",
             "type": "string"
           },
+          "platform": {
+            "default": "ios",
+            "enum": [
+              "ios",
+              "android"
+            ],
+            "title": "Platform",
+            "type": "string"
+          },
           "token": {
             "maxLength": 200,
-            "minLength": 32,
-            "pattern": "^[A-Fa-f0-9]+$",
+            "minLength": 16,
+            "pattern": "^[A-Za-z0-9_-]+$",
             "title": "Token",
             "type": "string"
           }

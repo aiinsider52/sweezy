@@ -18,6 +18,9 @@ from ..models.chat import ChatMessage, ChatParticipant, NotificationOutbox, Push
 
 log = get_logger(module="push_notifications")
 
+GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
+FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
+
 
 class APNsClient:
     def __init__(self) -> None:
@@ -80,7 +83,85 @@ class APNsClient:
             self._client = None
 
 
+class FCMClient:
+    """Pushes for Android phones. The app gets only data and draws the notification itself, in its own language and
+    channels, so a tap opens the right page."""
+
+    def __init__(self) -> None:
+        self.settings = get_settings()
+        self._access_token: str | None = None
+        self._access_token_until = 0.0
+        self._client: httpx.AsyncClient | None = None
+
+    @property
+    def configured(self) -> bool:
+        return bool(self.settings.FCM_SERVICE_ACCOUNT_JSON)
+
+    async def _token(self, client: httpx.AsyncClient, account: dict[str, str]) -> str:
+        if self._access_token and time.monotonic() < self._access_token_until:
+            return self._access_token
+        now = int(datetime.now(timezone.utc).timestamp())
+        claims = {"iss": account["client_email"], "scope": FCM_SCOPE, "aud": GOOGLE_TOKEN_URL, "iat": now, "exp": now + 3600}
+        response = await client.post(
+            GOOGLE_TOKEN_URL,
+            data={
+                "grant_type": "urn:ietf:params:oauth:grant-type:jwt-bearer",
+                "assertion": jwt.encode(claims, account["private_key"], algorithm="RS256"),
+            },
+        )
+        response.raise_for_status()
+        answer = response.json()
+        self._access_token = str(answer["access_token"])
+        self._access_token_until = time.monotonic() + max(60, int(answer.get("expires_in", 3600)) - 300)
+        return self._access_token
+
+    async def send(self, device: PushDevice, payload: dict[str, Any], event_key: str) -> tuple[bool, bool, str | None]:
+        try:
+            account = self.settings.parsed_fcm_service_account()
+            if account is None:
+                return False, False, "FCM is not configured"
+            if self._client is None:
+                self._client = httpx.AsyncClient(timeout=10)
+            response = await self._client.post(
+                f"https://fcm.googleapis.com/v1/projects/{account['project_id']}/messages:send",
+                headers={"authorization": f"Bearer {await self._token(self._client, account)}"},
+                json={"message": {"fid": device.token, "data": fcm_data(payload, event_key), "android": {"priority": "HIGH"}}},
+            )
+        except Exception as exc:
+            CHAT_PUSH_DELIVERIES.labels(outcome="retryable_failure").inc()
+            return False, False, str(exc)[:400]
+        if response.status_code == 200:
+            CHAT_PUSH_DELIVERIES.labels(outcome="success").inc()
+            return True, False, None
+        if response.status_code == 401:
+            self._access_token = None
+        reason = response.text[:400]
+        # Only what is wrong with this phone switches it off. A wrong key must not cost everybody their pushes.
+        gone = response.status_code == 404 or (response.status_code == 403 and "SENDER_ID_MISMATCH" in response.text)
+        CHAT_PUSH_DELIVERIES.labels(outcome="permanent_failure" if gone else "retryable_failure").inc()
+        return False, gone, reason
+
+    async def close(self) -> None:
+        if self._client is not None:
+            await self._client.aclose()
+            self._client = None
+
+
+def fcm_data(payload: dict[str, Any], event_key: str) -> dict[str, str]:
+    """The Apple payload as the flat texts Google allows."""
+    alert = payload.get("aps", {}).get("alert", {})
+    data = {key: str(value) for key, value in payload.items() if key != "aps" and value is not None}
+    return {**data, "title": str(alert.get("title", "")), "body": str(alert.get("body", "")), "key": event_key}
+
+
 apns_client = APNsClient()
+fcm_client = FCMClient()
+
+
+def client_for(platform: str) -> APNsClient | FCMClient | None:
+    """None while the keys for this kind of phone are not there yet."""
+    client = fcm_client if platform == "android" else apns_client
+    return client if client.configured else None
 
 
 def enqueue_chat_push(
@@ -165,7 +246,8 @@ def enqueue_account_notification(
 
 
 def _claim_batch() -> list[tuple[str, str, str, list[tuple[str, str]]]]:
-    if not apns_client.configured:
+    platforms = [platform for platform in ("ios", "android") if client_for(platform)]
+    if not platforms:
         return []
     now = datetime.now(timezone.utc)
     with SessionLocal() as db:
@@ -188,6 +270,7 @@ def _claim_batch() -> list[tuple[str, str, str, list[tuple[str, str]]]]:
             devices = db.execute(
                 select(PushDevice).where(
                     PushDevice.user_id == row.recipient_id,
+                    PushDevice.platform.in_(platforms),
                     PushDevice.enabled.is_(True),
                     PushDevice.revoked_at.is_(None),
                 )
@@ -207,7 +290,10 @@ async def process_notification_outbox() -> int:
             devices = [db.get(PushDevice, device_id) for device_id, _ in device_refs]
             devices = [device for device in devices if device is not None]
         for device in devices:
-            ok, permanent, error = await apns_client.send(device, payload, event_key)
+            client = client_for(device.platform)
+            if client is None:
+                continue
+            ok, permanent, error = await client.send(device, payload, event_key)
             results.append((device.id, ok, permanent, error))
 
         now = datetime.now(timezone.utc)
@@ -230,7 +316,7 @@ async def process_notification_outbox() -> int:
                 processed += 1
             elif row.attempts >= 6 or not transient_errors:
                 row.status = "failed"
-                row.last_error = "; ".join(error or "APNs rejected device" for _, _, _, error in results)[:500]
+                row.last_error = "; ".join(error or "Push service rejected the device" for _, _, _, error in results)[:500]
             else:
                 row.status = "pending"
                 row.next_attempt_at = now + timedelta(seconds=min(900, 2 ** row.attempts * 15))
@@ -294,3 +380,4 @@ async def notification_worker() -> None:
             await asyncio.sleep(2)
     finally:
         await apns_client.close()
+        await fcm_client.close()

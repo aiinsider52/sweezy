@@ -100,6 +100,7 @@ def test_readiness_aggregates_critical_dependencies(monkeypatch: pytest.MonkeyPa
             {
                 "CHAT_ENABLED": True,
                 "PUSH_NOTIFICATIONS_ENABLED": True,
+                "FCM_SERVICE_ACCOUNT_JSON": None,
                 "RESEND_API_KEY": "re_test_key",
                 "RESEND_FROM_EMAIL": "verified@sweezy.app",
             },
@@ -111,5 +112,6 @@ def test_readiness_aggregates_critical_dependencies(monkeypatch: pytest.MonkeyPa
         "migrations": "0025_production_chat",
         "redis": "ok",
         "apns": "configured",
+        "fcm": "disabled",
         "email": "configured",
     }

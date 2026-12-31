@@ -275,7 +275,7 @@ final class JobApplyModel: ObservableObject {
         case .handedOver:
             let pending = pending("email")
             done = .handedToMail
-            do { try await store.setStatus("applied", channel: "email", for: job.id) } catch {
+            do { try await store.setStatus("applied", channel: "email", for: job.id, of: job) } catch {
                 // The mail is out. The question comes later, so that the list gets to know it.
                 store.pendingOutside = pending
             }

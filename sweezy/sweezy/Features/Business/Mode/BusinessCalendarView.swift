@@ -52,6 +52,18 @@ struct BusinessCalendarView: View {
                 .businessRise(3)
         }
         .businessEditor($editor)
+        .onChange(of: requestedDay, initial: true) { _, date in
+            guard let date else { return }
+            store.openBookingID = nil
+            day = calendar.startOfDay(for: date)
+            // Weeks that are over are not in the strip; the bookings of the day are shown all the same.
+            week = min(max(calendar.dateComponents([.weekOfYear], from: monday, to: day).weekOfYear ?? 0, 0), Self.weekCount - 1)
+        }
+    }
+
+    /// The day of the booking a push was about, as soon as the booking has been loaded.
+    private var requestedDay: Date? {
+        store.openBookingID.flatMap { id in store.bookings.first { $0.id == id }?.startsAt }
     }
 
     /// The month on screen, so a swipe through the weeks never loses its place.

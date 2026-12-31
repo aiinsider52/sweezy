@@ -25,6 +25,9 @@ struct ChatPage: View {
     @State private var draft = ChatDraft()
     @State private var tool: ChatTool?
     @State private var typingTask: Task<Void, Never>?
+    @State private var draftTask: Task<Void, Never>?
+    @State private var isCutOff = false
+    @State private var isLoadingAgain = false
     @State private var desk: ChatMediaDesk
     @State private var hold: VoiceHold
     @State private var isPicking = false
@@ -62,7 +65,10 @@ struct ChatPage: View {
         VStack(spacing: 0) {
             head
             ChatPlayerBar(hiddenIn: conversation.id) { id in other = store.conversations.first { $0.id == id } }
-            if isNew {
+            if isCutOff, !messages.isEmpty { offlineNote }
+            if messages.isEmpty, current.lastMessageAt != nil, store.unloadedConversationIDs.contains(conversation.id) {
+                notLoaded
+            } else if isNew {
                 ChatGreeting(conversation: current) { draft.suggest($0) }
             } else {
                 ChatThreadView(store: store, conversationID: conversation.id, me: store.userID, desk: desk, act: act)
@@ -92,13 +98,16 @@ struct ChatPage: View {
             }
             store.setActiveConversation(conversation.id)
             if draft.text.isEmpty { draft.text = store.drafts[conversation.id] ?? "" }
-            if await !store.loadMessages(conversationID: conversation.id, force: true) { dismiss() }
+            if await !store.loadMessages(conversationID: conversation.id, force: true) { return dismiss() }
+            // Right after the start of the app the saved words are read only now.
+            if draft.text.isEmpty { draft.text = store.drafts[conversation.id] ?? "" }
         }
         .onChange(of: messages.count) { Task { await store.markLatestRead(conversationID: conversation.id) } }
+        .modifier(ChatConnectionWatch(isCutOff: store.isCutOff(conversation.id), isShown: $isCutOff, leave: keepDraft))
         .onDisappear {
             typingTask?.cancel()
             store.setTyping(false, conversationID: conversation.id)
-            store.setDraft(draft.text, conversationID: conversation.id)
+            keepDraft()
             // A recording waits in the composer. A voice message of the other person plays on.
             VoiceRecorder.shared.leave(conversation.id)
             if VoicePlayer.shared.track?.isTake == true { VoicePlayer.shared.stop() }
@@ -290,6 +299,53 @@ struct ChatPage: View {
         .accessibilityIdentifier("chat.menu")
     }
 
+    /// Quiet, because everything saved can still be read and written texts wait by themselves.
+    private var offlineNote: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: "wifi.slash").font(.footnote.weight(.bold)).accessibilityHidden(true)
+            Text("chat.offline.note".localized)
+                .font(.footnote.weight(.medium))
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(JourneyVisual.secondaryText)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 9)
+        .background(JourneyVisual.softSurface)
+        .transition(.opacity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("chat.offline")
+    }
+
+    /// Nothing of this conversation is saved on this phone, and it could not be loaded.
+    private var notLoaded: some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                Image(systemName: "wifi.slash").font(.title.weight(.bold)).foregroundStyle(JourneyVisual.secondaryText).accessibilityHidden(true)
+                Text("chat.not_loaded".localized)
+                    .font(.body)
+                    .foregroundStyle(JourneyVisual.primaryText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                BusinessPrimaryButton(title: "common.retry".localized, isBusy: isLoadingAgain) {
+                    store.reconnect()
+                    Task {
+                        isLoadingAgain = true
+                        let isThere = await store.loadMessages(conversationID: conversation.id, force: true)
+                        isLoadingAgain = false
+                        if !isThere { dismiss() }
+                    }
+                }
+                .frame(maxWidth: 280)
+                .accessibilityIdentifier("chat.not_loaded.retry")
+            }
+            .padding(.horizontal, 28)
+            .padding(.top, 72)
+            .frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.interactively)
+    }
+
     // MARK: Foot
 
     /// Short answers that fit what the other side has just sent.
@@ -390,7 +446,13 @@ struct ChatPage: View {
         guard draft.canSend else { return }
         let text = draft.text
         draft.text = ""
+        keepDraft()
         say(text)
+    }
+
+    private func keepDraft() {
+        draftTask?.cancel()
+        store.setDraft(draft.text, conversationID: conversation.id)
     }
 
     private func say(_ text: String) {
@@ -423,6 +485,12 @@ struct ChatPage: View {
 
     private func typingChanged(_ isTyping: Bool) {
         typingTask?.cancel()
+        draftTask?.cancel()
+        draftTask = Task {
+            // Not with every letter: the list and this page follow the drafts.
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { keepDraft() }
+        }
         store.setTyping(isTyping, conversationID: conversation.id)
         guard isTyping else { return }
         typingTask = Task {
@@ -448,6 +516,30 @@ struct ChatPage: View {
                 desk.note = "chat.deal.closed.confirmation".localized
             } catch { desk.note = error.localizedDescription }
         }
+    }
+}
+
+/// Says that the connection is gone once it is gone for a moment, and keeps the draft when the app is left.
+private struct ChatConnectionWatch: ViewModifier {
+    let isCutOff: Bool
+    @Binding var isShown: Bool
+    let leave: () -> Void
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .task(id: isCutOff) {
+                guard isCutOff else { return isShown = false }
+                // A short gap is not worth a word.
+                try? await Task.sleep(for: .seconds(2))
+                if !Task.isCancelled { isShown = true }
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: isShown)
+            .onChange(of: scenePhase) { _, phase in
+                // The system may close the app while it is in the background.
+                if phase != .active { leave() }
+            }
     }
 }
 

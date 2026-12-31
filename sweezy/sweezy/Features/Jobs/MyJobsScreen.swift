@@ -36,6 +36,10 @@ struct MyJobsScreen: View {
                 } else if store.applications.isEmpty {
                     empty
                 } else {
+                    if store.isListFromPhone, let date = store.applicationsDate {
+                        JobNote(icon: "wifi.slash", text: "jobs.state.offline".localized(with: date.formatted(date: Calendar.current.isDateInToday(date) ? .omitted : .abbreviated, time: .shortened)))
+                            .accessibilityIdentifier("jobs.mine.offline")
+                    }
                     parts
                     list
                     report
@@ -52,7 +56,7 @@ struct MyJobsScreen: View {
     @ViewBuilder
     private var empty: some View {
         if store.applicationsFailed {
-            MascotEmptyState(title: "jobs.mine.failed".localized, subtitle: "jobs.state.down.text".localized, actionTitle: "jobs.state.retry".localized,
+            MascotEmptyState(title: "jobs.mine.failed".localized, subtitle: (store.isListFromPhone ? "jobs.state.offline.text" : "jobs.state.down.text").localized, actionTitle: "jobs.state.retry".localized,
                              actionIdentifier: "jobs.mine.retry", spot: .offline) { Task { await store.reloadApplications() } }
         } else if store.hasApplications {
             MascotEmptyState(title: "jobs.mine.empty.title".localized, subtitle: "jobs.mine.empty.text".localized, actionTitle: "jobs.mine.empty.action".localized,
@@ -85,7 +89,7 @@ struct MyJobsScreen: View {
         } else {
             LazyVStack(spacing: 12) {
                 ForEach(rows) { row in
-                    MyJobCard(store: store, row: row, isOpening: opening == row.job_id, open: { go(.job(row.job)) }, words: { go(.letter(row)) }) { next($0, row) }
+                    MyJobCard(store: store, row: row, isOpening: opening == row.job_id, open: { go(.job(store.vacancy(of: row))) }, words: { go(.letter(row)) }) { next($0, row) }
                         .transition(.opacity)
                 }
             }
@@ -117,14 +121,14 @@ struct MyJobsScreen: View {
 
     private func next(_ step: MyJobStep, _ row: APIClient.JobApplication) {
         switch step {
-        case .practise: go(.practise(row.job))
+        case .practise: go(.practise(store.vacancy(of: row)))
         case .ask: go(.followUp(row))
         case .apply:
             guard opening == nil else { return }
             opening = row.job_id
             Task {
                 // The row knows only the title. How to apply stands in the vacancy.
-                do { go(.apply(try await store.service.job(row.job_id))) } catch { go(.job(row.job)) }
+                do { go(.apply(try await store.service.job(row.job_id))) } catch { go(.job(store.vacancy(of: row))) }
                 opening = nil
             }
         }
@@ -207,6 +211,11 @@ private struct MyJobCard: View {
                 .accessibilityIdentifier("jobs.mine.menu.\(row.job_id)")
             }
             if row.isSent { JobTrack(status: row.status) } else { state }
+            if store.waiting.contains(row.job_id) {
+                JobTag(text: "jobs.offline.waiting".localized, icon: "arrow.triangle.2.circlepath")
+            } else if store.refused.contains(row.job_id) {
+                JobTag(text: "jobs.offline.only_here".localized, icon: "iphone")
+            }
             if let line { Text(line).jobsFont(15, .medium, relativeTo: .subheadline).foregroundColor(JourneyVisual.secondaryText).fixedSize(horizontal: false, vertical: true) }
             if let step = MyJobStep(row) {
                 Button { next(step) } label: { JobSecondLabel(title: title(of: step), icon: icon(of: step)) }
@@ -444,7 +453,7 @@ struct JobFollowUpSheet: View {
     @State private var address: String?
     @State private var isCopied = false
 
-    private var language: String { CareerAPI.defaultLetterLanguage(for: application.job) }
+    private var language: String { CareerAPI.defaultLetterLanguage(for: store.vacancy(of: application)) }
 
     var body: some View {
         PaperworkSheet(icon: "envelope.fill", title: "jobs.mine.next.ask".localized) {
@@ -471,7 +480,8 @@ struct JobFollowUpSheet: View {
                 let date = application.applied_at.flatMap(JobDate.parse) ?? Date()
                 text = JobLetter.question(person: store.draft.resume.personal, jobTitle: application.job_title, sent: date, language: language)
             }
-            address = try? await store.service.job(application.job_id).apply_email
+            let job = (try? await store.service.job(application.job_id)) ?? store.vacancy(of: application)
+            address = job.apply_email
         }
     }
 

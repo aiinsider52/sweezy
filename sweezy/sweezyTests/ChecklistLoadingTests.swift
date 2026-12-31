@@ -8,16 +8,21 @@ final class ChecklistLoadingTests: XCTestCase {
     private var folder: URL!
     private var defaults: UserDefaults!
     private let suite = "ChecklistLoadingTests"
+    private var savedLocale: String?
 
     override func setUp() async throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
         defaults.removePersistentDomain(forName: suite)
+        // The service starts in the language of the app, and another test may have left a different one.
+        savedLocale = UserDefaults.standard.string(forKey: "selected_locale")
+        UserDefaults.standard.set("uk", forKey: "selected_locale")
         StubServer.install()
     }
 
     override func tearDown() async throws {
         StubServer.uninstall()
+        UserDefaults.standard.set(savedLocale, forKey: "selected_locale")
         defaults.removePersistentDomain(forName: suite)
         try? FileManager.default.removeItem(at: folder)
     }

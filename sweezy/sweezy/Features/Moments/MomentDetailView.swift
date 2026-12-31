@@ -32,7 +32,7 @@ struct MomentDetailView: View {
             HealthInsuranceView()
         }
         .navigationDestination(isPresented: $navigateToDeadlines) {
-            DeadlineTrackerView()
+            DeadlineEngineView()
         }
         .journeyScreen(.zurich, darkness: 0.68)
     }

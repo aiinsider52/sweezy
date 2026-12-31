@@ -5,6 +5,9 @@ import SwiftUI
 struct AppModeShell: View {
     @EnvironmentObject private var sessionManager: SessionManager
     @StateObject private var store = BusinessModeStore()
+    @ObservedObject private var links = DeepLinkService.shared
+
+    private var account: String? { sessionManager.isAuthenticated ? KeychainStore.get("user_id") : nil }
 
     var body: some View {
         ZStack {
@@ -20,22 +23,33 @@ struct AppModeShell: View {
             }
         }
         .environmentObject(store)
-        .onChange(of: sessionManager.isAuthenticated, initial: true) { _, isSignedIn in
-            store.follow(account: isSignedIn ? KeychainStore.get("user_id") : nil)
-        }
+        .onChange(of: sessionManager.isAuthenticated, initial: true) { store.follow(account: account) }
         .onReceive(NotificationCenter.default.publisher(for: .openDeepLinkDestination)) { output in
             guard let link = output.object as? DeepLink else { return }
-            switch link {
-            case .business(let section): openBusiness(section: section)
-            // A chat opens on top of either mode.
-            case .chat: break
-            default: leaveBusiness(andPost: output)
-            }
+            links.waiting = link
+        }
+        .onChange(of: links.waiting, initial: true) { _, link in
+            if let link { open(link) }
         }
         .onReceive(NotificationCenter.default.publisher(for: .switchTab)) { leaveBusiness(andPost: $0) }
     }
 
-    /// A link into the usual app while the business side is open: change the mode first, then let the link through.
+    private func open(_ link: DeepLink) {
+        links.waiting = nil
+        // When a push starts the app, the mode this account was left in has to be known before the link changes it.
+        store.follow(account: account)
+        switch link {
+        case .business(let section, let id): openBusiness(section: section, bookingID: id)
+        // A chat opens on top of either mode.
+        case .chat: break
+        case .chats where store.isBusiness && store.hasBusiness: store.tab = .inbox
+        default:
+            store.leaveQuietly()
+            links.forTabs = link
+        }
+    }
+
+    /// A tab of the usual app while the business side is open: change the mode first, then let the request through.
     private func leaveBusiness(andPost output: Notification) {
         guard store.isBusiness else { return }
         store.leaveQuietly()
@@ -45,16 +59,16 @@ struct AppModeShell: View {
         }
     }
 
-    private func openBusiness(section: String?) {
-        Task {
-            if !store.isBusiness {
-                store.switchMode(toBusiness: true, from: .zero, animated: false)
-            } else {
-                await store.load()
-            }
-            store.openLeadID = nil
-            store.tab = section == "calendar" ? .calendar : .today
+    private func openBusiness(section: String?, bookingID: String?) {
+        if store.isBusiness {
+            Task { await store.load() }
+        } else {
+            store.switchMode(toBusiness: true, from: .zero, animated: false)
         }
+        store.openLeadID = nil
+        store.openBookingID = bookingID
+        store.openPage = section.flatMap { BusinessCabinetPage(rawValue: $0) }
+        if store.openPage != nil { store.tab = .cabinet } else { store.tab = section == "calendar" ? .calendar : .today }
     }
 }
 

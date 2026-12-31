@@ -89,17 +89,17 @@ struct EventListing: Codable, Identifiable, Equatable {
     let imageCredit: String?
     let authorID: String?
 
-    /// Read only: the server sends it, the app never encodes it back.
+    /// Only read: a copy kept on the phone has it as `contact_value`.
     private enum PublicLinkKeys: String, CodingKey {
         case websiteURL = "website_url"
-        case imageURL = "image_url"
-        case imageCredit = "image_credit"
-        case authorID = "author_id"
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, description, category, canton, city, address, status
         case isPromoted = "is_promoted"
+        case imageURL = "image_url"
+        case imageCredit = "image_credit"
+        case authorID = "author_id"
         case countryCode = "country_code"
         case subdivisionCode = "subdivision_code"
         case currencyCode = "currency_code"
@@ -148,14 +148,13 @@ struct EventListing: Codable, Identifiable, Equatable {
         isVerified = (try? c.decode(Bool.self, forKey: .isVerified)) ?? false
         isPromoted = (try? c.decode(Bool.self, forKey: .isPromoted)) ?? false
         reportCount = (try? c.decode(Int.self, forKey: .reportCount)) ?? 0
-        let links = try? decoder.container(keyedBy: PublicLinkKeys.self)
-        if let raw = try? links?.decode(String.self, forKey: .imageURL), raw.lowercased().hasPrefix("https://") {
+        if let raw = try? c.decode(String.self, forKey: .imageURL), raw.lowercased().hasPrefix("https://") {
             imageURL = URL(string: raw)
         } else {
             imageURL = nil
         }
-        imageCredit = (try? links?.decode(String.self, forKey: .imageCredit)).flatMap { $0?.isEmpty == false ? $0 : nil }
-        authorID = (try? links?.decode(String.self, forKey: .authorID)) ?? nil
+        imageCredit = (try? c.decode(String.self, forKey: .imageCredit)).flatMap { $0.isEmpty ? nil : $0 }
+        authorID = try? c.decode(String.self, forKey: .authorID)
 
         if let raw = try? c.decode(String.self, forKey: .startsAt) {
             startsAt = Self.parseDate(raw)

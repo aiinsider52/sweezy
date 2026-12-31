@@ -75,6 +75,20 @@ struct BusinessBookingDraft: Equatable {
         price = service.priceCents.map(BusinessAmount.typed) ?? ""
     }
 
+    /// Somebody who has been here gets the same visit again: only the time is new.
+    mutating func `repeat`(_ client: BusinessClientItem, last: BusinessBooking?, service: BusinessServiceItem?) {
+        clientID = client.id
+        name = client.displayName
+        if let service {
+            serviceID = nil
+            pick(service)
+        }
+        guard let last else { return }
+        minutes = max(5, Int(last.endsAt.timeIntervalSince(last.startsAt) / 60))
+        if let cents = last.priceCents { price = BusinessAmount.typed(cents) }
+        place = last.location ?? ""
+    }
+
     func payload(currency: String) -> BusinessBookingPayload {
         var payload = BusinessBookingPayload()
         payload.clientID = clientID
@@ -101,10 +115,15 @@ struct BusinessBookingEditor: View {
     @State private var isSent = false
     @FocusState private var focused: BusinessBookingField?
 
-    init(model: BusinessProViewModel, bookings: [BusinessBooking], day: Date? = nil) {
+    init(model: BusinessProViewModel, bookings: [BusinessBooking], day: Date? = nil, client: BusinessClientItem? = nil, last: BusinessBooking? = nil) {
         self.model = model
         self.bookings = bookings
-        start = BusinessBookingDraft(day: day, rules: model.availability, bookings: bookings)
+        var draft = BusinessBookingDraft(day: day, rules: model.availability, bookings: bookings)
+        if let client {
+            // Kept as nothing when the service has been deleted since.
+            draft.repeat(client, last: last, service: model.services.first { $0.id == last?.serviceID && $0.isActive })
+        }
+        start = draft
         _draft = State(initialValue: start)
     }
 

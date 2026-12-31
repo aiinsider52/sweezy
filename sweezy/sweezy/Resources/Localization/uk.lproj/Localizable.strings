@@ -1,11 +1,11 @@
-"onboarding.analytics.title" = "Допоможіть покращити Sweezy";
-"onboarding.analytics.body" = "Діліться анонімними подіями використання та даними продуктивності. Ми ніколи не додаємо ваше ім’я, електронну адресу, повідомлення, точну геолокацію чи ідентифікатори облікового запису. Це можна змінити в Налаштуваннях.";
+"onboarding.analytics.title" = "Допоможи покращити Sweezy";
+"onboarding.analytics.body" = "Ділися анонімними подіями використання та даними продуктивності. Ми ніколи не додаємо твоє ім’я, електронну адресу, повідомлення, точну геолокацію чи ідентифікатори облікового запису. Це можна змінити в Налаштуваннях.";
 "onboarding.analytics.allow" = "Ділитися анонімною аналітикою";
 "onboarding.analytics.decline" = "Не зараз";
 "auth.social.or_continue_with" = "або продовжити через";
 "auth.social.google" = "Продовжити через Google";
 "auth.social.link.title" = "Прив'язати спосіб входу";
-"auth.social.link.subtitle" = "Для цієї пошти вже існує акаунт. Введіть пароль, щоб прив'язати вхід через %1$@ до %2$@.";
+"auth.social.link.subtitle" = "Для цієї пошти вже існує акаунт. Введи пароль, щоб прив'язати вхід через %1$@ до %2$@.";
 "auth.social.link.confirm" = "Прив'язати акаунт";
 "auth.social.error.apple_failed" = "Не вдалося виконати вхід через Apple.";
 "auth.social.error.missing_identity_token" = "Провайдер входу не повернув identity token.";
@@ -37,10 +37,10 @@
 "common.loading" = "Завантаження...";
 "common.error" = "Помилка";
 "common.retry" = "Спробувати знову";
-"friends.error.request" = "Не вдалося виконати запит. Спробуйте ще раз.";
+"friends.error.request" = "Не вдалося виконати запит. Спробуй ще раз.";
 "friends.error.people" = "Не вдалося завантажити людей.";
 "friends.error.partial" = "Частину даних не завантажено. Уже доступні розділи продовжують працювати.";
-"chat.error.request" = "Не вдалося виконати запит. Спробуйте ще раз.";
+"chat.error.request" = "Не вдалося виконати запит. Спробуй ще раз.";
 "chat.error.partial_load" = "Частину розмов не завантажено. Збережені повідомлення доступні.";
 "common.share" = "Поділитися";
 "common.copy" = "Копіювати";
@@ -52,25 +52,25 @@
 
 // MARK: - Onboarding
 "onboarding.welcome" = "Ласкаво просимо до Sweezy";
-"onboarding.title1" = "Ваш путівник по Швейцарії";
+"onboarding.title1" = "Твій путівник по Швейцарії";
 "onboarding.subtitle1" = "Вся необхідна інформація для життя в Швейцарії в одному додатку";
 "onboarding.title2" = "Персоналізовані поради";
-"onboarding.subtitle2" = "Отримуйте рекомендації відповідно до вашого кантону та статусу";
+"onboarding.subtitle2" = "Отримуй рекомендації відповідно до твого кантону та статусу";
 "onboarding.title3" = "Завжди поруч";
 "onboarding.subtitle3" = "Працює офлайн та регулярно оновлюється";
-"onboarding.select_language" = "Оберіть мову";
+"onboarding.select_language" = "Обери мову";
 "onboarding.get_started" = "Почати";
 "onboarding.page1.title" = "Ласкаво просимо!";
-"onboarding.page1.subtitle" = "Ваш помічник у житті в Швейцарії";
+"onboarding.page1.subtitle" = "Твій помічник у житті в Швейцарії";
 "onboarding.page2.title" = "Гіди, чеклисти, шаблони";
 "onboarding.page2.subtitle" = "Усе необхідне в одному додатку";
 "onboarding.page3.title" = "Швидкий старт";
-"onboarding.page3.subtitle" = "Налаштуйте додаток під себе";
-"onboarding.choose_style.title" = "Оберіть стиль";
+"onboarding.page3.subtitle" = "Налаштуй додаток під себе";
+"onboarding.choose_style.title" = "Обери стиль";
 "onboarding.choose_style.subtitle" = "Це можна змінити в Налаштуваннях";
 "onboarding.skip" = "Пропустити";
 "onboarding.notifications_title" = "Сповіщення";
-"onboarding.notifications_subtitle" = "Отримуйте нагадування про важливі завдання першого тижня та записи на прийом";
+"onboarding.notifications_subtitle" = "Отримуй нагадування про важливі завдання першого тижня та записи на прийом";
 "onboarding.notifications_allow" = "Дозволити сповіщення";
 "onboarding.notifications_later" = "Пізніше";
 "onboarding.notifications.eyebrow" = "НА КУРСІ";
@@ -83,7 +83,7 @@
 "onboarding.page2.feature1" = "Гайди й чек-листи з прогресом";
 "onboarding.page2.feature2" = "Дедлайни та нагадування";
 "onboarding.page2.feature3" = "Карта, послуги й події поруч";
-"onboarding.language.subtitle" = "Оберіть мову — її можна змінити будь-коли";
+"onboarding.language.subtitle" = "Обери мову — її можна змінити будь-коли";
 "onboarding.notifications.preview.now" = "зараз";
 "onboarding.notifications.preview.title" = "Наступний крок уже готовий";
 "onboarding.notifications.preview.body" = "Подати заяву на медичне страхування — до 15 серпня.";
@@ -172,9 +172,9 @@
 "home.quick_actions" = "Швидкі дії";
 "home.brand.title" = "Sweezy";
 "home.todays_focus.title" = "Фокус дня";
-"home.todays_focus.motivation_high" = "Ви на правильному шляху — продовжуйте в тому ж дусі.";
+"home.todays_focus.motivation_high" = "Ти на правильному шляху — продовжуй у тому ж дусі.";
 "home.todays_focus.motivation_mid" = "Ще кілька кроків, щоб тримати темп цього тижня.";
-"home.todays_focus.motivation_low" = "Почніть з одного маленького кроку сьогодні.";
+"home.todays_focus.motivation_low" = "Почни з одного маленького кроку сьогодні.";
 "home.swiss_moments.title" = "Швейцарські моменти";
 "home.swiss_moments.view_all" = "Дивитись усі";
 "home.swiss_moments.canton.be" = "Кантон Берн";
@@ -184,8 +184,8 @@
 "home.tab.focus" = "Фокус";
 "home.tab.tasks" = "Завдання";
 "home.tab.guides" = "Гайди";
-"home.tab.empty" = "Тут поки порожньо — загляньте пізніше";
-"home.stats" = "Ваша статистика";
+"home.tab.empty" = "Тут поки порожньо — заглянь пізніше";
+"home.stats" = "Твоя статистика";
 "home.popular_guides" = "Популярні довідники";
 "home.recent_updates" = "Останні оновлення";
 "home.documents" = "Документи";
@@ -210,17 +210,17 @@
 "home.greeting.afternoon" = "Доброго дня";
 "home.greeting.evening" = "Доброго вечора";
 "home.greeting.night" = "Доброї ночі";
-"home.greeting.subtitle" = "Раді допомогти вам сьогодні";
+"home.greeting.subtitle" = "Раді допомогти тобі сьогодні";
 "home.friend" = "Друже";
-"home.hero.subtitle.registered" = "Вітаємо, %@! Продовжуйте ваш шлях";
-"home.hero.subtitle.guest" = "Ваш повний гід для успішного життя в Швейцарії";
+"home.hero.subtitle.registered" = "Вітаємо, %@! Продовжуй свій шлях";
+"home.hero.subtitle.guest" = "Твій повний гід для успішного життя в Швейцарії";
 "home.telegram_join" = "Приєднуйтесь до Telegram";
 "home.telegram_subtitle" = "Оновлення та поради у реальному часі";
 
 // MARK: - News
 "news.empty" = "Новини поки що відсутні";
-"home.recommendations" = "Рекомендації для вас";
-"home.focus" = "Ваш фокус";
+"home.recommendations" = "Рекомендації для тебе";
+"home.focus" = "Твій фокус";
 "home.next_action.subtitle" = "Ось що варто зробити зараз";
 "home.next_action.open_checklist" = "Відкрити чекліст";
 "home.next_action.open_roadmap" = "Відкрити roadmap";
@@ -239,11 +239,11 @@
 "qa.calculator" = "Калькулятор";
 "qa.map" = "Карта";
 "qa.calculator.title" = "Калькулятор";
-"qa.calculator.subtitle" = "Розрахуйте свої пільги";
+"qa.calculator.subtitle" = "Розрахуй свої пільги";
 "qa.appointments.title" = "Зустрічі";
-"qa.appointments.subtitle" = "Керуйте розкладом";
+"qa.appointments.subtitle" = "Керуй розкладом";
 "qa.templates.title" = "Шаблони";
-"qa.templates.subtitle" = "Заповнюйте та експортуйте документи";
+"qa.templates.subtitle" = "Заповнюй та експортуй документи";
 "qa.documents.title" = "Документи";
 "qa.documents.subtitle" = "Офіційні інструкції";
 "qa.local_info.title" = "Локальна інфо";
@@ -260,7 +260,7 @@
 "guides.title" = "Довідник";
 "guides.search_placeholder" = "Пошук інформації...";
 "guides.no_results" = "Нічого не знайдено";
-"guides.no_results_subtitle" = "Спробуйте змінити параметри пошуку або фільтри";
+"guides.no_results_subtitle" = "Спробуй змінити параметри пошуку або фільтри";
 "guides.clear_filters" = "Очистити фільтри";
 "guides.hero_title" = "Путівник по Швейцарії";
 "guides.articles_available" = "статей доступно";
@@ -305,21 +305,21 @@
 "calculator.permit_type" = "Тип дозволу";
 "calculator.calculate" = "Розрахувати";
 "calculator.results" = "Результати";
-"calculator.eligible" = "Ви маєте право на допомогу";
-"calculator.not_eligible" = "Наразі не маєте права";
+"calculator.eligible" = "Ти маєш право на допомогу";
+"calculator.not_eligible" = "Наразі не маєш права";
 "calculator.estimated_amount" = "Орієнтовна сума: %@";
 "calculator.disclaimer" = "Це приблизна відповідь для дорослих від 26 років. Кантон дивиться й на заощадження, рішення за ним.";
 "calculator.apply_now" = "Подати заявку";
 
 // MARK: - Map
 "map.title" = "Карта сервісів";
-"map.nearby_services" = "Поруч з вами";
+"map.nearby_services" = "Поруч з тобою";
 "map.services" = "Сервіси";
 "map.range.nearby_10km" = "Поруч (10 км)";
 "map.range.all_switzerland" = "Вся Швейцарія";
 "map.no_places" = "Немає місць";
 "map.center_on_me.label" = "Моє місцезнаходження";
-"map.center_on_me.hint" = "Центрує карту на вашій позиції";
+"map.center_on_me.hint" = "Центрує карту на твоїй позиції";
 "map.closed_today" = "Закрито сьогодні";
 "map.hours_unknown" = "Години не вказані";
 "map.description" = "Опис";
@@ -336,7 +336,7 @@
 "map.type.shopping" = "Покупки";
 "map.type.emergency" = "Надзвичайні";
 "map.type.community" = "Спільнота та інтеграція";
-"map.distance" = "%@ від вас";
+"map.distance" = "%@ від тебе";
 "map.opening_hours" = "Години роботи";
 "map.contact" = "Контакти";
 "map.directions" = "Маршрут";
@@ -374,22 +374,22 @@
 "qa.map.subtitle" = "Сервіси поруч";
 "qa.templates_short" = "Шаблони";
 "qa.cv_builder" = "CV Builder";
-"qa.cv_builder.subtitle" = "Створіть CV у швейцарському стилі";
+"qa.cv_builder.subtitle" = "Створи CV у швейцарському стилі";
 "map.location_permission" = "Дозвіл на геолокацію";
 "map.enable_location" = "Увімкнути геолокацію";
 "map.open_settings" = "Відкрити налаштування";
 "map.location_denied_title" = "Доступ до геолокації вимкнено";
-"map.location_denied_subtitle" = "Дозвольте доступ до геолокації в Налаштуваннях, щоб карта показувала сервіси поруч і сортувала їх за відстанню.";
-"map.hero_title" = "Знайдіть потрібний сервіс швидше";
-"map.hero_subtitle" = "Переглядайте найкращі збіги поруч, відкриті зараз сервіси та найкорисніші категорії по всій Швейцарії.";
-"map.best_matches" = "Найкращі варіанти для вас";
+"map.location_denied_subtitle" = "Дозволь доступ до геолокації в Налаштуваннях, щоб карта показувала сервіси поруч і сортувала їх за відстанню.";
+"map.hero_title" = "Знайди потрібний сервіс швидше";
+"map.hero_subtitle" = "Переглядай найкращі збіги поруч, відкриті зараз сервіси та найкорисніші категорії по всій Швейцарії.";
+"map.best_matches" = "Найкращі варіанти для тебе";
 "map.nearby_now" = "Поруч зараз";
 "map.popular_services" = "Популярні сервіси";
 "map.all_places" = "Усі місця";
 "map.best_match" = "Найкращий збіг";
 "map.open_now" = "Відчинено зараз";
 "map.verified" = "Перевірено";
-"map.nearby_requires_location" = "Увімкніть геолокацію, щоб бачити рекомендації поруч і відкриті сервіси навколо вас.";
+"map.nearby_requires_location" = "Увімкни геолокацію, щоб бачити рекомендації поруч і відкриті сервіси навколо тебе.";
 
 // MARK: - Appointments
 "appointments.title" = "Зустрічі";
@@ -409,8 +409,8 @@
 
 // MARK: - Templates
 "templates.title" = "Шаблони документів";
-"templates.select" = "Оберіть шаблон";
-"templates.fill_form" = "Заповніть форму";
+"templates.select" = "Обери шаблон";
+"templates.fill_form" = "Заповни форму";
 "templates.preview" = "Попередній перегляд";
 "templates.generate" = "Створити документ";
 "templates.export" = "Експортувати";
@@ -449,17 +449,17 @@
 // MARK: - What's New
 "whats_new.title" = "Що нового";
 "whats_new.version" = "Версія %@";
-"whats_new.subtitle" = "У цьому оновленні ми додали нові інструменти та виправили найболючіші сценарії.";
-"whats_new.feature1.title" = "Маркетплейс послуг";
-"whats_new.feature1.description" = "Тепер можна створювати власні оголошення, публікувати послуги та керувати ними прямо в додатку.";
-"whats_new.feature2.title" = "Фото в оголошеннях";
-"whats_new.feature2.description" = "Додавайте кілька фото до лістингу, щоб пропозиція виглядала помітніше й викликала більше довіри.";
-"whats_new.feature3.title" = "Підтвердження email";
-"whats_new.feature3.description" = "Реєстрація та відновлення пароля тепер проходять через код підтвердження для безпечнішого входу.";
-"whats_new.feature4.title" = "Кабінет ваших оголошень";
-"whats_new.feature4.description" = "У My Listings стало простіше відстежувати статуси pending, active та rejected і повертатися до своїх заявок.";
-"whats_new.feature5.title" = "Більше стабільності";
-"whats_new.feature5.description" = "Ми виправили проблеми зі зміною акаунтів, локальним прогресом, кешем маркетплейсу та загальною надійністю.";
+"whats_new.subtitle" = "Застосунок швидший, працює без інтернету, а записатися до майстра і перенести візит можна за хвилину.";
+"whats_new.feature1.title" = "Працює без інтернету";
+"whats_new.feature1.description" = "Довідник, чати, записи, збережені вакансії й оголошення відкриваються й офлайн. Повідомлення, написані без мережі, підуть самі, щойно з'явиться інтернет.";
+"whats_new.feature2.title" = "Мої записи";
+"whats_new.feature2.description" = "Усі візити в одному місці. Візит можна перенести на інший вільний час, скасувати або додати в календар.";
+"whats_new.feature3.title" = "Статус S: нові правила";
+"whats_new.feature3.description" = "Оновлений гід за даними SEM: захист до 4 березня 2028 року, посвідка B після п'яти років, поїздки й продовження.";
+"whats_new.feature4.title" = "Для бізнесу";
+"whats_new.feature4.description" = "Картка клієнта з історією візитів і нотатками, перенесення записів, позначка «не прийшов» і нагадування клієнтам.";
+"whats_new.feature5.title" = "Швидше й зручніше";
+"whats_new.feature5.description" = "Вкладки пам'ятають твоє місце, у маркеті можна переглянути всі оголошення, а збережене лежить на окремій сторінці.";
 
 "privacy.title" = "Політика конфіденційності";
 
@@ -477,10 +477,10 @@
 "errors.decoding_failed" = "Помилка обробки даних";
 "errors.invalid_data" = "Некоректні дані";
 "errors.cache_write_failed" = "Не вдалося зберегти в кеш";
-"errors.recovery.reinstall" = "Спробуйте перевстановити додаток";
-"errors.recovery.check_connection" = "Перевірте з'єднання з інтернетом";
-"errors.recovery.update_app" = "Оновіть додаток до останньої версії";
-"errors.recovery.free_space" = "Звільніть місце на пристрої";
+"errors.recovery.reinstall" = "Спробуй перевстановити додаток";
+"errors.recovery.check_connection" = "Перевір з'єднання з інтернетом";
+"errors.recovery.update_app" = "Онови додаток до останньої версії";
+"errors.recovery.free_space" = "Звільни місце на пристрої";
 
 // MARK: - News
 "news.title" = "Новини";
@@ -489,17 +489,17 @@
 // MARK: - What's New
 "whats_new.title" = "Що нового";
 "whats_new.version" = "Версія %@";
-"whats_new.subtitle" = "У цьому оновленні ми додали нові інструменти та виправили найболючіші сценарії.";
-"whats_new.feature1.title" = "Маркетплейс послуг";
-"whats_new.feature1.description" = "Тепер можна створювати власні оголошення, публікувати послуги та керувати ними прямо в додатку.";
-"whats_new.feature2.title" = "Фото в оголошеннях";
-"whats_new.feature2.description" = "Додавайте кілька фото до лістингу, щоб пропозиція виглядала помітніше й викликала більше довіри.";
-"whats_new.feature3.title" = "Підтвердження email";
-"whats_new.feature3.description" = "Реєстрація та відновлення пароля тепер проходять через код підтвердження для безпечнішого входу.";
-"whats_new.feature4.title" = "Кабінет ваших оголошень";
-"whats_new.feature4.description" = "У My Listings стало простіше відстежувати статуси pending, active та rejected і повертатися до своїх заявок.";
-"whats_new.feature5.title" = "Більше стабільності";
-"whats_new.feature5.description" = "Ми виправили проблеми зі зміною акаунтів, локальним прогресом, кешем маркетплейсу та загальною надійністю.";
+"whats_new.subtitle" = "Застосунок швидший, працює без інтернету, а записатися до майстра і перенести візит можна за хвилину.";
+"whats_new.feature1.title" = "Працює без інтернету";
+"whats_new.feature1.description" = "Довідник, чати, записи, збережені вакансії й оголошення відкриваються й офлайн. Повідомлення, написані без мережі, підуть самі, щойно з'явиться інтернет.";
+"whats_new.feature2.title" = "Мої записи";
+"whats_new.feature2.description" = "Усі візити в одному місці. Візит можна перенести на інший вільний час, скасувати або додати в календар.";
+"whats_new.feature3.title" = "Статус S: нові правила";
+"whats_new.feature3.description" = "Оновлений гід за даними SEM: захист до 4 березня 2028 року, посвідка B після п'яти років, поїздки й продовження.";
+"whats_new.feature4.title" = "Для бізнесу";
+"whats_new.feature4.description" = "Картка клієнта з історією візитів і нотатками, перенесення записів, позначка «не прийшов» і нагадування клієнтам.";
+"whats_new.feature5.title" = "Швидше й зручніше";
+"whats_new.feature5.description" = "Вкладки пам'ятають твоє місце, у маркеті можна переглянути всі оголошення, а збережене лежить на окремій сторінці.";
 
 // MARK: - Errors
 
@@ -508,8 +508,8 @@
 "settings.theme.dark" = "Темна";
 "settings.theme.system" = "Системна";
 "errors.title" = "Помилка";
-"errors.generic" = "Сталася помилка. Спробуйте пізніше.";
-"errors.network" = "Проблема з мережею. Перевірте з'єднання.";
+"errors.generic" = "Сталася помилка. Спробуй пізніше.";
+"errors.network" = "Проблема з мережею. Перевір з'єднання.";
 "errors.location" = "Не вдалося отримати геолокацію";
 "errors.permission_denied" = "Доступ заборонено";
 "errors.data_corrupted" = "Дані пошкоджені";
@@ -519,10 +519,10 @@
 "errors.decoding_failed" = "Помилка обробки даних";
 "errors.invalid_data" = "Некоректні дані";
 "errors.cache_write_failed" = "Не вдалося зберегти в кеш";
-"errors.recovery.reinstall" = "Спробуйте перевстановити додаток";
-"errors.recovery.check_connection" = "Перевірте з'єднання з інтернетом";
-"errors.recovery.update_app" = "Оновіть додаток до останньої версії";
-"errors.recovery.free_space" = "Звільніть місце на пристрої";
+"errors.recovery.reinstall" = "Спробуй перевстановити додаток";
+"errors.recovery.check_connection" = "Перевір з'єднання з інтернетом";
+"errors.recovery.update_app" = "Онови додаток до останньої версії";
+"errors.recovery.free_space" = "Звільни місце на пристрої";
 
 // MARK: - Categories
 "category.documents" = "Документи";
@@ -603,38 +603,38 @@
 "auth.reset.continue" = "Продовжити";
 "auth.reset.send_code" = "Надіслати код";
 
-"auth.reset.enter_code.title" = "Введіть код";
-"auth.reset.enter_code.subtitle_format" = "Введіть 6-значний код, який ми надіслали на\n%@";
-"auth.reset.enter_code.placeholder" = "Введіть 6-значний код";
+"auth.reset.enter_code.title" = "Введи код";
+"auth.reset.enter_code.subtitle_format" = "Введи 6-значний код, який ми надіслали на\n%@";
+"auth.reset.enter_code.placeholder" = "Введи 6-значний код";
 "auth.reset.enter_code.hint" = "Код складається з 6 цифр";
 "auth.reset.resend_code" = "Надіслати код повторно";
 
 "auth.reset.new_password.title" = "Новий пароль";
-"auth.reset.new_password.subtitle" = "Придумайте надійний пароль для вашого акаунту";
+"auth.reset.new_password.subtitle" = "Придумай надійний пароль для твого акаунту";
 "auth.reset.new_password.field" = "Новий пароль";
-"auth.reset.confirm_password.field" = "Підтвердіть пароль";
+"auth.reset.confirm_password.field" = "Підтверди пароль";
 "auth.reset.passwords_match" = "Паролі співпадають";
 "auth.reset.passwords_not_match" = "Паролі не співпадають";
 "auth.reset.change_password" = "Змінити пароль";
 
 "auth.reset.success.title" = "Пароль змінено!";
-"auth.reset.success.subtitle" = "Тепер ви можете увійти з новим паролем";
+"auth.reset.success.subtitle" = "Тепер ти можеш увійти з новим паролем";
 "auth.reset.success.login" = "Увійти в акаунт";
 
-"auth.reset.error.send_email_failed" = "Не вдалося надіслати лист. Спробуйте пізніше.";
-"auth.reset.error.reset_failed" = "Не вдалося змінити пароль. Перевірте код.";
-"auth.verify.title" = "Підтвердіть електронну пошту";
-"auth.verify.subtitle" = "Введіть 6-значний код з листа, щоб завершити створення акаунта Sweezy.";
+"auth.reset.error.send_email_failed" = "Не вдалося надіслати лист. Спробуй пізніше.";
+"auth.reset.error.reset_failed" = "Не вдалося змінити пароль. Перевір код.";
+"auth.verify.title" = "Підтверди електронну пошту";
+"auth.verify.subtitle" = "Введи 6-значний код з листа, щоб завершити створення акаунта Sweezy.";
 "auth.verify.email_label" = "Email";
 "auth.verify.code_label" = "Код підтвердження";
 "auth.verify.code_placeholder" = "6-значний код";
-"auth.verify.code_hint" = "Ми надіслали 6-значний код на вашу пошту.";
+"auth.verify.code_hint" = "Ми надіслали 6-значний код на твою пошту.";
 "auth.verify.confirm" = "Підтвердити пошту";
 "auth.verify.resend" = "Надіслати код повторно";
 "auth.verify.resent" = "Новий код надіслано. Він — у темі найновішого листа від Sweezy.";
 "auth.verify.success.title" = "Пошту підтверджено!";
-"auth.verify.success.subtitle" = "Ваш акаунт готовий.";
-"auth.verify.success.body" = "Тепер ви можете користуватися підтвердженим акаунтом Sweezy на цьому пристрої.";
+"auth.verify.success.subtitle" = "Твій акаунт готовий.";
+"auth.verify.success.body" = "Тепер ти можеш користуватися підтвердженим акаунтом Sweezy на цьому пристрої.";
 "auth.verify.success.continue" = "Продовжити";
 
 // MARK: - Checklist Categories
@@ -779,12 +779,12 @@
 
 // MARK: - Map (new)
 "map.title_short" = "Карта";
-"map.tap_to_open" = "Натисніть щоб відкрити";
+"map.tap_to_open" = "Натисни щоб відкрити";
 "map.accessible" = "Доступно";
 
 // MARK: - Home Simplified / Settings Lite
 "home.welcome_name_format" = "Вітаємо, %@! 👋";
-"home.subtitle" = "Ваш гід для життя в Швейцарії";
+"home.subtitle" = "Твій гід для життя в Швейцарії";
 "home.stats.guides_short" = "Гіди";
 "home.stats.level" = "Рівень";
 "home.open_format" = "Відкрити %@";
@@ -802,7 +802,7 @@
 "settings.terms" = "Умови використання";
 
 // MARK: - Offline
-"offline.banner" = "Ви офлайн — деякі функції можуть бути обмежені";
+"offline.banner" = "Ти офлайн — деякі функції можуть бути обмежені";
 
 // MARK: - Marketplace
 "marketplace.tab" = "Маркет";
@@ -810,9 +810,9 @@
 "marketplace.search" = "Пошук послуг…";
 "marketplace.create_listing" = "Створити оголошення";
 "marketplace.empty_title" = "Поки немає оголошень";
-"marketplace.empty_subtitle" = "Станьте першим — опублікуйте свою послугу!";
+"marketplace.empty_subtitle" = "Стань першим — опублікуй свою послугу!";
 "marketplace.canton_filter" = "Кантон";
-"marketplace.select_canton" = "Оберіть кантон";
+"marketplace.select_canton" = "Обери кантон";
 "marketplace.canton.all" = "Вся Швейцарія";
 "marketplace.canton.all_cantons" = "Всі кантони";
 "marketplace.canton.search" = "Пошук кантону";
@@ -859,7 +859,7 @@
 "marketplace.field.price" = "Ціна";
 "marketplace.field.price_placeholder" = "50 CHF/год або залиш порожнім";
 "marketplace.field.contact" = "Спосіб зв'язку";
-"marketplace.field.author" = "Ваше ім'я";
+"marketplace.field.author" = "Твоє ім'я";
 "marketplace.field.author_placeholder" = "Як тебе звати?";
 "marketplace.optional" = "необов'язково";
 "marketplace.submit" = "Опублікувати";
@@ -933,7 +933,7 @@
 "marketplace.mode.items" = "Товари";
 "marketplace.search_items" = "Шукати товари...";
 "marketplace.items_empty_title" = "Поки немає товарів";
-"marketplace.items_empty_subtitle" = "Станьте першим — продайте або віддайте щось, натиснувши + нижче";
+"marketplace.items_empty_subtitle" = "Стань першим — продай або віддай щось, натиснувши + нижче";
 "marketplace.item_category.furniture" = "Меблі";
 "marketplace.item_category.electronics" = "Електроніка";
 "marketplace.item_category.kids" = "Дитяче";
@@ -1002,12 +1002,12 @@
 "events.price_placeholder" = "20 CHF або донат";
 "events.organizer" = "Організатор";
 "events.organizer_placeholder" = "Хто організовує цю подію?";
-"events.organizer_hint" = "Зв'яжіться з організатором напряму для деталей.";
+"events.organizer_hint" = "Зв'яжися з організатором напряму для деталей.";
 "events.publish" = "Опублікувати подію";
 "events.success_title" = "Подію надіслано на перевірку";
 "events.success_subtitle" = "Ми швидко перевіримо подію та опублікуємо її після схвалення.";
 "events.empty_title" = "Подій поки немає";
-"events.empty_subtitle" = "Спробуйте іншу категорію або опублікуйте першу подію.";
+"events.empty_subtitle" = "Спробуй іншу категорію або опублікуй першу подію.";
 "events.empty_my_title" = "Тут будуть твої події";
 "events.empty_my_subtitle" = "Створи першу: ми перевіримо її й опублікуємо.";
 "events.delete_title" = "Видалити подію?";
@@ -1040,7 +1040,7 @@
 
 // MARK: - Swiss moments
 "moments.section.title" = "Актуально цього тижня";
-"moments.section.subtitle" = "Швейцарські вікна з дедлайном для вас";
+"moments.section.subtitle" = "Швейцарські вікна з дедлайном для тебе";
 "moments.empty" = "Зараз немає активних вікон. Ми сповістимо, коли з'явиться.";
 "moments.cta.open" = "Відкрити";
 "moments.cta.checklist" = "Відкрити чеклист";
@@ -1050,7 +1050,7 @@
 
 // MARK: - Settled tools
 "tools.deadlines.title" = "Дедлайни";
-"tools.deadlines.subtitle" = "Усі ваші швейцарські дедлайни в одному місці";
+"tools.deadlines.subtitle" = "Усі твої швейцарські дедлайни в одному місці";
 
 // MARK: - Experts
 "experts.section.title" = "Перевірені експерти";
@@ -1064,7 +1064,7 @@
 "experts.specialty.career" = "Карʼєра";
 "experts.specialty.family" = "Сімʼя";
 "experts.qa.title" = "Спитати перевіреного експерта";
-"experts.qa.placeholder" = "Опишіть ваше питання конкретно.";
+"experts.qa.placeholder" = "Опиши своє питання конкретно.";
 "experts.qa.submit" = "Надіслати питання";
 "experts.qa.thanks" = "Питання надіслано. Експерт скоро відповість.";
 "experts.response_time" = "Відповідь ~%d г";
@@ -1075,7 +1075,7 @@
 "passport.hero.next_format" = "Далі: %@";
 "passport.hero.max_status" = "Максимальний статус досягнуто";
 "passport.hero.left_format" = "Залишилось %d XP";
-"passport.hero.subtitle" = "Ваш досвід відкриває статус, досягнення, корисні відкриття і майбутні партнерські бонуси.";
+"passport.hero.subtitle" = "Твій досвід відкриває статус, досягнення, корисні відкриття і майбутні партнерські бонуси.";
 "passport.section.unlocks" = "Відкриття";
 "passport.section.achievements" = "Досягнення";
 "passport.section.earn" = "Як заробити XP";
@@ -1084,7 +1084,7 @@
 "passport.unlock.current" = "Поточний";
 "passport.unlock.xp_format" = "%d XP";
 "passport.earn.xp_format" = "+%d XP";
-"passport.history.empty" = "Поки що немає історії. Завершіть чеклист, прочитайте гайд або увімкніть нагадування.";
+"passport.history.empty" = "Поки що немає історії. Заверши чеклист, прочитай гайд або увімкни нагадування.";
 "passport.level.1.title" = "Новачок";
 "passport.level.1.unlock_title" = "Персональний старт";
 "passport.level.1.unlock_description" = "Базові чеклисти, перші гайди і прогрес першого тижня.";
@@ -1117,19 +1117,19 @@
 "passport.achievement.deadline_safe.title" = "Безпечний дедлайн";
 "passport.achievement.deadline_safe.subtitle" = "Відстежте дедлайн";
 "passport.achievement.expert_ready.title" = "Пошук експерта";
-"passport.achievement.expert_ready.subtitle" = "Поставте питання експерту";
-"passport.earn.guide.title" = "Прочитайте гайд до кінця";
-"passport.earn.guide.subtitle" = "Поступово нарощуйте знання про життя у Швейцарії.";
-"passport.earn.step.title" = "Закрийте крок чеклиста";
-"passport.earn.step.subtitle" = "Перетворюйте поради на реальний прогрес.";
-"passport.earn.checklist.title" = "Завершіть чеклист";
-"passport.earn.checklist.subtitle" = "Закрийте повне практичне завдання.";
+"passport.achievement.expert_ready.subtitle" = "Постав питання експерту";
+"passport.earn.guide.title" = "Прочитай гайд до кінця";
+"passport.earn.guide.subtitle" = "Поступово нарощуй знання про життя у Швейцарії.";
+"passport.earn.step.title" = "Закрий крок чеклиста";
+"passport.earn.step.subtitle" = "Перетворюй поради на реальний прогрес.";
+"passport.earn.checklist.title" = "Заверши чеклист";
+"passport.earn.checklist.subtitle" = "Закрий повне практичне завдання.";
 "passport.earn.deadline.title" = "Відстежте важливий дедлайн";
 "passport.earn.deadline.subtitle" = "Permit, податки, KK, школа або важлива зустріч.";
-"passport.earn.expert.title" = "Поставте питання експерту";
-"passport.earn.expert.subtitle" = "Отримайте підтримку, коли гайдів недостатньо.";
-"passport.earn.community.title" = "Зробіть внесок у спільноту";
-"passport.earn.community.subtitle" = "Додайте сервіс, місце або корисний ресурс.";
+"passport.earn.expert.title" = "Постав питання експерту";
+"passport.earn.expert.subtitle" = "Отримай підтримку, коли гайдів недостатньо.";
+"passport.earn.community.title" = "Зроби внесок у спільноту";
+"passport.earn.community.subtitle" = "Додай сервіс, місце або корисний ресурс.";
 "passport.history.event.daily_open" = "Щоденний вхід";
 "passport.history.event.guide_opened" = "Відкрито гайд";
 "passport.history.event.guide_completed" = "Гайд завершено";
@@ -1152,25 +1152,25 @@
 "passport.history.event.daily_german_completed" = "Daily German завершено";
 "daily_german.nav_title" = "Daily German";
 "daily_german.hero.badge" = "ЩОДЕННИЙ КВІЗ";
-"daily_german.hero.title" = "Вгадайте німецьке слово дня";
+"daily_german.hero.title" = "Вгадай німецьке слово дня";
 "daily_german.hero.subtitle" = "Маленька Wordly-гра для корисної німецької у Швейцарії. Шість спроб і одне практичне слово щодня.";
 "daily_german.stat.letters" = "ЛІТЕР";
 "daily_german.stat.tries" = "СПРОБ";
 "daily_german.clue.title" = "Підказка для життя у Швейцарії";
 "daily_german.clue.context" = "Корисна німецька";
-"daily_german.validation.short" = "Спочатку введіть %d літер.";
+"daily_german.validation.short" = "Спочатку введи %d літер.";
 "daily_german.validation.unknown" = "Цього слова поки немає у словнику практики.";
 "daily_german.key.enter" = "ENTER";
 "daily_german.result.win_title" = "Клас! Слово вгадано";
-"daily_german.result.win_subtitle" = "+20 XP додано до вашого Sweezy Passport.";
+"daily_german.result.win_subtitle" = "+20 XP додано до твого Sweezy Passport.";
 "daily_german.result.lose_title" = "Гарна практика";
-"daily_german.result.lose_subtitle" = "Слово відкрито. Спробуйте завтра нове.";
+"daily_german.result.lose_subtitle" = "Слово відкрито. Спробуй завтра нове.";
 "daily_german.result.next_format" = "Наступне слово через %@";
 "daily_german.home.badge" = "DEUTSCH DAILY";
 "daily_german.home.done" = "Завершено";
-"daily_german.home.try_tomorrow" = "Спробуйте завтра";
+"daily_german.home.try_tomorrow" = "Спробуй завтра";
 "daily_german.home.title" = "Німецьке слово дня";
-"daily_german.home.subtitle" = "Вгадайте одне практичне слово і підтримуйте звичку до німецької.";
+"daily_german.home.subtitle" = "Вгадай одне практичне слово і підтримуй звичку до німецької.";
 "daily_german.home.letters_format" = "%d літер";
 "daily_german.home.tries_format" = "%d спроб";
 "daily_german.word.miete.clue" = "Це слово зустрічається в договорах оренди та щомісячних платежах.";
@@ -1225,11 +1225,11 @@
 "cityhub.spot.visited" = "Відвідано";
 "cityhub.live.cost_title" = "Орієнтири на місяць";
 "cityhub.tab.empty" = "Гайдів для цього кантону поки немає.";
-"cityhub.intent.title" = "Навіщо ви тут?";
+"cityhub.intent.title" = "Навіщо ти тут?";
 "cityhub.intent.living" = "Живу тут";
 "cityhub.intent.considering" = "Розглядаю";
 "cityhub.intent.exploring" = "Досліджую";
-"cityhub.discovery.progress_title" = "Ваші відкриття";
+"cityhub.discovery.progress_title" = "Твої відкриття";
 "cityhub.discovery.progress_subtitle_format" = "%d з %d місць відмічено";
 "cityhub.discover.title_format" = "Познай %@";
 "cityhub.mustsee.subtitle" = "Головне, що варто побачити";
@@ -1241,7 +1241,7 @@
 "cityhub.first_steps.subtitle" = "Що новачки зазвичай оформлюють першим";
 "cityhub.cost.title" = "Вартість життя";
 "cityhub.cost.subtitle" = "Орієнтовні місячні цифри";
-"cityhub.cost.disclaimer" = "Орієнтири для планування. У вас може бути інакше.";
+"cityhub.cost.disclaimer" = "Орієнтири для планування. У тебе може бути інакше.";
 "cityhub.cost.rent_label" = "Оренда (1-кімн.)";
 "cityhub.cost.kk_label" = "Страховка (KK)";
 "cityhub.cost.tax_label" = "Податкове навантаження";
@@ -1268,13 +1268,13 @@
 "cityhub.zurich.cost.transit_value" = "CHF 88+ / зона";
 "cityhub.zurich.mustsee.grossmuenster.title" = "Grossmünster і Старе місто";
 "cityhub.zurich.mustsee.grossmuenster.why" = "Близнюки-вежі та середньовічні вулички — серце Цюриха.";
-"cityhub.zurich.mustsee.grossmuenster.tip" = "Підніміться на вежу для панорами.";
+"cityhub.zurich.mustsee.grossmuenster.tip" = "Піднімися на вежу для панорами.";
 "cityhub.zurich.mustsee.limmat.title" = "Набережна Limmat";
 "cityhub.zurich.mustsee.limmat.why" = "Класична прогулянка між церквами, мостами та кав'ярнями.";
 "cityhub.zurich.mustsee.limmat.tip" = "Найкраще на заході сонця.";
 "cityhub.zurich.mustsee.lake.title" = "Набережна Цюрихського озера";
 "cityhub.zurich.mustsee.lake.why" = "Купання, човни та розслаблена атмосфера біля води.";
-"cityhub.zurich.mustsee.lake.tip" = "Спробуйте коротку прогулянку човном до Zürichhorn.";
+"cityhub.zurich.mustsee.lake.tip" = "Спробуй коротку прогулянку човном до Zürichhorn.";
 "cityhub.zurich.mustsee.uetliberg.title" = "Uetliberg";
 "cityhub.zurich.mustsee.uetliberg.why" = "Дах міста — Альпи в ясний день.";
 "cityhub.zurich.mustsee.uetliberg.tip" = "Поїзд S10 з Hauptbahnhof.";
@@ -1283,7 +1283,7 @@
 "cityhub.zurich.mustsee.oldtown.tip" = "Lindenhof — безкоштовно і тихо.";
 "cityhub.zurich.culture.kunsthaus.title" = "Kunsthaus Zürich";
 "cityhub.zurich.culture.kunsthaus.why" = "Велика колекція швейцарського та світового мистецтва.";
-"cityhub.zurich.culture.kunsthaus.tip" = "Перевірте вечори з безкоштовним входом.";
+"cityhub.zurich.culture.kunsthaus.tip" = "Перевір вечори з безкоштовним входом.";
 "cityhub.zurich.culture.landesmuseum.title" = "Швейцарський національний музей";
 "cityhub.zurich.culture.landesmuseum.why" = "Історія Швейцарії під «замковим» дахом.";
 "cityhub.zurich.culture.landesmuseum.tip" = "Поруч із головним вокзалом.";
@@ -1292,7 +1292,7 @@
 "cityhub.zurich.culture.opernhaus.tip" = "Standing-квитки можуть бути доступнішими.";
 "cityhub.zurich.culture.rietberg.title" = "Museum Rietberg";
 "cityhub.zurich.culture.rietberg.why" = "Мистецтво поза Європою в зеленому парку.";
-"cityhub.zurich.culture.rietberg.tip" = "Поєднайте з прогулянкою Rieterpark.";
+"cityhub.zurich.culture.rietberg.tip" = "Поєднай з прогулянкою Rieterpark.";
 "cityhub.zurich.culture.fraumuenster.title" = "Fraumünster";
 "cityhub.zurich.culture.fraumuenster.why" = "Вітражі Шагала в старій церкві.";
 "cityhub.zurich.culture.fraumuenster.tip" = "Невеликий вхід, сильне враження.";
@@ -1301,19 +1301,19 @@
 "cityhub.zurich.local.viadukt.tip" = "Ідеально на обід у дощ.";
 "cityhub.zurich.local.kreis4.title" = "Kreis 4 і Langstrasse";
 "cityhub.zurich.local.kreis4.why" = "Креативний, різноманітний район з барами та студіями.";
-"cityhub.zurich.local.kreis4.tip" = "Досліджуйте бокові вулички.";
+"cityhub.zurich.local.kreis4.tip" = "Досліджуй бокові вулички.";
 "cityhub.zurich.local.sechselaeutenplatz.title" = "Sechseläutenplatz і Bürkliplatz";
 "cityhub.zurich.local.sechselaeutenplatz.why" = "Відкриті майданчики біля озера для подій і заходів.";
 "cityhub.zurich.local.sechselaeutenplatz.tip" = "Жваво під час міських фестивалів.";
 "cityhub.zurich.local.chinagarten.title" = "Chinagarten";
 "cityhub.zurich.local.chinagarten.why" = "Спокійний китайський сад — подарунок від Кунміна.";
-"cityhub.zurich.local.chinagarten.tip" = "Сезонне відкриття — перевірте заздалегідь.";
+"cityhub.zurich.local.chinagarten.tip" = "Сезонне відкриття — перевір заздалегідь.";
 "cityhub.zurich.step.gemeinde.title" = "Реєстрація в Gemeinde Zürich";
 "cityhub.zurich.step.gemeinde.detail" = "Anmeldung протягом 14 днів після приїзду за адресою.";
 "cityhub.zurich.step.migration.title" = "Migrationsamt Zürich";
 "cityhub.zurich.step.migration.detail" = "Дозволи, продовження та записи на прийом.";
 "cityhub.zurich.step.insurance.title" = "Обрати базову страховку (KK)";
-"cityhub.zurich.step.insurance.detail" = "Обов'язково для резидентів — порівняйте премії заздалегідь.";
+"cityhub.zurich.step.insurance.detail" = "Обов'язково для резидентів — порівняй премії заздалегідь.";
 "cityhub.zurich.step.bank.title" = "Відкрити банківський рахунок";
 "cityhub.zurich.step.bank.detail" = "Потрібен для зарплати, оренди та щоденних платежів.";
 "cityhub.zurich.step.rav.title" = "RAV / пошук роботи (за потреби)";
@@ -1321,7 +1321,7 @@
 
 // MARK: - Marketplace Chat
 "chat.inbox.title" = "Повідомлення";
-"chat.error.update_failed" = "Не вдалося оновити розмову. Спробуйте ще раз.";
+"chat.error.update_failed" = "Не вдалося оновити розмову. Спробуй ще раз.";
 "chat.connection.reconnecting" = "Немає зв’язку. Повідомлення надійдуть, щойно він з’явиться.";
 "chat.action.restore" = "Повернути";
 "chat.action.archive" = "До архіву";
@@ -1355,7 +1355,7 @@
 "chat.review.placeholder" = "Короткий коментар — необов’язково";
 "chat.review.submit" = "Надіслати відгук";
 "chat.listing.message" = "Написати в Sweezy";
-"chat.listing.own" = "Ваше оголошення";
+"chat.listing.own" = "Твоє оголошення";
 "chat.accessibility.inbox" = "Повідомлення, непрочитаних: %d";
 "chat.user.unnamed" = "Користувач Sweezy";
 "chat.role.buyer" = "Покупець";
@@ -1530,15 +1530,15 @@
 "auth.registration.form_title" = "Твої дані";
 "auth.registration.form_subtitle" = "Займе менше хвилини";
 "auth.registration.name" = "Повне ім'я";
-"auth.registration.name_placeholder" = "Як до вас звертатися";
+"auth.registration.name_placeholder" = "Як до тебе звертатися";
 "auth.registration.email" = "Електронна пошта";
 "auth.registration.password" = "Пароль";
-"auth.registration.password_placeholder" = "Створіть надійний пароль";
+"auth.registration.password_placeholder" = "Створи надійний пароль";
 "auth.registration.submit" = "Створити акаунт";
 "auth.registration.have_account" = "Уже є акаунт?";
 "auth.registration.login" = "Увійти";
-"auth.registration.error.already_registered" = "Ця пошта вже зареєстрована. Спробуйте увійти.";
-"auth.registration.error.generic" = "Не вдалося створити акаунт. Перевірте дані та спробуйте ще раз.";
+"auth.registration.error.already_registered" = "Ця пошта вже зареєстрована. Спробуй увійти.";
+"auth.registration.error.generic" = "Не вдалося створити акаунт. Перевір дані та спробуй ще раз.";
 "auth.password.show" = "Показати пароль";
 "auth.password.hide" = "Сховати пароль";
 "auth.password.ready" = "Надійний пароль";
@@ -1551,19 +1551,19 @@
 "auth.verify.latest_code_hint" = "Потрібен код саме з останнього листа";
 "auth.verify.resend_countdown" = "Новий код через %d с";
 "auth.verify.resend_warning" = "Після повторної відправки попередній код перестає діяти.";
-"auth.verify.error.invalid" = "Код не підходить. Перевірте цифри або використайте код з останнього листа.";
-"auth.verify.error.expired" = "Термін дії коду минув. Надішліть новий код.";
-"auth.verify.error.invalid_or_expired" = "Код неправильний або вже не діє. Використайте код з останнього листа.";
-"auth.verify.error.too_many_attempts" = "Забагато спроб. Надішліть новий код і спробуйте ще раз.";
-"auth.verify.error.not_verified" = "Спочатку підтвердьте електронну пошту.";
-"auth.verify.error.resend_failed" = "Не вдалося надіслати новий код. Спробуйте трохи пізніше.";
+"auth.verify.error.invalid" = "Код не підходить. Перевір цифри або використай код з останнього листа.";
+"auth.verify.error.expired" = "Термін дії коду минув. Надішли новий код.";
+"auth.verify.error.invalid_or_expired" = "Код неправильний або вже не діє. Використай код з останнього листа.";
+"auth.verify.error.too_many_attempts" = "Забагато спроб. Надішли новий код і спробуй ще раз.";
+"auth.verify.error.not_verified" = "Спочатку підтверди електронну пошту.";
+"auth.verify.error.resend_failed" = "Не вдалося надіслати новий код. Спробуй трохи пізніше.";
 "auth.error.network" = "Немає з'єднання з інтернетом.";
-"auth.error.timeout" = "Сервер відповідає надто довго. Спробуйте ще раз.";
-"auth.error.unavailable" = "Сервіс тимчасово недоступний. Спробуйте пізніше.";
-"auth.error.rate_limited" = "Забагато запитів. Зачекайте кілька хвилин.";
-"auth.error.email_delivery" = "Не вдалося надіслати лист. Перевірте адресу або спробуйте пізніше.";
+"auth.error.timeout" = "Сервер відповідає надто довго. Спробуй ще раз.";
+"auth.error.unavailable" = "Сервіс тимчасово недоступний. Спробуй пізніше.";
+"auth.error.rate_limited" = "Забагато запитів. Зачекай кілька хвилин.";
+"auth.error.email_delivery" = "Не вдалося надіслати лист. Перевір адресу або спробуй пізніше.";
 
-"auth.error.generic" = "Сталася помилка. Спробуйте ще раз.";
+"auth.error.generic" = "Сталася помилка. Спробуй ще раз.";
 "auth.error.invalid_credentials" = "Невірний email або пароль.";
 
 
@@ -1600,7 +1600,7 @@
 "journey.directory.next_action.experts.title" = "Знайти експерта";
 "journey.directory.next_action.moments.button" = "Переглянути";
 "journey.directory.next_action.moments.status" = "Стрічка оновлень";
-"journey.directory.no_guides.subtitle" = "Онови контент або змініть фільтр категорії.";
+"journey.directory.no_guides.subtitle" = "Обери іншу тему або зайди трохи згодом.";
 "journey.directory.no_guides.title" = "Гайдів поки немає";
 "journey.directory.official_sources" = "Офіційні джерела";
 "journey.directory.pick_next_step" = "Обери наступний крок";
@@ -1634,7 +1634,7 @@
 "journey.home.action.jobs" = "Робота";
 "journey.home.all_under_control" = "Усе критичне під контролем";
 "journey.home.default_name" = "друже";
-"journey.home.default_next_step" = "Дозвіл на проживання";
+"journey.home.default_next_step" = "Переглянь свій план";
 "journey.home.greeting" = "Привіт, %@";
 "journey.home.hero.line1" = "Твій шлях";
 "journey.home.hero.line2" = "у";
@@ -1646,13 +1646,13 @@
 "journey.home.urgent_actions" = "%d термінових дій";
 "journey.map.all_places" = "Усі місця";
 "journey.map.book_appointment" = "Записатися";
-"journey.map.change_search_or_category" = "Змініть пошук або виберіть іншу категорію";
+"journey.map.change_search_or_category" = "Зміни пошук або вибери іншу категорію";
 "journey.map.closed_today" = "Сьогодні зачинено";
 "journey.map.distance_km" = "%.1f км";
 "journey.map.distance_meters" = "%d м";
 "journey.map.hours_tbd" = "Години уточнюються";
 "journey.map.location_hint" = "Запитує доступ до геолокації лише після натискання";
-"journey.map.near_you" = "Поруч із вами";
+"journey.map.near_you" = "Поруч із тобою";
 "journey.map.nothing_found" = "Нічого не знайдено";
 "journey.map.places_nearby" = "%d місць поруч";
 "journey.map.save_place" = "Зберегти місце";
@@ -1719,12 +1719,12 @@
 "experts.appointment.consultation_with" = "Консультація: %@";
 "experts.appointment.contact_title" = "Sweezy Expert";
 "experts.appointment.date_and_time" = "Дата і час";
-"experts.appointment.disclaimer" = "Sweezy збереже зустріч і нагадування. Щоб підтвердити час з експертом, надішліть запит через «Запитати».";
+"experts.appointment.disclaimer" = "Це запис лише для тебе: експерт його не бачить. Домовся про час через «Поставити питання», а ми нагадаємо про зустріч.";
 "experts.appointment.notes_placeholder" = "Що потрібно обговорити";
-"experts.appointment.save" = "Зберегти зустріч";
-"experts.appointment.saved" = "Запит збережено";
-"experts.appointment.title" = "Консультація";
-"experts.cta.book" = "Записатися";
+"experts.appointment.save" = "Додати у мої зустрічі";
+"experts.appointment.saved" = "Додано у твої зустрічі";
+"experts.appointment.title" = "Зустріч з експертом";
+"experts.cta.book" = "У мої зустрічі";
 "experts.empty" = "Поки немає експертів за цими фільтрами.";
 "experts.qa.replying_to" = "Відповідь для **%@**";
 "experts.recent_questions" = "Останні відповіді на запитання";
@@ -1841,7 +1841,7 @@
 "settings.profile.section.goals" = "Цілі";
 "settings.profile.section.location" = "Локація та статус";
 "settings.profile.section.personal" = "Особиста інформація";
-"settings.profile.your_name" = "Ваше ім'я";
+"settings.profile.your_name" = "Твоє ім'я";
 "settings.section.security_data" = "Безпека та дані";
 "settings.section.support" = "Підтримка";
 "settings.security.biometry_subtitle" = "Захист входу в застосунок";
@@ -1857,7 +1857,7 @@
 "roadmap.chrome.full_route" = "Увесь маршрут";
 "roadmap.chrome.skip_level_title" = "Пропустити рівень?";
 "roadmap.chrome.skip" = "Пропустити";
-"roadmap.chrome.skip_level_message" = "Ви впевнені? Ви зможете повернутися до цього рівня пізніше.";
+"roadmap.chrome.skip_level_message" = "Точно пропустити? Ти зможеш повернутися до цього рівня пізніше.";
 "roadmap.chrome.your_plan" = "ТВІЙ ПЛАН";
 "roadmap.chrome.hero_title" = "Не губись у\nшвейцарських справах";
 "roadmap.chrome.hero_subtitle" = "Один маршрут: від першого документа до впевненого життя.";
@@ -1878,23 +1878,23 @@
 "roadmap.chrome.altitude" = "Висота: %d м • %@";
 
 /* roadmap content */
-"roadmap.level.1.description" = "Реєстрація, документи та перші організаційні кроки. Ваш старт у новій країні.";
+"roadmap.level.1.description" = "Реєстрація, документи та перші організаційні кроки. Твій старт у новій країні.";
 "roadmap.level.1.estimatedDays" = "1–7 днів";
 "roadmap.level.1.premium_tip.1" = "🎯 Найкращий час для реєстрації: вівторок–четвер зранку";
-"roadmap.level.1.premium_tip.2" = "📍 Уникайте понеділків — найбільші черги";
+"roadmap.level.1.premium_tip.2" = "📍 Уникай понеділків — найбільші черги";
 "roadmap.level.1.subtitle" = "Перші кроки в Швейцарії";
 "roadmap.level.1.tip.1" = "Зареєструйтесь в Gemeinde протягом 14 днів після прибуття";
-"roadmap.level.1.tip.2" = "Візьміть з собою всі оригінали документів";
-"roadmap.level.1.tip.3" = "Зробіть фото і скани паспорта та дозволу на проживання";
+"roadmap.level.1.tip.2" = "Візьми з собою всі оригінали документів";
+"roadmap.level.1.tip.3" = "Зроби фото і скани паспорта та дозволу на проживання";
 "roadmap.level.1.title" = "Базовий табір";
-"roadmap.level.10.description" = "Ви — частина Швейцарії. Швейцарська культура, Verein, волонтерство та громадянство.";
+"roadmap.level.10.description" = "Ти — частина Швейцарії. Швейцарська культура, Verein, волонтерство та громадянство.";
 "roadmap.level.10.estimatedDays" = "Постійно";
 "roadmap.level.10.premium_tip.1" = "🤝 Нетворкінг події для українців у Швейцарії";
 "roadmap.level.10.premium_tip.2" = "🏆 Ексклюзивна спільнота тих, хто пройшов весь шлях";
 "roadmap.level.10.subtitle" = "Повна інтеграція";
 "roadmap.level.10.tip.1" = "Verein (клуб) — найкращий спосіб познайомитись зі швейцарцями";
 "roadmap.level.10.tip.2" = "Волонтерство зараховується в анкеті при натуралізації";
-"roadmap.level.10.tip.3" = "Діліться своїм досвідом — надихайте нових мігрантів";
+"roadmap.level.10.tip.3" = "Ділися своїм досвідом — надихай нових мігрантів";
 "roadmap.level.10.title" = "Вершина";
 "roadmap.level.2.description" = "Відкриття рахунку, швейцарська SIM-картка, TWINT та перше розуміння витрат.";
 "roadmap.level.2.estimatedDays" = "3–10 днів";
@@ -1925,10 +1925,10 @@
 "roadmap.level.4.title" = "Альпійські луки";
 "roadmap.level.5.description" = "Мовні курси, рівень B1, інтеграційні програми та соціальні зв'язки.";
 "roadmap.level.5.estimatedDays" = "3–6 місяців";
-"roadmap.level.5.premium_tip.1" = "🎓 Список акредитованих мовних шкіл у вашому кантоні";
+"roadmap.level.5.premium_tip.1" = "🎓 Список акредитованих мовних шкіл у твоєму кантоні";
 "roadmap.level.5.premium_tip.2" = "💡 Tandem-партнери: безкоштовна практика з носієм мови";
 "roadmap.level.5.subtitle" = "Мова, освіта та інтеграція";
-"roadmap.level.5.tip.1" = "Безкоштовні або субсидовані курси від кантону — запитайте в Gemeinde";
+"roadmap.level.5.tip.1" = "Безкоштовні або субсидовані курси від кантону — запитай в Gemeinde";
 "roadmap.level.5.tip.2" = "Рівень B1 — мінімум для більшості робіт і натуралізації";
 "roadmap.level.5.tip.3" = "fide — офіційна платформа мовних курсів для інтеграції";
 "roadmap.level.5.title" = "Перевал";
@@ -1956,7 +1956,7 @@
 "roadmap.level.8.premium_tip.2" = "👨‍👩‍👧 Покроковий гід возз'єднання сім'ї з документами";
 "roadmap.level.8.subtitle" = "Сім'я, діти та здоров'я";
 "roadmap.level.8.tip.1" = "Школа безкоштовна та обов'язкова з 4–6 років";
-"roadmap.level.8.tip.2" = "Kinderzulagen — 200–300 CHF/місяць на дитину — подавайте через роботодавця";
+"roadmap.level.8.tip.2" = "Kinderzulagen — 200–300 CHF/місяць на дитину — подавай через роботодавця";
 "roadmap.level.8.tip.3" = "Лікар за направленням (HMO/Telmed) — дешевше і правильніше";
 "roadmap.level.8.title" = "Гірський хребет";
 "roadmap.level.9.description" = "Права як резидента, дозвіл C, підготовка до натуралізації та правовий захист.";
@@ -1972,7 +1972,7 @@
 "roadmap.task.1-1.title" = "Пройти чек-лист «Перші кроки»";
 "roadmap.task.1-2.description" = "Anmeldung, Ausweis S, дозволи";
 "roadmap.task.1-2.title" = "Прочитати гіди про документи";
-"roadmap.task.1-3.description" = "144, 117, 118, 143 — запам'ятайте";
+"roadmap.task.1-3.description" = "144, 117, 118, 143 — запам'ятай";
 "roadmap.task.1-3.title" = "Зберегти номери екстрених служб";
 "roadmap.task.1-4.description" = "Де реєструватись і куди звертатись";
 "roadmap.task.1-4.title" = "Знайти своє Gemeinde на карті";
@@ -1982,21 +1982,21 @@
 "roadmap.task.1-6.title" = "Перевірити пошту в поштовій скриньці";
 "roadmap.task.10-1.description" = "Культура, сусіди, Verein, звичаї";
 "roadmap.task.10-1.title" = "Вивчити гіди «Життя в Швейцарії»";
-"roadmap.task.10-2.description" = "Спорт, музика, хобі — знайдіть своє";
+"roadmap.task.10-2.description" = "Спорт, музика, хобі — знайди своє";
 "roadmap.task.10-2.title" = "Приєднатись до місцевого Verein";
 "roadmap.task.10-3.description" = "Швейцарська ментальність та суспільство";
 "roadmap.task.10-3.title" = "Вивчити гіди про інтеграцію";
 "roadmap.task.10-4.description" = "Плюс при натуралізації та знайомства";
 "roadmap.task.10-4.title" = "Стати волонтером у Швейцарії";
-"roadmap.task.10-5.description" = "Після отримання громадянства — ваше право";
+"roadmap.task.10-5.description" = "Після отримання громадянства — твоє право";
 "roadmap.task.10-5.title" = "Взяти участь у місцевому голосуванні";
-"roadmap.task.10-6.description" = "Подайте заявку в Gemeinde";
+"roadmap.task.10-6.description" = "Подай заявку в Gemeinde";
 "roadmap.task.10-6.title" = "Розпочати процес натуралізації";
-"roadmap.task.10-7.description" = "Надихніть тих, хто тільки починає";
+"roadmap.task.10-7.description" = "Надихни тих, хто тільки починає";
 "roadmap.task.10-7.title" = "Поділитись своєю історією";
 "roadmap.task.2-1.description" = "PostFinance, Neon або будь-який банк";
 "roadmap.task.2-1.title" = "Відкрити банківський рахунок";
-"roadmap.task.2-2.description" = "Prepaid або контракт — порівняйте";
+"roadmap.task.2-2.description" = "Prepaid або контракт — порівняй";
 "roadmap.task.2-2.title" = "Отримати швейцарську SIM-карту";
 "roadmap.task.2-3.description" = "Рахунки, картки, перекази в Швейцарії";
 "roadmap.task.2-3.title" = "Вивчити гіди про банківські послуги";
@@ -2012,7 +2012,7 @@
 "roadmap.task.3-2.title" = "Пройти чек-лист пошуку житла";
 "roadmap.task.3-3.description" = "Моделі HMO/Telmed, франшизи, субсидії";
 "roadmap.task.3-3.title" = "Вивчити гіди про страхування";
-"roadmap.task.3-4.description" = "Знайдіть найдешевшу пропозицію";
+"roadmap.task.3-4.description" = "Знайди найдешевшу пропозицію";
 "roadmap.task.3-4.title" = "Порівняти страховки на Comparis";
 "roadmap.task.3-5.description" = "Зареєструйтесь заздалегідь — черги до 4 тижнів";
 "roadmap.task.3-5.title" = "Знайти Hausarzt (сімейний лікар)";
@@ -2042,19 +2042,19 @@
 "roadmap.task.5-3.title" = "Вивчити гіди про інтеграцію";
 "roadmap.task.5-4.description" = "Безкоштовна мовна практика з носієм";
 "roadmap.task.5-4.title" = "Знайти Tandem-партнера";
-"roadmap.task.5-5.description" = "Підтвердіть прогрес тестом на fide-info.ch";
+"roadmap.task.5-5.description" = "Підтверди прогрес тестом на fide-info.ch";
 "roadmap.task.5-5.title" = "Досягти рівня A2 або вище";
 "roadmap.task.5-6.description" = "Найкращий спосіб познайомитись зі швейцарцями";
 "roadmap.task.5-6.title" = "Приєднатись до місцевого клубу або Verein";
 "roadmap.task.6-1.description" = "Економія ~2 100 CHF на податках на рік";
 "roadmap.task.6-1.title" = "Відкрити рахунок Säule 3a";
-"roadmap.task.6-2.description" = "Запитайте виписку у роботодавця";
+"roadmap.task.6-2.description" = "Запитай виписку у роботодавця";
 "roadmap.task.6-2.title" = "Перевірити свій Pensionskasse (Säule 2)";
 "roadmap.task.6-3.description" = "Déclaration, Steuern, 3a — все разом";
 "roadmap.task.6-3.title" = "Вивчити гіди про фінанси";
 "roadmap.task.6-4.description" = "Як і де відкрити, скільки вносити";
 "roadmap.task.6-4.title" = "Прочитати гід «3-й стовп»";
-"roadmap.task.6-5.description" = "Використайте всі відрахування";
+"roadmap.task.6-5.description" = "Використай всі відрахування";
 "roadmap.task.6-5.title" = "Подати першу податкову декларацію";
 "roadmap.task.6-6.description" = "Регулярні внески = фінансова звичка";
 "roadmap.task.6-6.title" = "Налаштувати автоматичний внесок в 3a";
@@ -2066,7 +2066,7 @@
 "roadmap.task.7-3.title" = "Вивчити гіди про транспорт";
 "roadmap.task.7-4.description" = "12 місяців — дедлайн для обміну";
 "roadmap.task.7-4.title" = "Обміняти водійські права";
-"roadmap.task.7-5.description" = "Що вигідніше для вашого маршруту";
+"roadmap.task.7-5.description" = "Що вигідніше для твого маршруту";
 "roadmap.task.7-5.title" = "Порахувати: GA чи Halbtax";
 "roadmap.task.7-6.description" = "Velopass або страхування від крадіжки";
 "roadmap.task.7-6.title" = "Зареєструвати велосипед";
@@ -2125,19 +2125,19 @@
 /* journey roadmap levels + tasks */
 "journey.roadmap.level.1.title" = "Базовий табір";
 "journey.roadmap.level.1.subtitle" = "Перші кроки в Швейцарії";
-"journey.roadmap.level.1.description" = "Реєстрація, документи та перші організаційні кроки. Ваш старт у новій країні.";
+"journey.roadmap.level.1.description" = "Реєстрація, документи та перші організаційні кроки. Твій старт у новій країні.";
 "journey.roadmap.level.1.estimated_days" = "1–7 днів";
 "journey.roadmap.level.1.tip.1" = "Зареєструйтесь в Gemeinde протягом 14 днів після прибуття";
-"journey.roadmap.level.1.tip.2" = "Візьміть з собою всі оригінали документів";
-"journey.roadmap.level.1.tip.3" = "Зробіть фото і скани паспорта та дозволу на проживання";
+"journey.roadmap.level.1.tip.2" = "Візьми з собою всі оригінали документів";
+"journey.roadmap.level.1.tip.3" = "Зроби фото і скани паспорта та дозволу на проживання";
 "journey.roadmap.level.1.premium_tip.1" = "🎯 Найкращий час для реєстрації: вівторок–четвер зранку";
-"journey.roadmap.level.1.premium_tip.2" = "📍 Уникайте понеділків — найбільші черги";
+"journey.roadmap.level.1.premium_tip.2" = "📍 Уникай понеділків — найбільші черги";
 "journey.roadmap.task.1-1.title" = "Пройти чек-лист «Перші кроки»";
 "journey.roadmap.task.1-1.description" = "Реєстрація, банк, страховка — базовий старт";
 "journey.roadmap.task.1-2.title" = "Прочитати гіди про документи";
 "journey.roadmap.task.1-2.description" = "Anmeldung, Ausweis S, дозволи";
 "journey.roadmap.task.1-3.title" = "Зберегти номери екстрених служб";
-"journey.roadmap.task.1-3.description" = "144, 117, 118, 143 — запам'ятайте";
+"journey.roadmap.task.1-3.description" = "144, 117, 118, 143 — запам'ятай";
 "journey.roadmap.task.1-4.title" = "Знайти своє Gemeinde на карті";
 "journey.roadmap.task.1-4.description" = "Де реєструватись і куди звертатись";
 "journey.roadmap.task.1-5.title" = "Прочитати гіди про екстрені ситуації";
@@ -2156,7 +2156,7 @@
 "journey.roadmap.task.2-1.title" = "Відкрити банківський рахунок";
 "journey.roadmap.task.2-1.description" = "PostFinance, Neon або будь-який банк";
 "journey.roadmap.task.2-2.title" = "Отримати швейцарську SIM-карту";
-"journey.roadmap.task.2-2.description" = "Prepaid або контракт — порівняйте";
+"journey.roadmap.task.2-2.description" = "Prepaid або контракт — порівняй";
 "journey.roadmap.task.2-3.title" = "Вивчити гіди про банківські послуги";
 "journey.roadmap.task.2-3.description" = "Рахунки, картки, перекази в Швейцарії";
 "journey.roadmap.task.2-4.title" = "Встановити TWINT або Paymit";
@@ -2181,7 +2181,7 @@
 "journey.roadmap.task.3-3.title" = "Вивчити гіди про страхування";
 "journey.roadmap.task.3-3.description" = "Моделі HMO/Telmed, франшизи, субсидії";
 "journey.roadmap.task.3-4.title" = "Порівняти страховки на Comparis";
-"journey.roadmap.task.3-4.description" = "Знайдіть найдешевшу пропозицію";
+"journey.roadmap.task.3-4.description" = "Знайди найдешевшу пропозицію";
 "journey.roadmap.task.3-5.title" = "Знайти Hausarzt (сімейний лікар)";
 "journey.roadmap.task.3-5.description" = "Зареєструйтесь заздалегідь — черги до 4 тижнів";
 "journey.roadmap.task.3-6.title" = "Вивчити гіди про житло";
@@ -2215,10 +2215,10 @@
 "journey.roadmap.level.5.subtitle" = "Мова, освіта та інтеграція";
 "journey.roadmap.level.5.description" = "Мовні курси, рівень B1, інтеграційні програми та соціальні зв'язки.";
 "journey.roadmap.level.5.estimated_days" = "3–6 місяців";
-"journey.roadmap.level.5.tip.1" = "Безкоштовні або субсидовані курси від кантону — запитайте в Gemeinde";
+"journey.roadmap.level.5.tip.1" = "Безкоштовні або субсидовані курси від кантону — запитай в Gemeinde";
 "journey.roadmap.level.5.tip.2" = "Рівень B1 — мінімум для більшості робіт і натуралізації";
 "journey.roadmap.level.5.tip.3" = "fide — офіційна платформа мовних курсів для інтеграції";
-"journey.roadmap.level.5.premium_tip.1" = "🎓 Список акредитованих мовних шкіл у вашому кантоні";
+"journey.roadmap.level.5.premium_tip.1" = "🎓 Список акредитованих мовних шкіл у твоєму кантоні";
 "journey.roadmap.level.5.premium_tip.2" = "💡 Tandem-партнери: безкоштовна практика з носієм мови";
 "journey.roadmap.task.5-1.title" = "Записатись на мовні курси";
 "journey.roadmap.task.5-1.description" = "Канти часто субсидують — дізнайтесь в Gemeinde";
@@ -2229,7 +2229,7 @@
 "journey.roadmap.task.5-4.title" = "Знайти Tandem-партнера";
 "journey.roadmap.task.5-4.description" = "Безкоштовна мовна практика з носієм";
 "journey.roadmap.task.5-5.title" = "Досягти рівня A2 або вище";
-"journey.roadmap.task.5-5.description" = "Підтвердіть прогрес тестом на fide-info.ch";
+"journey.roadmap.task.5-5.description" = "Підтверди прогрес тестом на fide-info.ch";
 "journey.roadmap.task.5-6.title" = "Приєднатись до місцевого клубу або Verein";
 "journey.roadmap.task.5-6.description" = "Найкращий спосіб познайомитись зі швейцарцями";
 "journey.roadmap.level.6.title" = "Високогір'я";
@@ -2244,13 +2244,13 @@
 "journey.roadmap.task.6-1.title" = "Відкрити рахунок Säule 3a";
 "journey.roadmap.task.6-1.description" = "Економія ~2 100 CHF на податках на рік";
 "journey.roadmap.task.6-2.title" = "Перевірити свій Pensionskasse (Säule 2)";
-"journey.roadmap.task.6-2.description" = "Запитайте виписку у роботодавця";
+"journey.roadmap.task.6-2.description" = "Запитай виписку у роботодавця";
 "journey.roadmap.task.6-3.title" = "Вивчити гіди про фінанси";
 "journey.roadmap.task.6-3.description" = "Déclaration, Steuern, 3a — все разом";
 "journey.roadmap.task.6-4.title" = "Прочитати гід «3-й стовп»";
 "journey.roadmap.task.6-4.description" = "Як і де відкрити, скільки вносити";
 "journey.roadmap.task.6-5.title" = "Подати першу податкову декларацію";
-"journey.roadmap.task.6-5.description" = "Використайте всі відрахування";
+"journey.roadmap.task.6-5.description" = "Використай всі відрахування";
 "journey.roadmap.task.6-6.title" = "Налаштувати автоматичний внесок в 3a";
 "journey.roadmap.task.6-6.description" = "Регулярні внески = фінансова звичка";
 "journey.roadmap.level.7.title" = "Льодовик";
@@ -2271,7 +2271,7 @@
 "journey.roadmap.task.7-4.title" = "Обміняти водійські права";
 "journey.roadmap.task.7-4.description" = "12 місяців — дедлайн для обміну";
 "journey.roadmap.task.7-5.title" = "Порахувати: GA чи Halbtax";
-"journey.roadmap.task.7-5.description" = "Що вигідніше для вашого маршруту";
+"journey.roadmap.task.7-5.description" = "Що вигідніше для твого маршруту";
 "journey.roadmap.task.7-6.title" = "Зареєструвати велосипед";
 "journey.roadmap.task.7-6.description" = "Velopass або страхування від крадіжки";
 "journey.roadmap.level.8.title" = "Гірський хребет";
@@ -2279,7 +2279,7 @@
 "journey.roadmap.level.8.description" = "Возз'єднання сім'ї, школа для дітей, Kinderzulagen та глибше розуміння медицини.";
 "journey.roadmap.level.8.estimated_days" = "2–6 місяців";
 "journey.roadmap.level.8.tip.1" = "Школа безкоштовна та обов'язкова з 4–6 років";
-"journey.roadmap.level.8.tip.2" = "Kinderzulagen — 200–300 CHF/місяць на дитину — подавайте через роботодавця";
+"journey.roadmap.level.8.tip.2" = "Kinderzulagen — 200–300 CHF/місяць на дитину — подавай через роботодавця";
 "journey.roadmap.level.8.tip.3" = "Лікар за направленням (HMO/Telmed) — дешевше і правильніше";
 "journey.roadmap.level.8.premium_tip.1" = "📚 Рейтинг шкіл по районах та кантонах";
 "journey.roadmap.level.8.premium_tip.2" = "👨‍👩‍👧 Покроковий гід возз'єднання сім'ї з документами";
@@ -2322,32 +2322,32 @@
 "journey.roadmap.task.9-7.description" = "Крок до постійного проживання";
 "journey.roadmap.level.10.title" = "Вершина";
 "journey.roadmap.level.10.subtitle" = "Повна інтеграція";
-"journey.roadmap.level.10.description" = "Ви — частина Швейцарії. Швейцарська культура, Verein, волонтерство та громадянство.";
+"journey.roadmap.level.10.description" = "Ти — частина Швейцарії. Швейцарська культура, Verein, волонтерство та громадянство.";
 "journey.roadmap.level.10.estimated_days" = "Постійно";
 "journey.roadmap.level.10.tip.1" = "Verein (клуб) — найкращий спосіб познайомитись зі швейцарцями";
 "journey.roadmap.level.10.tip.2" = "Волонтерство зараховується в анкеті при натуралізації";
-"journey.roadmap.level.10.tip.3" = "Діліться своїм досвідом — надихайте нових мігрантів";
+"journey.roadmap.level.10.tip.3" = "Ділися своїм досвідом — надихай нових мігрантів";
 "journey.roadmap.level.10.premium_tip.1" = "🤝 Нетворкінг події для українців у Швейцарії";
 "journey.roadmap.level.10.premium_tip.2" = "🏆 Ексклюзивна спільнота тих, хто пройшов весь шлях";
 "journey.roadmap.task.10-1.title" = "Вивчити гіди «Життя в Швейцарії»";
 "journey.roadmap.task.10-1.description" = "Культура, сусіди, Verein, звичаї";
 "journey.roadmap.task.10-2.title" = "Приєднатись до місцевого Verein";
-"journey.roadmap.task.10-2.description" = "Спорт, музика, хобі — знайдіть своє";
+"journey.roadmap.task.10-2.description" = "Спорт, музика, хобі — знайди своє";
 "journey.roadmap.task.10-3.title" = "Вивчити гіди про інтеграцію";
 "journey.roadmap.task.10-3.description" = "Швейцарська ментальність та суспільство";
 "journey.roadmap.task.10-4.title" = "Стати волонтером у Швейцарії";
 "journey.roadmap.task.10-4.description" = "Плюс при натуралізації та знайомства";
 "journey.roadmap.task.10-5.title" = "Взяти участь у місцевому голосуванні";
-"journey.roadmap.task.10-5.description" = "Після отримання громадянства — ваше право";
+"journey.roadmap.task.10-5.description" = "Після отримання громадянства — твоє право";
 "journey.roadmap.task.10-6.title" = "Розпочати процес натуралізації";
-"journey.roadmap.task.10-6.description" = "Подайте заявку в Gemeinde";
+"journey.roadmap.task.10-6.description" = "Подай заявку в Gemeinde";
 "journey.roadmap.task.10-7.title" = "Поділитись своєю історією";
-"journey.roadmap.task.10-7.description" = "Надихніть тих, хто тільки починає";
+"journey.roadmap.task.10-7.description" = "Надихни тих, хто тільки починає";
 "chat.listing.no_seller" = "Чати для цього оголошення поки недоступні — у продавця немає акаунта.";
 "chat.listing.unavailable" = "Чат недоступний";
-"chat.listing.verify_email" = "Підтвердіть email, щоб писати продавцям у Sweezy.";
+"chat.listing.verify_email" = "Підтверди email, щоб писати продавцям у Sweezy.";
 "chat.notification.title" = "Нове повідомлення";
-"chat.notification.body_fallback" = "У вас нове повідомлення в чаті.";
+"chat.notification.body_fallback" = "У тебе нове повідомлення в чаті.";
 "settings.edit_profile.nav_title" = "Профіль";
 
 /* Swiss Discovery */
@@ -2369,7 +2369,7 @@
 "swiss.discovery.filter.family" = "З дітьми";
 "swiss.discovery.filter.easy" = "Легкий маршрут";
 "swiss.discovery.empty.title" = "Нічого не знайдено";
-"swiss.discovery.empty.subtitle" = "Змініть фільтр, запит або перегляньте всі місця.";
+"swiss.discovery.empty.subtitle" = "Зміни фільтр, запит або переглянь всі місця.";
 "swiss.discovery.empty.reset" = "Показати все";
 "swiss.discovery.source_footer" = "Матеріали підготовлено за офіційними сторінками Switzerland Tourism. Перевірено %@.";
 "swiss.discovery.detail.why" = "Чому варто поїхати";
@@ -2380,12 +2380,12 @@
 "swiss.discovery.detail.verified" = "Switzerland Tourism · перевірено %@";
 "swiss.discovery.detail.mark_visited" = "Позначити як відвідане";
 "swiss.discovery.detail.visited" = "Відвідано";
-"swiss.discovery.detail.illustration_note" = "Зображення створено спеціально для Sweezy. Актуальні умови перевіряйте в офіційному джерелі.";
+"swiss.discovery.detail.illustration_note" = "Зображення створено спеціально для Sweezy. Актуальні умови перевіряй в офіційному джерелі.";
 
 "swiss.discovery.aletsch.title" = "Великий Алечський льодовик";
 "swiss.discovery.aletsch.region" = "Вале · Алеч-Арена";
-"swiss.discovery.aletsch.summary" = "Побачте найдовший льодовик Альп із панорамного майданчика Eggishorn і пройдіться високогірними селами без автомобілів.";
-"swiss.discovery.aletsch.tip" = "Підіймайтеся вранці: видимість краща, а на оглядових майданчиках менше людей. Перед виїздом перевірте роботу канатних доріг.";
+"swiss.discovery.aletsch.summary" = "Побачте найдовший льодовик Альп із панорамного майданчика Eggishorn і пройдися високогірними селами без автомобілів.";
+"swiss.discovery.aletsch.tip" = "Підіймайся вранці: видимість краща, а на оглядових майданчиках менше людей. Перед виїздом перевір роботу канатних доріг.";
 "swiss.discovery.aletsch.season" = "Червень — жовтень";
 "swiss.discovery.aletsch.duration" = "Пів дня";
 "swiss.discovery.aletsch.route" = "Поїзд до Fiesch, далі канатна дорога до Eggishorn і коротка панорамна прогулянка.";
@@ -2393,7 +2393,7 @@
 "swiss.discovery.lavaux.title" = "Виноградники Лаво";
 "swiss.discovery.lavaux.region" = "Во · Женевське озеро";
 "swiss.discovery.lavaux.summary" = "Терасні виноградники UNESCO спускаються до Женевського озера й відкривають один із найтепліших краєвидів Швейцарії.";
-"swiss.discovery.lavaux.tip" = "Оберіть одну ділянку маршруту між виноробними селами та повертайтеся поїздом. Улітку візьміть воду й захист від сонця.";
+"swiss.discovery.lavaux.tip" = "Обери одну ділянку маршруту між виноробними селами та повертайся поїздом. Улітку візьми воду й захист від сонця.";
 "swiss.discovery.lavaux.season" = "Травень — жовтень";
 "swiss.discovery.lavaux.duration" = "2–4 години";
 "swiss.discovery.lavaux.route" = "Поїзд до Cully або Rivaz, далі пішки терасами. Маршрут легко скоротити завдяки станціям уздовж озера.";
@@ -2401,7 +2401,7 @@
 "swiss.discovery.creux.title" = "Creux du Van";
 "swiss.discovery.creux.region" = "Невшатель · Юра";
 "swiss.discovery.creux.summary" = "Природний скельний амфітеатр завширшки близько 1,4 км із вертикальними стінами та диким ландшафтом Юри.";
-"swiss.discovery.creux.tip" = "Погода на плато змінюється швидко. Взувайте трекінгове взуття, не підходьте до краю в тумані й не годуйте диких тварин.";
+"swiss.discovery.creux.tip" = "Погода на плато змінюється швидко. Взувай трекінгове взуття, не підходь до краю в тумані й не годуй диких тварин.";
 "swiss.discovery.creux.season" = "Травень — жовтень";
 "swiss.discovery.creux.duration" = "4–5 годин";
 "swiss.discovery.creux.route" = "Круговий похід від Noiraigue. Маршрут гірський і не підходить для безбар’єрної прогулянки.";
@@ -2409,7 +2409,7 @@
 "swiss.discovery.rhine.title" = "Рейнський водоспад";
 "swiss.discovery.rhine.region" = "Шаффгаузен · Нойгаузен";
 "swiss.discovery.rhine.summary" = "Найпотужніший водоспад Європи: оглядові майданчики підводять близько до води, а човни показують його знизу.";
-"swiss.discovery.rhine.tip" = "Приїжджайте рано або ближче до вечора. Човни працюють сезонно, тому розклад і рівень води перевіряйте перед поїздкою.";
+"swiss.discovery.rhine.tip" = "Приїжджай рано або ближче до вечора. Човни працюють сезонно, тому розклад і рівень води перевіряй перед поїздкою.";
 "swiss.discovery.rhine.season" = "Цілий рік";
 "swiss.discovery.rhine.duration" = "1–3 години";
 "swiss.discovery.rhine.route" = "Поїзд до Schloss Laufen am Rheinfall або Neuhausen Rheinfall. Частина оглядових зон має полегшений доступ.";
@@ -2417,7 +2417,7 @@
 "swiss.discovery.oeschinen.title" = "Озеро Ешинен";
 "swiss.discovery.oeschinen.region" = "Бернський Оберланд · Кандерштег";
 "swiss.discovery.oeschinen.summary" = "Бірюзове альпійське озеро під скелями Blüemlisalp — для спокійної прогулянки, пікніка або гірського маршруту.";
-"swiss.discovery.oeschinen.tip" = "У популярні дні бронюйте час підйому на гондолі. Купання залежить від температури, а дрони в охоронній зоні обмежені.";
+"swiss.discovery.oeschinen.tip" = "У популярні дні бронюй час підйому на гондолі. Купання залежить від температури, а дрони в охоронній зоні обмежені.";
 "swiss.discovery.oeschinen.season" = "Цілий рік";
 "swiss.discovery.oeschinen.duration" = "Пів дня";
 "swiss.discovery.oeschinen.route" = "Гондола з Kandersteg, потім приблизно 25–30 хвилин пішки. Від верхньої станції є зручний широкий шлях.";
@@ -2425,7 +2425,7 @@
 "swiss.discovery.ruinaulta.title" = "Ущелина Ruinaulta";
 "swiss.discovery.ruinaulta.region" = "Граубюнден · Флімс";
 "swiss.discovery.ruinaulta.summary" = "Білі скелі, бірюзовий Передній Рейн і червоні поїзди Ретійської залізниці створюють швейцарський «Гранд-Каньйон».";
-"swiss.discovery.ruinaulta.tip" = "Для легкого дня поєднайте оглядовий майданчик Il Spir із поїздом через ущелину. Для походу перевірте стан стежок.";
+"swiss.discovery.ruinaulta.tip" = "Для легкого дня поєднай оглядовий майданчик Il Spir із поїздом через ущелину. Для походу перевір стан стежок.";
 "swiss.discovery.ruinaulta.season" = "Цілий рік";
 "swiss.discovery.ruinaulta.duration" = "2–5 годин";
 "swiss.discovery.ruinaulta.route" = "Автобус до Flims Waldhaus і прогулянка до Il Spir або панорамна поїздка залізницею вздовж Рейну.";
@@ -2433,7 +2433,7 @@
 "swiss.discovery.generoso.title" = "Monte Generoso";
 "swiss.discovery.generoso.region" = "Тічино · Мендрізіо";
 "swiss.discovery.generoso.summary" = "Зубчаста залізниця веде на висоту 1704 м до Fiore di Pietra та панорами озер, Альп і Північної Італії.";
-"swiss.discovery.generoso.tip" = "Перевірте прогноз на вершині та сезонний розклад поїзда. Навіть у теплий день нагорі може бути вітряно.";
+"swiss.discovery.generoso.tip" = "Перевір прогноз на вершині та сезонний розклад поїзда. Навіть у теплий день нагорі може бути вітряно.";
 "swiss.discovery.generoso.season" = "Весна — осінь";
 "swiss.discovery.generoso.duration" = "Пів дня";
 "swiss.discovery.generoso.route" = "Зубчастий поїзд із Capolago до вершини. На місці є короткі прогулянки та довші гірські стежки.";
@@ -2441,7 +2441,7 @@
 "swiss.discovery.st_gallen.title" = "Абатський квартал Санкт-Галлена";
 "swiss.discovery.st_gallen.region" = "Санкт-Галлен · SG";
 "swiss.discovery.st_gallen.summary" = "Ансамбль UNESCO з бароковим собором і однією з найстаріших бібліотек світу — культурний маршрут у центрі міста.";
-"swiss.discovery.st_gallen.tip" = "Перевірте години роботи бібліотеки та можливі сезонні закриття. У залах діють правила щодо фото й захисного взуття.";
+"swiss.discovery.st_gallen.tip" = "Перевір години роботи бібліотеки та можливі сезонні закриття. У залах діють правила щодо фото й захисного взуття.";
 "swiss.discovery.st_gallen.season" = "Цілий рік";
 "swiss.discovery.st_gallen.duration" = "1–2 години";
 "swiss.discovery.st_gallen.route" = "Коротка прогулянка від вокзалу St. Gallen через старе місто до собору й Abbey Library.";
@@ -2449,28 +2449,28 @@
 "swiss.discovery.matterhorn.title" = "Маттергорн";
 "swiss.discovery.matterhorn.region" = "Церматт · Вале";
 "swiss.discovery.matterhorn.summary" = "Символ Швейцарії заввишки 4478 м над Церматтом без автомобілів, із класичними краєвидами з Gornergrat і Sunnegga.";
-"swiss.discovery.matterhorn.tip" = "Перевірте гірський прогноз і вирушайте рано. Видимість та умови можуть швидко змінитися.";
+"swiss.discovery.matterhorn.tip" = "Перевір гірський прогноз і вирушай рано. Видимість та умови можуть швидко змінитися.";
 "swiss.discovery.matterhorn.season" = "Цілий рік";
 "swiss.discovery.matterhorn.duration" = "Цілий день";
-"swiss.discovery.matterhorn.route" = "Доїдьте до Церматта, підніміться залізницею Gornergrat і пройдіть маркованим панорамним маршрутом.";
+"swiss.discovery.matterhorn.route" = "Доїдь до Церматта, піднімися залізницею Gornergrat і пройди маркованим панорамним маршрутом.";
 "swiss.discovery.jungfraujoch.title" = "Юнгфрауйох — вершина Європи";
 "swiss.discovery.jungfraujoch.region" = "Бернський Оберланд";
 "swiss.discovery.jungfraujoch.summary" = "Найвища залізнична станція Європи на 3454 м із видом на льодовик, терасою Sphinx та Крижаним палацом.";
-"swiss.discovery.jungfraujoch.tip" = "З травня до серпня бронюйте місце та беріть теплий одяг навіть улітку. Враховуйте висоту.";
+"swiss.discovery.jungfraujoch.tip" = "З травня до серпня бронюй місце та бери теплий одяг навіть улітку. Враховуй висоту.";
 "swiss.discovery.jungfraujoch.season" = "Цілий рік";
 "swiss.discovery.jungfraujoch.duration" = "Цілий день";
 "swiss.discovery.jungfraujoch.route" = "Grindelwald Terminal → Eiger Express → Eigergletscher → Jungfraujoch.";
 "swiss.discovery.bern.title" = "Старе місто Берна";
 "swiss.discovery.bern.region" = "Берн · BE";
 "swiss.discovery.bern.summary" = "Старе місто UNESCO із шістьма кілометрами аркад, Zytglogge, собором і краєвидами на Ааре.";
-"swiss.discovery.bern.tip" = "Почніть у Rosengarten, пройдіть старим містом і завершіть біля BärenPark над Ааре.";
+"swiss.discovery.bern.tip" = "Почни у Rosengarten, пройди старим містом і заверши біля BärenPark над Ааре.";
 "swiss.discovery.bern.season" = "Цілий рік";
 "swiss.discovery.bern.duration" = "Пів дня або день";
 "swiss.discovery.bern.route" = "Вокзал Берна → Bundesplatz → Zytglogge → собор → BärenPark.";
 "swiss.discovery.rigi.title" = "Гора Рігі";
 "swiss.discovery.rigi.region" = "Центральна Швейцарія";
 "swiss.discovery.rigi.summary" = "«Королева гір» між трьома озерами: корабель, зубчаста залізниця та 120 км пішохідних маршрутів.";
-"swiss.discovery.rigi.tip" = "Складіть круговий маршрут із кораблем і поїздом та перевірте гірський розклад перед виїздом.";
+"swiss.discovery.rigi.tip" = "Склади круговий маршрут із кораблем і поїздом та перевір гірський розклад перед виїздом.";
 "swiss.discovery.rigi.season" = "Цілий рік";
 "swiss.discovery.rigi.duration" = "Пів дня або день";
 "swiss.discovery.rigi.route" = "Люцерн → корабель до Vitznau → зубчаста залізниця до Rigi Kulm.";
@@ -2491,7 +2491,7 @@
 "swiss.discovery.zurich.region" = "Цюрих · ZH";
 "swiss.discovery.zurich.summary" = "Озеро, старе місто, музеї та один із найсильніших інноваційних центрів Європи — усе поєднано швидким транспортом.";
 "swiss.discovery.zurich.details" = "Цюрих легко досліджувати пішки: від головного вокзалу маршрут веде Bahnhofstrasse до Lindenhof, старого міста, набережної Ліммату й озера. Поруч розташовані Grossmünster, Kunsthaus, Zürich-West і десятки просторів для технологій, дизайну та підприємництва.";
-"swiss.discovery.zurich.tip" = "Поєднайте старе місто вранці, Zürich-West після обіду й озеро ввечері. Денний квиток ZVV часто вигідніший за окремі поїздки.";
+"swiss.discovery.zurich.tip" = "Поєднай старе місто вранці, Zürich-West після обіду й озеро ввечері. Денний квиток ZVV часто вигідніший за окремі поїздки.";
 "swiss.discovery.zurich.season" = "Цілий рік";
 "swiss.discovery.zurich.duration" = "Цілий день";
 "swiss.discovery.zurich.route" = "Zürich HB → Bahnhofstrasse → Lindenhof → Grossmünster → Bellevue → набережна озера.";
@@ -2499,7 +2499,7 @@
 "swiss.discovery.geneva.region" = "Женева · GE";
 "swiss.discovery.geneva.summary" = "Місто дипломатії на березі озера: Jet d’Eau, старе місто, ООН, Червоний Хрест і міжнародна атмосфера.";
 "swiss.discovery.geneva.details" = "Женева поєднує набережні з Jet d’Eau, історичний центр навколо собору Saint-Pierre та міжнародний квартал із Palais des Nations. Музеї, CERN, годинникова спадщина й близькість французьких Альп роблять місто корисним і для відпочинку, і для ділової подорожі.";
-"swiss.discovery.geneva.tip" = "Робота Jet d’Eau залежить від погоди. Для екскурсій до ООН або CERN перевірте бронювання й документи заздалегідь.";
+"swiss.discovery.geneva.tip" = "Робота Jet d’Eau залежить від погоди. Для екскурсій до ООН або CERN перевір бронювання й документи заздалегідь.";
 "swiss.discovery.geneva.season" = "Цілий рік";
 "swiss.discovery.geneva.duration" = "Цілий день";
 "swiss.discovery.geneva.route" = "Gare Cornavin → озеро → Jet d’Eau → старе місто → трамвай до Nations.";
@@ -2507,7 +2507,7 @@
 "swiss.discovery.lucerne.region" = "Люцерн · LU";
 "swiss.discovery.lucerne.summary" = "Капельбрюкке, старе місто, Люцернське озеро й гори Пілатус та Рігі в одному компактному маршруті.";
 "swiss.discovery.lucerne.details" = "Люцерн зручно починати з вокзалу: поруч KKL, набережна, Капельбрюкке й розписані фасади старого міста. З пристані можна продовжити день кораблем до Vitznau або Alpnachstad і піднятися на Рігі чи Пілатус.";
-"swiss.discovery.lucerne.tip" = "Для кругового маршруту звірте розклад кораблів і гірських залізниць. У ясну погоду залиште другу половину дня для вершини.";
+"swiss.discovery.lucerne.tip" = "Для кругового маршруту звір розклад кораблів і гірських залізниць. У ясну погоду залиш другу половину дня для вершини.";
 "swiss.discovery.lucerne.season" = "Цілий рік";
 "swiss.discovery.lucerne.duration" = "Пів дня або день";
 "swiss.discovery.lucerne.route" = "Вокзал → KKL → Капельбрюкке → старе місто → Löwendenkmal → набережна.";
@@ -2515,7 +2515,7 @@
 "swiss.discovery.basel.region" = "Базель · BS";
 "swiss.discovery.basel.summary" = "Столиця мистецтва на Рейні з музеями світового рівня, сучасною архітектурою та живим старим містом.";
 "swiss.discovery.basel.details" = "Базель об’єднує Kunstmuseum, Fondation Beyeler, ярмарки Messe Basel і архітектуру міжнародних бюро. Між Rathaus, собором і набережною Рейну легко побудувати пішохідний маршрут, а пором через річку працює лише на течії.";
-"swiss.discovery.basel.tip" = "Перевірте дні роботи музеїв і комбіновані квитки. Купайтеся в Рейні лише на офіційних ділянках і за безпечних умов.";
+"swiss.discovery.basel.tip" = "Перевір дні роботи музеїв і комбіновані квитки. Купайся в Рейні лише на офіційних ділянках і за безпечних умов.";
 "swiss.discovery.basel.season" = "Цілий рік";
 "swiss.discovery.basel.duration" = "Цілий день";
 "swiss.discovery.basel.route" = "Barfüsserplatz → Rathaus → Münster → Рейн → музейний квартал.";
@@ -2523,7 +2523,7 @@
 "swiss.discovery.lausanne.region" = "Во · VD";
 "swiss.discovery.lausanne.summary" = "Місто на пагорбах із готичним собором, Олімпійським музеєм, набережною Ouchy та видом на Альпи.";
 "swiss.discovery.lausanne.details" = "Лозанна піднімається від озера до середньовічного центру, тому метро M2 зручно поєднує Ouchy, вокзал і собор. Місто відоме Олімпійським музеєм, університетами, стартапами й близькістю виноградників Лаво.";
-"swiss.discovery.lausanne.tip" = "Рельєф крутий: спускайтеся пішки, а вгору користуйтеся метро. Денний транспортний квиток спростить маршрут.";
+"swiss.discovery.lausanne.tip" = "Рельєф крутий: спускайся пішки, а вгору користуйся метро. Денний транспортний квиток спростить маршрут.";
 "swiss.discovery.lausanne.season" = "Цілий рік";
 "swiss.discovery.lausanne.duration" = "Цілий день";
 "swiss.discovery.lausanne.route" = "Собор → Place de la Palud → метро M2 → Ouchy → Олімпійський музей.";
@@ -2531,7 +2531,7 @@
 "swiss.discovery.montreux.region" = "Во · Женевське озеро";
 "swiss.discovery.montreux.summary" = "Пальмова набережна, замок Шийон, музична історія й альпійські краєвиди Швейцарської Рив’єри.";
 "swiss.discovery.montreux.details" = "Монтре простягається вздовж озера між садами, Belle Époque готелями та концертними майданчиками. Прогулянку легко продовжити до Château de Chillon, виноградників Лаво або панорамної залізниці Rochers-de-Naye.";
-"swiss.discovery.montreux.tip" = "Поєднайте набережну із замком Шийон. Під час фестивалів бронюйте транспорт і житло раніше.";
+"swiss.discovery.montreux.tip" = "Поєднай набережну із замком Шийон. Під час фестивалів бронюй транспорт і житло раніше.";
 "swiss.discovery.montreux.season" = "Цілий рік";
 "swiss.discovery.montreux.duration" = "Пів дня або день";
 "swiss.discovery.montreux.route" = "Вокзал → набережна → пам’ятник Freddie Mercury → корабель або автобус до Château de Chillon.";
@@ -2539,7 +2539,7 @@
 "swiss.discovery.lugano.region" = "Тічино · TI";
 "swiss.discovery.lugano.summary" = "Середземноморська атмосфера, озеро, італійська архітектура та панорами Monte Brè і San Salvatore.";
 "swiss.discovery.lugano.details" = "Лугано поєднує Piazza della Riforma, парк Ciani, культурний центр LAC і довгу озерну набережну. Фунікулери на Monte Brè та San Salvatore відкривають легкий доступ до панорамних стежок над містом.";
-"swiss.discovery.lugano.tip" = "Перевірте сезонний розклад кораблів і фунікулерів. Гості багатьох готелів отримують Ticino Ticket для транспорту.";
+"swiss.discovery.lugano.tip" = "Перевір сезонний розклад кораблів і фунікулерів. Гості багатьох готелів отримують Ticino Ticket для транспорту.";
 "swiss.discovery.lugano.season" = "Цілий рік";
 "swiss.discovery.lugano.duration" = "Цілий день";
 "swiss.discovery.lugano.route" = "Вокзал → Piazza della Riforma → LAC → парк Ciani → набережна.";
@@ -2547,7 +2547,7 @@
 "swiss.discovery.davos.region" = "Граубюнден · GR";
 "swiss.discovery.davos.summary" = "Високогірне місто з озером, маршрутами Parsenn, історією конгресів і культурою на висоті 1560 метрів.";
 "swiss.discovery.davos.details" = "Давос відомий як альпійський курорт і міжнародний діловий центр. Канатні дороги ведуть до Parsenn і Jakobshorn, фунікулер — до Schatzalp, а музей Kirchner і озеро дають спокійні альтернативи гірським активностям.";
-"swiss.discovery.davos.tip" = "Враховуйте висоту й мінливу погоду. Перевірте гостьову картку, сезон роботи підйомників і стан стежок.";
+"swiss.discovery.davos.tip" = "Враховуй висоту й мінливу погоду. Перевір гостьову картку, сезон роботи підйомників і стан стежок.";
 "swiss.discovery.davos.season" = "Цілий рік";
 "swiss.discovery.davos.duration" = "Пів дня або день";
 "swiss.discovery.davos.route" = "Davos Platz → Kirchner Museum → Schatzalp або Davos Dorf → Parsenn.";
@@ -2555,7 +2555,7 @@
 "swiss.discovery.ascona.region" = "Тічино · Lago Maggiore";
 "swiss.discovery.ascona.summary" = "Кольорова набережна Lago Maggiore, старе місто, мистецька спадщина Monte Verità та близький Локарно.";
 "swiss.discovery.ascona.details" = "Аскона має майже середземноморський ритм: Piazza Giuseppe Motta виходить до озера, а вузькі вулиці ведуть до галерей і церков. Monte Verità розповідає історію художників і реформаторів, а кораблі з’єднують місто з островами Brissago.";
-"swiss.discovery.ascona.tip" = "У вихідні набережна людна. Перевірте розклад кораблів і приїжджайте раніше для спокійної прогулянки.";
+"swiss.discovery.ascona.tip" = "У вихідні набережна людна. Перевір розклад кораблів і приїжджай раніше для спокійної прогулянки.";
 "swiss.discovery.ascona.season" = "Березень — листопад";
 "swiss.discovery.ascona.duration" = "Пів дня";
 "swiss.discovery.ascona.route" = "Piazza Motta → старе місто → Monte Verità → корабель до островів Brissago.";
@@ -2563,7 +2563,7 @@
 "swiss.discovery.engadin.region" = "Граубюнден · GR";
 "swiss.discovery.engadin.summary" = "Високогірні озера, ретороманські села, Бернінська залізниця та маршрути навколо Санкт-Моріца.";
 "swiss.discovery.engadin.details" = "Долина Енгадін поєднує озера St. Moritz, Silvaplana й Sils із селами, прикрашеними сграфіто. Ретійська залізниця, Muottas Muragl, Zuoz і Бернінський маршрут дають багато форматів — від легкої панорами до повного дня в горах.";
-"swiss.discovery.engadin.tip" = "Висота відчувається навіть на легких маршрутах. Перевірте погоду, квитки RhB та гостьові транспортні пропозиції.";
+"swiss.discovery.engadin.tip" = "Висота відчувається навіть на легких маршрутах. Перевір погоду, квитки RhB та гостьові транспортні пропозиції.";
 "swiss.discovery.engadin.season" = "Цілий рік";
 "swiss.discovery.engadin.duration" = "Цілий день";
 "swiss.discovery.engadin.route" = "St. Moritz → озерна стежка → Muottas Muragl або поїзд RhB до Pontresina й Bernina.";
@@ -2575,11 +2575,11 @@
 "swiss.discovery.photos_count" = "%d фото";
 "swiss.discovery.reviews.title" = "Відгуки мандрівників";
 "swiss.discovery.reviews.count" = "%d відгуків";
-"swiss.discovery.reviews.empty" = "Відгуків ще немає. Поділіться першою корисною порадою.";
+"swiss.discovery.reviews.empty" = "Відгуків ще немає. Поділися першою корисною порадою.";
 "swiss.discovery.reviews.write" = "Залишити відгук";
 "swiss.discovery.reviews.edit" = "Редагувати свій відгук";
 "swiss.discovery.reviews.sign_in" = "Увійти, щоб залишити відгук";
-"swiss.discovery.reviews.rating" = "Ваша оцінка";
+"swiss.discovery.reviews.rating" = "Твоя оцінка";
 "swiss.discovery.reviews.comment" = "Що варто знати іншим мандрівникам?";
 "swiss.discovery.reviews.publish" = "Опублікувати відгук";
 "swiss.discovery.reviews.update" = "Зберегти зміни";
@@ -2588,8 +2588,8 @@
 "swiss.discovery.reviews.reported" = "Дякуємо. Ми перевіримо відгук.";
 "swiss.discovery.reviews.load_error" = "Не вдалося завантажити відгуки.";
 "swiss.discovery.reviews.retry" = "Спробувати ще";
-"swiss.discovery.reviews.validation" = "Оберіть 1–5 зірок і напишіть щонайменше 3 символи.";
-"swiss.discovery.reviews.delete_confirm.title" = "Видалити ваш відгук?";
+"swiss.discovery.reviews.validation" = "Обери 1–5 зірок і напиши щонайменше 3 символи.";
+"swiss.discovery.reviews.delete_confirm.title" = "Видалити твій відгук?";
 "swiss.discovery.reviews.delete_confirm.body" = "Цю дію неможливо скасувати.";
 "swiss.discovery.reviews.delete_confirm.action" = "Видалити";
 "swiss.discovery.reviews.cancel" = "Скасувати";
@@ -2598,7 +2598,7 @@
 "swiss.discovery.setting.city" = "Міста";
 "swiss.discovery.setting.mountain" = "Гори";
 "swiss.discovery.setting.lake" = "Біля озера";
-"swiss.discovery.collections.title" = "Оберіть свій ритм";
+"swiss.discovery.collections.title" = "Обери свій ритм";
 "swiss.discovery.all_places" = "Усі відкриття";
 "swiss.discovery.map_filter" = "Відкрий Швейцарію";
 "swiss.discovery.map_title" = "Місця Швейцарії";
@@ -2609,7 +2609,7 @@
 "swiss.discovery.interlaken.region" = "Бернське високогір’я · між двома озерами";
 "swiss.discovery.interlaken.summary" = "Місто між Тунським і Брієнцьким озерами — база для гірських маршрутів та спокійних прогулянок біля води.";
 "swiss.discovery.interlaken.details" = "Інтерлакен поєднує міську інфраструктуру з близькістю до Альп: від набережних і парку Höhematte легко перейти до поїздок у долини Лаутербруннен та Гріндельвальд. Місце зручне як одноденна зупинка, але найкраще працює як база на кілька днів: один день для озера, другий — для гірської залізниці, третій — для неквапливої прогулянки містом.";
-"swiss.discovery.interlaken.tip" = "Обирайте одне озеро та один гірський напрямок на день. Перевірте прогноз і розклад транспорту перед виїздом.";
+"swiss.discovery.interlaken.tip" = "Обирай одне озеро та один гірський напрямок на день. Перевір прогноз і розклад транспорту перед виїздом.";
 "swiss.discovery.interlaken.season" = "Цілий рік";
 "swiss.discovery.interlaken.duration" = "1–3 дні";
 "swiss.discovery.interlaken.route" = "Вокзал Interlaken Ost → Höhematte → набережна або поїзд у гірську долину";
@@ -2618,7 +2618,7 @@
 "swiss.discovery.crans_montana.region" = "Вале · сонячне альпійське плато";
 "swiss.discovery.crans_montana.summary" = "Панорамний курорт над долиною Рони з озерами, стежками, канатними дорогами та виноградниками.";
 "swiss.discovery.crans_montana.details" = "Кран-Монтана лежить на широкому сонячному плато й дає рідкісне поєднання курортної інфраструктури, відкритих альпійських панорам та коротких маршрутів без складної логістики. Влітку тут зручно комбінувати прогулянку навколо озер із підйомом канатною дорогою, а нижче за курортом — знайомство з виноробним Вале.";
-"swiss.discovery.crans_montana.tip" = "Почніть рано з підйому в гори, а після обіду залиште час для озера або виноградних сіл у долині.";
+"swiss.discovery.crans_montana.tip" = "Почни рано з підйому в гори, а після обіду залиш час для озера або виноградних сіл у долині.";
 "swiss.discovery.crans_montana.season" = "Цілий рік";
 "swiss.discovery.crans_montana.duration" = "1–2 дні";
 "swiss.discovery.crans_montana.route" = "Montana Gare → курортні озера → канатна дорога → панорамна стежка";
@@ -2627,7 +2627,7 @@
 "swiss.discovery.locarno.region" = "Тічино · озеро Маджоре";
 "swiss.discovery.locarno.summary" = "Пальми, історична Piazza Grande та швидкий підйом із озерної набережної до гірських оглядових майданчиків.";
 "swiss.discovery.locarno.details" = "Локарно має майже середземноморський характер: старе місто, аркади, набережна й сади легко поєднуються в одному пішому маршруті. Фунікулер веде до Мадонна-дель-Сассо, а далі канатні дороги відкривають панорами озера та передгір’я. Це вдалий старт для знайомства з Тічино без автомобіля.";
-"swiss.discovery.locarno.tip" = "Пройдіть старе місто вранці, підніміться до святині до обіду, а вечір залиште для набережної.";
+"swiss.discovery.locarno.tip" = "Пройди старе місто вранці, піднімися до святині до обіду, а вечір залиш для набережної.";
 "swiss.discovery.locarno.season" = "Весна — осінь";
 "swiss.discovery.locarno.duration" = "1–2 дні";
 "swiss.discovery.locarno.route" = "Piazza Grande → старе місто → Madonna del Sasso → набережна озера";
@@ -2636,7 +2636,7 @@
 "swiss.discovery.martigny.region" = "Вале · перехрестя альпійських маршрутів";
 "swiss.discovery.martigny.summary" = "Римська спадщина, мистецтво, виноградники та замок у компактному місті біля важливих альпійських перевалів.";
 "swiss.discovery.martigny.details" = "Мартіньї зберігає шари історії від римського амфітеатру до середньовічного Château de la Bâtiaz. Місто відоме культурними просторами й розташоване серед садів та виноградників у долині Рони. Звідси зручно продовжити маршрут до Сен-Моріса, Емоссона або перевалів у напрямку Франції та Італії.";
-"swiss.discovery.martigny.tip" = "Поєднайте амфітеатр і музей у першій половині дня, а ввечері підніміться до замку або виноградників.";
+"swiss.discovery.martigny.tip" = "Поєднай амфітеатр і музей у першій половині дня, а ввечері піднімися до замку або виноградників.";
 "swiss.discovery.martigny.season" = "Цілий рік";
 "swiss.discovery.martigny.duration" = "1 день";
 "swiss.discovery.martigny.route" = "Вокзал → історичний центр → римський амфітеатр → Château de la Bâtiaz";
@@ -2645,7 +2645,7 @@
 "swiss.discovery.flims_laax.region" = "Граубюнден · озера та Рейнська ущелина";
 "swiss.discovery.flims_laax.summary" = "Бірюзові лісові озера, високогірні стежки та сучасна курортна інфраструктура поруч із Ruinaulta.";
 "swiss.discovery.flims_laax.details" = "Регіон Флімс–Лаакс–Фалера дає кілька різних пейзажів на невеликій відстані: прозоре озеро Caumasee, лісові стежки, оглядові точки над Рейнською ущелиною та високогірні маршрути. Транспорт між селами дозволяє будувати кільцеві прогулянки й повертатися без автомобіля.";
-"swiss.discovery.flims_laax.tip" = "Для спокійного дня оберіть Caumasee та Il Spir. Високогірний маршрут плануйте окремо й перевіряйте роботу підйомників.";
+"swiss.discovery.flims_laax.tip" = "Для спокійного дня обери Caumasee та Il Spir. Високогірний маршрут плануй окремо й перевіряй роботу підйомників.";
 "swiss.discovery.flims_laax.season" = "Цілий рік";
 "swiss.discovery.flims_laax.duration" = "1–3 дні";
 "swiss.discovery.flims_laax.route" = "Flims Waldhaus → Caumasee → Conn → оглядовий майданчик Il Spir";
@@ -2654,7 +2654,7 @@
 "swiss.discovery.vaud.region" = "Женевське озеро · міста, виноградники та Юра";
 "swiss.discovery.vaud.summary" = "Від Лозанни й Моржа до озерних набережних, виноградників та спокійних маршрутів у передгір’ях Юри.";
 "swiss.discovery.vaud.details" = "Во — різноманітний регіон, де міська культура, озерні пейзажі та виноробні села з’єднані щільною мережею поїздів. Можна почати з ринку й набережної Моржа, продовжити до музеїв Лозанни або замків уздовж озера, а наступного дня вирушити в напрямку виноградників чи долини Жу.";
-"swiss.discovery.vaud.tip" = "Не намагайтеся охопити весь кантон за день: оберіть одну озерну лінію та одну культурну зупинку.";
+"swiss.discovery.vaud.tip" = "Не намагайся охопити весь кантон за день: обери одну озерну лінію та одну культурну зупинку.";
 "swiss.discovery.vaud.season" = "Цілий рік";
 "swiss.discovery.vaud.duration" = "2–4 дні";
 "swiss.discovery.vaud.route" = "Морж → озерна набережна → Лозанна або виноградні села регіону";
@@ -2663,7 +2663,7 @@
 "swiss.discovery.jura_lakes.region" = "Біль–Невшатель · озера, годинникарство та вапнякові схили";
 "swiss.discovery.jura_lakes.summary" = "Спокійний регіон трьох озер із виноградними берегами, історичними містами та природним амфітеатром Creux du Van.";
 "swiss.discovery.jura_lakes.details" = "Регіон об’єднує озера Біль, Невшатель і Муртен із двомовними містами, виноградниками та пішими маршрутами Юри. Тут легко скласти повільну подорож: човен або велосипед уздовж води, старе місто після обіду й окремий день для Creux du Van чи годинникарських долин.";
-"swiss.discovery.jura_lakes.tip" = "Для першої поїздки поєднайте один озерний маршрут із Невшателем. Creux du Van залиште на день зі стабільною погодою.";
+"swiss.discovery.jura_lakes.tip" = "Для першої поїздки поєднай один озерний маршрут із Невшателем. Creux du Van залиш на день зі стабільною погодою.";
 "swiss.discovery.jura_lakes.season" = "Весна — осінь";
 "swiss.discovery.jura_lakes.duration" = "2–3 дні";
 "swiss.discovery.jura_lakes.route" = "Біль → берег озера → Невшатель → окремий день у Creux du Van";
@@ -2672,7 +2672,7 @@
 "swiss.discovery.bern_region.region" = "Берн · Тунське озеро · Бернське високогір’я";
 "swiss.discovery.bern_region.summary" = "Старе місто Берна, бірюзові озера та долини біля Ейгера в одному з найрізноманітніших регіонів країни.";
 "swiss.discovery.bern_region.details" = "Бернський регіон дозволяє побачити одразу кілька образів Швейцарії: аркади столиці над Ааре, замки й набережні Тунського озера, а далі — гірські села та долини біля Ейгера. Завдяки залізниці маршрут легко будувати без автомобіля, але на кожну зону варто виділити окремий день.";
-"swiss.discovery.bern_region.tip" = "Проведіть день у Берні, день біля озера й щонайменше один день у високогір’ї. Не поєднуйте далекі точки в один маршрут.";
+"swiss.discovery.bern_region.tip" = "Проведи день у Берні, день біля озера й щонайменше один день у високогір’ї. Не поєднуй далекі точки в один маршрут.";
 "swiss.discovery.bern_region.season" = "Цілий рік";
 "swiss.discovery.bern_region.duration" = "3–5 днів";
 "swiss.discovery.bern_region.route" = "Берн → Тун або Шпіц → Інтерлакен → Гріндельвальд";
@@ -3148,7 +3148,7 @@
 "common.priority.low" = "Низький";
 "common.priority.medium" = "Середній";
 "marketplace.free" = "Безкоштовно";
-"Знайдіть потрібний сервіс швидше" = "Знайдіть потрібний сервіс швидше";
+"Знайдіть потрібний сервіс швидше" = "Знайди потрібний сервіс швидше";
 "Показуємо найближчі відкриті місця та корисні категорії без зайвого шуму." = "Показуємо найближчі відкриті місця та корисні категорії без зайвого шуму.";
 "Full-time" = "Повна зайнятість";
 "Part-time" = "Часткова зайнятість";
@@ -3174,7 +3174,7 @@
 "Ask Sweezy" = "Запитай Sweezy";
 "Basic Information" = "Основна інформація";
 "CAREER HUB" = "КАР’ЄРНИЙ ХАБ";
-"Calculate your potential benefits and subsidies in Switzerland" = "Розрахуйте можливі виплати й субсидії у Швейцарії";
+"Calculate your potential benefits and subsidies in Switzerland" = "Розрахуй можливі виплати й субсидії у Швейцарії";
 "Canton" = "Кантон";
 "Category" = "Категорія";
 "Closed" = "Зачинено";
@@ -3199,7 +3199,7 @@
 "Travel buddy" = "Компанія для подорожей";
 "Use Passcode" = "Використати код-пароль";
 "Weekly Digest" = "Тижневий огляд";
-"Your guide to life in Switzerland" = "Ваш помічник у житті у Швейцарії";
+"Your guide to life in Switzerland" = "Твій помічник у житті у Швейцарії";
 "Sweezy is designed to help Ukrainian refugees and other newcomers navigate life in Switzerland. We provide essential information, step-by-step guides, and useful tools to make your integration journey smoother." = "Sweezy допомагає українцям та іншим новоприбулим зорієнтуватися в житті у Швейцарії, Німеччині та Австрії. Тут є важлива інформація, покрокові гайди й корисні інструменти, щоб інтеграція була простішою.";
 "· Remote" = "· Віддалено";
 "← PASS   LIKE →" = "← ПРОПУСТИТИ   ПОДОБАЄТЬСЯ →";
@@ -3404,14 +3404,14 @@
 /* Deadlines & engagement notifications */
 "deadline.eyebrow" = "НЕ ПРОҐАВ ВАЖЛИВЕ";
 "deadline.title" = "Мої терміни";
-"deadline.subtitle" = "Дозвіл, паспорт, страховка, податки. Додай дату — нагадаємо за 30, 7 і 1 день.";
+"deadline.subtitle" = "Дозвіл, паспорт, страховка, податки. Додай дату, і ми нагадаємо завчасно.";
 "deadline.empty" = "Почни з дозволу на проживання — це те, що найлегше проґавити.";
 "deadline.add" = "Додати термін";
 "deadline.edit" = "Змінити термін";
 "deadline.save" = "Зберегти й нагадати";
 "deadline.delete" = "Видалити";
 "deadline.how_to" = "Як продовжити — офіційне джерело";
-"deadline.reminder_note" = "Нагадування приходять о 9:00 за 30, 7 і 1 день. Дати зберігаються лише на твоєму телефоні.";
+"deadline.reminder_note" = "Нагадування приходять о 9:00: про дозвіл і паспорт за кілька місяців, про решту за 30, 7 і 1 день. Дати зберігаються лише на твоєму телефоні.";
 "deadline.my_dates" = "Мої терміни";
 "deadline.home.empty" = "Додай дату дозволу — нагадаємо вчасно";
 "deadline.permit_title" = "Дозвіл %@";
@@ -3435,9 +3435,9 @@
 "deadline.hint.tax" = "Збери довідки про дохід і витрати. Якщо не встигаєш — попроси відстрочку до терміну.";
 "deadline.hint.driving_license" = "Українські права треба обміняти у визначений строк. Перевір правила свого кантону чи землі.";
 "deadline.hint.other" = "Відкрий Sweezy, щоб нічого не проґавити.";
-"deadline.push.expires_in" = "Через %@ днів закінчується: %@";
+"deadline.push.expires_in" = "Через %@ дн. закінчується: %@";
 "deadline.push.expires_tomorrow" = "Завтра закінчується: %@";
-"deadline.push.due_in" = "Через %@ днів: %@";
+"deadline.push.due_in" = "Через %@ дн.: %@";
 "deadline.push.due_tomorrow" = "Завтра: %@";
 "settings.notifications.topic.deadlines" = "Терміни документів";
 "settings.notifications.topic.deadlines_hint" = "За 30, 7 і 1 день до дати";
@@ -3608,7 +3608,7 @@
 "paywall.benefit.career" = "Відгук під кожну вакансію";
 "paywall.benefit.cv" = "CV без обмежень";
 "paywall.benefit.cv.text" = "Покращення, переклад і PDF";
-"paywall.benefit.discovery" = "Маршрути офлайн і план поїздок";
+"paywall.benefit.discovery" = "Карти офлайн і план поїздок";
 "paywall.benefit.discovery.text" = "Без ліміту збережених місць";
 "paywall.benefit.people" = "Більше в «Людях»";
 "paywall.benefit.people.text" = "Запити, фільтри й хто переглядав профіль";
@@ -3788,7 +3788,7 @@
 "office.ready_count" = "Готово %d з %d";
 "office.reset" = "Скинути";
 "office.section.documents" = "Що взяти";
-"office.documents_note" = "Типовий список. Точні вимоги дивіться в листі-запрошенні або на сайті установи.";
+"office.documents_note" = "Типовий список. Точні вимоги дивися в листі-запрошенні або на сайті установи.";
 "office.section.phrases" = "Що сказати";
 "office.section.tips" = "Поради";
 "office.source" = "Офіційне джерело";
@@ -3801,14 +3801,14 @@
 "office.visit.deadline_title" = "Візит: %@";
 "office.show_clerk" = "Показати працівнику";
 "services.title" = "Корисні сервіси";
-"services.subtitle" = "Офіційні калькулятори, знижки та проїзні, перевірені для вашої країни.";
+"services.subtitle" = "Офіційні калькулятори, знижки та проїзні, перевірені для твоєї країни.";
 "services.tool_subtitle" = "Порівняння страховок, проїзні та інше";
-"services.disclosure" = "Позначка «Партнер» означає, що Sweezy може отримати комісію. Для вас ціна не змінюється.";
+"services.disclosure" = "Позначка «Партнер» означає, що Sweezy може отримати комісію. Для тебе ціна не змінюється.";
 "services.partner" = "ПАРТНЕР";
 "office.kicker" = "Документи · фрази · маршрут";
 "services.kicker" = "Перевірені посилання";
 "home.letter.card_title" = "Прийшов лист? Розберемо";
-"home.letter.card_subtitle" = "Фото → що від вас хочуть, до якої дати і готова відповідь";
+"home.letter.card_subtitle" = "Фото → що від тебе хочуть, до якої дати і готова відповідь";
 "letters.headline.line1" = "Лист німецькою?";
 "letters.headline.line2" = "Пояснимо";
 "marketplace.contact.website" = "Офіційний сайт";
@@ -5643,3 +5643,173 @@
 "moment.end_of_year_deductions.text" = "Внески в Pillar 3a, докупівлю пенсії (Einkauf), пожертви й навчання треба оплатити до 31 грудня, щоб їх врахували за цей рік.";
 "moment.c_permit_eligibility.title" = "Чи можна вже подати на дозвіл C";
 "moment.c_permit_eligibility.text" = "Після 5–10 років із дозволом B (залежить від громадянства й інтеграції) можна подати на дозвіл C (Niederlassungsbewilligung).";
+
+/* 2.6 */
+"booking.no_answer" = "Немає зв’язку. Перевір інтернет і спробуй ще раз.";
+"booking.slots.failed" = "Не вдалося завантажити вільний час.";
+"booking.sent.text" = "Чекай на підтвердження від бізнесу. Запис знайдеш у маркеті, в розділі «Мої записи».";
+"booking.before_sending" = "Бізнес побачить твоє ім’я та email. Перенести чи скасувати запис можна в розділі «Мої записи».";
+"booking.list.ahead" = "Попереду";
+"booking.list.past" = "Минулі";
+"booking.list.subtitle" = "Тут видно, чи запис підтверджено. Його можна перенести або скасувати.";
+"booking.list.unknown" = "Записи не завантажились";
+"booking.cancel.text" = "Бізнес отримає сповіщення, а час стане вільним для інших.";
+"booking.move.customer" = "Інший час";
+"booking.move.now" = "Зараз: %@";
+"booking.move.day" = "День";
+"booking.move.time" = "Час";
+"booking.move.note" = "Бізнес отримає сповіщення про новий час.";
+"booking.move.note.confirmed" = "Бізнес має підтвердити новий час ще раз.";
+"booking.move.to" = "Перенести на %@";
+"booking.move.pick" = "Обери час";
+"booking.move.failed" = "Не вдалося перенести";
+"booking.saved_at" = "Немає зв’язку. Збережено: %@";
+"booking.waiting" = "чекає на підтвердження";
+"api.error.code.booking_cannot_be_moved" = "Цей запис уже не можна перенести.";
+"api.error.code.past_booking_cannot_be_moved" = "Минулий запис перенести не можна.";
+"api.error.code.booking_not_started" = "Запис ще не почався. Познач це після його початку.";
+"business.field.cancellation_hint" = "Наприклад: скасувати безкоштовно можна за 24 години";
+"bm.inbox.closed" = "Закриті";
+"bm.inbox.empty.closed" = "Закритих заявок немає.";
+"bm.lead.close.title" = "Не домовились із %@?";
+"bm.lead.close.text" = "Заявка перейде до «Закритих». Якщо людина напише знову, вона повернеться до нових.";
+"bm.lead.reopen" = "Повернути в роботу";
+"bm.client.open" = "Картка клієнта";
+"bm.client.edit" = "Змінити картку";
+"bm.client.again" = "Записати знову";
+"bm.client.next" = "Найближчий запис";
+"bm.client.history" = "Історія";
+"bm.client.history.recent" = "Показано лише збережені записи. Решта з’явиться, коли буде зв’язок.";
+"bm.client.loading" = "Завантажуємо…";
+"bm.client.no_history" = "Минулих записів ще немає.";
+"bm.client.visits.one" = "%@ завершений візит";
+"bm.client.visits.few" = "%@ завершені візити";
+"bm.client.visits.many" = "%@ завершених візитів";
+"bm.client.missed.one" = "%@ пропущений візит";
+"bm.client.missed.few" = "%@ пропущені візити";
+"bm.client.missed.many" = "%@ пропущених візитів";
+"bm.client.spent" = "Разом: %@";
+"bm.client.notes.hint" = "Клієнт цього не бачить. Не записуй сюди дані про здоров’я.";
+"bm.booking.move" = "Перенести";
+"bm.booking.no_show" = "Клієнт не прийшов";
+"bm.booking.missed" = "Не було";
+"bm.missed.title" = "Написати %@?";
+"bm.missed.text" = "Ми підготуємо дружнє повідомлення. Перед надсиланням ти зможеш його змінити.";
+"bm.missed.write" = "Відкрити повідомлення";
+"bm.missed.later" = "Не зараз";
+"bm.say.missed" = "Добрий день, %@! У нас був запис на %@, але ми не зустрілися. Усе гаразд? Можемо підібрати інший час.";
+"bm.move.note" = "Клієнт отримає сповіщення про новий час.";
+"bm.move.note.alone" = "У клієнта немає акаунта Sweezy, тож повідом про новий час особисто.";
+"bm.move.no_slots" = "Вільного часу за графіком немає. Можна обрати свій.";
+"bm.move.other" = "Свій час";
+"chat.offline.note" = "Немає зв’язку. Збережене можна читати, а нові тексти надішлються самі, щойно він з’явиться.";
+"chat.not_loaded" = "Не вдалося завантажити повідомлення. Перевір зв’язок і спробуй ще раз.";
+"deadline.permit.swiss" = "Заяву приймають від трьох місяців до кінця дозволу. Останній день для подання: %@.";
+"deadline.permit.austria.title" = "Твій захист в Австрії діє далі";
+"deadline.permit.austria" = "Ти можеш залишатися до 4 березня 2028 року, навіть якщо на картці раніша дата. Нову картку надішлють поштою, заява не потрібна. Перевір, чи актуальна твоя адреса.";
+"deadline.permit.germany" = "Захист у ЄС продовжено до 4 березня 2028 року. Чи продовжується твоя картка автоматично, дивись на germany4ukraine.de.";
+"deadline.permit.germany.step" = "Перевірити строк картки §24";
+"profile.date.arrival.hint" = "Від цього дня рахуємо строки перших тижнів. Не пам'ятаєш точно? Вистачить приблизної дати, або залиш порожнім.";
+"profile.date.expiry.hint" = "Дата вказана на твоїй картці. За нею нагадаємо про продовження.";
+"profile.date.choose" = "Обрати дату";
+"profile.date.save" = "Зберегти: %@";
+"profile.date.remove" = "Прибрати дату";
+"profile.date.confirm.arrival" = "Твій приїзд: %@?";
+"profile.date.confirm.expiry" = "Дозвіл діє до %@?";
+"profile.date.confirm.why" = "Раніше застосунок міг підставити цю дату сам. Перевір, бо від неї залежать нагадування.";
+"profile.date.confirm.yes" = "Так, правильно";
+"profile.date.confirm.change" = "Змінити";
+"profile.date.confirm.remove" = "Прибрати";
+"settings.biometry.failed" = "Не вдалося ввімкнути. Перевір, чи Face ID або Touch ID дозволено в налаштуваннях iPhone, і спробуй ще раз.";
+"settings.rate_app.unavailable" = "Оцінити можна у версії з App Store.";
+"plan.done.notice" = "Виконано: %@";
+"plan.tick.a11y" = "Позначити виконаним: %@";
+"plan.deadlines.all" = "Усі строки";
+"plan.deadlines.title" = "Строки";
+"plan.deadlines.empty" = "Додай дату дозволу, паспорта чи податків, і ми нагадаємо завчасно.";
+"roadmap.level.hint" = "Торкнись кола, коли зробиш. Після 80% завдань відкриється наступний рівень.";
+"roadmap.level.hint.last" = "Торкнись кола, коли зробиш. Це останній рівень.";
+"roadmap.level.finished" = "Рівень пройдено. Позначки можна змінити будь-коли.";
+"roadmap.all_done" = "Усі рівні пройдено";
+"roadmap.task.tick" = "Позначити виконаним: %@";
+"roadmap.task.untick" = "Зняти позначку: %@";
+"roadmap.guides.empty" = "Гідів на цю тему поки немає";
+"roadmap.guides.empty.hint" = "Перевір інтернет і зайди ще раз трохи пізніше.";
+"swiss.discovery.offline.title" = "Карта офлайн";
+"swiss.discovery.offline.save" = "Зберегти знімок карти";
+"swiss.discovery.offline.open" = "Відкрити збережену карту";
+"swiss.discovery.offline.saved" = "Знімок карти збережено на цьому телефоні. Він відкриється тут і без інтернету. Маршрут без інтернету не будується.";
+"experts.error.title" = "Не вдалося завантажити експертів";
+"experts.error.text" = "Перевір інтернет і спробуй ще раз.";
+"experts.qa.failed" = "Питання не надіслано. Текст залишився тут, спробуй ще раз.";
+"market.follow.failed" = "Не вдалося змінити сповіщення";
+"map.offline.text" = "Немає з'єднання: список і адреси працюють";
+"map.offline.list" = "Відкрити список";
+"jobs.offline.kept" = "Збережено на телефоні. Надішлемо, коли з'явиться інтернет.";
+"jobs.offline.waiting" = "Чекає на інтернет";
+"jobs.offline.only_here" = "Лише на цьому телефоні";
+"jobs.detail.saved_copy" = "Без мережі. Це збережена копія вакансії.";
+"letters.scanned.date" = "Прочитано %@. Ми нічого не надсилаємо, доки ти не натиснеш кнопку.";
+"letters.scanned.offline" = "Лист чекає на цьому телефоні. Пояснити його можна, коли з'явиться інтернет.";
+"letters.scanned.discard" = "Видалити прочитаний лист";
+"letters.scanned.discard.question" = "Видалити прочитаний лист? Щоб пояснити його пізніше, доведеться сфотографувати ще раз.";
+"letters.help.title" = "Що допоможе зараз";
+"letters.help.advice.title" = "Безкоштовна порада юриста";
+"letters.help.advice.ch" = "Пункти правової допомоги для людей, які шукають захисту, у твоєму кантоні. Звернись до кінця терміну.";
+"letters.help.advice.de" = "Beratungshilfe: якщо дохід невеликий, порада безкоштовна або коштує 15 €. Звернись до кінця терміну.";
+"letters.help.advice.at" = "Де безкоштовно пояснять твої права: Amtstag у суді та перша розмова з адвокатом. Звернись до кінця терміну.";
+"letters.help.office.title" = "Підготуватися до візиту";
+"letters.help.office.text" = "%@: що взяти з собою і що сказати німецькою";
+"letters.help.status.title" = "Мій дозвіл і документи";
+"letters.help.status.text" = "До якого дня дійсні та що ще підготувати";
+"letters.help.tax.title" = "Помічник із податками";
+"letters.help.tax.text" = "Кілька питань, і ти знаєш, що робити й до якого дня";
+"letters.help.time.title" = "Попросити більше часу";
+"letters.help.time.text" = "Готовий лист німецькою до податкової";
+"letters.help.insurance.title" = "Усе про Krankenkasse";
+"letters.help.insurance.text" = "Хто допоможе платити і коли можна змінити касу";
+"letters.help.practise.title" = "Потренувати цю розмову";
+"letters.help.practise.text" = "Німецькою у тренажері. Текст листа туди не потрапить.";
+"market.saved.title" = "Збережене";
+"market.saved.empty.title" = "Тут буде збережене";
+"market.saved.empty.text" = "Натискай на серце біля оголошень і подій. Вони відкриються навіть без інтернету.";
+"market.saved.empty.action" = "До маркету";
+"market.saved.loading" = "Завантажую збережене раніше…";
+"market.saved.missing" = "Частину збереженого не вдалося завантажити.";
+"market.stale" = "Не вдалося оновити. Показую збережене о %@.";
+"market.count" = "Знайдено: %d";
+"market.more_failed" = "Не вдалося завантажити далі";
+"market.search.reset" = "Скинути пошук і фільтри";
+"market.copy.gone" = "Цього вже немає на маркеті. Тут збережена копія.";
+"market.copy.offline" = "Не вдалося оновити. Дані можуть бути застарілими.";
+"market.blocked.title" = "Готово";
+"market.contact.failed" = "Не вдалося відкрити контакт";
+"market.contact.copy" = "Скопіювати контакт";
+"market.contact.hint.telegram" = "Напиши ім’я в Telegram, наприклад @username, або номер телефону.";
+"market.contact.hint.phone" = "Перевір номер. Наприклад: +41 79 123 45 67.";
+"market.contact.hint.email" = "Перевір адресу. Наприклад: name@example.com.";
+"market.contact.hint.website" = "Перевір адресу сайту. Наприклад: https://example.com.";
+"posting.draft.restored" = "Продовжуємо твою чернетку";
+"posting.draft.start_over" = "Почати заново";
+"moment.tax_return_de.title" = "Податкова декларація: чи треба подавати?";
+"moment.tax_return_de.text" = "Якщо ти зобов’язаний подати декларацію за минулий рік, строк — 31 липня. Якщо це вихідний, то наступний робочий день. З податковим консультантом часу більше. Не зобов’язаний? Можеш подати добровільно протягом чотирьох років, і часто частину податку повертають.";
+"moment.school_registration_de.title" = "Запис дитини до школи";
+"moment.school_registration_de.text" = "Дитина наступного року йде до школи? Запис триває від осені до весни. Кожна земля має свої дати, подекуди вже в жовтні. Запитай у найближчій початковій школі (Grundschule).";
+"moment.tax_return_at.title" = "Поверни частину податку";
+"moment.tax_return_at.text" = "З березня податкова вже має дані про твою зарплату за минулий рік, тож можна подати Arbeitnehmerveranlagung у FinanzOnline. Якщо подати обов’язково, строк онлайн — 30 червня. Якщо добровільно, маєш п’ять років.";
+"moment.school_registration_at.title" = "Запис дитини до школи";
+"moment.school_registration_at.text" = "Дитині до кінця серпня виповниться шість? Запис до школи (Schuleinschreibung) зазвичай триває з листопада до лютого. Кожна земля має свої дати. Запитай у найближчій Volksschule.";
+"data.signout.question" = "Вийти з акаунта?";
+"data.signout.stays" = "CV, листи, записи й дедлайни лишаться на цьому телефоні. Побачиш їх, коли ввійдеш знову.";
+"data.signout.chats" = "Чати зникнуть із телефону, але лишаться в акаунті.";
+"data.signout.borrowed" = "Це не твій телефон? Тоді видали дані з нього. Повернути їх не вийде.";
+"data.signout.erase" = "Вийти й видалити дані";
+"push.team.gone.title" = "Цієї команди вже немає";
+"push.team.gone.text" = "Можливо, запрошення скасували. Запитай у власника бізнесу.";
+
+/* 2.6 */
+"journey.directory.nothing_found.title" = "Нічого не знайшлось";
+"journey.directory.nothing_found.subtitle" = "Спробуй одне коротке слово, наприклад «статус» або «квартира».";
+
+/* 2.6 */
+"bm.ticket.visible.alone" = "Запис бачиш лише ти: у клієнта немає акаунта Sweezy";

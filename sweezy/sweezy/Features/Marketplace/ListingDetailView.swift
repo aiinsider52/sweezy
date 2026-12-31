@@ -20,6 +20,9 @@ struct ListingDetailView: View {
     @State private var showReportReasons = false
     @State private var showBlockConfirmation = false
     @State private var safetyMessage: String?
+    @State private var safetyTitle = ""
+    /// A contact that no app on this phone could open.
+    @State private var failedContact: String?
     @State private var selectedConversation: ChatConversation?
     @State private var pendingChatAfterAuth = false
     @State private var pendingBookingAfterAuth = false
@@ -94,7 +97,8 @@ struct ListingDetailView: View {
         } message: {
             Text("Його оголошення більше не з'являтимуться у вашій стрічці.".localized)
         }
-        .alert("marketplace.error_title".localized, isPresented: Binding(
+        .contactFailure($failedContact)
+        .alert(safetyTitle, isPresented: Binding(
             get: { safetyMessage != nil },
             set: { if !$0 { safetyMessage = nil } }
         )) {
@@ -103,7 +107,7 @@ struct ListingDetailView: View {
             Text(safetyMessage ?? "")
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let listing {
+            if let listing, !isGone(listing) {
                 bottomActionBar(listing: listing)
             }
         }
@@ -137,7 +141,7 @@ struct ListingDetailView: View {
         return listingHeroMedia(listing)
             .frame(maxWidth: .infinity)
             .frame(height: 380)
-            .clipped()
+            .cropped()
             .overlay(alignment: .top) {
                 // Keeps the status bar readable over bright photos.
                 LinearGradient(colors: [JourneyVisual.pageBackground.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom)
@@ -242,11 +246,13 @@ struct ListingDetailView: View {
                     .accessibilityLabel("\("marketplace.detail.price".localized): \(displayPrice(for: listing))")
             }
 
+            if error != nil, !isOwnListing(listing) { MarketCopyNote(isGone: isGone(listing)) }
+
             factsStrip(listing)
 
             authorCard(listing)
 
-            if let value = listing.contactValue?.trimmingCharacters(in: .whitespaces), !value.isEmpty, !isOwnListing(listing) {
+            if let value = listing.contactValue?.trimmingCharacters(in: .whitespaces), !value.isEmpty, !isOwnListing(listing), !isGone(listing) {
                 contactCard(type: listing.contactType, value: value)
             }
 
@@ -560,7 +566,7 @@ struct ListingDetailView: View {
                 }
                 guard chatAvailable else {
                     if listing.authorID == nil {
-                        safetyMessage = "chat.listing.no_seller".localized
+                        showFailure("chat.listing.no_seller".localized)
                     }
                     return
                 }
@@ -624,6 +630,11 @@ struct ListingDetailView: View {
         }
     }
 
+    /// The author still sees a listing that is hidden from everybody else.
+    private func isGone(_ listing: ServiceListing) -> Bool {
+        !isOwnListing(listing) && error.map(SavedItemsService.isGone) == true
+    }
+
     private func isOwnListing(_ listing: ServiceListing) -> Bool {
         guard let authorID = listing.authorID, let userID = sessionManager.currentUser?.id else { return false }
         return authorID == userID
@@ -654,11 +665,11 @@ struct ListingDetailView: View {
                 let raw = ((error as NSError).userInfo["api.detail"] as? String) ?? ""
                 if raw.localizedCaseInsensitiveContains("Listing not found")
                     || raw.localizedCaseInsensitiveContains("no seller") {
-                    safetyMessage = "chat.listing.no_seller".localized
+                    showFailure("chat.listing.no_seller".localized)
                 } else if raw.localizedCaseInsensitiveContains("Verify your email") {
-                    safetyMessage = "chat.listing.verify_email".localized
+                    showFailure("chat.listing.verify_email".localized)
                 } else {
-                    safetyMessage = error.localizedDescription
+                    showFailure(error.localizedDescription)
                 }
             }
         }
@@ -743,7 +754,7 @@ struct ListingDetailView: View {
 
     private func toggleSaved(_ listing: ServiceListing) {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        appContainer.savedItems.toggleListing(listing.id)
+        appContainer.savedItems.toggleListing(listing)
     }
 
     private func loadDetail() async {
@@ -756,6 +767,7 @@ struct ListingDetailView: View {
         do {
             listing = try await APIClient.fetchListingDetail(id: listingId)
             if let listing {
+                appContainer.savedItems.update([listing])
                 APIClient.quickTelemetry(
                     source: "marketplace",
                     type: TelemetryService.RetentionEvent.marketplaceListingViewed.rawValue,
@@ -763,6 +775,8 @@ struct ListingDetailView: View {
                 )
             }
         } catch {
+            // Opened by a link, the page only has the address: a saved listing is still on the phone.
+            listing = listing ?? appContainer.savedItems.listings.first { $0.id == listingId }
             self.error = error
         }
     }
@@ -783,41 +797,25 @@ struct ListingDetailView: View {
             type: TelemetryService.RetentionEvent.marketplaceContactTapped.rawValue,
             meta: ["listing_id": listingId, "contact_type": type.rawValue]
         )
-
-        let urlString: String
-        switch type {
-        case .telegram:
-            let username = value.hasPrefix("@") ? String(value.dropFirst()) : value
-            urlString = "tg://resolve?domain=\(username)"
-        case .whatsapp:
-            let cleaned = value.replacingOccurrences(of: " ", with: "")
-                .replacingOccurrences(of: "+", with: "")
-            urlString = "https://wa.me/\(cleaned)"
-        case .email:
-            urlString = "mailto:\(value)"
-        case .phone:
-            let cleaned = value.replacingOccurrences(of: " ", with: "")
-            urlString = "tel:\(cleaned)"
-        case .website:
-            urlString = value
+        let country = listing?.countryCode ?? APIClient.countryCode
+        Task {
+            if await !ContactLink.open(value, type: type, country: country) { failedContact = value }
         }
+    }
 
-        guard let url = URL(string: urlString) else { return }
-        UIApplication.shared.open(url) { success in
-            if !success, type == .telegram,
-               let webURL = URL(string: "https://t.me/\(value.hasPrefix("@") ? String(value.dropFirst()) : value)") {
-                UIApplication.shared.open(webURL)
-            }
-        }
+    private func showFailure(_ text: String) {
+        safetyTitle = "marketplace.error_title".localized
+        safetyMessage = text
     }
 
     private func submitReport(reason: String) {
         Task {
             do {
                 try await APIClient.reportListing(id: listingId, reason: reason)
+                safetyTitle = "journey.event.report.sent.title".localized
                 safetyMessage = "Дякуємо. Скаргу передано модераторам. Повторно надсилати її не потрібно.".localized
             } catch {
-                safetyMessage = "Не вдалося надіслати скаргу. Перевірте авторизацію та спробуйте ще раз.".localized
+                showFailure("Не вдалося надіслати скаргу. Перевірте авторизацію та спробуйте ще раз.".localized)
             }
         }
     }
@@ -826,9 +824,10 @@ struct ListingDetailView: View {
         Task {
             do {
                 try await APIClient.blockListingAuthor(listingID: listingId)
+                safetyTitle = "market.blocked.title".localized
                 safetyMessage = "Автора заблоковано. Його оголошення приховано з вашої стрічки.".localized
             } catch {
-                safetyMessage = "Не вдалося заблокувати автора. Спробуйте ще раз.".localized
+                showFailure("Не вдалося заблокувати автора. Спробуйте ще раз.".localized)
             }
         }
     }

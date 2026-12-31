@@ -115,14 +115,14 @@ enum NotificationsAPI {
 
     /// Pushes are written on the server, so it needs the app language and the phone's timezone
     /// (for quiet hours). Called whenever the device registers for push.
-    static func syncDeviceContext() async {
-        guard isSignedIn else { return }
-        _ = try? await updatePreferences()
+    /// True once the server knows them.
+    static func syncDeviceContext() async -> Bool {
+        guard isSignedIn else { return false }
+        return (try? await updatePreferences()) != nil
     }
 
-    static func watchListing(_ id: String, watching: Bool) async {
-        guard isSignedIn else { return }
-        _ = try? await send("notifications/listing-watches/\(id)", method: watching ? "PUT" : "DELETE")
+    static func watchListing(_ id: String, watching: Bool) async throws {
+        _ = try await send("notifications/listing-watches/\(id)", method: watching ? "PUT" : "DELETE")
     }
 
     static func follows() async throws -> [MarketplaceFollow] {

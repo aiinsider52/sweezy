@@ -9,6 +9,7 @@ struct CVPersonStep: View {
     let country: ResidenceCountry
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var isPreparingPhoto = false
+    @State private var photoFailed = false
 
     private var cityHint: String {
         switch country {
@@ -65,11 +66,13 @@ struct CVPersonStep: View {
             guard let item else { return }
             Task {
                 isPreparingPhoto = true
-                if let data = try? await item.loadTransferable(type: Data.self) { await draft.setPhoto(data) }
+                let data = try? await item.loadTransferable(type: Data.self)
+                if let data, await draft.setPhoto(data) { photoFailed = false } else { photoFailed = true }
                 isPreparingPhoto = false
                 pickedPhoto = nil
             }
         }
+        .alert("chat.photo.unreadable".localized, isPresented: $photoFailed) { Button("common.ok".localized) {} }
     }
 
     private var photoRow: some View {
@@ -87,7 +90,7 @@ struct CVPersonStep: View {
                         if isPreparing { ProgressView().tint(.white).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black.opacity(0.45)) }
                     }
                     .frame(width: 88, height: 88)
-                    .clipShape(Circle())
+                    .cropped(to: Circle())
                     .padding(5)
                     .overlay { Circle().strokeBorder(photo == nil ? JourneyVisual.softBorder : JourneyVisual.lime, lineWidth: 3) }
                     .overlay(alignment: .bottomTrailing) {

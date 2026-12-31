@@ -482,7 +482,7 @@ private struct FriendSwipeCard: View {
       // which pushed the location, match score, bio and interests out of view.
       Color.clear
         .overlay { profileImage }
-        .clipped()
+        .cropped()
       LinearGradient(
         colors: [.black.opacity(0.04), .clear, .black.opacity(0.15), .black.opacity(0.98)],
         startPoint: .top, endPoint: .bottom)
@@ -2901,7 +2901,7 @@ private struct FriendProfileEditor: View {
           if let photo {
             Image(uiImage: photo).resizable().scaledToFill()
               .frame(maxWidth: .infinity).frame(height: 320)
-              .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+              .cropped(to: RoundedRectangle(cornerRadius: 28, style: .continuous))
           } else {
             VStack(spacing: 12) {
               Image(systemName: "camera.fill")
@@ -2989,7 +2989,7 @@ private struct FriendProfileEditor: View {
           }
         }
         .frame(maxWidth: .infinity).frame(height: 420)
-        .clipped()
+        .cropped()
         LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
         VStack(alignment: .leading, spacing: 8) {
           HStack(alignment: .firstTextBaseline, spacing: 8) {

@@ -122,7 +122,6 @@ enum DeadlineReminderPreference {
 }
 
 extension LifeAdminService {
-    static let reminderLeadDays = [30, 7, 1]
     nonisolated static let reminderPrefix = "life.expiry."
     /// iOS keeps at most 64 pending local notifications for the whole app; leave room for the rest.
     static let maxRemindedItems = 12
@@ -179,7 +178,29 @@ extension LifeAdminService {
         persistPersonalDeadlines()
     }
 
-    /// Rebuilds the 30/7/1-day reminders from scratch, so edits and deletions never leave a stale alert.
+    /// Which reminders a date gets. A permit follows the rules of its country and status, a passport needs
+    /// months, everything else is reminded 30, 7 and 1 day before.
+    func reminders(for item: ExpiryItem) -> [DeadlineReminder] {
+        switch item.kind {
+        case .permit:
+            return permitPlan(expiry: item.date).reminders(for: item)
+        case .passport:
+            return DeadlineReminder.plain(item, leads: [90, 30, 7])
+        case .insurance, .tax, .drivingLicense, .other:
+            return DeadlineReminder.plain(item, leads: [30, 7, 1])
+        }
+    }
+
+    /// The tip next to a date, the same words its reminder uses.
+    func hint(for kind: DeadlineKind, date: Date) -> String {
+        kind == .permit ? permitPlan(expiry: date).hint : kind.hint
+    }
+
+    private func permitPlan(expiry: Date) -> PermitRenewalPlan {
+        PermitRenewalPlan(country: reminderCountry, status: reminderStatusCode, expiry: expiry)
+    }
+
+    /// Rebuilds the reminders from scratch, so edits and deletions never leave a stale alert.
     func syncExpiryReminders() async {
         let center = UNUserNotificationCenter.current()
         let pending = await center.pendingNotificationRequests()
@@ -193,20 +214,22 @@ extension LifeAdminService {
         let now = Date()
         let calendar = Calendar.current
         for item in expiryItems.filter({ $0.date > now }).prefix(Self.maxRemindedItems) {
-            for lead in Self.reminderLeadDays {
-                guard let day = calendar.date(byAdding: .day, value: -lead, to: calendar.startOfDay(for: item.date)),
+            for reminder in reminders(for: item) {
+                // A newer rebuild has started; what this one still holds may be edited or deleted by now.
+                guard !Task.isCancelled else { return }
+                guard let day = calendar.date(byAdding: .day, value: -reminder.lead, to: calendar.startOfDay(for: item.date)),
                       let fire = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: day),
                       fire > now else { continue }
                 let content = UNMutableNotificationContent()
-                content.title = Self.reminderTitle(for: item, lead: lead)
-                content.body = item.kind.hint
+                content.title = reminder.title
+                content.body = reminder.body
                 content.sound = .default
                 content.userInfo = ["type": "deadline_reminder", "deadline_id": item.id]
                 let trigger = UNCalendarNotificationTrigger(
                     dateMatching: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fire),
                     repeats: false
                 )
-                let request = UNNotificationRequest(identifier: "\(Self.reminderPrefix)\(item.id).\(lead)", content: content, trigger: trigger)
+                let request = UNNotificationRequest(identifier: "\(Self.reminderPrefix)\(item.id).\(reminder.lead)", content: content, trigger: trigger)
                 try? await center.add(request)
             }
         }
@@ -219,5 +242,85 @@ extension LifeAdminService {
         case (false, 1): return "deadline.push.due_tomorrow".localized(with: item.title)
         case (false, _): return "deadline.push.due_in".localized(with: "\(lead)", item.title)
         }
+    }
+}
+
+/// One local notification about a date: how many days before it comes, and what it says.
+struct DeadlineReminder: Equatable {
+    let lead: Int
+    let title: String
+    let body: String
+
+    @MainActor
+    static func plain(_ item: ExpiryItem, leads: [Int], body: String? = nil) -> [DeadlineReminder] {
+        leads.map {
+            DeadlineReminder(lead: $0, title: LifeAdminService.reminderTitle(for: item, lead: $0), body: body ?? item.kind.hint)
+        }
+    }
+}
+
+/// What the end date on a residence card means for its holder. Checked on 31 December 2026:
+/// - Switzerland: a renewal is filed at the earliest 3 months and at the latest 14 days before the end
+///   (SEM, questions and answers on status S; Art. 59 VZAE for the other permits).
+/// - Austria: people displaced from Ukraine may stay until 4 March 2028 whatever the card says, and new cards
+///   come by post without an application (BBU, integration.at).
+/// - Germany: protection under section 24 runs to 4 March 2028, while the rule in force keeps cards valid until
+///   4 March 2027; a longer one was before the Bundesrat (germany4ukraine.de). So the text names no date for the card.
+struct PermitRenewalPlan: Equatable {
+    enum Rule: Equatable { case swiss, austrianProtection, germanProtection, general }
+
+    let rule: Rule
+    let expiry: Date
+
+    static let protectionEnd = DateComponents(calendar: Calendar(identifier: .gregorian), year: 2028, month: 3, day: 4).date ?? .distantFuture
+
+    init(country: ResidenceCountry, status: String, expiry: Date) {
+        self.expiry = expiry
+        switch (country, status) {
+        case (.switzerland, "S"), (.switzerland, "B"), (.switzerland, "L"): rule = .swiss
+        case (.austria, "displaced_person") where expiry < Self.protectionEnd: rule = .austrianProtection
+        case (.germany, "temporary_protection_24") where expiry < Self.protectionEnd: rule = .germanProtection
+        default: rule = .general
+        }
+    }
+
+    var leads: [Int] {
+        switch rule {
+        case .swiss: return [90, 45, 21]
+        case .austrianProtection: return [30]
+        case .germanProtection: return [60, 14]
+        case .general: return [90, 45, 14]
+        }
+    }
+
+    var hint: String {
+        switch rule {
+        case .swiss: return "deadline.permit.swiss".localized(with: Self.text(for: lastFilingDay))
+        case .austrianProtection: return "deadline.permit.austria".localized
+        case .germanProtection: return "deadline.permit.germany".localized
+        case .general: return "deadline.hint.permit".localized
+        }
+    }
+
+    /// The line in My plan that says when to start. Nobody has to apply for anything under Austrian protection.
+    var firstStep: (lead: Int, title: String, detail: String)? {
+        switch rule {
+        case .austrianProtection: return nil
+        case .germanProtection: return (60, "deadline.permit.germany.step".localized, hint)
+        case .swiss: return (90, "Почати продовження дозволу".localized, hint)
+        case .general: return (90, "Почати продовження дозволу".localized, "Підготуйте пакет завчасно. Точний порядок залежить від країни та органу.".localized)
+        }
+    }
+
+    var lastFilingDay: Date { Calendar.current.date(byAdding: .day, value: -14, to: expiry) ?? expiry }
+
+    @MainActor
+    func reminders(for item: ExpiryItem) -> [DeadlineReminder] {
+        guard rule == .austrianProtection else { return DeadlineReminder.plain(item, leads: leads, body: hint) }
+        return leads.map { DeadlineReminder(lead: $0, title: "deadline.permit.austria.title".localized, body: hint) }
+    }
+
+    private static func text(for date: Date) -> String {
+        date.formatted(.dateTime.day().month(.wide).year().locale(AppLanguage.current.locale))
     }
 }

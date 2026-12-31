@@ -19,6 +19,7 @@ struct DataManagementView: View {
 
     @State private var page: Page?
     @State private var erasing: DataErasure?
+    @State private var isSigningOut = false
     @State private var isExporting = false
     @State private var isImporting = false
     @State private var document = SweezyBackupDocument(data: Data())
@@ -53,6 +54,9 @@ struct DataManagementView: View {
         }
         .sheet(item: $erasing) { erasure in
             DataErasureSheet(erasure: erasure) { finished(erasure) }
+        }
+        .sheet(isPresented: $isSigningOut) {
+            SignOutSheet { finished(.phone) }
         }
         .fileExporter(isPresented: $isExporting, document: document, contentType: .json, defaultFilename: SweezyBackup.filename) { result in
             switch result {
@@ -144,7 +148,7 @@ struct DataManagementView: View {
                     .truncationMode(.middle)
             }
             Spacer(minLength: 4)
-            Button { sessionManager.signOut() } label: {
+            Button { isSigningOut = true } label: {
                 Text("settings.logout".localized)
                     .font(.system(size: 15, weight: .heavy))
                     .foregroundColor(.white)
@@ -340,9 +344,9 @@ private struct DataErasureSheet: View {
             VStack(alignment: .leading, spacing: 18) {
                 SettingsSheetTitle(text: "data.delete.\(erasure.rawValue).question".localized)
                 VStack(alignment: .leading, spacing: 14) {
-                    ForEach(erasure.goes, id: \.self) { line("xmark", JourneyCategoryPalette.coral, $0.localized) }
+                    ForEach(erasure.goes, id: \.self) { DataSheetLine(icon: "xmark", swatch: JourneyCategoryPalette.coral, text: $0.localized) }
                     if erasure == .account || lockManager.isRegistered {
-                        ForEach(erasure.stays, id: \.self) { line("checkmark", JourneyCategoryPalette.lime, $0.localized) }
+                        ForEach(erasure.stays, id: \.self) { DataSheetLine(icon: "checkmark", swatch: JourneyCategoryPalette.lime, text: $0.localized) }
                     }
                 }
                 if let failure {
@@ -386,16 +390,6 @@ private struct DataErasureSheet: View {
         .interactiveDismissDisabled(isBusy)
     }
 
-    private func line(_ icon: String, _ swatch: JourneyCategorySwatch, _ text: String) -> some View {
-        HStack(spacing: 12) {
-            JourneyCategoryIcon(symbol: icon, swatch: swatch, size: 34)
-            Text(text)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(JourneyVisual.primaryText)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
     private func erase() {
         isBusy = true
         failure = nil
@@ -410,5 +404,87 @@ private struct DataErasureSheet: View {
                 isBusy = false
             }
         }
+    }
+}
+
+private struct DataSheetLine: View {
+    let icon: String
+    let swatch: JourneyCategorySwatch
+    let text: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            JourneyCategoryIcon(symbol: icon, swatch: swatch, size: 34)
+            Text(text)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundColor(JourneyVisual.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// Signing out keeps letters and the CV, because they are nowhere else. On a borrowed phone nobody would guess that.
+private struct SignOutSheet: View {
+    let onErased: () -> Void
+    @EnvironmentObject private var appContainer: AppContainer
+    @EnvironmentObject private var lockManager: AppLockManager
+    @EnvironmentObject private var sessionManager: SessionManager
+    @Environment(\.dismiss) private var dismiss
+    @State private var height: CGFloat = 520
+
+    var body: some View {
+        SettingsSheet(isCalm: true, hills: false, isFitted: true) {
+            VStack(alignment: .leading, spacing: 18) {
+                SettingsSheetTitle(text: "data.signout.question".localized)
+                VStack(alignment: .leading, spacing: 14) {
+                    DataSheetLine(icon: "iphone", swatch: JourneyCategoryPalette.lime, text: "data.signout.stays".localized)
+                    DataSheetLine(icon: "bubble.left.fill", swatch: JourneyCategoryPalette.sky, text: "data.signout.chats".localized)
+                    DataSheetLine(icon: "trash.fill", swatch: JourneyCategoryPalette.coral, text: "data.signout.borrowed".localized)
+                }
+                VStack(spacing: 10) {
+                    Button(action: leave) {
+                        Text("settings.logout".localized)
+                            .foregroundColor(.black)
+                            .padding(.horizontal, 16)
+                            .frame(maxWidth: .infinity, minHeight: 58)
+                            .background(JourneyVisual.lime, in: Capsule())
+                    }
+                    .accessibilityIdentifier("data.signout.keep")
+                    Button(action: leaveNothing) {
+                        Text("data.signout.erase".localized)
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 16)
+                            .frame(maxWidth: .infinity, minHeight: 58)
+                            .background(Color(red: 0.78, green: 0.16, blue: 0.12), in: Capsule())
+                    }
+                    .accessibilityIdentifier("data.signout.erase")
+                    Button { dismiss() } label: {
+                        Text("common.cancel".localized)
+                            .foregroundColor(JourneyVisual.primaryText)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("data.signout.cancel")
+                }
+                .font(.system(size: 17, weight: .heavy))
+                .multilineTextAlignment(.center)
+                .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .light))
+            }
+            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = SettingsSheetMetrics.height(of: $0) }
+        }
+        .presentationDetents([.height(height)])
+        .presentationCornerRadius(36)
+    }
+
+    private func leave() {
+        appContainer.chatStore.forgetCopy(of: KeychainStore.get("user_id") ?? "", keepingUnsent: true)
+        sessionManager.signOut()
+        dismiss()
+    }
+
+    private func leaveNothing() {
+        appContainer.erasePersonalData(of: .current(email: lockManager.userEmail)) { sessionManager.signOut() }
+        dismiss()
+        onErased()
     }
 }

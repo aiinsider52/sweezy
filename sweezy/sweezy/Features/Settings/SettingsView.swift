@@ -29,6 +29,8 @@ struct SettingsView: View {
     @State private var showingAbout = false
     @State private var showingDataManagement = false
     @State private var biometricsMessage: String? = nil
+    @State private var isOpeningReview = false
+    @State private var showsReviewProblem = false
     @State private var analyticsEnabled = AnalyticsConsentStore.isGranted
     @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
     
@@ -58,6 +60,9 @@ struct SettingsView: View {
                 .ignoresSafeArea(edges: .top)
             }
             .navigationBarHidden(true)
+            .alert("settings.rate_app.unavailable".localized, isPresented: $showsReviewProblem) {
+                Button("common.ok".localized, role: .cancel) {}
+            }
             .featureOnboarding(.settings)
         }
         .accessibilityIdentifier("settings.screen")
@@ -368,12 +373,24 @@ private extension SettingsView {
                         set: { newValue in
                             Task { @MainActor in
                                 let ok = await lockManager.setBiometricsEnabled(newValue)
-                                biometricsMessage = ok ? nil : (lockManager.biometryUnavailableReason ?? lockManager.lastAuthErrorDescription)
+                                withAnimation(.easeOut(duration: 0.2)) {
+                                    biometricsMessage = ok ? nil : (lockManager.biometryUnavailableReason ?? "settings.biometry.failed".localized)
+                                }
                             }
                         }
                     ),
                     isEnabled: lockManager.isBiometryAvailable
                 )
+                if let biometricsMessage {
+                    Text(biometricsMessage)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(JourneyVisual.coral)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
+                        .accessibilityIdentifier("settings.biometry.message")
+                }
                 editorialSettingsDivider
                 editorialToggleRow(
                     icon: "chart.bar.xaxis",
@@ -400,8 +417,9 @@ private extension SettingsView {
                     editorialSettingsDivider
                 }
                 editorialSettingsRow(icon: "star", title: "settings.rate_app".localized) {
-                    requestAppReview()
+                    openAppStoreReview()
                 }
+                .disabled(isOpeningReview)
                 editorialSettingsDivider
                 editorialSettingsRow(icon: "info.circle", title: "settings.about".localized) {
                     showingAbout = true
@@ -448,7 +466,7 @@ private extension SettingsView {
     var editorialProfileLocation: String {
         guard let profile = appContainer.userProfile else { return "Zürich, ZH" }
         let city = profile.address?.city.trimmingCharacters(in: .whitespacesAndNewlines)
-        return "\((city?.isEmpty == false ? city : profile.canton.localizedName) ?? profile.canton.localizedName), \(profile.canton.rawValue)"
+        return "\((city?.isEmpty == false ? city : nil) ?? profile.administrativeAreaName), \(profile.administrativeAreaCode)"
     }
 
     /// Each settings topic keeps one sticker colour, matching category colours elsewhere.
@@ -511,7 +529,7 @@ private extension SettingsView {
                     .resizable()
                     .scaledToFill()
                     .frame(width: 26, height: 26)
-                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+                    .cropped(to: RoundedRectangle(cornerRadius: 7, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 0.5))
                     .accessibilityHidden(true)
             }
@@ -890,13 +908,21 @@ private extension SettingsView {
 // MARK: - Support & Feedback helpers
 
 private extension SettingsView {
-    var appStoreWriteReviewURL: URL? {
-        URL(string: "itms-apps://itunes.apple.com/app/id1633413795?action=write-review")
-    }
-    
-    func requestAppReview() {
-        if let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
-            AppStore.requestReview(in: scene)
+    /// The page for writing a review. The system's own rating window comes at most three times a year and
+    /// often not at all, so a tap on this row must not depend on it. The number of the app comes from the
+    /// App Store receipt; a test build has none.
+    func openAppStoreReview() {
+        isOpeningReview = true
+        Task { @MainActor in
+            defer { isOpeningReview = false }
+            var appID: UInt64?
+            if case .verified(let transaction)? = try? await AppTransaction.shared { appID = transaction.appID }
+            guard let appID, appID > 0,
+                  let url = URL(string: "https://apps.apple.com/app/id\(appID)?action=write-review"),
+                  await UIApplication.shared.open(url) else {
+                showsReviewProblem = true
+                return
+            }
         }
     }
 }
@@ -908,7 +934,6 @@ struct ProfileEditView: View {
     @EnvironmentObject private var lockManager: AppLockManager
     @EnvironmentObject private var sessionManager: SessionManager
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
     
     // Form state
     @State private var fullName: String = ""
@@ -919,8 +944,10 @@ struct ProfileEditView: View {
     @State private var selectedResidenceStatusCode = ResidenceCountry.switzerland.defaultResidenceStatusCode
     @State private var selectedCanton: Canton = .zurich
     @State private var selectedPermitType: PermitType = .s
-    @State private var arrivalDate: Date = Date()
-    @State private var permitExpiry: Date = Calendar.current.date(byAdding: .year, value: 1, to: Date()) ?? Date()
+    /// Empty until the person chooses them; a guessed date would make the plan and the reminders wrong.
+    @State private var arrivalDate: Date?
+    @State private var permitExpiry: Date?
+    @State private var editedDate: ProfileDateKind?
     @State private var selectedGoals = Set<UserGoal>()
     @State private var familySize: Int = 1
     @State private var hasChildren: Bool = false
@@ -946,22 +973,10 @@ struct ProfileEditView: View {
         Double(appContainer.userProfile?.completionPercentage ?? 20) / 100
     }
     
-    // Permit time remaining
-    private var permitMonthsRemaining: Int {
-        let months = Calendar.current.dateComponents([.month], from: Date(), to: permitExpiry).month ?? 0
-        return max(0, months)
+    /// Whole months until the permit ends, only when the person gave its date.
+    private var permitMonthsRemaining: Int? {
+        permitExpiry.map { max(0, Calendar.current.dateComponents([.month], from: Date(), to: $0).month ?? 0) }
     }
-    private var permitStatusColor: Color {
-        if permitMonthsRemaining > 6 { return .green }
-        if permitMonthsRemaining > 3 { return .yellow }
-        return .red
-    }
-
-    // Legacy helpers remain only for source-compatible, non-rendered winter components.
-    private var isDarkTheme: Bool { colorScheme == .dark }
-    private var winterPrimaryText: Color { isDarkTheme ? .white : Theme.Colors.textPrimary }
-    private var winterSecondaryText: Color { isDarkTheme ? .white.opacity(0.68) : Theme.Colors.textSecondary }
-    private var winterTertiaryText: Color { isDarkTheme ? .white.opacity(0.5) : Theme.Colors.textTertiary }
 
     private var profileChangeToken: String {
         [
@@ -973,8 +988,8 @@ struct ProfileEditView: View {
             selectedResidenceStatusCode,
             selectedCanton.rawValue,
             selectedPermitType.rawValue,
-            String(arrivalDate.timeIntervalSinceReferenceDate),
-            String(permitExpiry.timeIntervalSinceReferenceDate),
+            arrivalDate.map { String($0.timeIntervalSinceReferenceDate) } ?? "",
+            permitExpiry.map { String($0.timeIntervalSinceReferenceDate) } ?? "",
             selectedGoals.map(\.rawValue).sorted().joined(separator: ","),
             String(familySize),
             String(hasChildren)
@@ -1009,6 +1024,11 @@ struct ProfileEditView: View {
                 .onChange(of: profileChangeToken) { _, newValue in hasChanges = !baselineToken.isEmpty && newValue != baselineToken }
                 .sheet(isPresented: $showCantonPicker) { cantonPickerSheet }
                 .sheet(isPresented: $showPermitPicker) { permitPickerSheet }
+                .sheet(item: $editedDate) { kind in
+                    ProfileDateSheet(kind: kind, date: kind == .arrival ? arrivalDate : permitExpiry) { date in
+                        if kind == .arrival { arrivalDate = date } else { permitExpiry = date }
+                    }
+                }
             } else {
                 // Profile personalization is account-based; guests must sign in first.
                 guestGateContent
@@ -1141,77 +1161,6 @@ struct ProfileEditView: View {
         }
     }
     
-    // MARK: - Winter Hero
-    private var winterHeroSection: some View {
-        VStack(spacing: 16) {
-            ZStack {
-                // Outer glow
-                Circle()
-                    .fill(Color.cyan.opacity(0.15))
-                    .frame(width: 130, height: 130)
-                    .blur(radius: 20)
-                
-                // Avatar circle with gradient
-                Circle()
-                    .fill(LinearGradient(
-                        colors: [Color.cyan, Color.blue.opacity(0.8)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ))
-                    .frame(width: 100, height: 100)
-                    .shadow(color: Color.cyan.opacity(0.4), radius: 15, x: 0, y: 8)
-                
-                Text(initials)
-                    .font(.system(size: 36, weight: .bold, design: .default))
-                    .foregroundColor(.white)
-                
-                // Progress ring border
-                Circle()
-                    .stroke(JourneyVisual.softBorder, lineWidth: 4)
-                    .frame(width: 112, height: 112)
-                
-                // Progress ring
-                Circle()
-                    .trim(from: 0, to: completionPercentage)
-                    .stroke(
-                        LinearGradient(colors: [.green, .cyan], startPoint: .leading, endPoint: .trailing),
-                        style: StrokeStyle(lineWidth: 4, lineCap: .round)
-                    )
-                    .frame(width: 112, height: 112)
-                    .rotationEffect(.degrees(-90))
-                
-                // Snowflake decorations
-                Text("❄️")
-                    .font(.system(size: 14))
-                    .offset(x: 45, y: -45)
-                Text("✨")
-                    .font(.system(size: 12))
-                    .offset(x: -50, y: 40)
-            }
-            
-            VStack(spacing: 6) {
-                Text(fullName.isEmpty ? "settings.profile.your_name".localized : fullName)
-                    .font(.system(size: 22, weight: .bold, design: .default))
-                    .foregroundColor(winterPrimaryText)
-                
-                if !email.isEmpty {
-                    Text(email)
-                        .font(.system(size: 14))
-                        .foregroundColor(winterSecondaryText)
-                }
-                
-                HStack(spacing: 6) {
-                    Image(systemName: completionPercentage >= 1 ? "checkmark.seal.fill" : "chart.pie.fill")
-                        .font(.system(size: 12))
-                    Text("settings.profile.completion_format".localized(with: Int(completionPercentage * 100)))
-                        .font(.system(size: 12, weight: .medium))
-                }
-                .foregroundColor(completionPercentage >= 1 ? .green : winterTertiaryText)
-                .padding(.top, 4)
-            }
-        }
-        .padding(.vertical, 12)
-    }
     private var initials: String {
         let comps = fullName.split(separator: " ")
         let letters = comps.compactMap { $0.first }.prefix(2)
@@ -1230,231 +1179,12 @@ struct ProfileEditView: View {
         }
     }
     
-    // MARK: - Winter Cards
-    private var winterProfilePersonalCard: some View {
-        WinterSectionCard(icon: "person.fill", title: "settings.profile.section.personal".localized, color: .blue) {
-            VStack(spacing: 16) {
-                WinterTextField(icon: "person", placeholder: "settings.full_name".localized, text: $fullName, isValid: !fullName.isEmpty)
-                WinterTextField(icon: "envelope", placeholder: "Email", text: $email, keyboardType: .emailAddress, isValid: isEmailValid, validationMessage: isEmailValid ? nil : "validation.email_invalid".localized)
-                WinterTextField(icon: "phone", placeholder: "settings.phone".localized, text: $phoneNumber, keyboardType: .phonePad, isValid: true)
-            }
-        }
-    }
-    
-    private var winterProfileLocationCard: some View {
-        WinterSectionCard(icon: "mappin.and.ellipse", title: "settings.profile.section.location".localized, color: .orange) {
-            VStack(spacing: 16) {
-                Button { showCantonPicker = true } label: {
-                    HStack {
-                        Image(systemName: "building.2").foregroundColor(.orange).frame(width: 24)
-                        Text("calculator.canton".localized).foregroundColor(winterSecondaryText)
-                        Spacer()
-                        HStack(spacing: 6) {
-                            Text(selectedCanton.flag).font(.system(size: 18))
-                            Text(selectedCanton.localizedName).foregroundColor(winterPrimaryText)
-                        }
-                        Image(systemName: "chevron.right").foregroundColor(winterTertiaryText)
-                    }
-                    .padding(14)
-                    .background(Theme.Colors.adaptiveCard)
-                    .cornerRadius(12)
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.cyan.opacity(0.2), lineWidth: 1))
-                }.buttonStyle(.plain)
-                
-                Button { showPermitPicker = true } label: {
-                    HStack {
-                        Image(systemName: "doc.badge.gearshape").foregroundColor(selectedPermitType.color).frame(width: 24)
-                        Text("calculator.permit_type".localized).foregroundColor(winterSecondaryText)
-                        Spacer()
-                        HStack(spacing: 6) {
-                            Text(selectedPermitType.rawValue)
-                                .font(.system(size: 13, weight: .bold))
-                                .foregroundColor(JourneyVisual.primaryText)
-                                .padding(.horizontal, 8).padding(.vertical, 4)
-                                .background(selectedPermitType.color).cornerRadius(6)
-                            Text(selectedPermitType.shortName).foregroundColor(winterPrimaryText)
-                        }
-                        Image(systemName: "chevron.right").foregroundColor(winterTertiaryText)
-                    }
-                    .padding(14)
-                    .background(Theme.Colors.adaptiveCard)
-                    .cornerRadius(12)
-                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.cyan.opacity(0.2), lineWidth: 1))
-                }.buttonStyle(.plain)
-            }
-        }
-    }
-    
-    private var winterProfileTimelineCard: some View {
-        WinterSectionCard(icon: "calendar.badge.clock", title: "settings.profile.section.dates".localized, color: .purple) {
-            VStack(spacing: 20) {
-                HStack(alignment: .top) {
-                    VStack(spacing: 8) {
-                        ZStack {
-                            Circle().fill(Color.green).frame(width: 16, height: 16)
-                            Circle().fill(.white).frame(width: 6, height: 6)
-                        }
-                        Text("settings.profile.arrival".localized).font(.system(size: 11, weight: .medium)).foregroundColor(winterSecondaryText)
-                        Text(arrivalDate.formatted(.dateTime.day().month(.abbreviated).locale(AppLanguage.current.locale)))
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(winterPrimaryText)
-                    }.frame(maxWidth: .infinity)
-                    
-                    VStack {
-                        Rectangle()
-                            .fill(LinearGradient(colors: [.green, permitStatusColor], startPoint: .leading, endPoint: .trailing))
-                            .frame(height: 3)
-                            .cornerRadius(2)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 6)
-                    
-                    VStack(spacing: 8) {
-                        ZStack {
-                            Circle().fill(permitStatusColor).frame(width: 16, height: 16)
-                            Circle().fill(.white).frame(width: 6, height: 6)
-                        }
-                        Text("settings.profile.expiry".localized).font(.system(size: 11, weight: .medium)).foregroundColor(winterSecondaryText)
-                        Text(permitExpiry.formatted(.dateTime.day().month(.abbreviated).year().locale(AppLanguage.current.locale)))
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundColor(winterPrimaryText)
-                    }.frame(maxWidth: .infinity)
-                }
-                
-                HStack(spacing: 8) {
-                    Image(systemName: permitMonthsRemaining > 3 ? "clock" : "exclamationmark.triangle")
-                        .font(.system(size: 14))
-                    Text("settings.profile.months_remaining_format".localized(with: permitMonthsRemaining))
-                        .font(.system(size: 13, weight: .medium))
-                }
-                .foregroundColor(permitStatusColor)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 8)
-                .background(permitStatusColor.opacity(0.2))
-                .cornerRadius(10)
-                
-                HStack(spacing: 12) {
-                    DatePicker("", selection: $arrivalDate, displayedComponents: .date)
-                        .labelsHidden()
-                        .datePickerStyle(.compact)
-                        .scaleEffect(0.9)
-                    Text("→").foregroundColor(winterTertiaryText)
-                    DatePicker("", selection: $permitExpiry, displayedComponents: .date)
-                        .labelsHidden()
-                        .datePickerStyle(.compact)
-                        .scaleEffect(0.9)
-                }
-            }
-        }
-    }
-    
-    private var winterProfileFamilyCard: some View {
-        WinterSectionCard(icon: "figure.2.and.child.holdinghands", title: "checklist.category.family".localized, color: .pink) {
-            VStack(spacing: 16) {
-                HStack {
-                    Text("settings.profile.family_size".localized).foregroundColor(winterSecondaryText)
-                    Spacer()
-                    HStack(spacing: 0) {
-                        Button { if familySize > 1 { familySize -= 1 } } label: {
-                            Image(systemName: "minus").frame(width: 36, height: 36)
-                        }
-                        .disabled(familySize <= 1)
-                        Divider().frame(height: 20)
-                        Text("\(familySize)")
-                            .font(.system(size: 16, weight: .semibold))
-                            .frame(width: 36)
-                        Divider().frame(height: 20)
-                        Button { if familySize < 20 { familySize += 1 } } label: {
-                            Image(systemName: "plus").frame(width: 36, height: 36)
-                        }
-                    }
-                    .foregroundColor(winterPrimaryText)
-                    .background(Theme.Colors.adaptiveSurface)
-                    .cornerRadius(10)
-                }
-                
-                HStack {
-                    HStack(spacing: 10) {
-                        Image(systemName: hasChildren ? "figure.and.child.holdinghands" : "figure.2")
-                            .foregroundColor(hasChildren ? .pink : winterTertiaryText)
-                            .frame(width: 24)
-                        Text("settings.profile.has_children".localized).foregroundColor(winterPrimaryText)
-                    }
-                    Spacer()
-                    Toggle("", isOn: $hasChildren).labelsHidden().tint(.pink)
-                }
-                .padding(14)
-                .background(Theme.Colors.adaptiveCard)
-                .cornerRadius(12)
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.cyan.opacity(0.2), lineWidth: 1))
-            }
-        }
-    }
-    
-    private var winterProfileGoalsCard: some View {
-        WinterSectionCard(icon: "target", title: "settings.profile.section.goals".localized, color: .cyan) {
-            winterGoalsGrid
-        }
-    }
-    
-    private var winterGoalsGrid: some View {
-        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-            ForEach(UserGoal.allCases) { goal in
-                WinterGoalChip(
-                    goal: goal,
-                    isSelected: selectedGoals.contains(goal),
-                    onTap: {
-                        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                            if selectedGoals.contains(goal) {
-                                selectedGoals.remove(goal)
-                            } else {
-                                selectedGoals.insert(goal)
-                            }
-                        }
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    }
-                )
-            }
-        }
-    }
-    
-    private var winterSaveButton: some View {
-        Button {
-            saveProfile()
-        } label: {
-            Text("marketplace.save_changes".localized)
-                .font(.system(size: 16, weight: .semibold))
-                .frame(maxWidth: .infinity)
-                .frame(height: 54)
-                .foregroundColor(hasChanges ? .white : Theme.Colors.textPrimary)
-                .background(
-                    hasChanges
-                        ? AnyShapeStyle(LinearGradient(
-                            colors: [Color.cyan, Color.blue.opacity(0.8)],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                          ))
-                        : AnyShapeStyle(Theme.Colors.adaptiveSurface)
-                )
-                .cornerRadius(16)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16)
-                        .stroke(hasChanges ? Color.cyan.opacity(0.5) : Theme.Colors.adaptiveSurface, lineWidth: 1)
-                )
-                .shadow(color: hasChanges ? Color.cyan.opacity(0.3) : Color.clear, radius: 10, y: 4)
-        }
-        .disabled(!hasChanges)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(
-            (isDarkTheme ? Theme.Colors.darkBackground : Theme.Colors.primaryBackground).opacity(0.95)
-        )
-    }
     private var profileLocationCard: some View {
         ProfileSection(number: 2, title: "settings.profile.section.location".localized) {
             Menu {
                 ForEach(ResidenceCountry.allCases) { country in
                     Button("\(country.flag) \(country.name) · \(country.nativeName)") {
+                        choosePermitDate(for: country)
                         selectedCountry = country
                         selectedSubdivisionCode = country.defaultSubdivisionCode
                         selectedResidenceStatusCode = country.defaultResidenceStatusCode
@@ -1486,30 +1216,41 @@ struct ProfileEditView: View {
 
     private var profileTimelineCard: some View {
         ProfileSection(number: 3, title: "settings.profile.section.dates".localized) {
-            ProfileControlRow(icon: "airplane.arrival", label: "settings.profile.arrival".localized) {
-                DatePicker("settings.profile.arrival".localized, selection: $arrivalDate, displayedComponents: .date)
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
-                    .tint(JourneyVisual.primaryText)
-            }
-            ProfileControlRow(icon: "calendar.badge.clock", label: "settings.profile.expiry".localized) {
-                DatePicker("settings.profile.expiry".localized, selection: $permitExpiry, displayedComponents: .date)
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
-                    .tint(JourneyVisual.primaryText)
-            }
+            dateRow(.arrival, icon: "airplane.arrival", date: arrivalDate)
+            dateRow(.permitExpiry, icon: "calendar.badge.clock", date: permitExpiry)
             // Calm by default; coral only when the permit runs out within three months.
-            HStack(spacing: 8) {
-                Circle()
-                    .fill(permitMonthsRemaining > 3 ? JourneyVisual.lime : JourneyVisual.coral)
-                    .frame(width: 8, height: 8)
-                Text("settings.profile.months_remaining_format".localized(with: permitMonthsRemaining))
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(permitMonthsRemaining > 3 ? JourneyVisual.secondaryText : JourneyVisual.coral)
+            if let permitMonthsRemaining {
+                HStack(spacing: 8) {
+                    Circle()
+                        .fill(permitMonthsRemaining > 3 ? JourneyVisual.lime : JourneyVisual.coral)
+                        .frame(width: 8, height: 8)
+                    Text("settings.profile.months_remaining_format".localized(with: permitMonthsRemaining))
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(permitMonthsRemaining > 3 ? JourneyVisual.secondaryText : JourneyVisual.coral)
+                }
+                .padding(.leading, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.leading, 4)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func dateRow(_ kind: ProfileDateKind, icon: String, date: Date?) -> some View {
+        Button {
+            focusedField = nil
+            editedDate = kind
+        } label: {
+            ProfileValueRow(icon: icon, label: kind.label, value: date.map(ProfileDateText.long) ?? "profile.date.choose".localized)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("profile.date.\(kind.rawValue)")
+    }
+
+    /// A permit belongs to one country: its date does not follow the person to the next one.
+    private func choosePermitDate(for country: ResidenceCountry) {
+        guard country != selectedCountry else { return }
+        permitExpiry = country == appContainer.userProfile?.country
+            ? appContainer.userProfile?.permitExpiryDate
+            : appContainer.lifeAdmin.savedPermitExpiry(in: country)
     }
 
     private var profileFamilyCard: some View {
@@ -1638,8 +1379,8 @@ struct ProfileEditView: View {
             selectedResidenceStatusCode = profile.residenceStatusCode
             selectedCanton = profile.canton
             selectedPermitType = profile.permitType
-            arrivalDate = profile.arrivalDate ?? Date()
-            permitExpiry = profile.permitExpiryDate ?? (Calendar.current.date(byAdding: .year, value: 1, to: Date()) ?? Date())
+            arrivalDate = profile.arrivalDate
+            permitExpiry = profile.permitExpiryDate
             selectedGoals = Set(profile.goals)
             familySize = profile.familySize
             hasChildren = profile.hasChildren
@@ -1967,188 +1708,6 @@ private struct ProfileTextField: View {
                 Text(message).font(.system(size: 11)).foregroundColor(.red).padding(.leading, 36)
             }
         }
-    }
-}
-
-// MARK: - Winter Section Card
-private struct WinterSectionCard<Content: View>: View {
-    let icon: String
-    let title: String
-    let color: Color
-    let content: Content
-    @Environment(\.colorScheme) private var colorScheme
-    
-    init(icon: String, title: String, color: Color, @ViewBuilder content: () -> Content) {
-        self.icon = icon
-        self.title = title
-        self.color = color
-        self.content = content()
-    }
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 10) {
-                Image(systemName: icon)
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(JourneyVisual.primaryText)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        LinearGradient(
-                            colors: [color, color.opacity(0.7)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .cornerRadius(8)
-                    .shadow(color: color.opacity(0.3), radius: 4, y: 2)
-                
-                Text(title)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(colorScheme == .dark ? .white : Theme.Colors.textPrimary)
-            }
-            content
-        }
-        .padding(16)
-        .background(Theme.Colors.adaptiveCard)
-        .cornerRadius(20)
-        .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(
-                    LinearGradient(
-                        colors: [Color.cyan.opacity(0.3), Theme.Colors.adaptiveSurface],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    ),
-                    lineWidth: 1
-                )
-        )
-        .shadow(color: Color.cyan.opacity(0.1), radius: 8, y: 4)
-    }
-}
-
-// MARK: - Winter Text Field
-private struct WinterTextField: View {
-    let icon: String
-    let placeholder: String
-    @Binding var text: String
-    var keyboardType: UIKeyboardType = .default
-    var isValid: Bool = true
-    var validationMessage: String? = nil
-    @Environment(\.colorScheme) private var colorScheme
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 12) {
-                Image(systemName: icon)
-                    .font(.system(size: 16))
-                    .foregroundColor(isValid ? (colorScheme == .dark ? .white.opacity(0.4) : Theme.Colors.textTertiary) : .red)
-                    .frame(width: 24)
-                
-                TextField(placeholder, text: $text)
-                    .font(.system(size: 15))
-                    .keyboardType(keyboardType)
-                    .autocapitalization(keyboardType == .emailAddress ? .none : .words)
-                    .foregroundColor(colorScheme == .dark ? .white : Theme.Colors.textPrimary)
-                
-                if !text.isEmpty {
-                    Image(systemName: isValid ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                        .font(.system(size: 16))
-                        .foregroundColor(isValid ? .green : .red)
-                }
-            }
-            .padding(14)
-            .background(Theme.Colors.adaptiveCard)
-            .cornerRadius(12)
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(Color.cyan.opacity(0.2), lineWidth: 1)
-            )
-            
-            if let message = validationMessage {
-                Text(message)
-                    .font(.system(size: 11))
-                    .foregroundColor(.red)
-                    .padding(.leading, 36)
-            }
-        }
-    }
-}
-
-// MARK: - Winter Goal Chip
-private struct WinterGoalChip: View {
-    let goal: UserGoal
-    let isSelected: Bool
-    let onTap: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
-    
-    private var goalIcon: String {
-        switch goal {
-        case .housing: return "house.fill"
-        case .work: return "briefcase.fill"
-        case .language: return "character.book.closed.fill"
-        case .education: return "graduationcap.fill"
-        case .documents: return "doc.text.fill"
-        case .finance: return "creditcard.fill"
-        case .health: return "heart.fill"
-        }
-    }
-    
-    private var goalColor: Color {
-        switch goal {
-        case .housing: return .green
-        case .work: return .blue
-        case .language: return .purple
-        case .education: return .indigo
-        case .documents: return .orange
-        case .finance: return .yellow
-        case .health: return .red
-        }
-    }
-    
-    var body: some View {
-        Button(action: onTap) {
-            HStack(spacing: 10) {
-                ZStack {
-                    Circle()
-                        .fill(isSelected ? goalColor : goalColor.opacity(0.2))
-                        .frame(width: 32, height: 32)
-                    
-                    Image(systemName: goalIcon)
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(isSelected ? .white : goalColor)
-                }
-                
-                Text(goal.localizedName)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(colorScheme == .dark ? .white : Theme.Colors.textPrimary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                
-                Spacer(minLength: 4)
-                
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 12, weight: .bold))
-                        .foregroundColor(.cyan)
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(isSelected ? goalColor.opacity(0.25) : Theme.Colors.adaptiveCard)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .stroke(
-                        isSelected ? goalColor.opacity(0.5) : Color.cyan.opacity(0.15),
-                        lineWidth: 1
-                    )
-            )
-            .shadow(color: isSelected ? goalColor.opacity(0.2) : .clear, radius: 6, x: 0, y: 3)
-            .scaleEffect(isSelected ? 1.02 : 1.0)
-        }
-        .buttonStyle(.plain)
     }
 }
 

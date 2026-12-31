@@ -58,6 +58,12 @@ struct ChatBubble: View {
                 } else {
                     ChatMediaFailure(message: message, retry: retry)
                 }
+            } else if message.deliveryState == .waiting, bubble.endsGroup {
+                // Once below several texts. The bubble says the same to VoiceOver.
+                Label("chat.media.waiting".localized, systemImage: "wifi.slash")
+                    .font(.footnote.weight(.bold))
+                    .foregroundStyle(JourneyVisual.secondaryText)
+                    .accessibilityHidden(true)
             }
             if bubble.isRisky { ChatRiskNote() }
         }
@@ -122,7 +128,7 @@ struct ChatBubble: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
             .background(isMine ? JourneyVisual.lime : JourneyVisual.softSurface, in: bubble.shape)
-            .opacity(message.deliveryState == .sending ? 0.72 : 1)
+            .opacity(message.deliveryState == .sending || message.deliveryState == .waiting ? 0.72 : 1)
             .accessibilityElement(children: .ignore)
             .accessibilityAddTraits(.isStaticText)
             .accessibilityLabel(body)
@@ -290,7 +296,7 @@ struct ChatStamp: View {
             Text(ChatText.stamp(message.createdAt)).monospacedDigit()
             if isMine {
                 switch message.deliveryState {
-                case .sending: Image(systemName: "clock").font(.system(size: 10, weight: .bold))
+                case .sending, .waiting: Image(systemName: "clock").font(.system(size: 10, weight: .bold))
                 case .sent: ChatTicks(count: 1)
                 case .delivered: ChatTicks(count: 2)
                 case .read: ChatTicks(count: 2).foregroundStyle(readColor)
@@ -311,6 +317,7 @@ struct ChatStamp: View {
     private static func state(_ message: ChatMessage) -> String {
         switch message.deliveryState {
         case .sending: "chat.state.sending".localized
+        case .waiting: "chat.media.waiting".localized
         case .sent: "chat.state.sent".localized
         case .delivered: "chat.state.delivered".localized
         case .read: "chat.state.read".localized
@@ -555,7 +562,7 @@ private struct ChatMapPicture: View {
                 .background(Circle().fill(BusinessInk.ink).padding(-3))
         }
         .frame(maxWidth: .infinity)
-        .clipped()
+        .cropped()
         .accessibilityHidden(true)
         .task(id: colorScheme) {
             let key = "\(address)-\(colorScheme)" as NSString

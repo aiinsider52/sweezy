@@ -2,6 +2,8 @@ import Foundation
 
 enum ChatDeliveryState: String, Codable {
     case sending
+    /// Written without a connection. It goes out by itself as soon as there is one.
+    case waiting
     case sent
     case delivered
     case read
@@ -234,6 +236,9 @@ struct ChatMessage: Codable, Identifiable, Equatable {
 }
 
 extension ChatMessage {
+    /// Only on this phone so far.
+    var isUnsent: Bool { [.sending, .waiting, .failed].contains(deliveryState) }
+
     /// What the person wrote. With media, `body` holds words for older apps only.
     var words: String { media == nil ? body : (media?.removed == true ? "" : media?.caption ?? "") }
 

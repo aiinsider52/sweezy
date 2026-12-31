@@ -21,6 +21,7 @@ enum MarketTabData {
     static var current: Models {
         let country = APIClient.countryCode
         if let stored, stored.country == country { return stored.models }
+        MarketCache.removeOldCopies()
         let models = Models()
         stored = (country, models)
         return models

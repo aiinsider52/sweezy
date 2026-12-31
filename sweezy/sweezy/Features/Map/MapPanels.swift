@@ -256,3 +256,49 @@ struct MapLocationOffPanel: View {
         .accessibilityIdentifier("map.location_off")
     }
 }
+
+/// Without a network Apple's map may stay an empty grid, while the places themselves are on the phone.
+struct MapOfflineNote: View {
+    let onList: () -> Void
+    @ObservedObject private var network = GlobalNetworkMonitor.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Group {
+            if !network.isOnline {
+                Button(action: onList) {
+                    HStack(spacing: 11) {
+                        Image(systemName: "wifi.slash")
+                            .font(.subheadline.weight(.bold))
+                            .foregroundStyle(JourneyVisual.primaryText)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("map.offline.text".localized)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(JourneyVisual.primaryText)
+                            Text("map.offline.list".localized)
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(JourneyVisual.accentText)
+                        }
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.bold))
+                            .foregroundStyle(JourneyVisual.secondaryText)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 11)
+                    .frame(minHeight: 44)
+                    .contentShape(Rectangle())
+                    .mapSurface(RoundedRectangle(cornerRadius: 22, style: .continuous), shadow: 0.13, radius: 10, y: 4)
+                }
+                .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
+                .accessibilityIdentifier("map.offline")
+                .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: network.isOnline)
+    }
+}

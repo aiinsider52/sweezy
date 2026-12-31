@@ -11,8 +11,10 @@ struct FestiveDirectorySection: View {
         VStack(alignment: .leading, spacing: 12) {
             EditorialKicker(text: kicker)
             FestiveClosuresCard(country: country, canton: canton, openAll: openAll)
-            FestiveBeforeHolidaysList(country: country)
-                .padding(.top, 6)
+            if FestiveSeason.isBeforeHolidays(Date()) {
+                FestiveBeforeHolidaysList(country: country)
+                    .padding(.top, 6)
+            }
         }
     }
 

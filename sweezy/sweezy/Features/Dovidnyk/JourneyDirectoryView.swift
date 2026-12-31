@@ -8,6 +8,9 @@ struct JourneyDirectoryView: View {
     let routeID: UUID
 
     @State private var searchText = ""
+    /// What the lists show. It follows the typing a moment later, when the guides have been searched.
+    @State private var search = DirectorySearch()
+    @State private var searchIndex: (source: DirectorySearchSource, index: GuideSearchIndex)?
     @State private var selectedCategory: GuideCategory?
 
     @State private var selectedGuide: Guide?
@@ -19,6 +22,7 @@ struct JourneyDirectoryView: View {
     @State private var contentRevision = 0
     @AppStorage(JourneyPlanProgress.versionKey) private var planProgressVersion = 0
     @State private var visibleGuideCount = 12
+    @State private var appliedRouteID: UUID?
     @State private var scrollToPlansToken = 0
     @State private var showFestiveClosures = false
     @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
@@ -113,7 +117,7 @@ struct JourneyDirectoryView: View {
             }
             .task {
                 if appContainer.contentService.guides.isEmpty || appContainer.contentService.checklists.isEmpty {
-                    await appContainer.contentService.refreshContent()
+                    await appContainer.contentService.loadContentIfNeeded()
                 }
                 contentRevision &+= 1
                 #if DEBUG
@@ -198,9 +202,12 @@ struct JourneyDirectoryView: View {
     private var guidesWorkspace: some View {
         let guides = filteredGuides
         let plans = filteredPlans
-        let isSearching = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let covers = isSearching ? [] : Array(guides.prefix(4))
-        let rest = Array(guides.dropFirst(covers.count))
+        let isSearching = !appliedQuery.isEmpty
+        // "Start with this" must not lead to a guide that says it has not been checked.
+        let checked = guides.filter { if case .verified = $0.freshness() { true } else { false } }
+        let covers = isSearching ? [] : Array((checked.count >= 2 ? checked : guides).prefix(4))
+        let inCovers = Set(covers.map(\.id))
+        let rest = guides.filter { !inCovers.contains($0.id) }
 
         return VStack(alignment: .leading, spacing: 18) {
             JourneySearchField(text: $searchText, prompt: "journey.directory.search_placeholder".localized)
@@ -236,8 +243,8 @@ struct JourneyDirectoryView: View {
 
                 if guides.isEmpty && plans.isEmpty {
                     MascotEmptyState(
-                        title: "journey.directory.no_guides.title".localized,
-                        subtitle: "journey.directory.no_guides.subtitle".localized,
+                        title: (isSearching ? "journey.directory.nothing_found.title" : "journey.directory.no_guides.title").localized,
+                        subtitle: (isSearching ? "journey.directory.nothing_found.subtitle" : "journey.directory.no_guides.subtitle").localized,
                         spot: .noResults
                     )
                 } else if !rest.isEmpty {
@@ -295,7 +302,38 @@ struct JourneyDirectoryView: View {
             }
         }
         .onChange(of: selectedCategory) { _, _ in visibleGuideCount = 12 }
-        .onChange(of: searchText) { _, _ in visibleGuideCount = 12 }
+        .onChange(of: appliedQuery) { _, _ in visibleGuideCount = 12 }
+        .task(id: DirectorySearchRequest(query: typedQuery, source: searchSource)) { await applySearch() }
+    }
+
+    private var typedQuery: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// An emptied field brings all guides back at once.
+    private var appliedQuery: String { typedQuery.isEmpty ? "" : search.query }
+
+    private var searchSource: DirectorySearchSource {
+        DirectorySearchSource(revision: contentRevision, language: appContainer.currentLocale.identifier)
+    }
+
+    /// Reading a hundred guides for each letter made the keyboard stick, so it happens aside, once the typing pauses.
+    private func applySearch() async {
+        let query = typedQuery, source = searchSource
+        guard !query.isEmpty else {
+            if !search.query.isEmpty { search = DirectorySearch() }
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(150))
+        guard !Task.isCancelled else { return }
+        let guides = localeGuides
+        let known = searchIndex?.source == source ? searchIndex?.index : nil
+        let (index, found) = await Task.detached(priority: .userInitiated) {
+            let index = known ?? GuideSearchIndex(guides)
+            return (index, index.ranks(matching: query))
+        }.value
+        guard !Task.isCancelled else { return }
+        searchIndex = (source, index)
+        let result = DirectorySearch(query: query, ranks: found)
+        if result != search { search = result }
     }
 
     /// The top guides as swipeable editorial covers; the next one peeks in from the edge.
@@ -427,7 +465,10 @@ struct JourneyDirectoryView: View {
         return Int((Double(completed) / Double(activationStages.count) * 100).rounded())
     }
 
+    /// Once per request: this page also appears again after a guide is closed or another tab was open.
     private func applyRequestedSection() {
+        guard appliedRouteID != routeID else { return }
+        appliedRouteID = routeID
         switch requestedSection {
         case .checklists:
             selectedWorkspace = .guides
@@ -493,7 +534,12 @@ struct JourneyDirectoryView: View {
         }
         // dropFirst: @Published replays its current value on subscribe, which would loop renders.
         return service.$guides.dropFirst().map { _ in () }
-            .merge(with: service.$checklists.dropFirst().map { _ in () })
+            .merge(
+                with: service.$checklists.dropFirst().map { _ in () },
+                service.$templates.dropFirst().map { _ in () },
+                // A load that finds no guides changes no list, and the skeleton has to go all the same.
+                service.$isLoading.removeDuplicates().dropFirst().map { _ in () }
+            )
             .receive(on: DispatchQueue.main)
             .eraseToAnyPublisher()
     }
@@ -512,14 +558,17 @@ struct JourneyDirectoryView: View {
     }
 
     private var filteredGuides: [Guide] {
-        localeGuides
+        let isSearching = !appliedQuery.isEmpty
+        return localeGuides
             .filter { guide in
-                let matchesCategory = selectedCategory == nil || guide.category == selectedCategory
-                let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-                let matchesSearch = query.isEmpty || guide.searchRelevance(for: query) > 0
-                return matchesCategory && matchesSearch
+                (selectedCategory == nil || guide.category == selectedCategory)
+                    && (!isSearching || search.ranks[guide.id] != nil)
             }
-            .sorted { $0.priority > $1.priority }
+            .sorted { lhs, rhs in
+                // While searching, the guide whose title says it comes first.
+                let left = isSearching ? search.ranks[lhs.id] ?? 9 : 0, right = isSearching ? search.ranks[rhs.id] ?? 9 : 0
+                return left == right ? lhs.priority > rhs.priority : left < right
+            }
     }
 
     private var localizedChecklists: [Checklist] {
@@ -531,14 +580,15 @@ struct JourneyDirectoryView: View {
     /// Plans under the same topic and search as the guides: the ones in progress first, finished ones last.
     private var filteredPlans: [Checklist] {
         let _ = planProgressVersion
-        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let query = GuideSearchQuery(appliedQuery)
         return localizedChecklists
             .filter { plan in
                 let matchesCategory = selectedCategory == nil || plan.guideTopic == selectedCategory
                 let matchesSearch = query.isEmpty
-                    || plan.title.lowercased().contains(query)
-                    || plan.description.lowercased().contains(query)
-                    || plan.steps.contains { $0.title.lowercased().contains(query) }
+                    || query.rank(
+                        title: GuideSearchQuery.plain(plan.title),
+                        text: GuideSearchQuery.plain(([plan.title, plan.description] + plan.steps.map(\.title)).joined(separator: "\n"))
+                    ) != nil
                 return matchesCategory && matchesSearch
             }
             .map { plan -> (Checklist, Int) in (plan, JourneyPlanProgress.completed(plan).count) }
@@ -568,6 +618,23 @@ struct JourneyDirectoryView: View {
         Set(localizedChecklists.map { $0.id.uuidString.lowercased() })
     }
 
+}
+
+private struct DirectorySearch: Equatable {
+    var query = ""
+    /// How well each guide answers, 0 being the best. Guides that do not answer are missing.
+    var ranks: [UUID: Int] = [:]
+}
+
+/// Which list of guides a search looks through.
+private struct DirectorySearchSource: Equatable {
+    let revision: Int
+    let language: String
+}
+
+private struct DirectorySearchRequest: Equatable {
+    let query: String
+    let source: DirectorySearchSource
 }
 
 private enum JourneyDirectoryWorkspace: String, CaseIterable, Identifiable {

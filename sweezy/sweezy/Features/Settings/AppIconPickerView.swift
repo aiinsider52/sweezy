@@ -137,7 +137,7 @@ struct AppIconPickerView: View {
             .resizable()
             .scaledToFill()
             .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
+            .cropped(to: RoundedRectangle(cornerRadius: size * 0.225, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: size * 0.225, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
             .accessibilityHidden(true)
     }

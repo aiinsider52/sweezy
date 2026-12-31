@@ -79,6 +79,10 @@ struct MainAppContent: View {
     @State private var showPostOnboardingAuthEntry: Bool = false
     @State private var deepLinkedConversation: ChatConversation?
     @State private var pendingAuthenticatedDeepLink: DeepLink?
+    /// The sign-in is open because of that link, not because of the first start.
+    @State private var asksToSignInForLink = false
+    /// A link that came while the app was locked. Its page would open above the lock.
+    @State private var lockedLink: DeepLink?
     
     var body: some View {
         ZStack {
@@ -166,7 +170,10 @@ struct MainAppContent: View {
                 showsCloseButton: false,
                 onComplete: {
                     appContainer.markInitialAuthChoiceCompleted()
+                    asksToSignInForLink = false
                     showPostOnboardingAuthEntry = false
+                    // This also runs a moment before the session is there. Only somebody who stays a guest drops the link.
+                    Task { if !sessionManager.isAuthenticated { pendingAuthenticatedDeepLink = nil } }
                 }
             )
             .environment(\.locale, appContainer.currentLocale)
@@ -191,6 +198,15 @@ struct MainAppContent: View {
                 await refreshRetentionLoopsOnActive()
             }
         }
+        // The plan and its reminders belong to the account. The stores reload in the same turn, so the task comes after them.
+        .onReceive(NotificationCenter.default.publisher(for: .accountScopeDidChange).receive(on: DispatchQueue.main)) { _ in
+            Task { await refreshRetentionLoopsOnActive() }
+        }
+        .onChange(of: shouldShowLockOverlay) { _, isLocked in
+            guard !isLocked, let link = lockedLink else { return }
+            lockedLink = nil
+            handleDeepLink(link)
+        }
         .onChange(of: appContainer.shouldPresentInitialAuthEntry) { _, _ in
             updatePostOnboardingAuthPresentation()
         }
@@ -204,11 +220,14 @@ struct MainAppContent: View {
             updatePostOnboardingAuthPresentation()
             Task {
                 if authenticated {
-                    await startAccountServicesIfNeeded()
+                    // The link goes first: on a slow network the services take long. The sign-in needs a moment to leave
+                    // the screen, or iOS drops the page that follows it.
                     if let pendingLink = pendingAuthenticatedDeepLink {
                         pendingAuthenticatedDeepLink = nil
+                        try? await Task.sleep(for: .milliseconds(800))
                         handleDeepLink(pendingLink)
                     }
+                    await startAccountServicesIfNeeded()
                 } else {
                     appContainer.chatStore.stop()
                 }
@@ -488,6 +507,7 @@ struct MainAppContent: View {
             if AnalyticsConsentStore.isGranted {
                 appContainer.performanceMonitor.start()
             }
+            Task { await PushRelease.retry() }
             Task {
                 await refreshRetentionLoopsOnActive()
                 await startAccountServicesIfNeeded()
@@ -499,22 +519,44 @@ struct MainAppContent: View {
     }
     
     private func handleDeepLink(_ link: DeepLink) {
+        guard !shouldShowLockOverlay else {
+            lockedLink = link
+            return
+        }
         switch link {
         case .passwordReset(let token):
             resetToken = token
             showGlobalReset = true
+        case _ where link.needsAccount && !sessionManager.isAuthenticated:
+            pendingAuthenticatedDeepLink = link
+            asksToSignInForLink = true
+            showPostOnboardingAuthEntry = true
         case .chat(let id):
-            guard sessionManager.isAuthenticated else {
-                pendingAuthenticatedDeepLink = link
-                showPostOnboardingAuthEntry = true
-                return
-            }
             Task {
                 await appContainer.chatStore.start()
-                deepLinkedConversation = await appContainer.chatStore.conversation(id: id)
+                guard let conversation = await appContainer.chatStore.conversation(id: id) else {
+                    // Without internet, or when the talk is gone, the list is the closest page.
+                    deepLinkedConversation = nil
+                    DeepLinkService.shared.waiting = .chats
+                    return
+                }
+                // An open chat changes in its place. Above any other page it needs a place of its own.
+                let surroundings = PageOnTop.Surroundings(
+                    appContainer: appContainer, themeManager: themeManager, lockManager: lockManager, sessionManager: sessionManager
+                )
+                let isOnTop = deepLinkedConversation == nil
+                    && PageOnTop.show("chat \(id)", fullScreen: true, in: surroundings) { ChatConversationView(conversation: conversation) }
+                if !isOnTop { deepLinkedConversation = conversation }
             }
         default:
-            NotificationCenter.default.post(name: .openDeepLinkDestination, object: link)
+            Task {
+                // An open chat lies above everything else, and iOS shows no page behind it. What was typed stays in the store.
+                if deepLinkedConversation != nil {
+                    deepLinkedConversation = nil
+                    try? await Task.sleep(for: .milliseconds(500))
+                }
+                DeepLinkService.shared.waiting = link
+            }
         }
     }
 
@@ -536,8 +578,7 @@ struct MainAppContent: View {
             return
         }
         showPostOnboardingAuthEntry =
-            appContainer.shouldPresentInitialAuthEntry &&
-            !lockManager.isRegistered &&
+            (asksToSignInForLink || (appContainer.shouldPresentInitialAuthEntry && !lockManager.isRegistered)) &&
             !sessionManager.isAuthenticated
     }
 

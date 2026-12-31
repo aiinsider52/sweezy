@@ -222,21 +222,15 @@ final class SessionManager: ObservableObject {
     func signOut() {
         // The home-screen widget must not keep showing the previous person's plan.
         Task { @MainActor in WidgetBridge.clear() }
-        let previousScope = AccountScopedStorage.currentAccountKey()
-        let accessToken = KeychainStore.get("access_token")
-        let pushToken = PushTokenStore.token
-        if let accessToken, !accessToken.isEmpty, let pushToken, !pushToken.isEmpty {
-            Task {
-                try? await ChatAPI.unregisterPush(token: pushToken, accessToken: accessToken)
-            }
-        }
+        // After a rejected session the tokens are gone already, and the storage would name the guest here.
+        let previousScope = currentScope
+        SweezyAppDelegate.forgetPushes(accessToken: KeychainStore.get("access_token"), refreshToken: KeychainStore.get("refresh_token"))
+        BusinessSavedCopy.removeAll()
         KeychainStore.delete("access_token")
         KeychainStore.delete("refresh_token")
         KeychainStore.delete("user_id")
         KeychainStore.delete("user_email")
         KeychainStore.delete("user_name")
-        KeychainStore.delete(PushTokenStore.key)
-        UserDefaults.standard.removeObject(forKey: PushTokenStore.key)
 
         // Clear local identity fields
         lockManager.userName = ""
@@ -253,7 +247,8 @@ final class SessionManager: ObservableObject {
     /// This avoids waiting for downstream storage propagation before the whole app reacts.
     func activateAuthenticatedSession(userID: String, email: String, name: String?) {
         TelemetryService.current?.track(.accountSignedIn, source: "auth")
-        let previousScope = AccountScopedStorage.currentAccountKey()
+        // The new tokens are saved already, so the storage names the new account and not the one before.
+        let previousScope = currentScope
         let trimmedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedName = name?.trimmingCharacters(in: .whitespacesAndNewlines)
         try? KeychainStore.save(userID, for: "user_id")
@@ -317,6 +312,8 @@ final class SessionManager: ObservableObject {
 
     private func expireLocalSession() {
         let previousScope = currentScope
+        // The server takes no token of this person any more, so only the phone itself can stop their pushes.
+        if state != .guest { SweezyAppDelegate.forgetPushes(accessToken: nil, refreshToken: nil) }
         KeychainStore.delete("user_id")
         KeychainStore.delete("user_email")
         KeychainStore.delete("user_name")

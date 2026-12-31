@@ -134,7 +134,7 @@ struct JourneyGuideFeatureCard: View {
                     .overlay {
                         JourneyRemoteImage(url: guide.coverURL, fallbackAsset: guide.coverAsset)
                     }
-                    .clipped()
+                    .cropped()
 
                 LinearGradient(
                     colors: [.black.opacity(0), .black.opacity(0.25), .black.opacity(0.82)],

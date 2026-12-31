@@ -8,10 +8,14 @@ final class GuideLoadingTests: XCTestCase {
     private var folder: URL!
     private var savedLocale: String?
     private let localeKey = "selected_locale"
+    private var defaults: UserDefaults!
+    private let suite = "GuideLoadingTests"
 
     override func setUp() async throws {
         folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         savedLocale = UserDefaults.standard.string(forKey: localeKey)
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defaults.removePersistentDomain(forName: suite)
         GuideServer.install()
         for language in ["uk", "en", "de"] {
             GuideServer.answers[language] = try GuideServer.seededGuides(in: language)
@@ -20,6 +24,7 @@ final class GuideLoadingTests: XCTestCase {
 
     override func tearDown() async throws {
         GuideServer.uninstall()
+        defaults.removePersistentDomain(forName: suite)
         UserDefaults.standard.set(savedLocale, forKey: localeKey)
         try? FileManager.default.removeItem(at: folder)
     }
@@ -102,13 +107,150 @@ final class GuideLoadingTests: XCTestCase {
         let server = try serverIDs(in: "uk")
         let service = await launch(in: "uk")
         let shown = service.getGuidesForLocale("uk")
-        XCTAssertEqual(shown.count, 76)
+        XCTAssertEqual(shown.count, 77)
         XCTAssertTrue(shown.filter { server.contains($0.id) }.allSatisfy { $0.priority == 0 && $0.links.isEmpty })
 
         GuideServer.answers["uk"] = nil
         try FileManager.default.removeItem(at: folder)
         let offline = await launch(in: "uk")
         XCTAssertEqual(offline.getGuidesForLocale("uk").count, 87)
+    }
+
+    // MARK: - Without waiting for the server
+
+    func testContentOfThePhoneIsThereBeforeTheServerAnswers() async throws {
+        GuideServer.delays["uk"] = 5
+        let service = makeService(in: "uk")
+        let loading = Task { await service.loadContent() }
+        for _ in 0..<400 where service.news.isEmpty || service.guides.isEmpty || service.places.isEmpty {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertNil(service.lastUpdated, "The server has answered already, so this proves nothing")
+        XCTAssertFalse(service.guides.isEmpty)
+        XCTAssertFalse(service.places.isEmpty)
+        XCTAssertFalse(service.checklists.isEmpty)
+        XCTAssertFalse(service.templates.isEmpty)
+        XCTAssertFalse(service.news.isEmpty)
+        XCTAssertFalse(service.isLoading)
+        await loading.value
+        XCTAssertNotNil(service.lastUpdated)
+    }
+
+    func testOneLoadIsSharedInEveryCountry() async throws {
+        for country in ["CH", "DE"] {
+            GuideServer.forgetRequests()
+            let service = makeService(in: "uk")
+            service.configureCountry(country)
+            async let first: Void = service.loadContent()
+            async let second: Void = service.refreshContent()
+            async let third: Void = service.loadLocalizedContent(for: "uk")
+            _ = await (first, second, third)
+            await service.loadLocalizedContent(for: "uk")
+            for list in ["guides", "checklists", "templates", "news"] {
+                XCTAssertEqual(GuideServer.requests(for: list), 1, "\(country) \(list)")
+            }
+        }
+    }
+
+    func testHiddenContentStaysHiddenOnALaunchWithoutConnection() async throws {
+        let all = await launch(in: "uk").guides
+        let hidden = try XCTUnwrap(all.last)
+        GuideServer.config = try JSONSerialization.data(withJSONObject: [
+            "app_version": "2.6", "flags": [String: Bool](), "hidden_content_slugs": [hidden.contentSlug]
+        ] as [String: Any])
+        let online = await launch(in: "uk")
+        XCTAssertFalse(online.guides.contains { $0.contentSlug == hidden.contentSlug })
+
+        GuideServer.config = nil
+        GuideServer.answers = [:]
+        let offline = await launch(in: "uk")
+        XCTAssertFalse(offline.guides.isEmpty)
+        XCTAssertFalse(offline.guides.contains { $0.contentSlug == hidden.contentSlug })
+    }
+
+    /// A link has the name the website gives a guide. The app knows it from the last answer.
+    func testASharedLinkDoesNotWaitForTheServer() async throws {
+        _ = await launch(in: "uk")
+        GuideServer.delays["uk"] = 5
+        let service = makeService(in: "uk")
+        await service.prepare(for: .guide(id: "seed-uk-3"))
+        XCTAssertNil(service.lastUpdated, "The server has answered already, so this proves nothing")
+        XCTAssertNotNil(service.guide(matchingLink: "seed-uk-3"))
+        await service.loadContent()
+    }
+
+    /// The app was opened without a connection, and the push is tapped when it is back.
+    func testALinkAsksTheServerAgainAfterAStartWithoutConnection() async throws {
+        let answer = GuideServer.answers["uk"]
+        GuideServer.answers = [:]
+        let service = await launch(in: "uk")
+        XCTAssertNil(service.guide(matchingLink: "seed-uk-3"))
+        GuideServer.answers["uk"] = answer
+        await service.prepare(for: .guide(id: "seed-uk-3"))
+        XCTAssertNotNil(service.guide(matchingLink: "seed-uk-3"))
+    }
+
+    func testGoingBackToACountryDuringItsLoadFillsTheListsAgain() async throws {
+        GuideServer.delays["uk"] = 5
+        let service = makeService(in: "uk")
+        let first = Task { await service.loadContent() }
+        for _ in 0..<400 where service.news.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        service.configureCountry("DE")
+        service.configureCountry("CH")
+        XCTAssertTrue(service.benefitRules.isEmpty)
+        let second = Task { await service.loadContent() }
+        for _ in 0..<400 where service.news.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertNil(service.lastUpdated, "The server has answered already, so this proves nothing")
+        XCTAssertFalse(service.guides.isEmpty)
+        XCTAssertFalse(service.benefitRules.isEmpty)
+        await first.value
+        await second.value
+    }
+
+    // MARK: - Search
+
+    func testTheIndexFindsWhatTheGuidesFind() throws {
+        let guides = try ["uk", "de", "en"].flatMap { try bundledGuides(in: $0) }
+        let index = GuideSearchIndex(guides)
+        for query in ["страхув", "Ausweis", "КАНТОН", "health", "довідк", "Steuererklärung", "ch.ch", "qwertz"] {
+            let expected = Set(guides.filter { $0.searchRelevance(for: query) > 0 }.map(\.id))
+            XCTAssertEqual(index.ids(matching: query), expected, query)
+        }
+        // "й" typed as two characters.
+        XCTAssertEqual(index.ids(matching: "першии\u{306}"), index.ids(matching: "перший"))
+        XCTAssertFalse(index.ids(matching: "перший").isEmpty)
+    }
+
+    /// Several words need not stand next to each other, and a guide that has them in its title comes before the rest.
+    func testTheSearchGoesByWordsAndPutsTitlesFirst() throws {
+        let index = GuideSearchIndex(try bundledGuides(in: "uk"))
+        let statusS = Guide.stableUUID(from: "doc-uk-002")
+        // The letter of the permit is typed in Cyrillic by most.
+        for query in ["статус s", "статус с", "s статус", "Статус "] {
+            XCTAssertLessThanOrEqual(try XCTUnwrap(index.ranks(matching: query)[statusS], query), 1, query)
+        }
+        XCTAssertTrue(index.ids(matching: "статус qwertz").isEmpty)
+        XCTAssertFalse(index.ids(matching: "квартира договір").isEmpty)
+    }
+
+    // MARK: - Status S
+
+    /// `ContentSafetyPolicy` hides guides by their words. The guides on status S explain trips abroad,
+    /// so a careless word would take them out of the app, and out of 2.5 as soon as the server sends them.
+    func testStatusSGuidesAreShownWithTheRulesOfSEM() throws {
+        let expected: [(language: String, id: String, facts: [String])] = [
+            ("uk", "doc-uk-002", ["4 березня 2028", "за 3 місяці", "за 14 днів", "до 15 днів за півріччя", "Härtefall"]),
+            ("en", "doc-en-002", ["4 March 2028", "3 months", "14 days", "15 days per half-year", "Hardship permit"]),
+            ("de", "doc-de-002", ["4. März 2028", "3 Monate", "14 Tage", "15 Tage pro Halbjahr", "Härtefallbewilligung"]),
+            ("uk", "transport-uk-004", ["15 днів за півріччя", "соціальну службу"])
+        ]
+        for item in expected {
+            let id = Guide.stableUUID(from: item.id)
+            let guide = try XCTUnwrap(bundledGuides(in: item.language).first { $0.id == id }, "\(item.id) is missing or hidden")
+            for fact in item.facts { XCTAssertTrue(guide.bodyMarkdown.contains(fact), "\(item.id): \(fact)") }
+            XCTAssertNotNil(guide.verifiedAt, item.id)
+            XCTAssertEqual(guide.source.flatMap(URL.init(string:))?.host(), "www.sem.admin.ch", item.id)
+        }
     }
 
     // MARK: - Putting the list together
@@ -147,7 +289,7 @@ final class GuideLoadingTests: XCTestCase {
 
     private func makeService(in language: String) -> ContentService {
         UserDefaults.standard.set(language, forKey: localeKey)
-        return ContentService(bundle: .main, cacheDirectory: folder, autoLoad: false)
+        return ContentService(bundle: .main, cacheDirectory: folder, defaults: defaults, autoLoad: false)
     }
 
     /// What the app does when it starts.
@@ -162,8 +304,10 @@ final class GuideLoadingTests: XCTestCase {
     private func bundledGuides(in language: String) throws -> [Guide] {
         let files = try XCTUnwrap(Bundle.main.urls(forResourcesWithExtension: "json", subdirectory: nil))
             .filter { $0.lastPathComponent.hasPrefix("guides") }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
         return try files
-            .flatMap { try JSONDecoder().decode([Guide].self, from: Data(contentsOf: $0)) }
+            .flatMap { try decoder.decode([Guide].self, from: Data(contentsOf: $0)) }
             .filter { $0.language == language && ContentSafetyPolicy().allows($0) }
     }
 
@@ -183,8 +327,16 @@ final class GuideLoadingTests: XCTestCase {
 private final class GuideServer: URLProtocol {
     nonisolated(unsafe) static var answers: [String: Data] = [:]
     nonisolated(unsafe) static var delays: [String: TimeInterval] = [:]
+    nonisolated(unsafe) static var config: Data?
+    nonisolated(unsafe) private static var paths: [String] = []
+    private static let lock = NSLock()
+
+    static func requests(for list: String) -> Int { lock.withLock { paths.count { $0 == list } } }
+    static func forgetRequests() { lock.withLock { paths = [] } }
 
     static func install() {
+        forgetRequests()
+        config = nil
         answers = [:]
         delays = [:]
         URLProtocol.registerClass(GuideServer.self)
@@ -221,8 +373,10 @@ private final class GuideServer: URLProtocol {
     override func startLoading() {
         let query = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
         let language = query.first { $0.name == "language" }?.value ?? ""
-        let isGuides = request.url?.lastPathComponent == "guides"
-        let body = isGuides ? Self.answers[language] : nil
+        let path = request.url?.lastPathComponent ?? ""
+        Self.lock.withLock { Self.paths.append(path) }
+        let isGuides = path == "guides"
+        let body = isGuides ? Self.answers[language] : path == "remote-config" ? Self.config : nil
         let finish = { [self] in
             let response = HTTPURLResponse(url: request.url!, statusCode: body == nil ? 503 : 200, httpVersion: nil, headerFields: nil)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)

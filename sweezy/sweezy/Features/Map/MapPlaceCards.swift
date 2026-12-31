@@ -118,7 +118,7 @@ struct MapItemPicture: View {
     }
 
     private func filled<Picture: View>(@ViewBuilder _ picture: () -> Picture) -> some View {
-        Color.clear.overlay { picture() }.clipped()
+        Color.clear.overlay { picture() }.cropped()
     }
 }
 
@@ -153,7 +153,7 @@ struct MapRailCard: View {
             HStack(alignment: .top, spacing: 12) {
                 MapItemPicture(item: item)
                     .frame(width: 84, height: 84)
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .cropped(to: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     if let place = item.place, place.isSponsored || place.businessID != nil {
@@ -289,7 +289,7 @@ struct MapOpenCard: View {
             .contentShape(Rectangle())
             .onTapGesture(perform: actions.open)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 27, style: .continuous))
+        .cropped(to: RoundedRectangle(cornerRadius: 27, style: .continuous))
         .mapSurface(RoundedRectangle(cornerRadius: 27, style: .continuous), shadow: 0.16, radius: 18, y: 7)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("map.card")

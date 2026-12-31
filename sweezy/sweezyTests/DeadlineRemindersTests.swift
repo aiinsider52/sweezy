@@ -74,4 +74,22 @@ final class DeadlineRemindersTests: XCTestCase {
         XCTAssertEqual(SweezyAppDelegate.deepLink(for: ["type": "deadline_reminder"]), .deadlines)
         XCTAssertNil(SweezyAppDelegate.deepLink(for: ["type": "unknown"]))
     }
+
+    func testPermitRemindersFollowCountryAndStatus() {
+        let before = Calendar.current.date(from: DateComponents(year: 2027, month: 3, day: 4))!
+        let after = Calendar.current.date(from: DateComponents(year: 2029, month: 1, day: 1))!
+        func plan(_ country: ResidenceCountry, _ status: String, _ expiry: Date) -> PermitRenewalPlan {
+            PermitRenewalPlan(country: country, status: status, expiry: expiry)
+        }
+
+        let swiss = plan(.switzerland, "S", before)
+        XCTAssertEqual(swiss.leads, [90, 45, 21])
+        // Every reminder comes while an application can still be filed.
+        XCTAssertTrue(swiss.leads.allSatisfy { Calendar.current.date(byAdding: .day, value: -$0, to: before)! < swiss.lastFilingDay })
+
+        XCTAssertNil(plan(.austria, "displaced_person", before).firstStep)
+        XCTAssertEqual(plan(.austria, "displaced_person", after).rule, .general)
+        XCTAssertEqual(plan(.germany, "temporary_protection_24", before).rule, .germanProtection)
+        XCTAssertEqual(plan(.germany, "other", before).rule, .general)
+    }
 }

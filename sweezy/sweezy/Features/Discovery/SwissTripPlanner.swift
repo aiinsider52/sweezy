@@ -237,7 +237,7 @@ struct SwissTripPlannerView: View {
                     .resizable()
                     .scaledToFill()
             }
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .cropped(to: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
     private var headline: some View {
@@ -661,7 +661,7 @@ struct SwissTripPlannerView: View {
                 .padding(18)
             }
             .frame(height: 300)
-            .clipShape(shape)
+            .cropped(to: shape)
             .overlay(shape.stroke(JourneyVisual.softBorder, lineWidth: 1))
             .contentShape(shape)
         }

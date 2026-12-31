@@ -105,11 +105,15 @@ enum ChatThread {
         var items: [ChatThreadItem] = []
         items.reserveCapacity(visible.count + 8)
 
+        var labelledDay = Date.distantPast
         for (index, message) in visible.enumerated() {
             let earlier = index > 0 ? visible[index - 1] : nil
             let later = index + 1 < visible.count ? visible[index + 1] : nil
-            if earlier.map({ !calendar.isDate($0.createdAt, inSameDayAs: message.createdAt) }) ?? true {
-                items.append(ChatThreadItem(id: "day-\(Int(calendar.startOfDay(for: message.createdAt).timeIntervalSince1970))", kind: .day(message.createdAt)))
+            // A text that waits since yesterday stands below the messages of today. It does not get a second "yesterday".
+            let day = calendar.startOfDay(for: message.createdAt)
+            if day > labelledDay {
+                labelledDay = day
+                items.append(ChatThreadItem(id: "day-\(Int(day.timeIntervalSince1970))", kind: .day(message.createdAt)))
             }
             // The same id before and after the server has answered, so a sent message does not jump.
             let id = "\(message.senderID):\(message.clientMessageID)"

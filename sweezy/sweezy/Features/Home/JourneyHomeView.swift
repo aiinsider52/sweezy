@@ -41,11 +41,15 @@ struct JourneyHomeView: View {
                     headline
                         .padding(.top, 18)
                         .journeyEntrance(delay: 0.08)
-                    progressRow
-                        .padding(.top, 12)
+                    if !appContainer.firstWeekService.tasks.isEmpty {
+                        progressRow
+                            .padding(.top, 12)
+                    }
                     nextStepCard
                         .padding(.top, 18)
                         .journeyEntrance(delay: 0.12)
+                    ConfirmProfileDateCard(topPadding: 14)
+                    UpcomingVisitRow()
                     letterCard
                         .padding(.top, 14)
                         .journeyEntrance(delay: 0.14)
@@ -167,6 +171,8 @@ struct JourneyHomeView: View {
                 SubscriptionView(source: .home)
             }
             .onAppear {
+                // The page stays alive behind the other tabs, where papers, visits and plans change.
+                contentRevision += 1
                 appContainer.telemetry.retention(
                     .nextActionViewed,
                     source: "journey_home",
@@ -188,6 +194,7 @@ struct JourneyHomeView: View {
                 await festiveMarkets.load(countryCode: selectedCountry.rawValue)
             }
             .onReceive(catalogChanges) { contentRevision += 1 }
+            .onReceive(appContainer.firstWeekService.$tasks.dropFirst().receive(on: DispatchQueue.main)) { _ in contentRevision += 1 }
             .onReceive(NotificationCenter.default.publisher(for: .journeyTabReselected)) { note in
                 guard note.object as? Int == 0 else { return }
                 showMyPlan = false
@@ -269,7 +276,7 @@ struct JourneyHomeView: View {
             .overlay {
                 FestiveCityPicture(name: CityArtwork.name("home"))
             }
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .cropped(to: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .accessibilityHidden(true)
             .overlay(alignment: .topLeading) {
                 if isFestive {
@@ -294,7 +301,7 @@ struct JourneyHomeView: View {
     }
 
     private var progressRow: some View {
-        let total = max(7, appContainer.firstWeekService.tasks.count)
+        let total = appContainer.firstWeekService.tasks.count
         let done = min(completedTasks, total)
         return HStack(spacing: 12) {
             Text("home.progress".localized(with: done, total))
@@ -368,18 +375,14 @@ struct JourneyHomeView: View {
     }
 
     private func continueNextStep() {
-        if appContainer.firstWeekService.nextDueTask == nil {
-            showRoadmap = true
-        } else {
-            NotificationCenter.default.post(
-                name: .switchTab,
-                object: SwitchTabPayload(tab: 1, section: .checklists)
-            )
-        }
+        // The step on the card is a line of My plan, so that is where it can be ticked. With all of them done
+        // the road map goes on; it describes life in Switzerland only.
+        let opensRoadmap = appContainer.firstWeekService.nextDueTask == nil && selectedCountry == .switzerland
+        if opensRoadmap { showRoadmap = true } else { showMyPlan = true }
         appContainer.telemetry.retention(
             .nextActionTapped,
             source: "journey_home",
-            meta: ["destination": appContainer.firstWeekService.nextDueTask == nil ? "roadmap" : "tasks"]
+            meta: ["destination": opensRoadmap ? "roadmap" : "my_plan"]
         )
     }
 
@@ -609,7 +612,7 @@ struct JourneyHomeView: View {
                     .overlay {
                         BundledPicture(name: SeasonalImage.assetName(guide.coverAsset, festiveDecor: festiveDecor), size: .thumbnail)
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .cropped(to: RoundedRectangle(cornerRadius: 12, style: .continuous))
                     .accessibilityHidden(true)
             }
             .padding(.vertical, 12)
@@ -704,7 +707,8 @@ struct JourneyHomeView: View {
     }
 
     private var homeDeadlines: [LifeDeadline] {
-        appContainer.lifeAdmin.deadlines(
+        let _ = contentRevision
+        return appContainer.lifeAdmin.deadlines(
             profile: appContainer.userProfile,
             firstWeekTasks: appContainer.firstWeekService.tasks,
             appointments: appContainer.appointmentRepository.appointments

@@ -188,7 +188,7 @@ struct ChatPhotoSheet: View {
                             .resizable()
                             .scaledToFill()
                             .frame(width: 56, height: 56)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .cropped(to: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(isChosen ? JourneyVisual.lime : .white.opacity(0.2), lineWidth: isChosen ? 3 : 1))
                             .contentShape(Rectangle())
                     }

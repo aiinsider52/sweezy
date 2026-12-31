@@ -147,7 +147,7 @@ struct FestiveMarketCard: View {
                     .resizable()
                     .scaledToFill()
                     .frame(width: Self.width, height: Self.coverHeight)
-                    .clipped()
+                    .cropped()
                 if let credit = event.imageCredit {
                     Text("journey.event.photo_credit".localized(with: credit))
                         .font(.system(size: 9, weight: .medium))
@@ -164,7 +164,7 @@ struct FestiveMarketCard: View {
             FittedAssetImage(name: EventCoverImage.fallbackName(for: event), height: Self.coverHeight, alignment: .top)
         }
         .frame(width: Self.width, height: Self.coverHeight)
-        .clipped()
+        .cropped()
         .accessibilityHidden(true)
     }
 

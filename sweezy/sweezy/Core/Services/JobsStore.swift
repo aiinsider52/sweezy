@@ -98,6 +98,11 @@ final class JobsStore: ObservableObject {
     @Published private(set) var applicationsFailed = false
     /// False until the server has answered once, so that an empty list is not claimed too early.
     @Published private(set) var hasApplications = false
+    /// The server could not be reached, so the list is the one the phone keeps, from `applicationsDate`.
+    @Published private(set) var isListFromPhone = false
+    /// Vacancies with a change that waits for the network, and those whose words the server did not take.
+    @Published private(set) var waiting: Set<String> = []
+    @Published private(set) var refused: Set<String> = []
     @Published private(set) var recent: [String] = []
     @Published private(set) var draft = CVDraft()
     /// Nil until something is written in the CV.
@@ -117,6 +122,8 @@ final class JobsStore: ObservableObject {
     private var residence: String?
 
     private let defaults: UserDefaults
+    private let book: MyJobsBook
+    private var bookChanges: Set<AnyCancellable> = []
     private var candidate: JobFit.Candidate?
     private var fits: [String: JobFit] = [:]
     private var pages = 1
@@ -126,10 +133,16 @@ final class JobsStore: ObservableObject {
     private var draftChanges: AnyCancellable?
     private var isScreenshot = false
 
-    init(service: JobsService = JobsService(), defaults: UserDefaults = .standard) {
+    /// Without a book the own vacancies live in the memory only, as samples and tests need it.
+    init(service: JobsService = JobsService(), defaults: UserDefaults = .standard, book: MyJobsBook? = nil) {
         self.service = service
         self.defaults = defaults
+        self.book = book ?? MyJobsBook(service: service)
         restore()
+        self.book.$applications.sink { [weak self] in self?.applications = $0 }.store(in: &bookChanges)
+        self.book.$savedAt.sink { [weak self] in self?.hasApplications = $0 != nil }.store(in: &bookChanges)
+        self.book.$waiting.sink { [weak self] in self?.waiting = $0 }.store(in: &bookChanges)
+        self.book.$refused.sink { [weak self] in self?.refused = $0 }.store(in: &bookChanges)
     }
 
     // MARK: Opening
@@ -143,8 +156,8 @@ final class JobsStore: ObservableObject {
         self.isSignedIn = isSignedIn
         self.residence = residence
         if isOther {
-            applications = []
-            hasApplications = false
+            applicationsFailed = false
+            isListFromPhone = false
             alerts = nil
             restore()
         }
@@ -418,108 +431,102 @@ final class JobsStore: ObservableObject {
         application(for: job.id).map { !["withdrawn", "rejected"].contains($0.status) } ?? false
     }
 
+    /// The list of the phone is there at once. The server brings it up to date and gets what was changed without a network.
     func reloadApplications() async {
         guard isSignedIn else { return }
         do {
-            applications = try await service.applications()
+            try await book.refresh()
             applicationsFailed = false
-            hasApplications = true
+            isListFromPhone = false
         } catch {
-            applicationsFailed = applications.isEmpty && !Self.isCancelled(error)
+            guard !Self.isCancelled(error) else { return }
+            applicationsFailed = applications.isEmpty && book.savedAt == nil
+            isListFromPhone = (error as NSError).domain == NSURLErrorDomain
         }
+    }
+
+    var applicationsDate: Date? { book.savedAt }
+
+    /// Shows a change at once and sends it. Only a "no" of the server is an error: without a network the change waits.
+    private func change(_ jobID: String, of job: APIClient.JobItem? = nil, isQuiet: Bool = false, _ edit: (inout MyJobsBook.Change) -> Void) async throws {
+        let waits = try await book.change(jobID, shows: job.map(Self.row), edit)
+        if let job { book.keep(job) }
+        if waits, !isQuiet { notice = Notice(text: "jobs.offline.kept".localized) }
+    }
+
+    private nonisolated static func row(of job: APIClient.JobItem) -> APIClient.JobApplication {
+        APIClient.JobApplication(
+            id: "local.\(job.id)", job_id: job.id, job_title: job.title, company: job.company, location: job.location,
+            source: job.source, job_url: job.url, status: "saved", apply_kind: job.apply_kind
+        )
     }
 
     /// The bookmark changes at once and goes back when the server says no. A sent application is not removed here.
     func toggleSaved(_ job: APIClient.JobItem) async {
         guard isSignedIn else { return }
-        let before = applications
         if let known = application(for: job.id), !["withdrawn", "rejected"].contains(known.status) {
             guard ["saved", "prepared"].contains(known.status) else { return }
             await remove(known)
             return
         }
-        let row = application(for: job.id) ?? APIClient.JobApplication(
-            id: "local.\(job.id)", job_id: job.id, job_title: job.title, company: job.company, location: job.location,
-            source: job.source, job_url: job.url, status: "saved", apply_kind: job.apply_kind
-        )
-        put(row, status: "saved")
-        do {
-            put(try await service.update(job.id, .init(status: "saved")))
-        } catch {
-            applications = before
-            say(error)
-        }
+        do { try await change(job.id, of: job) { $0.set("saved") } } catch { say(error) }
     }
 
     /// Takes a vacancy off the list. A letter or notes written for it come back with "Undo".
     func remove(_ application: APIClient.JobApplication) async {
-        let before = applications
-        applications.removeAll { $0.job_id == application.job_id }
         do {
-            try await service.delete(application.job_id)
+            try await change(application.job_id, isQuiet: true) { $0.remove() }
             guard application.cover_letter?.trimmed.isEmpty == false || application.notes?.trimmed.isEmpty == false else { return }
             notice = Notice(text: "jobs.mine.removed".localized) { [weak self] in
                 Task { await self?.bringBack(application) }
             }
         } catch {
-            applications = before
             say(error)
         }
     }
 
     private func bringBack(_ application: APIClient.JobApplication) async {
         do {
-            let status = application.status == "prepared" ? "prepared" : "saved"
-            put(try await service.update(application.job_id, .init(status: status, notes: application.notes, coverLetter: application.cover_letter)))
+            try await book.change(application.job_id, shows: application) {
+                $0.set(application.status == "prepared" ? "prepared" : "saved")
+                $0.notes = application.notes
+                $0.letter = application.cover_letter
+            }
         } catch {
             say(error)
         }
     }
 
     /// The server knows the way from one status to the next. A vacancy it has not seen yet starts as "prepared".
-    func setStatus(_ status: String, channel: String? = nil, for jobID: String) async throws {
-        let known = application(for: jobID)
-        if known == nil || ["withdrawn", "rejected"].contains(known?.status ?? ""), !["saved", "prepared"].contains(status) {
-            put(try await service.update(jobID, .init(status: known == nil ? "prepared" : "saved")))
-        }
-        put(try await service.update(jobID, .init(status: status, channel: channel)))
+    func setStatus(_ status: String, channel: String? = nil, for jobID: String, of job: APIClient.JobItem? = nil) async throws {
+        try await change(jobID, of: job) { $0.set(status, channel: channel) }
     }
 
     /// Opening the application is a step of its own, so that an unfinished one can be found again.
     func startApplication(for job: APIClient.JobItem) async {
-        guard isSignedIn else { return }
-        switch application(for: job.id)?.status {
-        case nil, "saved": _ = try? await setStatus("prepared", for: job.id)
-        case "withdrawn", "rejected":
-            _ = try? await setStatus("saved", for: job.id)
-            _ = try? await setStatus("prepared", for: job.id)
-        default: break
-        }
+        guard isSignedIn, ["saved", "withdrawn", "rejected"].contains(application(for: job.id)?.status ?? "saved") else { return }
+        try? await change(job.id, of: job, isQuiet: true) { $0.set("prepared") }
     }
 
     func saveLetter(_ text: String, for jobID: String) async throws {
-        let status = application(for: jobID)?.status ?? "prepared"
-        put(try await service.update(jobID, .init(status: status, coverLetter: text)))
+        try await change(jobID) { $0.letter = text }
     }
 
     func saveNotes(_ text: String, for jobID: String) async throws {
-        let status = application(for: jobID)?.status ?? "saved"
-        put(try await service.update(jobID, .init(status: status, notes: text)))
+        try await change(jobID) { $0.notes = text }
     }
 
     func apply(_ job: APIClient.JobItem, _ form: APIClient.JobApplyForm) async throws {
-        put(try await service.apply(job.id, form))
+        book.received(try await service.apply(job.id, form))
+        book.keep(job)
     }
 
-    private func put(_ application: APIClient.JobApplication, status: String? = nil) {
-        var row = application
-        if let status { row.status = status }
-        if let index = applications.firstIndex(where: { $0.job_id == row.job_id }) {
-            applications[index] = row
-        } else {
-            applications.insert(row, at: 0)
-        }
-    }
+    /// The vacancy as it was last seen on this phone, or the little the list knows about it.
+    func vacancy(of row: APIClient.JobApplication) -> APIClient.JobItem { book.job(row.job_id) ?? row.job }
+
+    func storedVacancy(_ id: String) -> APIClient.JobItem? { book.job(id) }
+
+    func keep(_ job: APIClient.JobItem) { book.keep(job) }
 
     // MARK: Alerts
 
@@ -618,13 +625,16 @@ final class JobsStore: ObservableObject {
     func answerPending(_ answer: PendingAnswer) async {
         guard let pending = pendingOutside else { return }
         pendingOutside = nil
+        let job = book.job(pending.jobID) ?? APIClient.JobItem(id: pending.jobID, title: pending.title, company: pending.company)
         do {
             switch answer {
-            case .sent: try await setStatus("applied", channel: pending.channel, for: pending.jobID)
+            case .sent: try await setStatus("applied", channel: pending.channel, for: pending.jobID, of: job)
             case .notYet: break
             case .closed:
-                try await service.report(pending.jobID, "closed")
-                try await setStatus("withdrawn", for: pending.jobID)
+                try await change(pending.jobID, of: job) {
+                    $0.tellsClosed = true
+                    $0.set("withdrawn")
+                }
             }
         } catch {
             // The question comes again, so that the answer is not lost.

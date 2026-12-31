@@ -51,12 +51,18 @@ enum BusinessProAPI {
 
     static func clients() async throws -> [BusinessClientItem] { try await request("clients") }
     static func createClient(_ payload: BusinessClientPayload) async throws -> BusinessClientItem { try await request("clients", method: "POST", body: try encoded(payload)) }
+    static func updateClient(id: String, payload: BusinessClientChanges) async throws -> BusinessClientItem { try await request("clients/\(id)", method: "PATCH", body: try encoded(payload)) }
 
     static func bookings() async throws -> [BusinessBooking] { try await request("bookings") }
     static func createBooking(_ payload: BusinessBookingPayload) async throws -> BusinessBooking { try await request("bookings", method: "POST", body: try encoded(payload)) }
     static func updateBooking(id: String, status: String) async throws -> BusinessBooking {
         struct Payload: Encodable { let status: String }
         return try await request("bookings/\(id)", method: "PATCH", body: try encoded(Payload(status: status)))
+    }
+    /// Both ends travel together: the server refuses a visit that starts after its old end.
+    static func moveBooking(id: String, startsAt: Date, endsAt: Date) async throws -> BusinessBooking {
+        struct Payload: Encodable { let starts_at: Date; let ends_at: Date }
+        return try await request("bookings/\(id)", method: "PATCH", body: try encoded(Payload(starts_at: startsAt, ends_at: endsAt)))
     }
 
     static func quickReplies() async throws -> [BusinessQuickReply] { try await request("quick-replies") }
@@ -195,16 +201,19 @@ enum BusinessProAPI {
     }
 
     static func publicSlots(userID: String, serviceID: String, day: Date) async throws -> [BusinessBookingSlot] {
-        let formatter = DateFormatter()
-        formatter.calendar = Calendar(identifier: .gregorian)
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.timeZone = TimeZone(identifier: "Europe/Zurich")
-        formatter.dateFormat = "yyyy-MM-dd"
         let service = serviceID.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? serviceID
-        let path = "businesses/\(userID)/slots?service_id=\(service)&date=\(formatter.string(from: day))"
+        let path = "businesses/\(userID)/slots?service_id=\(service)&date=\(slotDay(day))"
         let (data, response) = try await URLSession.shared.data(from: APIClient.url(path))
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { throw error(data, response) }
         return try ChatAPI.decoder.decode([BusinessBookingSlot].self, from: data)
+    }
+
+    /// The day as it was tapped. Reading midnight in Zurich time would ask for the day before on a phone set to Kyiv.
+    static func slotDay(_ day: Date, calendar: Calendar = .current) -> String {
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        let parts = gregorian.dateComponents([.year, .month, .day], from: day)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
 
     static func requestPublicBooking(userID: String, payload: PublicBusinessBookingPayload) async throws -> BusinessBooking {
@@ -230,6 +239,16 @@ enum BusinessProAPI {
         let (data, response) = try await APIClient.authorizedData(for: request, context: "business_customer_booking_cancel")
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { throw error(data, response) }
         return try ChatAPI.decoder.decode(BusinessBooking.self, from: data)
+    }
+
+    /// The customer picks another free time; until the server agrees, the old one stays theirs.
+    static func rescheduleMyBooking(id: String, startsAt: Date) async throws -> BusinessBooking {
+        try await request("bookings/\(id)/reschedule", method: "POST", body: try rescheduleBody(startsAt: startsAt))
+    }
+
+    static func rescheduleBody(startsAt: Date) throws -> Data {
+        struct Payload: Encodable { let starts_at: Date }
+        return try encoded(Payload(starts_at: startsAt))
     }
 
     static func workspaces() async throws -> [BusinessWorkspace] {
@@ -265,5 +284,25 @@ enum BusinessProAPI {
         let (data, response) = try await APIClient.authorizedData(for: request, context: "business_workspace_booking")
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { throw error(data, response) }
         return try ChatAPI.decoder.decode(BusinessBooking.self, from: data)
+    }
+}
+
+/// What the owner changed on a customer's card. An emptied field travels as null, so it is really cleared.
+struct BusinessClientChanges: Encodable {
+    var displayName: String
+    var email: String?
+    var phone: String?
+    var language: String?
+    var notes: String
+
+    private enum CodingKeys: String, CodingKey { case email, phone, language, notes; case displayName = "display_name" }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(displayName, forKey: .displayName)
+        try container.encode(email, forKey: .email)
+        try container.encode(phone, forKey: .phone)
+        try container.encode(language, forKey: .language)
+        try container.encode(notes, forKey: .notes)
     }
 }

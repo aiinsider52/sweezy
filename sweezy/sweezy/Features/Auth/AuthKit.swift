@@ -107,7 +107,7 @@ struct AuthSceneCard: View {
             .frame(height: height)
             .frame(maxWidth: .infinity)
             .overlay { FocusedSceneImage(name: "story-\(scene)", focusY: focusY) }
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .cropped(to: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .accessibilityHidden(true)
     }
 }

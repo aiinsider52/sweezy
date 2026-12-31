@@ -238,7 +238,7 @@ struct MarketplaceProDashboardView: View {
                 HStack(alignment: .top, spacing: 14) {
                     ProDateBadge(date: booking.startsAt)
                     VStack(alignment: .leading, spacing: 5) { Text(booking.customerName).font(.headline).foregroundStyle(JourneyVisual.primaryText); Text(booking.startsAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: AppLanguage.current.locale))).foregroundStyle(JourneyVisual.secondaryText); if let location = booking.location, !location.isEmpty { Label(location, systemImage: "mappin").font(.caption).foregroundStyle(JourneyVisual.secondaryText) } }
-                    Spacer(); Menu { ForEach(["confirmed", "completed", "cancelled", "no_show"], id: \.self) { status in Button(status.capitalized) { Task { await model.changeBooking(booking, to: status) } } } } label: { ProStatusPill(status: booking.status) }.disabled(model.isReadOnly)
+                    Spacer(); Menu { ForEach(["confirmed", "completed", "cancelled", "no_show"], id: \.self) { status in Button(BusinessBooking.ownerStatus(status)) { Task { await model.changeBooking(booking, to: status) } } } } label: { ProStatusPill(status: booking.status) }.disabled(model.isReadOnly)
                 }.padding(16).proCard()
             }
         }
@@ -381,10 +381,12 @@ struct MarketplaceProDashboardView: View {
         isLoading = true; defer { isLoading = false }
         do {
             let result = if let workspace { try await BusinessProAPI.workspaceDashboard(ownerID: workspace.ownerUserID) } else { try await BusinessProAPI.dashboard() }
-            dashboard = result; profile = result.profile; leads = result.leads; bookings = result.bookings; clients = result.clients; quickReplies = result.quickReplies
+            dashboard = result; profile = result.profile; leads = result.leads; bookings = result.bookings; quickReplies = result.quickReplies
+            // The dashboard brings only the last few customers. They must not push the full list off the screen while it loads.
+            if workspace != nil || clients.isEmpty { clients = result.clients }
             if workspace == nil {
-                async let servicesTask = BusinessProAPI.services(); async let availabilityTask = BusinessProAPI.availability(); async let settingsTask = BusinessProAPI.aiSettings(); async let teamTask = BusinessProAPI.team(); async let docsTask = BusinessProAPI.documents()
-                services = try await servicesTask; availability = try await availabilityTask; aiSettings = try await settingsTask; team = try await teamTask; documents = try await docsTask
+                async let servicesTask = BusinessProAPI.services(); async let availabilityTask = BusinessProAPI.availability(); async let settingsTask = BusinessProAPI.aiSettings(); async let teamTask = BusinessProAPI.team(); async let docsTask = BusinessProAPI.documents(); async let clientsTask = BusinessProAPI.clients()
+                services = try await servicesTask; availability = try await availabilityTask; aiSettings = try await settingsTask; team = try await teamTask; documents = try await docsTask; clients = try await clientsTask
             }
         } catch { if (error as NSError).code == 404 { profile = nil; dashboard = nil } else { self.error = error.localizedDescription } }
     }

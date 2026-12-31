@@ -193,7 +193,7 @@ struct JourneyGuideArticleView: View {
             Spacer()
 
             ShareLink(item: shareText) {
-                stickyControlLabel(icon: "square.and.arrow.up", tint: JourneyVisual.lime)
+                stickyControlLabel(icon: "square.and.arrow.up", tint: JourneyVisual.primaryText)
             }
             .accessibilityLabel("common.share".localized)
         }
@@ -219,7 +219,7 @@ struct JourneyGuideArticleView: View {
             Spacer().frame(height: 64)
             FocusedSceneImage(name: guide.coverAsset, focusY: 0.28)
                 .frame(width: contentWidth, height: 170)
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .cropped(to: RoundedRectangle(cornerRadius: 24, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 24, style: .continuous)
                         .stroke(JourneyVisual.softBorder, lineWidth: 1)

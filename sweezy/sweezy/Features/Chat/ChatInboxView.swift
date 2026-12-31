@@ -109,7 +109,7 @@ struct ChatInboxPage: View {
     private var troubleNote: some View {
         HStack(spacing: 10) {
             Image(systemName: "wifi.exclamationmark").font(.system(size: 16, weight: .bold)).foregroundStyle(JourneyVisual.coral)
-            Text(store.conversationLoadError ?? "chat.connection.reconnecting".localized)
+            Text(isOffline ? "chat.connection.reconnecting".localized : store.conversationLoadError ?? "chat.connection.reconnecting".localized)
                 .font(.system(size: 14))
                 .foregroundStyle(JourneyVisual.primaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -414,7 +414,7 @@ private struct ChatStarters: View {
                 }
             }
             .frame(width: 56, height: 56)
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .cropped(to: RoundedRectangle(cornerRadius: 16, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(listing.title).font(.system(size: 16, weight: .heavy)).foregroundStyle(JourneyVisual.primaryText).lineLimit(2)
                 Text(listing.authorName).font(.system(size: 14)).foregroundStyle(JourneyVisual.secondaryText).lineLimit(1)

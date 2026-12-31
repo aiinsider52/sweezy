@@ -28,6 +28,8 @@ struct JourneyMarketplaceView: View {
     /// Events added to the calendar in this session; their button turns into a lime check.
     @State private var calendarAdded: Set<String> = []
     @State private var showInbox = false
+    @State private var fullList: MarketFullList?
+    @State private var showSaved = false
     @State private var pendingInbox = false
     @State private var selectedBusiness: BusinessPageTarget?
     @State private var showOwnerHub = false
@@ -98,6 +100,9 @@ struct JourneyMarketplaceView: View {
             .refreshable {
                 await refreshSelectedMode()
             }
+            .modifier(MarketPages(
+                fullList: $fullList, showsSaved: $showSaved, services: servicesVM, items: itemsVM, events: eventsVM
+            ))
             .tint(JourneyVisual.accentText)
             .navigationBarHidden(true)
             .fullScreenCover(item: $selectedListing) { listing in
@@ -231,9 +236,23 @@ struct JourneyMarketplaceView: View {
                 .tracking(-0.6)
                 .foregroundColor(JourneyVisual.primaryText)
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .accessibilityAddTraits(.isHeader)
 
             Spacer(minLength: 8)
+
+            Button { showSaved = true } label: {
+                Image(systemName: "heart")
+                    .font(.system(size: 20, weight: .semibold))
+                    .foregroundColor(JourneyVisual.primaryText)
+                    .frame(width: 44, height: 48)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(CardPressStyle())
+            .accessibilityLabel("market.saved.title".localized)
+            .accessibilityIdentifier("marketplace.saved")
+
+            MyVisitsButton()
 
             Button {
                 guard sessionManager.isAuthenticated else {
@@ -273,13 +292,14 @@ struct JourneyMarketplaceView: View {
         case .services, .items: scene = CityArtwork.name("market")
         }
         return Color.clear
-            .frame(height: 150)
+            // On a wide screen a low strip cuts the heads off.
+            .frame(height: UIDevice.current.userInterfaceIdiom == .pad ? 280 : 150)
             .overlay {
                 FestiveCityPicture(name: scene)
                     .id(scene)
                     .transition(.opacity)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .cropped(to: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: scene)
             .accessibilityHidden(true)
     }
@@ -389,8 +409,12 @@ struct JourneyMarketplaceView: View {
 
     private var servicesContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if servicesVM.isLoading && servicesVM.listings.isEmpty {
+            if servicesVM.isFirstLoad {
                 MarketLoadingView(title: "journey.marketplace.services.loading".localized)
+            } else if servicesVM.isUnavailable {
+                MarketUnavailableCard { Task { await servicesVM.refresh() } }
+            } else if servicesVM.filteredListings.isEmpty, servicesVM.isSearching || servicesVM.isFiltered {
+                MarketNothingFoundCard(reset: resetServices)
             } else if servicesVM.filteredListings.isEmpty {
                 MarketEmptyCard(
                     icon: "person.2.badge.plus",
@@ -401,20 +425,20 @@ struct JourneyMarketplaceView: View {
                     action: handleCreateTap
                 )
             } else {
+                MarketOfflineNote(text: servicesVM.staleText)
                 if let featuredService {
                     MarketServiceFeatureCard(
                         listing: featuredService,
                         isSaved: appContainer.savedItems.isListingSaved(featuredService.id),
                         openAction: { selectedListing = featuredService },
-                        saveAction: { appContainer.savedItems.toggleListing(featuredService.id) }
+                        saveAction: { appContainer.savedItems.toggleListing(featuredService) }
                     )
                     .id("market.feature")
                 }
 
                 sectionHeader(
                     "journey.marketplace.popular_nearby".localized,
-                    count: servicesVM.filteredListings.count,
-                    trailing: servicesVM.isShowingStaleData ? "journey.marketplace.offline_data".localized : nil,
+                    count: servicesVM.count,
                     follow: MarketFollowToggle(
                         category: servicesVM.selectedCategory?.rawValue,
                         categoryTitle: servicesVM.selectedCategory.flatMap { selected in
@@ -437,31 +461,38 @@ struct JourneyMarketplaceView: View {
                             listing: listing,
                             isSaved: appContainer.savedItems.isListingSaved(listing.id),
                             openAction: { selectedListing = listing },
-                            saveAction: { appContainer.savedItems.toggleListing(listing.id) }
+                            saveAction: { appContainer.savedItems.toggleListing(listing) }
                         )
                     }
                 }
                 .padding(.top, 14)
+
+                MarketShowAllButton(count: servicesVM.count) { fullList = .listings(copy(of: servicesVM)) }
+                    .accessibilityIdentifier("marketplace.all.services")
             }
         }
     }
 
     private var itemsContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if itemsVM.isLoading && itemsVM.listings.isEmpty {
+            if itemsVM.isFirstLoad {
                 MarketLoadingView(title: "journey.marketplace.items.loading".localized)
+            } else if itemsVM.isUnavailable {
+                MarketUnavailableCard { Task { await itemsVM.refresh() } }
+            } else if itemsVM.filteredListings.isEmpty, itemsVM.isSearching || itemsVM.isFiltered {
+                MarketNothingFoundCard(reset: resetItems)
             } else if let featuredItem {
+                MarketOfflineNote(text: itemsVM.staleText)
                 MarketServiceFeatureCard(
                     listing: featuredItem,
                     isSaved: appContainer.savedItems.isListingSaved(featuredItem.id),
                     openAction: { selectedListing = featuredItem },
-                    saveAction: { appContainer.savedItems.toggleListing(featuredItem.id) }
+                    saveAction: { appContainer.savedItems.toggleListing(featuredItem) }
                 )
 
                 sectionHeader(
                     "journey.marketplace.more_nearby".localized,
-                    count: itemsVM.filteredListings.count,
-                    trailing: itemsVM.isShowingStaleData ? "journey.marketplace.offline_data".localized : nil,
+                    count: itemsVM.count,
                     follow: MarketFollowToggle(
                         category: itemsVM.selectedItemCategory?.rawValue,
                         categoryTitle: itemsVM.selectedItemCategory.flatMap { selected in
@@ -484,11 +515,14 @@ struct JourneyMarketplaceView: View {
                             listing: listing,
                             isSaved: appContainer.savedItems.isListingSaved(listing.id),
                             openAction: { selectedListing = listing },
-                            saveAction: { appContainer.savedItems.toggleListing(listing.id) }
+                            saveAction: { appContainer.savedItems.toggleListing(listing) }
                         )
                     }
                 }
                 .padding(.top, 14)
+
+                MarketShowAllButton(count: itemsVM.count) { fullList = .listings(copy(of: itemsVM)) }
+                    .accessibilityIdentifier("marketplace.all.items")
             } else {
                 MarketEmptyCard(
                     icon: "shippingbox.fill",
@@ -523,20 +557,21 @@ struct JourneyMarketplaceView: View {
                 .padding(.bottom, 30)
                 .id("market.festive")
             }
-            if eventsVM.isLoading && eventsVM.events.isEmpty {
+            if eventsVM.isFirstLoad {
                 MarketLoadingView(title: "journey.marketplace.events.loading".localized)
+            } else if eventsVM.isUnavailable {
+                MarketUnavailableCard { Task { await eventsVM.refresh() } }
+            } else if eventsVM.filteredEvents.isEmpty, eventsVM.isSearching {
+                MarketNothingFoundCard(reset: resetEvents)
             } else if let featuredEvent {
-                if eventsVM.isShowingStaleData {
-                    MarketOfflineNote()
-                        .padding(.bottom, 12)
-                }
+                MarketOfflineNote(text: eventsVM.staleText)
 
                 MarketEventFeatureCard(
                     event: featuredEvent,
                     isSaved: appContainer.savedItems.isEventSaved(featuredEvent.id),
                     isInCalendar: calendarAdded.contains(featuredEvent.id),
                     open: { selectedEvent = featuredEvent },
-                    save: { appContainer.savedItems.toggleEvent(featuredEvent.id) },
+                    save: { appContainer.savedItems.toggleEvent(featuredEvent) },
                     addToCalendar: {
                         Task { await addToCalendar(featuredEvent) }
                     }
@@ -544,7 +579,7 @@ struct JourneyMarketplaceView: View {
                 .id("market.feature")
 
                 ForEach(Array(eventGroups.enumerated()), id: \.element.id) { groupIndex, group in
-                    sectionHeader(group.title, count: group.events.count, trailing: nil)
+                    sectionHeader(group.title)
                         .padding(.top, 32)
                         .padding(.bottom, 2)
                         .id(groupIndex == 0 ? "market.groups" : "market.group.\(group.id)")
@@ -555,26 +590,58 @@ struct JourneyMarketplaceView: View {
                             isSaved: appContainer.savedItems.isEventSaved(event.id),
                             showsDivider: index < group.events.count - 1,
                             open: { selectedEvent = event },
-                            save: { appContainer.savedItems.toggleEvent(event.id) }
+                            save: { appContainer.savedItems.toggleEvent(event) }
                         )
                     }
                 }
+
+                MarketShowAllButton(count: eventsVM.count) {
+                    let model = EventsViewModel(
+                        initialCategory: eventsVM.selectedCategory, initialCanton: eventsVM.selectedCanton, freeOnly: eventsVM.freeOnly
+                    )
+                    model.searchText = eventsVM.searchText
+                    fullList = .events(model)
+                }
+                .accessibilityIdentifier("marketplace.all.events")
             } else {
-                MarketEventsEmptyState(
-                    isFiltered: eventsVM.freeOnly || eventsVM.selectedCategory != nil,
-                    create: handleCreateTap,
-                    resetFilters: {
-                        eventsVM.freeOnly = false
-                        eventsVM.selectedCategory = nil
-                        Task { await eventsVM.applyFilters() }
-                    }
-                )
+                MarketEventsEmptyState(isFiltered: eventsVM.isFiltered, create: handleCreateTap, resetFilters: resetEvents)
             }
         }
     }
 
+    /// The full list starts with the filters and words of the section, and changing them there changes nothing here.
+    private func copy(of model: MarketplaceViewModel) -> MarketplaceViewModel {
+        let copy = MarketplaceViewModel(
+            listingType: model.listingType,
+            initialCategory: model.selectedCategory,
+            initialItemCategory: model.selectedItemCategory,
+            initialCanton: model.selectedCanton
+        )
+        copy.searchText = model.searchText
+        return copy
+    }
+
+    private func resetServices() {
+        servicesVM.selectedCategory = nil
+        servicesVM.searchText = ""
+        Task { await servicesVM.refresh() }
+    }
+
+    private func resetItems() {
+        itemsVM.selectedItemCategory = nil
+        itemsVM.searchText = ""
+        Task { await itemsVM.refresh() }
+    }
+
+    private func resetEvents() {
+        eventsVM.selectedCategory = nil
+        eventsVM.freeOnly = false
+        eventsVM.searchText = ""
+        Task { await eventsVM.refresh() }
+    }
+
     /// "ПОПУЛЯРНЕ ПОРУЧ  6 ............ [Стежити]" — same voice as the home section headers.
-    private func sectionHeader(_ title: String, count: Int? = nil, trailing: String?, follow: MarketFollowToggle? = nil) -> some View {
+    private func sectionHeader(_ title: String, count: Int? = nil, follow: MarketFollowToggle? = nil) -> some View {
         HStack(alignment: .center, spacing: 8) {
             Text(title.uppercased())
                 .font(.system(size: 15, weight: .black))
@@ -591,12 +658,6 @@ struct JourneyMarketplaceView: View {
                     .animation(.spring(response: 0.4, dampingFraction: 0.8), value: count)
             }
             Spacer(minLength: 8)
-            if let trailing {
-                Label(trailing, systemImage: "wifi.slash")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(JourneyVisual.secondaryText)
-                    .lineLimit(1)
-            }
             if let follow { follow }
         }
     }
@@ -849,7 +910,7 @@ private struct MarketModeSelector: View {
     }
 }
 
-private struct MarketSearchField: View {
+struct MarketSearchField: View {
     @Binding var text: String
     let prompt: String
 
@@ -886,7 +947,7 @@ private struct MarketSearchField: View {
 }
 
 /// White capsule with a hairline; the selected one turns to ink.
-private struct MarketFilterChip: View {
+struct MarketFilterChip: View {
     let title: String
     let icon: String?
     var tint: Color?
@@ -895,27 +956,45 @@ private struct MarketFilterChip: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
-                if let icon {
-                    Image(systemName: icon)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(selected ? JourneyVisual.pageBackground : (tint ?? JourneyVisual.secondaryText))
-                }
-                Text(title)
-                    .lineLimit(1)
-            }
-            .font(.system(size: 14, weight: .semibold))
-            .foregroundColor(selected ? JourneyVisual.pageBackground : JourneyVisual.primaryText)
-            .padding(.horizontal, 14)
-            .frame(height: 38)
-            .background(selected ? JourneyVisual.primaryText : Theme.Colors.card, in: Capsule())
-            .overlay(Capsule().strokeBorder(selected ? Color.clear : JourneyVisual.softBorder, lineWidth: 1))
-            .padding(.vertical, 3)
-            .contentShape(Rectangle())
-            .animation(.easeOut(duration: 0.18), value: selected)
+            MarketChipLabel(title: title, icon: icon, tint: tint, selected: selected)
         }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+struct MarketChipLabel: View {
+    let title: String
+    let icon: String?
+    var tint: Color?
+    let selected: Bool
+    /// The chip opens a menu.
+    var isMenu = false
+
+    var body: some View {
+        HStack(spacing: 6) {
+            if let icon {
+                Image(systemName: icon)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundColor(selected ? JourneyVisual.pageBackground : (tint ?? JourneyVisual.secondaryText))
+            }
+            Text(title)
+                .lineLimit(1)
+            if isMenu {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 10, weight: .bold))
+                    .accessibilityHidden(true)
+            }
+        }
+        .font(.system(size: 14, weight: .semibold))
+        .foregroundColor(selected ? JourneyVisual.pageBackground : JourneyVisual.primaryText)
+        .padding(.horizontal, 14)
+        .frame(height: 38)
+        .background(selected ? JourneyVisual.primaryText : Theme.Colors.card, in: Capsule())
+        .overlay(Capsule().strokeBorder(selected ? Color.clear : JourneyVisual.softBorder, lineWidth: 1))
+        .padding(.vertical, 3)
+        .contentShape(Rectangle())
+        .animation(.easeOut(duration: 0.18), value: selected)
     }
 }
 
@@ -981,7 +1060,7 @@ private struct MarketServiceFeatureCard: View {
                     .overlay {
                         JourneyRemoteImage(url: listing.primaryImageURL, fallbackAsset: listing.marketplaceFallbackAsset)
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .cropped(to: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(JourneyVisual.hairline, lineWidth: 1))
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -1044,7 +1123,7 @@ private struct MarketServiceFeatureCard: View {
 }
 
 /// Two-column card with fixed photo height and reserved title lines, so every row lines up.
-private struct MarketServiceCard: View {
+struct MarketServiceCard: View {
     let listing: ServiceListing
     let isSaved: Bool
     let openAction: () -> Void
@@ -1058,7 +1137,7 @@ private struct MarketServiceCard: View {
                     .overlay {
                         JourneyRemoteImage(url: listing.primaryImageURL, fallbackAsset: listing.marketplaceFallbackAsset, size: .tile)
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .cropped(to: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(JourneyVisual.hairline, lineWidth: 1))
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -1191,7 +1270,7 @@ private struct MarketEventFeatureCard: View {
                         EventCoverImage(event: event, width: proxy.size.width, height: 190)
                     }
                     .frame(height: 190)
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .cropped(to: RoundedRectangle(cornerRadius: 22, style: .continuous))
                         .overlay(alignment: .topLeading) {
                             MarketDateBlock(date: event.leafDate(), onPhoto: true)
                                 .padding(12)
@@ -1323,7 +1402,7 @@ private struct MarketEventFeatureCard: View {
 }
 
 /// List row: calendar leaf, title, time and place, price; hairline between rows.
-private struct MarketEventRow: View {
+struct MarketEventRow: View {
     @Environment(\.locale) private var locale
     let event: EventListing
     let isSaved: Bool
@@ -1422,7 +1501,7 @@ private struct MarketEventsEmptyState: View {
                         .resizable()
                         .scaledToFill()
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .cropped(to: RoundedRectangle(cornerRadius: 22, style: .continuous))
                 .overlay(alignment: .bottomLeading) {
                     Label("market.events.empty.slot".localized, systemImage: "calendar.badge.plus")
                         .font(.system(size: 13, weight: .bold))
@@ -1529,18 +1608,25 @@ private struct MarketEventsEmptyState: View {
     }
 }
 
-private struct MarketOfflineNote: View {
+/// Above a list that could not be updated.
+struct MarketOfflineNote: View {
+    let text: String?
+
     var body: some View {
-        Label("journey.marketplace.offline_data".localized, systemImage: "wifi.slash")
-            .font(.system(size: 12, weight: .semibold))
-            .foregroundColor(JourneyVisual.secondaryText)
-            .padding(.horizontal, 12)
-            .frame(height: 30)
-            .background(JourneyVisual.softSurface, in: Capsule())
+        if let text {
+            Label(text, systemImage: "wifi.slash")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundColor(JourneyVisual.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .padding(.bottom, 12)
+        }
     }
 }
 
-private struct MarketLoadingView: View {
+struct MarketLoadingView: View {
     let title: String
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {

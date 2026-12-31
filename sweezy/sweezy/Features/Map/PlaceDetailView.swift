@@ -384,7 +384,7 @@ private struct PlaceMiniMap: View {
                     .offset(y: -28)
             }
             .frame(width: geometry.size.width, height: geometry.size.height)
-            .clipped()
+            .cropped()
             .task(id: colorScheme) {
                 let options = MKMapSnapshotter.Options()
                 options.region = MKCoordinateRegion(center: place.coordinate.clLocationCoordinate, latitudinalMeters: 420, longitudinalMeters: 900)

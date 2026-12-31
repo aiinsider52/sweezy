@@ -431,7 +431,7 @@ struct MarketplaceRemoteImageView: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: height)
-        .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .cropped(to: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .stroke(Theme.Colors.adaptiveBorder.opacity(0.45), lineWidth: 1)

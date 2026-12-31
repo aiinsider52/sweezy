@@ -214,7 +214,7 @@ struct ChatListingPicture: View {
             }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
+        .cropped(to: RoundedRectangle(cornerRadius: radius, style: .continuous))
         .accessibilityHidden(true)
     }
 

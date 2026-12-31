@@ -6,6 +6,12 @@ struct FocusedSceneImage: View {
     let name: String
     var aspectRatio: CGFloat = 1.5
     var focusY: CGFloat = 0.3
+    /// For cards: a copy of this size is decoded instead of the whole scene. Headers leave it out.
+    var size: RemoteImageSize?
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
+
+    /// What a card in a row needs. The same card is much wider on an iPad.
+    static var cardSize: RemoteImageSize { UIDevice.current.userInterfaceIdiom == .pad ? .card : .tile }
 
     var body: some View {
         GeometryReader { proxy in
@@ -14,12 +20,21 @@ struct FocusedSceneImage: View {
             let overflowX = width - proxy.size.width
             let overflowY = max(0, height - proxy.size.height)
 
-            FestiveImage(name: name)
+            picture
                 .frame(width: width, height: height)
                 .offset(x: -overflowX / 2, y: -overflowY * focusY)
         }
-        .clipped()
+        .cropped()
         .overlay { FestiveForeground(name: name) }
+    }
+
+    @ViewBuilder private var picture: some View {
+        // Without a painted winter version the frost is worked out from the whole scene, which FestiveImage does.
+        if let size, !(festiveDecor && FestiveSeason.isSeasonNow) || WinterRecolor.isPainted(name) {
+            BundledPicture(name: SeasonalImage.assetName(name, festiveDecor: festiveDecor), size: size)
+        } else {
+            FestiveImage(name: name)
+        }
     }
 }
 
@@ -54,7 +69,7 @@ struct StoryScene: View {
         }
         .frame(height: height)
         .frame(maxWidth: .infinity)
-        .clipShape(shape)
+        .cropped(to: shape)
         .overlay(shape.stroke(JourneyVisual.softBorder, lineWidth: 1))
         .stillShadow(shape, color: JourneyVisual.black.opacity(0.08), radius: 16, y: 6)
         .allowsHitTesting(false)

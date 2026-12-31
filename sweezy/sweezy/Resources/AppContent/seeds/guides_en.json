@@ -371,44 +371,6 @@
     "verifiedAt": "2026-07-15T00:00:00Z"
   },
   {
-    "id": "22222222-2222-2222-2222-222222222001",
-    "title": "S Status: Obtaining and Renewal",
-    "subtitle": "Ausweis S and its validity",
-    "language": "en",
-    "bodyMarkdown": "# S Status\n\nThe temporary protection status allows you to live and work in Switzerland. The Ausweis S document is issued by cantonal authorities.\n\n## Renewal\nThe validity period is automatically extended by federal decision. Check canton news and letters from migration services.",
-    "tags": [
-      "documents",
-      "permit",
-      "status-s",
-      "lang:en"
-    ],
-    "category": "documents",
-    "cantonCodes": [],
-    "links": [
-      {
-        "id": "2222-1",
-        "title": "SEM (Migration Secretariat)",
-        "url": "https://www.sem.admin.ch/",
-        "type": "website"
-      },
-      {
-        "id": "official-source-22222222-2222-2222-2222-",
-        "title": "ch.ch — Foreign nationals in Switzerland",
-        "url": "https://www.ch.ch/en/foreign-nationals-in-switzerland/",
-        "type": "website",
-        "description": "Official Swiss source used to verify this material"
-      }
-    ],
-    "priority": 9,
-    "isNew": false,
-    "estimatedReadingTime": 5,
-    "lastUpdated": "2023-10-14T10:00:00Z",
-    "createdAt": "2023-10-14T10:00:00Z",
-    "source": "https://www.ch.ch/en/foreign-nationals-in-switzerland/",
-    "sourceTitle": "ch.ch — Foreign nationals in Switzerland",
-    "verifiedAt": "2026-07-15T00:00:00Z"
-  },
-  {
     "id": "33333333-3333-3333-3333-333333333001",
     "title": "Basic Health Insurance (Grundversicherung)",
     "subtitle": "What it covers and how to choose",

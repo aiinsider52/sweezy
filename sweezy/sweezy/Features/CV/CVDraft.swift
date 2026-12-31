@@ -215,11 +215,13 @@ final class CVDraft: ObservableObject {
 
     // MARK: Photo
 
-    func setPhoto(_ data: Data) async {
-        guard let image = await Task.detached(priority: .userInitiated, operation: { CVPhoto.portrait(from: data) }).value else { return }
+    /// False when the picture cannot be read.
+    func setPhoto(_ data: Data) async -> Bool {
+        guard let image = await Task.detached(priority: .userInitiated, operation: { CVPhoto.portrait(from: data) }).value else { return false }
         photo = image
-        guard let url = Self.photoURL(owner), let file = image.jpegData(compressionQuality: 0.9) else { return }
+        guard let url = Self.photoURL(owner), let file = image.jpegData(compressionQuality: 0.9) else { return true }
         Self.writePhoto(file, to: url)
+        return true
     }
 
     func removePhoto() {

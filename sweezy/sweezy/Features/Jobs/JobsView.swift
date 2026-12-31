@@ -54,7 +54,7 @@ struct JobsView: View {
         if JobsUITestHost.isHub { return JobSamples.store(JobSamples.service()) }
         if JobsUITestHost.isGate { return JobSamples.store(JobSamples.service(), hasCV: false, isSignedIn: false) }
         #endif
-        return JobsStore()
+        return JobsStore(book: .shared)
     }
 
     var body: some View {
@@ -283,7 +283,7 @@ struct JobLinkView: View {
     @EnvironmentObject private var sessionManager: SessionManager
     @EnvironmentObject private var lockManager: AppLockManager
     @Environment(\.dismiss) private var dismiss
-    @StateObject private var store = JobsStore()
+    @StateObject private var store = JobsStore(book: .shared)
     @State private var job: APIClient.JobItem?
     @State private var problem: String?
 
@@ -320,7 +320,12 @@ struct JobLinkView: View {
                    residence: appContainer.userProfile?.residenceStatusCode)
         async let rows: Void = store.reloadApplications()
         async let catalog: Void = store.refreshCatalog()
-        do { job = try await store.service.job(id) } catch { problem = JobsStore.text(of: error) }
+        do {
+            job = try await store.service.job(id)
+        } catch {
+            job = store.storedVacancy(id)
+            if job == nil { problem = JobsStore.text(of: error) }
+        }
         _ = await (rows, catalog)
     }
 }

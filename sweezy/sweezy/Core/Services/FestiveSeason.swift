@@ -36,6 +36,12 @@ enum FestiveSeason {
     /// Views that must react to the setting also hold `@AppStorage(FestiveSeason.decorKey)`.
     static var isActiveNow: Bool { isSeasonNow && decorEnabled }
 
+    /// Through 23 December, the last day with normal opening hours: later the list of what to do before is too late.
+    static func isBeforeHolidays(_ date: Date, calendar: Calendar = .current) -> Bool {
+        let parts = calendar.dateComponents([.month, .day], from: date)
+        return parts.month == 12 && (parts.day ?? 99) <= 23
+    }
+
     /// The year being welcomed: next year in December, this year in January.
     static func newYear(for date: Date, calendar: Calendar = .current) -> Int {
         let year = calendar.component(.year, from: date)

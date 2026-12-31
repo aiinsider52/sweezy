@@ -3,16 +3,25 @@ import PhotosUI
 
 /// Every form the business screens can open. Most are the forms of the business workspace.
 enum BusinessEditor: Identifiable {
-    case profile, photos, client, quickReply, team, availability, document, plans, listing
+    case profile, photos, quickReply, team, availability, document, plans, listing
     /// A new service, or the one to change.
     case service(BusinessServiceItem? = nil)
+    /// A new customer, or the card to change.
+    case client(BusinessClientItem? = nil)
     /// The day the owner is looking at.
     case booking(day: Date? = nil)
+    /// The next visit of somebody who has been here: with the service, price and place of the last one.
+    case again(BusinessClientItem, last: BusinessBooking?)
+    /// Another time for a booking.
+    case move(BusinessBooking)
 
     var id: String {
         switch self {
         case .service(let item): return "service-\(item?.id ?? "new")"
+        case .client(let item): return "client-\(item?.id ?? "new")"
         case .booking: return "booking"
+        case .again(let client, _): return "again-\(client.id)"
+        case .move(let booking): return "move-\(booking.id)"
         default: return "\(self)"
         }
     }
@@ -35,7 +44,9 @@ private struct BusinessEditorSheets: ViewModifier {
             case .photos: BusinessPhotoSheet().presentationDetents([.medium, .large])
             case .service(let item): BusinessServiceEditor(model: store.model, growth: store.growth, listings: store.listings, editing: item)
             case .booking(let day): BusinessBookingEditor(model: store.model, bookings: store.bookings, day: day)
-            case .client: BusinessClientEditor(model: store.model)
+            case .again(let client, let last): BusinessBookingEditor(model: store.model, bookings: store.bookings, client: client, last: last)
+            case .move(let booking): BusinessMoveSheet(booking: booking)
+            case .client(let item): BusinessClientEditor(model: store.model, editing: item, update: store.update)
             case .quickReply: BusinessQuickReplyEditor(model: store.model, growth: store.growth)
             case .team: BusinessTeamEditor(model: store.model, growth: store.growth)
             case .availability: BusinessAvailabilityEditor(model: store.model)
@@ -105,7 +116,7 @@ private struct BusinessPhotoSheet: View {
                 }
             }
             .frame(height: 128)
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .cropped(to: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
         }
         .accessibilityLabel(title)

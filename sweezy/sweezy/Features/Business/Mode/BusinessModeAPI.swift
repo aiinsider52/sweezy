@@ -16,8 +16,8 @@ extension BusinessProAPI {
     }
 
     /// The nearest free times to offer a customer.
-    static func freeSlots(serviceID: String?, limit: Int = 3) async throws -> [BusinessBookingSlot] {
+    static func freeSlots(serviceID: String?, limit: Int = 3, perDay: Int = 2) async throws -> [BusinessBookingSlot] {
         let service = serviceID.map { "&service_id=\($0)" } ?? ""
-        return try await request("free-slots?limit=\(limit)\(service)")
+        return try await request("free-slots?limit=\(limit)&per_day=\(perDay)\(service)")
     }
 }

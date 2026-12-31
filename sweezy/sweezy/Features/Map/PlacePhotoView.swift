@@ -139,7 +139,7 @@ struct PlacePhotoView: View {
         GeometryReader { proxy in
             picture
                 .frame(width: proxy.size.width, height: proxy.size.height)
-                .clipped()
+                .cropped()
         }
         .overlay(alignment: .topTrailing) {
             // Look Around snapshots carry Apple's own mark; aerial map snapshots do not.

@@ -203,11 +203,11 @@ enum OfficeVisitCatalog {
             id: "de-jobcenter",
             country: .germany,
             nativeName: "Jobcenter",
-            title: TriText(uk: "Jobcenter: допомога й робота", en: "Jobcenter: benefits and work", de: "Jobcenter: Bürgergeld und Arbeit"),
+            title: TriText(uk: "Jobcenter: допомога й робота", en: "Jobcenter: benefits and work", de: "Jobcenter: Grundsicherung und Arbeit"),
             purpose: TriText(
-                uk: "Bürgergeld, оплата житла, пошук роботи й курси. Подавайте документи вчасно — від цього залежать виплати.",
-                en: "Bürgergeld, housing costs, job search and courses. Submit documents on time; payments depend on it.",
-                de: "Bürgergeld, Kosten der Unterkunft, Arbeitssuche und Kurse. Unterlagen rechtzeitig einreichen."
+                uk: "Grundsicherung (раніше Bürgergeld), оплата житла, пошук роботи й курси. Подавайте документи вчасно — від цього залежать виплати.",
+                en: "Grundsicherung (formerly Bürgergeld), housing costs, job search and courses. Submit documents on time; payments depend on it.",
+                de: "Grundsicherung (früher Bürgergeld), Kosten der Unterkunft, Arbeitssuche und Kurse. Unterlagen rechtzeitig einreichen."
             ),
             icon: "eurosign.circle.fill",
             documents: [

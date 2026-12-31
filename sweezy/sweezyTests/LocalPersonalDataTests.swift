@@ -50,6 +50,50 @@ struct LocalPersonalDataTests {
         #expect(cloud.values.isEmpty)
     }
 
+    /// Several people may use one phone. "Sign out and delete data" is about the one who leaves.
+    @Test func erasingOneAccountLeavesTheOthersAlone() throws {
+        let suite = "erase-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let support = try makeFolder(), caches = try makeFolder(), documents = try makeFolder()
+        defer { [support, caches, documents].forEach { try? FileManager.default.removeItem(at: $0) } }
+
+        let gone = ["acct.4_2.lifeadmin.documents", "cv_saved_data_o@example.com", "business.offers.4-2", "paperwork.tax.answers.de"]
+        let kept = ["acct.4.lifeadmin.documents", "acct.guest.jobs.favorites", "cv_saved_data_guest", "business.offers.7", "selected_locale"]
+        (gone + kept).forEach { defaults.set("x", forKey: $0) }
+
+        func write(_ names: [String], in path: String) throws {
+            let folder = support.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            for name in names { try Data([1]).write(to: folder.appendingPathComponent(name)) }
+        }
+        let cv = ProtectedLocalStore.fileURL(for: "cv_saved_data_o@example.com").lastPathComponent
+        try write([cv, "acct.4_2.trainer.v1", "business.day.4-2", "acct.4.trainer.v1", "cv_saved_data_guest", "business.day.7"], in: "ProtectedData")
+        try write(["o_example_com.jpg", "guest.jpg"], in: "CVPhotos")
+        try write(["4-2.json", "4-2-drafts.json", "4-2-photos.json", "4.json", "7.json"], in: "SweezyChat")
+        try write(["photo"], in: "SweezyChat/media/4-2")
+        try write(["photo"], in: "SweezyChat/media/7")
+        for name in ["acct-4_2-letters.json", "acct-4-letters.json", "acct-guest-letters.json"] { try Data([1]).write(to: support.appendingPathComponent(name)) }
+        for name in ["first_week_tasks_4_2.json", "first_week_tasks_guest.json"] { try Data([1]).write(to: caches.appendingPathComponent(name)) }
+        for name in ["appointments_4_2.json", "appointments_guest.json"] { try Data([1]).write(to: documents.appendingPathComponent(name)) }
+        let cloud = CloudBox()
+        for key in ["acct.4_2.appointments", "acct.guest.appointments"] { cloud.set(Data([1]), forKey: key) }
+
+        let owner = LocalPersonalData.Owner(scope: "4_2", userID: "4-2", email: "O@example.com")
+        LocalPersonalData.erase(of: owner, defaults: defaults, support: support, caches: caches, documents: documents, iCloud: cloud)
+
+        for key in gone { #expect(defaults.object(forKey: key) == nil, "\(key) is still there") }
+        for key in kept { #expect(defaults.object(forKey: key) != nil, "\(key) belongs to somebody else") }
+        #expect(try names(in: support.appendingPathComponent("ProtectedData")) == ["acct.4.trainer.v1", "cv_saved_data_guest", "business.day.7"])
+        #expect(try names(in: support.appendingPathComponent("CVPhotos")) == ["guest.jpg"])
+        #expect(try names(in: support.appendingPathComponent("SweezyChat")) == ["4.json", "7.json", "media"])
+        #expect(try names(in: support.appendingPathComponent("SweezyChat/media")) == ["7"])
+        #expect(try Set(names(in: support).filter { $0.hasPrefix("acct-") }) == Set(["acct-4-letters.json", "acct-guest-letters.json"]))
+        #expect(try names(in: caches) == ["first_week_tasks_guest.json"])
+        #expect(try names(in: documents) == ["appointments_guest.json"])
+        #expect(Set(cloud.values.keys) == ["acct.guest.appointments"])
+    }
+
     @MainActor
     @Test func deletedAppointmentsDoNotComeBackFromICloud() throws {
         let suite = "erase-\(UUID().uuidString)"
@@ -116,10 +160,9 @@ struct LocalPersonalDataTests {
         for part in ["guides", "templates", "places", "benefitRules", "news"] { file[part] = [Any]() }
         file["checklists"] = try JSONSerialization.jsonObject(with: JSONEncoder().encode([plan()]))
         let backup = try SweezyBackup(checking: JSONSerialization.data(withJSONObject: file))
-        backup.restoreContent(in: service, cache: folder)
+        backup.restoreContent(in: service)
 
         #expect(service.checklists == [shown])
-        #expect(try names(in: folder) == ["guides.json", "templates.json", "places.json", "benefit_rules.json", "news.json"])
     }
 
     @Test func theNewPagesHaveTextsInEveryLanguage() throws {
@@ -129,9 +172,10 @@ struct LocalPersonalDataTests {
         let deletion = [DataErasure.phone, .account].flatMap { erasure in
             erasure.goes + erasure.stays + ["data.delete.\(erasure.rawValue).question", "data.delete.\(erasure.rawValue).done"]
         }
+        let leaving = ["question", "stays", "chats", "borrowed", "erase"].map { "data.signout.\($0)" }
         for language in ["uk", "en", "de"] {
             let bundle = try #require(Bundle.main.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
-            for key in points + parts + deletion {
+            for key in points + parts + deletion + leaving {
                 #expect(bundle.localizedString(forKey: key, value: "?", table: nil) != "?", "\(key) is missing in \(language)")
             }
         }

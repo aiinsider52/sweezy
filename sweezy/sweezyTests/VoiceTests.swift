@@ -86,8 +86,9 @@ struct VoiceTests {
         ChatMessage(id: id, conversationID: "c1", senderID: sender, clientMessageID: id, body: "Voice", createdAt: Date(), media: ChatMedia(kind: .voice, durationMS: Int(seconds * 1000)))
     }
 
-    private func until(_ condition: () -> Bool) async {
-        for _ in 0..<300 where !condition() { try? await Task.sleep(for: .milliseconds(5)) }
+    private func until(atMost limit: Duration = .seconds(1.5), _ condition: () -> Bool) async {
+        let end = ContinuousClock.now + limit
+        while !condition(), ContinuousClock.now < end { try? await Task.sleep(for: .milliseconds(5)) }
         #expect(condition())
     }
 
@@ -534,7 +535,8 @@ struct VoiceTests {
         #expect(AVAudioSession.sharedInstance().category == .playAndRecord)
 
         TrainerAudioSession.end(next, after: .zero)
-        await until { AVAudioSession.sharedInstance().category == .playback }
+        // Switching the sound of the simulator off can block for seconds while other suites run.
+        await until(atMost: .seconds(20)) { AVAudioSession.sharedInstance().category == .playback }
         #expect(AVAudioSession.sharedInstance().category == .playback)
     }
 

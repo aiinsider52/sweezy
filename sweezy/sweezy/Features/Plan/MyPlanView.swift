@@ -7,6 +7,8 @@ struct MyPlanView: View {
     @State private var showAsk = false
     @State private var showAppointments = false
     @State private var showDigest = false
+    @State private var showDeadlines = false
+    @State private var undo: PlanUndo?
     @State private var reminderMessage: String?
     @State private var companionReaction = 0
 
@@ -29,7 +31,10 @@ struct MyPlanView: View {
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
-                    header
+                    VStack(alignment: .leading, spacing: 0) {
+                        header
+                        ConfirmProfileDateCard(topPadding: 18)
+                    }
                     statusStrip
                     todaySection
                     LifePlansSection(country: planCountry)
@@ -52,6 +57,8 @@ struct MyPlanView: View {
         .navigationDestination(isPresented: $showAsk) { AskSweezyView() }
         .navigationDestination(isPresented: $showAppointments) { AppointmentsView() }
         .navigationDestination(isPresented: $showDigest) { WeeklyDigestView() }
+        .navigationDestination(isPresented: $showDeadlines) { DeadlineEngineView() }
+        .planUndoBar($undo)
         .task {
             appContainer.lifeAdmin.prepareDocuments(for: appContainer.userProfile)
             await moments.refresh(profile: appContainer.userProfile, telemetry: appContainer.telemetry)
@@ -68,11 +75,12 @@ struct MyPlanView: View {
         )
     }
 
-    /// Three counts as quiet chips; documents and meetings open their screens.
+    /// Three counts as quiet chips; each opens its list.
     private var statusStrip: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                metric(value: urgentCount, title: "термінові".localized, icon: "exclamationmark.circle.fill", alert: urgentCount > 0) {}
+                metric(value: urgentCount, title: "термінові".localized, icon: "exclamationmark.circle.fill", alert: urgentCount > 0) { showDeadlines = true }
+                    .accessibilityIdentifier("plan.urgent")
                 metric(value: missingDocuments, title: "документи".localized, icon: "doc.badge.ellipsis", alert: false) { showDocuments = true }
                 metric(value: upcomingAppointments, title: "зустрічі".localized, icon: "calendar", alert: false) { showAppointments = true }
             }
@@ -97,6 +105,8 @@ struct MyPlanView: View {
             .frame(height: 36)
             .background(Theme.Colors.card, in: Capsule())
             .overlay(Capsule().stroke(JourneyVisual.softBorder, lineWidth: 1))
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }
@@ -108,9 +118,14 @@ struct MyPlanView: View {
                     .font(.system(size: 18, weight: .bold, design: .default))
                     .foregroundColor(JourneyVisual.primaryText)
                 Spacer()
-                Button("Нагадати".localized) { scheduleReminders() }
-                    .font(.system(size: 12, weight: .bold))
-                    .foregroundColor(JourneyVisual.accentText)
+                Button { scheduleReminders() } label: {
+                    Text("Нагадати".localized)
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(JourneyVisual.accentText)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
 
             if deadlines.isEmpty {
@@ -125,6 +140,20 @@ struct MyPlanView: View {
                     complete(deadline)
                 }
             }
+
+            Button { showDeadlines = true } label: {
+                HStack(spacing: 6) {
+                    Text("plan.deadlines.all".localized)
+                    Text("\(deadlines.count)").monospacedDigit().foregroundColor(JourneyVisual.secondaryText)
+                    Image(systemName: "chevron.right").font(.system(size: 11, weight: .bold))
+                }
+                .font(.system(size: 14, weight: .bold))
+                .foregroundColor(JourneyVisual.primaryText)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("plan.deadlines.all")
         }
     }
 
@@ -185,11 +214,7 @@ struct MyPlanView: View {
 
     private func complete(_ deadline: LifeDeadline) {
         companionReaction += 1
-        if let taskID = LifeAdminService.firstWeekTaskID(from: deadline.id) {
-            appContainer.firstWeekService.toggle(taskID)
-        } else {
-            appContainer.lifeAdmin.setDeadlineCompleted(deadline.id, completed: true)
-        }
+        undo = appContainer.complete(deadline)
     }
 }
 
@@ -226,12 +251,14 @@ private struct DeadlineRow: View {
                 Circle()
                     .stroke(deadline.urgency == .overdue ? JourneyVisual.coral : JourneyVisual.softBorder, lineWidth: 2)
                     .frame(width: 24, height: 24)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("common.done".localized)
-            .padding(.top, -6)
+            .accessibilityLabel("plan.tick.a11y".localized(with: deadline.title))
+            .padding(.top, -10)
+            .padding(.bottom, -10)
+            .padding(.horizontal, -4)
 
             Button {
                 if let url = deadline.sourceURL { openURL(url) }
@@ -274,44 +301,74 @@ private struct DeadlineRow: View {
     }
 }
 
+/// Every date of the plan in one list: country rules, first steps, meetings, papers and the person's own dates.
 struct DeadlineEngineView: View {
     @EnvironmentObject private var appContainer: AppContainer
+    @StateObject private var moments = SwissMomentsService()
+    @State private var editor: DeadlineEditorTarget?
+    @State private var undo: PlanUndo?
 
     private var deadlines: [LifeDeadline] {
         appContainer.lifeAdmin.deadlines(
             profile: appContainer.userProfile,
             firstWeekTasks: appContainer.firstWeekService.tasks,
+            moments: moments.moments,
             appointments: appContainer.appointmentRepository.appointments
         )
     }
 
-    private var planCountry: ResidenceCountry {
-        appContainer.userProfile?.country ?? ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland
-    }
-
     var body: some View {
+        let deadlines = self.deadlines
         ZStack {
             JourneyPageBackground()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
-                    Text("Deadline Engine")
-                        .font(.system(size: 34, weight: .bold, design: .default))
-                        .foregroundColor(JourneyVisual.primaryText)
-                    Text("Дозвіл, страховка, податки, реєстрація і твої зустрічі.".localized)
-                        .font(.system(size: 14, weight: .medium))
-                        .foregroundColor(JourneyVisual.secondaryText)
-                    DeadlineList(deadlines: deadlines) { deadline in
-                        if let taskID = LifeAdminService.firstWeekTaskID(from: deadline.id) {
-                            appContainer.firstWeekService.toggle(taskID)
-                        } else {
-                            appContainer.lifeAdmin.setDeadlineCompleted(deadline.id, completed: true)
-                        }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("plan.deadlines.title".localized)
+                            .font(.system(size: 32, weight: .bold))
+                            .tracking(-0.4)
+                            .foregroundColor(JourneyVisual.primaryText)
+                            .accessibilityAddTraits(.isHeader)
+                        Text("Дозвіл, страховка, податки, реєстрація і твої зустрічі.".localized)
+                            .font(.system(size: 15))
+                            .foregroundColor(JourneyVisual.secondaryText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if deadlines.isEmpty {
+                        MascotEmptyState(
+                            title: "Критичних строків немає".localized,
+                            subtitle: "plan.deadlines.empty".localized,
+                            story: "plan-complete"
+                        )
+                    } else {
+                        DeadlineList(deadlines: deadlines) { undo = appContainer.complete($0) }
                     }
                 }
                 .padding(20)
-                .padding(.bottom, 128)
+                .padding(.bottom, 80)
             }
         }
+        .planUndoBar($undo)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            AuthPrimaryButton(title: "deadline.add".localized, identifier: "plan.deadlines.add") {
+                editor = DeadlineEditorTarget(item: nil, kind: appContainer.lifeAdmin.suggestedDeadlineKind)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 10)
+            .padding(.bottom, 8)
+            .background(JourneyVisual.pageBackground.opacity(0.96).ignoresSafeArea(edges: .bottom))
+        }
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $editor) { target in
+            DeadlineEditorSheet(target: target)
+                .environmentObject(appContainer)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
+        .task {
+            appContainer.lifeAdmin.prepareDocuments(for: appContainer.userProfile)
+            await moments.refresh(profile: appContainer.userProfile, telemetry: appContainer.telemetry)
+        }
+        .accessibilityIdentifier("plan.deadlines.screen")
     }
 }

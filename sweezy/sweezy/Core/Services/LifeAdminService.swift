@@ -130,15 +130,22 @@ final class LifeAdminService: ObservableObject {
     @Published private(set) var completedDeadlineIDs: Set<String> = []
     /// Dates the user added by hand (tax return, licence exchange…). Edited through `saveDeadline`.
     @Published var personalDeadlines: [PersonalDeadline] = []
-    /// Who the 30/7/1-day reminders are written for; set from the profile.
+    /// Who the reminders are written for; set from the profile.
     private(set) var reminderCountry: ResidenceCountry = .switzerland
     private(set) var reminderPermitCode = "S"
+    private(set) var reminderStatusCode = "S"
+    /// The permit date lives in the profile. This takes it there when it is changed on a document or a
+    /// deadline; the id says which profile the change was made for.
+    var onPermitExpiryChange: ((Date?, UUID) -> Void)?
+    private var profileID: UUID?
     private var reminderSync: Task<Void, Never>?
 
     private let defaults: UserDefaults
     private var cancellables = Set<AnyCancellable>()
     /// Saved state for every country, so switching country and back keeps progress.
     private var storedDocuments: [String: ReadinessDocument] = [:]
+    /// Whose data is in memory. At sign-in the profile changes a moment before the stores are told to reload.
+    private var loadedScope = ""
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -150,17 +157,56 @@ final class LifeAdminService: ObservableObject {
     }
 
     func prepareDocuments(for profile: UserProfile?) {
+        if loadedScope != AccountScopedStorage.currentAccountKey() { reload() }
         reminderCountry = profile?.country ?? .switzerland
         reminderPermitCode = profile?.permitType.rawValue ?? "S"
+        reminderStatusCode = profile?.residenceStatusCode ?? "S"
+        profileID = profile?.id
+        let permitExpiry = profile.map { unifiedPermitExpiry(for: $0) }
+        if let permitExpiry { reopenRenewal(from: storedDocuments[permitDocumentID]?.expiryDate, to: permitExpiry) }
         let required = Self.defaultDocuments(for: profile)
         documents = required.map { template in
-            guard let saved = storedDocuments[template.id] else { return template }
             var merged = template
-            merged.isReady = saved.isReady
-            merged.expiryDate = saved.expiryDate
+            if let saved = storedDocuments[template.id] {
+                merged.isReady = saved.isReady
+                merged.expiryDate = saved.expiryDate
+            }
+            if let permitExpiry, template.id == permitDocumentID { merged.expiryDate = permitExpiry }
             return merged
         }
         persistDocuments()
+    }
+
+    private var permitDocumentID: String {
+        Self.scopedID(country: reminderCountry, swissLegacyID: "permit", key: "permit")
+    }
+
+    /// The profile's permit date. Up to version 2.5 the document kept its own copy, and the two could differ:
+    /// once per document that copy is taken over, or, when both exist, the earlier date still ahead.
+    /// Both then come from the old editors, so the person is asked to confirm the result.
+    private func unifiedPermitExpiry(for profile: UserProfile) -> Date? {
+        let id = permitDocumentID
+        var unified = Set(defaults.stringArray(forKey: unifiedPermitKey) ?? [])
+        guard !unified.contains(id) else { return profile.permitExpiryDate }
+        unified.insert(id)
+        defaults.set(unified.sorted(), forKey: unifiedPermitKey)
+
+        guard let saved = storedDocuments[id]?.expiryDate else { return profile.permitExpiryDate }
+        let result: Date
+        if let own = profile.permitExpiryDate {
+            guard UserProfile.comesFromOldEditor(own), !Calendar.current.isDate(own, inSameDayAs: saved) else { return own }
+            let ahead = [own, saved].filter { $0 > Date() }
+            result = ahead.min() ?? max(own, saved)
+        } else {
+            result = saved
+        }
+        if result != profile.permitExpiryDate { onPermitExpiryChange?(result, profile.id) }
+        return result
+    }
+
+    /// The date kept for another country, so that switching there and back does not lose it.
+    func savedPermitExpiry(in country: ResidenceCountry) -> Date? {
+        storedDocuments[Self.scopedID(country: country, swissLegacyID: "permit", key: "permit")]?.expiryDate
     }
 
     func toggleDocument(_ id: String) {
@@ -172,8 +218,19 @@ final class LifeAdminService: ObservableObject {
 
     func setExpiry(_ date: Date?, for id: String) {
         guard let index = documents.firstIndex(where: { $0.id == id }) else { return }
-        documents[index].expiryDate = date
+        let day = date.map(UserProfile.chosenDate)
+        if id == permitDocumentID { reopenRenewal(from: documents[index].expiryDate, to: day) }
+        documents[index].expiryDate = day
         persistDocuments()
+        if id == permitDocumentID, let profileID { onPermitExpiryChange?(day, profileID) }
+    }
+
+    /// A new card needs a renewal of its own: the step ticked for the former date comes back.
+    private func reopenRenewal(from old: Date?, to new: Date?) {
+        let id = Self.scopedID(country: reminderCountry, swissLegacyID: "permit.renewal", key: "permit.renewal")
+        guard completedDeadlineIDs.contains(id), let old, let new, new > old,
+              !Calendar.current.isDate(old, inSameDayAs: new) else { return }
+        setDeadlineCompleted(id, completed: false)
     }
 
     func setDeadlineCompleted(_ id: String, completed: Bool) {
@@ -199,7 +256,6 @@ final class LifeAdminService: ObservableObject {
     ) -> [LifeDeadline] {
         var result: [LifeDeadline] = []
         let calendar = Calendar.current
-        let arrival = profile?.arrivalDate ?? Date()
         let country = profile?.country ?? .switzerland
         let prefix = country.rawValue.lowercased()
         func countryID(_ swissLegacyID: String, _ key: String) -> String {
@@ -230,26 +286,32 @@ final class LifeAdminService: ObservableObject {
             )
         }
 
-        switch country {
-        case .switzerland:
+        // Counted from the day of arrival; without that day there is nothing honest to count, and whoever
+        // has lived here for a year has these first steps behind them.
+        let recentArrival = profile?.isSettledResident == true ? nil : profile?.arrivalDate
+        switch recentArrival.map({ (country, $0) }) {
+        case nil:
+            break
+        case .some((.switzerland, let arrival)):
             add(id: countryID("registration.municipality", "registration"), title: "Реєстрація у громаді".localized, detail: "Перевір термін реєстрації у своєму кантоні та громаді.".localized, date: calendar.date(byAdding: .day, value: 14, to: arrival), category: .registration, sourceTitle: "ch.ch", sourceURL: "https://www.ch.ch/en/foreign-nationals-in-switzerland/entry-and-stay-in-switzerland/")
             add(id: countryID("insurance.health", "insurance"), title: "Оформити медичне страхування".localized, detail: "Базове страхування зазвичай потрібно оформити протягом трьох місяців після переїзду.".localized, date: calendar.date(byAdding: .month, value: 3, to: arrival), category: .insurance, sourceTitle: "life.source.foph".localized, sourceURL: "https://www.bag.admin.ch/bag/en/home/versicherungen/krankenversicherung.html")
-        case .germany:
+        case .some((.germany, let arrival)):
             add(id: "\(prefix).registration", title: "Завершити Anmeldung".localized, detail: "Зареєструйте адресу у Bürgeramt/Meldebehörde; локальний порядок і запис різняться.".localized, date: calendar.date(byAdding: .day, value: 14, to: arrival), category: .registration, sourceTitle: "Germany4Ukraine", sourceURL: "https://www.germany4ukraine.de/EN/einreise-aufenthalt-und-rueckkehr/ukraine-aufenthaltserlaubnis/seite_node.html")
             add(id: "\(prefix).insurance.review", title: "Підтвердити медичне покриття".localized, detail: "Контрольна дата Sweezy, не законний строк. Отримайте підтвердження Krankenkasse/Jobcenter/Sozialamt.".localized, date: calendar.date(byAdding: .day, value: 7, to: arrival), category: .insurance, sourceTitle: "Germany4Ukraine", sourceURL: "https://www.germany4ukraine.de/EN/medizinische-versorgung/krankenversicherung-ukrainer/seite_node.html")
-        case .austria:
+        case .some((.austria, let arrival)):
             add(id: "\(prefix).registration", title: "Подати Meldezettel".localized, detail: "Загальний строк реєстрації адреси — три дні після заселення.".localized, date: calendar.date(byAdding: .day, value: 3, to: arrival), category: .registration, sourceTitle: "oesterreich.gv.at", sourceURL: "https://eausweise.oesterreich.gv.at/en/themen/persoenliche_dokumente_und_bestaetigungen/an__abmeldung_des_wohnsitzes/Seite.1180200")
             add(id: "\(prefix).protection.review", title: "Перевірити реєстрацію тимчасового захисту".localized, detail: "Meldezettel і реєстрація переміщеної особи — окремі процедури.".localized, date: calendar.date(byAdding: .day, value: 7, to: arrival), category: .permit, sourceTitle: "BBU", sourceURL: "https://www.bbu.gv.at/ukraine-info-faq-ukrainian")
         }
-        if let expiry = profile?.permitExpiryDate {
+        if let profile, let expiry = profile.permitExpiryDate,
+           let step = PermitRenewalPlan(country: country, status: profile.residenceStatusCode, expiry: expiry).firstStep {
             add(
                 id: countryID("permit.renewal", "permit.renewal"),
-                title: "Почати продовження дозволу".localized,
-                detail: "Підготуйте пакет завчасно. Точний порядок залежить від країни та органу.".localized,
-                date: calendar.date(byAdding: .day, value: -90, to: expiry),
+                title: step.title,
+                detail: step.detail,
+                date: calendar.date(byAdding: .day, value: -step.lead, to: expiry),
                 category: .permit,
                 sourceTitle: country == .switzerland ? "SEM" : (country == .germany ? "Germany4Ukraine" : "BBU"),
-                sourceURL: country == .switzerland ? "https://www.sem.admin.ch/sem/en/home/themen/aufenthalt.html" : (country == .germany ? "https://www.germany4ukraine.de/EN/einreise-aufenthalt-und-rueckkehr/ukraine-aufenthaltserlaubnis/seite_node.html" : "https://www.bbu.gv.at/ukraine-info-faq-ukrainian")
+                sourceURL: DeadlineKind.permit.source(for: country)?.absoluteString ?? ""
             )
         }
 
@@ -319,7 +381,8 @@ final class LifeAdminService: ObservableObject {
             )
         }
 
-        for document in documents where document.isReady {
+        // With a profile, the permit already has its own "renew" line above.
+        for document in documents where document.isReady && (profile == nil || document.id != permitDocumentID) {
             guard let expiry = document.expiryDate else { continue }
             add(
                 id: "document.\(document.id)",
@@ -351,7 +414,7 @@ final class LifeAdminService: ObservableObject {
         }
         guard notificationService.isAuthorized else { return 0 }
         var count = 0
-        // Document expiries and personal dates get their own 30/7/1-day reminders automatically.
+        // Document expiries and personal dates get their own reminders automatically.
         for deadline in deadlines.filter({ !$0.id.hasPrefix("document.") && !$0.id.hasPrefix("personal.") }).prefix(20) {
             let leadDays = deadline.urgency == .urgent ? 1 : 7
             guard let fireDate = Calendar.current.date(byAdding: .day, value: -leadDays, to: deadline.dueDate) else { continue }
@@ -394,9 +457,12 @@ final class LifeAdminService: ObservableObject {
 
     private var documentsKey: String { AccountScopedStorage.namespaced("life.documents.v1") }
     private var completedKey: String { AccountScopedStorage.namespaced("life.deadlines.completed.v1") }
+    /// Documents whose permit date has moved into the profile.
+    private var unifiedPermitKey: String { AccountScopedStorage.namespaced("life.permit.unified.v1") }
     private var personalKey: String { AccountScopedStorage.namespaced("life.deadlines.personal.v1") }
 
     private func reload() {
+        loadedScope = AccountScopedStorage.currentAccountKey()
         if let data = defaults.data(forKey: documentsKey),
            let decoded = try? JSONDecoder().decode([ReadinessDocument].self, from: data) {
             documents = decoded

@@ -25,6 +25,8 @@ struct EventDetailView: View {
     @State private var isReporting = false
     @State private var showReportAnswer = false
     @State private var reportAnswer = (title: "", text: "")
+    /// A contact that no app on this phone could open.
+    @State private var failedContact: String?
 
     private static let heroHeight: CGFloat = 470
     private static let ticketInk = JourneyVisual.black
@@ -73,6 +75,7 @@ struct EventDetailView: View {
             }
             Button("common.cancel".localized, role: .cancel) {}
         }
+        .contactFailure($failedContact)
         .alert(reportAnswer.title, isPresented: $showReportAnswer) {
             Button("common.ok".localized, role: .cancel) {}
         } message: {
@@ -89,6 +92,7 @@ struct EventDetailView: View {
                     heroSection(event, parts: parts, width: proxy.size.width)
 
                     VStack(alignment: .leading, spacing: 30) {
+                        if let error { MarketCopyNote(isGone: SavedItemsService.isGone(error)) }
                         ticket(event, parts: parts)
                         eventActions(event)
                         aboutSection(parts)
@@ -364,7 +368,7 @@ struct EventDetailView: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 EventActionPill(title: saved ? "journey.event.saved".localized : "common.save".localized, icon: saved ? "heart.fill" : "heart", isOn: saved) {
-                    appContainer.savedItems.toggleEvent(event.id)
+                    appContainer.savedItems.toggleEvent(event)
                     actionMessage = appContainer.savedItems.isEventSaved(event.id) ? "journey.event.saved_message".localized : "journey.event.removed_message".localized
                 }
                 EventActionPill(title: "journey.event.calendar_short".localized, icon: "calendar.badge.plus") {
@@ -669,6 +673,10 @@ struct EventDetailView: View {
                 .foregroundColor(Theme.Colors.textPrimary)
             Text("events.detail_error".localized)
                 .foregroundColor(JourneyVisual.secondaryText)
+            Button("common.retry".localized) { Task { await loadDetail() } }
+                .font(.system(size: 15, weight: .bold))
+                .foregroundColor(JourneyVisual.primaryText)
+                .frame(minHeight: 44)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -721,12 +729,15 @@ struct EventDetailView: View {
     }
 
     private func loadDetail() async {
+        error = nil
         if let initialEvent {
             event = initialEvent
             isLoading = false
             guard initialEvent.status == .approved else { return }
             do {
-                event = try await APIClient.fetchEventDetail(id: eventId)
+                let latest = try await APIClient.fetchEventDetail(id: eventId)
+                event = latest
+                appContainer.savedItems.update([latest])
             } catch {
                 self.error = error
             }
@@ -736,36 +747,17 @@ struct EventDetailView: View {
         do {
             event = try await APIClient.fetchEventDetail(id: eventId)
         } catch {
+            // Opened by a link, the page only has the address: a saved event is still on the phone.
+            event = appContainer.savedItems.events.first { $0.id == eventId }
             self.error = error
         }
         isLoading = false
     }
 
     private func openContact(type: ContactType, value: String) {
-        let urlString: String
-        switch type {
-        case .telegram:
-            let username = value.hasPrefix("@") ? String(value.dropFirst()) : value
-            urlString = "tg://resolve?domain=\(username)"
-        case .whatsapp:
-            let cleaned = value.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: "+", with: "")
-            urlString = "https://wa.me/\(cleaned)"
-        case .email:
-            urlString = "mailto:\(value)"
-        case .phone:
-            let cleaned = value.replacingOccurrences(of: " ", with: "")
-            urlString = "tel:\(cleaned)"
-        case .website:
-            guard value.lowercased().hasPrefix("https://") else { return }
-            urlString = value
-        }
-
-        guard let url = URL(string: urlString) else { return }
-        UIApplication.shared.open(url) { success in
-            if !success, type == .telegram,
-               let webURL = URL(string: "https://t.me/\(value.hasPrefix("@") ? String(value.dropFirst()) : value)") {
-                UIApplication.shared.open(webURL)
-            }
+        let country = event?.countryCode ?? APIClient.countryCode
+        Task {
+            if await !ContactLink.open(value, type: type, country: country) { failedContact = value }
         }
     }
 
@@ -791,7 +783,7 @@ struct EventDetailView: View {
                 at: fireDate
             )
             if success {
-                if !appContainer.savedItems.isEventSaved(event.id) { appContainer.savedItems.toggleEvent(event.id) }
+                if !appContainer.savedItems.isEventSaved(event.id) { appContainer.savedItems.toggleEvent(event) }
                 actionMessage = "moments.reminder.scheduled".localized
             } else {
                 actionMessage = "journey.event.reminder_failed".localized
@@ -829,7 +821,7 @@ private struct EventDetailCover: View {
         EventCoverImage(event: event, width: width, height: height + pull)
             .offset(y: reduceMotion ? 0 : scroll.travelled * 0.4)
             .frame(width: width, height: height + pull, alignment: .top)
-            .clipped()
+            .cropped()
             .overlay {
                 LinearGradient(
                     stops: [
@@ -854,7 +846,7 @@ struct EventScene: View {
     var body: some View {
         Color.clear
             .overlay(alignment: .top) { BundledPicture(name: name, size: .card) }
-            .clipped()
+            .cropped()
     }
 }
 
@@ -870,7 +862,7 @@ struct EventCoverImage: View {
             FittedAssetImage(name: EventCoverImage.fallbackName(for: event), height: height, alignment: .top)
         }
         .frame(width: width, height: height)
-        .clipped()
+        .cropped()
         .accessibilityHidden(true)
     }
 

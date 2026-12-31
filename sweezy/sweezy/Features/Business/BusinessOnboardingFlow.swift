@@ -281,6 +281,12 @@ struct BusinessOnboardingFlow: View {
                 chipGroup(title: "business.page.format".localized, options: ["onsite", "remote", "mobile"], selection: $payload.deliveryModes) { "business.delivery.\($0)".localized }
             }
             ProField("business.field.hours".localized, text: optional($payload.openingHoursNote))
+            ProTextArea("business.page.cancellation".localized, text: Binding(
+                get: { payload.cancellationPolicy ?? "" },
+                // The server takes no more than this.
+                set: { payload.cancellationPolicy = $0.isEmpty ? nil : String($0.prefix(3000)) }
+            ), hint: "business.field.cancellation_hint".localized)
+            .accessibilityIdentifier("business.field.cancellation")
         }
     }
 
@@ -394,7 +400,7 @@ struct BusinessOnboardingFlow: View {
             }
             .frame(maxWidth: .infinity)
             .frame(height: 110)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .cropped(to: RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(JourneyVisual.softBorder, style: StrokeStyle(lineWidth: 1, dash: url == nil ? [5] : [])))
         }
         .accessibilityLabel(title)

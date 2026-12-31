@@ -493,7 +493,14 @@ struct BusinessLeadRow: View {
 
 struct BusinessBookingRow: View {
     let booking: BusinessBooking
+    /// Outside of a day's list the date has to be said too.
+    var showsDay = false
+    /// A page that was pushed opens conversations on top of itself; otherwise the store does it.
+    var openLead: ((String) -> Void)?
     @EnvironmentObject private var store: BusinessModeStore
+    @EnvironmentObject private var appContainer: AppContainer
+    @State private var editor: BusinessEditor?
+    @State private var asksToWrite = false
     @State private var isWorking = false
     @State private var asksToCancel = false
 
@@ -516,6 +523,8 @@ struct BusinessBookingRow: View {
                 }
                 .buttonStyle(ScaleButtonStyle(scaleAmount: 0.94, hapticStyle: .medium))
                 .disabled(isWorking)
+            } else if booking.status == "no_show" {
+                Text("bm.booking.missed".localized).font(.system(size: 14, weight: .bold)).foregroundStyle(Theme.Colors.warning)
             } else {
                 BusinessTick().businessPop()
             }
@@ -526,15 +535,30 @@ struct BusinessBookingRow: View {
             Button("bm.booking.cancel".localized, role: .destructive) { set("cancelled") }
             Button("bm.booking.keep".localized, role: .cancel) {}
         }
+        .confirmationDialog("bm.missed.title".localized(with: booking.customerName), isPresented: $asksToWrite, titleVisibility: .visible) {
+            Button("bm.missed.write".localized) { writeAfterMissing() }
+            Button("bm.missed.later".localized, role: .cancel) {}
+        } message: { Text("bm.missed.text".localized) }
+        .businessEditor($editor)
         .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder private var actions: some View {
         if let id = booking.leadID, store.model.leads.contains(where: { $0.id == id }) {
-            Button("bm.booking.write".localized, systemImage: "bubble.left") { store.openLeadID = id }
+            Button("bm.booking.write".localized, systemImage: "bubble.left") { open(id) }
         }
-        if booking.status == "confirmed" && booking.startsAt <= Date() { Button("bm.booking.done".localized, systemImage: "checkmark") { set("completed") } }
-        if booking.status != "completed" {
+        if openLead == nil, let client = store.client(of: booking) {
+            Button("bm.client.open".localized, systemImage: "person.crop.circle") { store.openClient = BusinessClientLink(id: client.id) }
+        }
+        let isOpen = ["requested", "confirmed"].contains(booking.status), hasStarted = booking.startsAt <= Date()
+        if hasStarted && ["confirmed", "no_show"].contains(booking.status) {
+            Button("bm.booking.done".localized, systemImage: "checkmark") { set("completed") }
+        }
+        if hasStarted && booking.status == "confirmed" {
+            Button("bm.booking.no_show".localized, systemImage: "person.fill.xmark") { markMissing() }
+        }
+        if isOpen {
+            Button("bm.booking.move".localized, systemImage: "calendar.badge.clock") { editor = .move(booking) }
             Button("bm.booking.cancel".localized, systemImage: "xmark", role: .destructive) { asksToCancel = true }
         }
     }
@@ -548,7 +572,7 @@ struct BusinessBookingRow: View {
                 .foregroundStyle(JourneyVisual.primaryText)
                 .frame(width: 74, alignment: .leading)
             VStack(alignment: .leading, spacing: 1) {
-                Text(booking.customerName).font(.system(size: 17, weight: .heavy)).foregroundStyle(JourneyVisual.primaryText)
+                Text(showsDay ? "\(BusinessText.weekday(booking.startsAt)), \(BusinessText.dayAndMonth(booking.startsAt))" : booking.customerName).font(.system(size: 17, weight: .heavy)).foregroundStyle(JourneyVisual.primaryText)
                 Text(details).font(.system(size: 15)).foregroundStyle(JourneyVisual.secondaryText)
             }
             .lineLimit(1)
@@ -560,6 +584,28 @@ struct BusinessBookingRow: View {
     }
 
     private func set(_ status: String) { Task { await store.setStatus(status, of: booking) } }
+
+    private var conversation: BusinessLead? { store.model.leads.first { $0.id == booking.leadID && $0.conversationID != nil } ?? store.client(of: booking).flatMap { store.lead(of: $0) } }
+
+    private func markMissing() {
+        Task {
+            // Without a chat there is nowhere to write; the owner calls from the customer's card.
+            if await store.setStatus("no_show", of: booking), conversation != nil { asksToWrite = true }
+        }
+    }
+
+    /// A friendly question instead of silence. The owner reads it over and sends it.
+    private func writeAfterMissing() {
+        guard let lead = conversation else { return }
+        let mine = KeychainStore.get("user_id")
+        let theirs = lead.conversationID.flatMap { appContainer.chatStore.messages[$0] }?.last { $0.senderID != mine && !$0.words.isEmpty }?.words
+        let language = BusinessReply.language(of: theirs, known: lead.customerLanguage)
+        let first = lead.customerName.split(separator: " ").first.map(String.init) ?? lead.customerName
+        store.prepared = (lead.id, BusinessReply.text("bm.say.missed", in: language, first, BusinessText.slot(booking.startsAt, language: language)))
+        open(lead.id)
+    }
+
+    private func open(_ id: String) { if let openLead { openLead(id) } else { store.openLeadID = id } }
 
     private var details: String {
         let minutes = Int(booking.endsAt.timeIntervalSince(booking.startsAt) / 60)

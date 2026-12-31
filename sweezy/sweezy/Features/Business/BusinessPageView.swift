@@ -18,6 +18,8 @@ struct BusinessPageView: View {
     @State private var profile: PublicBusinessProfile?
     @State private var isLoading = true
     @State private var notFound = false
+    /// Set while the copy on the phone is shown, because the server did not answer.
+    @State private var copyDate: Date?
     @State private var bookingService: BusinessServiceItem?
     @State private var showReviewComposer = false
     @State private var reviewEligibility: BusinessReviewEligibility?
@@ -37,6 +39,7 @@ struct BusinessPageView: View {
                         cover(profile)
                         VStack(alignment: .leading, spacing: 22) {
                             identity(profile)
+                            if let copyDate { BusinessCopyNote(date: copyDate) }
                             actionBar(profile)
                             if !(profile.offers ?? []).isEmpty { offersSection(profile) }
                             if !profile.services.isEmpty { servicesSection(profile) }
@@ -152,7 +155,7 @@ struct BusinessPageView: View {
                 JourneyRemoteImage(url: url, fallbackAsset: profile.businessCategory.coverAsset)
                     .frame(height: 250)
                     .frame(maxWidth: .infinity)
-                    .clipped()
+                    .cropped()
                 LinearGradient(colors: [JourneyVisual.pageBackground.opacity(0), JourneyVisual.pageBackground], startPoint: .top, endPoint: .bottom)
                     .frame(height: 110)
             }
@@ -406,7 +409,7 @@ struct BusinessPageView: View {
                 ForEach(profile.photoURLs ?? [], id: \.self) { raw in
                     JourneyRemoteImage(url: APIClient.resolveMediaURL(raw), fallbackAsset: profile.businessCategory.coverAsset)
                         .frame(width: 220, height: 150)
-                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .cropped(to: RoundedRectangle(cornerRadius: 18, style: .continuous))
                 }
             }
         }
@@ -541,12 +544,20 @@ struct BusinessPageView: View {
             if let loaded = try await BusinessProAPI.publicProfile(userID: businessID) {
                 let firstLoad = profile == nil
                 profile = loaded
+                copyDate = nil
+                await BusinessPageCopies.shared.keep(loaded)
                 if firstLoad { BusinessProAPI.track(.view, businessID: businessID) }
             } else {
                 notFound = true
+                profile = nil
+                await BusinessPageCopies.shared.remove(businessID)
             }
         } catch {
             notFound = false
+            if profile == nil, let copy = await BusinessPageCopies.shared.page(businessID) {
+                profile = copy.page
+                copyDate = copy.savedAt
+            }
         }
         isLoading = false
     }

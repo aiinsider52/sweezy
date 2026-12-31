@@ -172,6 +172,7 @@ struct LoginView: View {
             try KeychainStore.save(tokens.access_token, for: "access_token")
             try KeychainStore.save(tokens.refresh_token, for: "refresh_token")
             try KeychainStore.save(tokens.user_id, for: "user_id")
+            appContainer.openAccountProfile()
             #if DEBUG
             if !UserDefaults.standard.bool(forKey: "didSyncToBackend") {
                 Task {
@@ -184,9 +185,8 @@ struct LoginView: View {
                 lockManager.userEmail = normalizedEmail
                 lockManager.isRegistered = true
             }
-            // Reset local stats for a new account (avoid inheriting previous user's stats)
+            // Only the points: they are not kept per account. The statistics are, and a reset would empty those of this account.
             if previousEmail != normalizedEmail {
-                appContainer.userStats.reset()
                 appContainer.gamification.resetForNewUser()
             }
             // Prime user profile for Settings / Profile forms

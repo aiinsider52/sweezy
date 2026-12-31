@@ -53,32 +53,32 @@
 "onboarding.next" = "Weiter";
 
 // Dovidnyk
-"onboarding.dovidnyk.title" = "Ihr Ratgeber";
-"onboarding.dovidnyk.description" = "Hier finden Sie hilfreiche Leitfäden und Checklisten für das Leben in der Schweiz. Dokumente, Wohnen, Arbeit — alles an einem Ort.";
+"onboarding.dovidnyk.title" = "Dein Ratgeber";
+"onboarding.dovidnyk.description" = "Hier findest du hilfreiche Leitfäden und Checklisten für das Leben in der Schweiz. Dokumente, Wohnen, Arbeit — alles an einem Ort.";
 "onboarding.dovidnyk.checklists.title" = "Checklisten";
 "dovidnyk.tab.guides" = "Leitfäden";
 "dovidnyk.tab.checklists" = "Checklisten";
-"onboarding.dovidnyk.checklists.description" = "Verfolgen Sie Ihren Fortschritt, indem Sie erledigte Punkte abhaken. Wir erinnern Sie an wichtige Fristen.";
+"onboarding.dovidnyk.checklists.description" = "Hake Erledigtes ab und sieh, wie weit du bist. Wir erinnern dich an wichtige Fristen.";
 
 // Calculator
 "onboarding.calculator.title" = "Verbilligungsrechner";
 "onboarding.calculator.description" = "Der Kanton zahlt vielleicht einen Teil deiner Krankenkasse. Zeig uns dein Einkommen, wir sagen dir, ob sich ein Antrag lohnt.";
 
 // Roadmap
-"onboarding.roadmap.title" = "Ihr Weg zum Gipfel";
-"onboarding.roadmap.description" = "Absolvieren Sie Level, erledigen Sie Aufgaben und verfolgen Sie Ihren Integrationsfortschritt in der Schweiz.";
+"onboarding.roadmap.title" = "Dein Weg zum Gipfel";
+"onboarding.roadmap.description" = "Schliesse Level ab, erledige Aufgaben und verfolge deine Integration in der Schweiz.";
 "onboarding.roadmap.xp.title" = "XP verdienen";
-"onboarding.roadmap.xp.description" = "Erhalten Sie Erfahrungspunkte für jede erledigte Aufgabe. Je mehr Sie sammeln — desto höher Ihr Level!";
+"onboarding.roadmap.xp.description" = "Für jede erledigte Aufgabe gibt es Erfahrungspunkte. Je mehr du sammelst, desto höher dein Level!";
 
 // Map
 "onboarding.map.title" = "Karte nützlicher Orte";
-"onboarding.map.description" = "Finden Sie Ämter, Schulen, Geschäfte und ukrainische Gemeinschaften in Ihrer Nähe.";
+"onboarding.map.description" = "Finde Ämter, Schulen, Geschäfte und ukrainische Gemeinschaften in deiner Nähe.";
 
 // Marketplace
 "onboarding.marketplace.title" = "Dienstleistungsmarkt";
-"onboarding.marketplace.description" = "Finden Sie vertrauenswürdige Fachleute in der Schweiz oder veröffentlichen Sie Ihre eigenen Dienstleistungen. Alles ist nach Kategorie, Kanton und Kontaktart geordnet.";
+"onboarding.marketplace.description" = "Finde vertrauenswürdige Fachleute in der Schweiz oder veröffentliche deine eigenen Dienstleistungen. Alles ist nach Kategorie, Kanton und Kontaktart geordnet.";
 "onboarding.events.title" = "Events und Treffen";
-"onboarding.events.description" = "Entdecken Sie lokale Events, Workshops und Community-Treffen oder erstellen Sie eigene. So finden Nutzer schneller passende Aktivitäten in der Nähe.";
+"onboarding.events.description" = "Entdecke lokale Events, Workshops und Community-Treffen oder erstelle eigene. So findest du schneller, was in der Nähe los ist.";
 
 // Jobs
 "onboarding.jobs.title" = "Jobsuche";
@@ -94,23 +94,23 @@
 
 // Appointments
 "onboarding.appointments.title" = "Termine";
-"onboarding.appointments.description" = "Speichern Sie wichtige Termine und Fristen, damit Sie nichts verpassen.";
+"onboarding.appointments.description" = "Speichere wichtige Termine und Fristen, damit du nichts verpasst.";
 
 // Subscription
 "onboarding.subscription.title" = "Premium";
-"onboarding.subscription.description" = "Schalten Sie Premium-Funktionen frei und kommen Sie schneller voran.";
+"onboarding.subscription.description" = "Schalte Premium-Funktionen frei und komm schneller voran.";
 
 // News
 "onboarding.news.title" = "Nachrichten";
-"onboarding.news.description" = "Lesen Sie Updates und nützliche Nachrichten in einer übersichtlichen Ansicht.";
+"onboarding.news.description" = "Lies Updates und nützliche Nachrichten in einer übersichtlichen Ansicht.";
 
 // Gamification
 "onboarding.gamification.title" = "Erfolge";
-"onboarding.gamification.description" = "Verdienen Sie Abzeichen und verfolgen Sie Ihren Fortschritt beim Erledigen von Aufgaben.";
+"onboarding.gamification.description" = "Verdiene Abzeichen und verfolge deinen Fortschritt beim Erledigen von Aufgaben.";
 
 // CV
 "onboarding.cv.title" = "CV-Builder";
-"onboarding.cv.description" = "Erstellen Sie Schritt für Schritt einen Schweizer Lebenslauf mit Tipps und Vorschau.";
+"onboarding.cv.description" = "Erstelle Schritt für Schritt einen Schweizer Lebenslauf mit Tipps und Vorschau.";
 
 "home.welcome" = "Willkommen bei Sweezy";
 "home.welcome_back" = "Willkommen zurück, %@";
@@ -157,7 +157,7 @@
 "home.greeting.afternoon" = "Guten Tag";
 "home.greeting.evening" = "Guten Abend";
 "home.greeting.night" = "Gute Nacht";
-"home.greeting.subtitle" = "Schön, dass Sie da sind";
+"home.greeting.subtitle" = "Schön, dass du da bist";
 "home.friend" = "Freund";
 "home.hero.subtitle.registered" = "Willkommen, %@! Mach weiter so";
 "home.hero.subtitle.guest" = "Dein kompletter Guide fürs Leben in der Schweiz";
@@ -204,7 +204,7 @@
 "guides.hero_title" = "Leitfaden für die Schweiz";
 "guides.articles_available" = "Artikel verfügbar";
 "guides.articles_available_format" = "%d Artikel verfügbar";
-"guides.no_results_subtitle" = "Versuchen Sie, Ihre Suche oder Filter anzupassen";
+"guides.no_results_subtitle" = "Versuch es mit einer anderen Suche oder anderen Filtern";
 "guides.clear_filters" = "Filter löschen";
 "guides.useful_links" = "Nützliche Links";
 
@@ -365,7 +365,7 @@
 "auth.reset.send_code" = "Code senden";
 
 "auth.reset.enter_code.title" = "Code eingeben";
-"auth.reset.enter_code.subtitle_format" = "Geben Sie den 6-stelligen Code ein, den wir an\n%@ gesendet haben";
+"auth.reset.enter_code.subtitle_format" = "Gib den 6-stelligen Code ein, den wir an\n%@ gesendet haben";
 "auth.reset.enter_code.placeholder" = "6-stelligen Code eingeben";
 "auth.reset.enter_code.hint" = "Der Code besteht aus 6 Ziffern";
 "auth.reset.resend_code" = "Code erneut senden";
@@ -383,19 +383,19 @@
 "auth.reset.success.login" = "Anmelden";
 
 "auth.reset.error.send_email_failed" = "E-Mail konnte nicht gesendet werden. Bitte später erneut versuchen.";
-"auth.reset.error.reset_failed" = "Passwort konnte nicht geändert werden. Prüfen Sie den Code.";
+"auth.reset.error.reset_failed" = "Passwort konnte nicht geändert werden. Prüfe den Code.";
 "auth.verify.title" = "E-Mail bestätigen";
-"auth.verify.subtitle" = "Geben Sie den 6-stelligen Code aus der E-Mail ein, um Ihr Sweezy-Konto fertig einzurichten.";
+"auth.verify.subtitle" = "Gib den 6-stelligen Code aus der E-Mail ein, um dein Sweezy-Konto fertig einzurichten.";
 "auth.verify.email_label" = "E-Mail";
 "auth.verify.code_label" = "Bestätigungscode";
 "auth.verify.code_placeholder" = "6-stelliger Code";
-"auth.verify.code_hint" = "Wir haben einen 6-stelligen Code an Ihren Posteingang gesendet.";
+"auth.verify.code_hint" = "Wir haben dir einen 6-stelligen Code per E-Mail gesendet.";
 "auth.verify.confirm" = "E-Mail bestätigen";
 "auth.verify.resend" = "Code erneut senden";
 "auth.verify.resent" = "Neuer Code gesendet. Er steht im Betreff der neuesten Sweezy-E-Mail.";
 "auth.verify.success.title" = "E-Mail bestätigt!";
-"auth.verify.success.subtitle" = "Ihr Konto ist bereit.";
-"auth.verify.success.body" = "Sie können Ihr bestätigtes Sweezy-Konto jetzt auf diesem Gerät verwenden.";
+"auth.verify.success.subtitle" = "Dein Konto ist bereit.";
+"auth.verify.success.body" = "Du kannst dein bestätigtes Sweezy-Konto jetzt auf diesem Gerät verwenden.";
 "auth.verify.success.continue" = "Weiter";
 
 // MARK: - Checklist Categories
@@ -501,7 +501,7 @@
 "onboarding.choose_style.subtitle" = "Du kannst es später in den Einstellungen ändern";
 "onboarding.skip" = "Überspringen";
 "onboarding.notifications_title" = "Benachrichtigungen";
-"onboarding.notifications_subtitle" = "Erhalten Sie Erinnerungen an wichtige Aufgaben der ersten Woche und Termine";
+"onboarding.notifications_subtitle" = "Erhalte Erinnerungen an wichtige Aufgaben der ersten Woche und Termine";
 "onboarding.notifications_allow" = "Benachrichtigungen erlauben";
 "onboarding.notifications_later" = "Später";
 "onboarding.notifications.eyebrow" = "AUF KURS";
@@ -536,17 +536,17 @@
 // MARK: - What's New
 "whats_new.title" = "Neu in Sweezy";
 "whats_new.version" = "Version %@";
-"whats_new.subtitle" = "Dieses Update bringt neue Werkzeuge und behebt die schmerzhaftesten Abläufe in der App.";
-"whats_new.feature1.title" = "Dienstleistungs-Marktplatz";
-"whats_new.feature1.description" = "Du kannst jetzt eigene Inserate erstellen, Dienstleistungen anbieten und sie direkt in der App verwalten.";
-"whats_new.feature2.title" = "Fotos in Inseraten";
-"whats_new.feature2.description" = "Füge mehreren Fotos zu einem Inserat hinzu, damit dein Angebot auffällt und vertrauenswürdiger wirkt.";
-"whats_new.feature3.title" = "E-Mail-Bestätigung";
-"whats_new.feature3.description" = "Registrierung und Passwort-Reset laufen jetzt über Bestätigungscodes für einen sichereren Login.";
-"whats_new.feature4.title" = "Dein Inserate-Bereich";
-"whats_new.feature4.description" = "In My Listings kannst du Pending-, Active- und Rejected-Status jetzt leichter verfolgen und schneller zu deinen Angeboten zurückkehren.";
-"whats_new.feature5.title" = "Mehr Stabilität";
-"whats_new.feature5.description" = "Wir haben Probleme beim Kontowechsel, beim lokalen Fortschritt, beim Marketplace-Cache und bei der allgemeinen Zuverlässigkeit behoben.";
+"whats_new.subtitle" = "Die App ist schneller, funktioniert ohne Internet, und Termine buchst oder verschiebst du in einer Minute.";
+"whats_new.feature1.title" = "Funktioniert ohne Internet";
+"whats_new.feature1.description" = "Ratgeber, Chats, Termine, gespeicherte Jobs und Inserate öffnen sich auch offline. Ohne Netz geschriebene Nachrichten gehen raus, sobald du wieder online bist.";
+"whats_new.feature2.title" = "Meine Termine";
+"whats_new.feature2.description" = "Alle Termine an einem Ort. Verschiebe einen Termin auf eine andere freie Zeit, sag ihn ab oder füge ihn dem Kalender hinzu.";
+"whats_new.feature3.title" = "Status S: die neuen Regeln";
+"whats_new.feature3.description" = "Aktualisierter Ratgeber nach Angaben des SEM: Schutz bis 4. März 2028, Ausweis B nach fünf Jahren, Reisen und Verlängerung.";
+"whats_new.feature4.title" = "Für Unternehmen";
+"whats_new.feature4.description" = "Kundenkarte mit Besuchsverlauf und Notizen, Termine verschieben, «Nicht erschienen» markieren und Erinnerungen für Kunden.";
+"whats_new.feature5.title" = "Schneller und einfacher";
+"whats_new.feature5.description" = "Tabs merken sich, wo du warst, der Markt zeigt alle Inserate, und Gespeichertes hat eine eigene Seite.";
 
 // MARK: - Onboarding (Profile & Family)
 "onboarding.profile_title" = "Erzähl uns von dir";
@@ -639,7 +639,7 @@
 "settings.terms" = "Nutzungsbedingungen";
 
 // MARK: - Offline
-"offline.banner" = "Sie sind offline — einige Funktionen können eingeschränkt sein";
+"offline.banner" = "Du bist offline — einige Funktionen können eingeschränkt sein";
 
 // MARK: - Marketplace
 "marketplace.tab" = "Markt";
@@ -647,7 +647,7 @@
 "marketplace.search" = "Dienstleistungen suchen…";
 "marketplace.create_listing" = "Inserat erstellen";
 "marketplace.empty_title" = "Noch keine Inserate";
-"marketplace.empty_subtitle" = "Seien Sie der Erste — veröffentlichen Sie Ihren Service!";
+"marketplace.empty_subtitle" = "Mach den Anfang und veröffentliche deinen Service!";
 "marketplace.canton_filter" = "Kanton";
 "marketplace.select_canton" = "Kanton auswählen";
 "marketplace.canton.all" = "Ganze Schweiz";
@@ -692,8 +692,8 @@
 "marketplace.field.price" = "Preis";
 "marketplace.field.price_placeholder" = "50 CHF/h oder leer lassen";
 "marketplace.field.contact" = "Kontaktmethode";
-"marketplace.field.author" = "Ihr Name";
-"marketplace.field.author_placeholder" = "Wie heissen Sie?";
+"marketplace.field.author" = "Dein Name";
+"marketplace.field.author_placeholder" = "Wie heisst du?";
 "marketplace.optional" = "optional";
 "marketplace.submit" = "Veröffentlichen";
 "marketplace.error_title" = "Fehler";
@@ -737,8 +737,8 @@
 "marketplace.detail.views" = "Aufrufe";
 "marketplace.detail.published" = "Veröffentlicht";
 "marketplace.detail.price" = "Preis";
-"marketplace.detail.author_hint" = "Nehmen Sie über die Kontakt-Schaltfläche unten Verbindung auf.";
-"marketplace.detail.footer" = "Bitte prüfen Sie Leistungsdetails, Zeitrahmen und Preis vor der Vereinbarung noch einmal.";
+"marketplace.detail.author_hint" = "Nimm über die Kontakt-Schaltfläche unten Verbindung auf.";
+"marketplace.detail.footer" = "Prüfe Leistung, Zeitrahmen und Preis vor der Vereinbarung noch einmal.";
 
 "common.cancel" = "Abbrechen";
 "common.close" = "Schliessen";
@@ -869,7 +869,7 @@
 
 // MARK: - Swiss moments
 "moments.section.title" = "Aktuell diese Woche";
-"moments.section.subtitle" = "Schweizer Fristen, die für Sie zählen";
+"moments.section.subtitle" = "Schweizer Fristen, die für dich zählen";
 "moments.empty" = "Aktuell keine offenen Fenster. Wir melden uns, sobald eines startet.";
 "moments.cta.open" = "Öffnen";
 "moments.cta.checklist" = "Checkliste öffnen";
@@ -893,7 +893,7 @@
 "experts.specialty.career" = "Karriere";
 "experts.specialty.family" = "Familie";
 "experts.qa.title" = "Verifizierten Experten fragen";
-"experts.qa.placeholder" = "Beschreiben Sie Ihre Frage präzise.";
+"experts.qa.placeholder" = "Beschreibe deine Frage präzise.";
 "experts.qa.submit" = "Frage senden";
 "experts.qa.thanks" = "Frage gesendet. Der Experte antwortet bald.";
 "experts.response_time" = "Antwort in ~%d Std.";
@@ -1429,7 +1429,7 @@
 "journey.directory.next_action.experts.title" = "Expertin finden";
 "journey.directory.next_action.moments.button" = "Ansehen";
 "journey.directory.next_action.moments.status" = "Update-Feed";
-"journey.directory.no_guides.subtitle" = "Inhalt aktualisieren oder Kategoriefilter ändern.";
+"journey.directory.no_guides.subtitle" = "Wähle ein anderes Thema oder schau später noch einmal vorbei.";
 "journey.directory.no_guides.title" = "Noch keine Guides";
 "journey.directory.official_sources" = "Offizielle Quellen";
 "journey.directory.pick_next_step" = "Wähle den nächsten Schritt";
@@ -1463,7 +1463,7 @@
 "journey.home.action.jobs" = "Jobs";
 "journey.home.all_under_control" = "Alles unter Kontrolle";
 "journey.home.default_name" = "Freund";
-"journey.home.default_next_step" = "Planeinrichtung";
+"journey.home.default_next_step" = "Schau in deinen Plan";
 "journey.home.greeting" = "Hallo, %@";
 "journey.home.hero.line1" = "Dein";
 "journey.home.hero.line2" = "Weg";
@@ -1543,12 +1543,12 @@
 "experts.appointment.consultation_with" = "Beratung: %@";
 "experts.appointment.contact_title" = "Sweezy Expert";
 "experts.appointment.date_and_time" = "Datum und Uhrzeit";
-"experts.appointment.disclaimer" = "Sweezy speichert den Termin und erinnert dich daran. Um die Zeit mit dem Experten zu bestätigen, sende eine Anfrage über „Fragen“.";
+"experts.appointment.disclaimer" = "Das ist nur eine Notiz für dich, die Expertin oder der Experte sieht sie nicht. Vereinbare die Zeit über „Frage stellen“, wir erinnern dich.";
 "experts.appointment.notes_placeholder" = "Was möchtest du besprechen";
-"experts.appointment.save" = "Termin speichern";
-"experts.appointment.saved" = "Anfrage gespeichert";
-"experts.appointment.title" = "Beratung";
-"experts.cta.book" = "Termin buchen";
+"experts.appointment.save" = "Zu meinen Terminen hinzufügen";
+"experts.appointment.saved" = "Zu deinen Terminen hinzugefügt";
+"experts.appointment.title" = "Treffen mit Expert:in";
+"experts.cta.book" = "Termin notieren";
 "experts.empty" = "Für diese Filter sind noch keine Expert:innen verfügbar.";
 "experts.qa.replying_to" = "Antwort an **%@**";
 "experts.recent_questions" = "Kürzlich beantwortete Fragen";
@@ -4362,14 +4362,14 @@
 /* Deadlines & engagement notifications */
 "deadline.eyebrow" = "NICHTS VERPASSEN";
 "deadline.title" = "Meine Fristen";
-"deadline.subtitle" = "Ausweis, Pass, Versicherung, Steuern. Datum eintragen – wir erinnern 30, 7 und 1 Tag vorher.";
+"deadline.subtitle" = "Ausweis, Pass, Versicherung, Steuern. Datum eintragen, wir erinnern dich rechtzeitig.";
 "deadline.empty" = "Beginne mit deiner Aufenthaltsbewilligung – die verpasst man am leichtesten.";
 "deadline.add" = "Frist hinzufügen";
 "deadline.edit" = "Frist bearbeiten";
 "deadline.save" = "Speichern & erinnern";
 "deadline.delete" = "Löschen";
 "deadline.how_to" = "So verlängerst du – offizielle Quelle";
-"deadline.reminder_note" = "Erinnerungen kommen um 9:00, 30, 7 und 1 Tag vorher. Die Daten bleiben nur auf deinem Telefon.";
+"deadline.reminder_note" = "Erinnerungen kommen um 9:00: bei Ausweis und Pass Monate vorher, sonst 30, 7 und 1 Tag vorher. Die Daten bleiben nur auf deinem Telefon.";
 "deadline.my_dates" = "Meine Fristen";
 "deadline.home.empty" = "Ausweis-Datum eintragen – wir erinnern rechtzeitig";
 "deadline.permit_title" = "Ausweis %@";
@@ -4566,7 +4566,7 @@
 "paywall.benefit.career" = "Bewerbung für jede Stelle";
 "paywall.benefit.cv" = "Lebenslauf ohne Limit";
 "paywall.benefit.cv.text" = "Verbessern, übersetzen, als PDF";
-"paywall.benefit.discovery" = "Offline-Routen und Ausflugspläne";
+"paywall.benefit.discovery" = "Offline-Karten und Ausflugspläne";
 "paywall.benefit.discovery.text" = "Unbegrenzt Orte speichern";
 "paywall.benefit.people" = "Mehr bei «Leute»";
 "paywall.benefit.people.text" = "Anfragen, Filter und Profilbesucher";
@@ -4761,7 +4761,7 @@
 "services.title" = "Nützliche Dienste";
 "services.subtitle" = "Offizielle Rechner, Vergünstigungen und Abos, geprüft für dein Land.";
 "services.tool_subtitle" = "Versicherungsvergleich, Abos und mehr";
-"services.disclosure" = "«Partner» heisst: Sweezy kann eine Provision erhalten. Ihr Preis bleibt gleich.";
+"services.disclosure" = "«Partner» heisst: Sweezy kann eine Provision erhalten. Dein Preis bleibt gleich.";
 "services.partner" = "PARTNER";
 "office.kicker" = "Unterlagen · Sätze · Weg";
 "services.kicker" = "Geprüfte Links";
@@ -6601,3 +6601,173 @@
 "moment.end_of_year_deductions.text" = "Säule 3a, Einkauf in die Pensionskasse, Spenden und Weiterbildung müssen bis 31. Dezember bezahlt sein, damit sie für dieses Steuerjahr zählen.";
 "moment.c_permit_eligibility.title" = "Ausweis C: Ist es so weit?";
 "moment.c_permit_eligibility.text" = "Nach 5 bis 10 Jahren mit Ausweis B (je nach Nationalität und Integration) kannst du eventuell den Ausweis C (Niederlassungsbewilligung) beantragen.";
+
+/* 2.6 */
+"booking.no_answer" = "Keine Verbindung. Prüfe dein Internet und versuche es noch einmal.";
+"booking.slots.failed" = "Die freien Zeiten konnten nicht geladen werden.";
+"booking.sent.text" = "Das Unternehmen bestätigt ihn noch. Du findest den Termin im Markt unter „Meine Termine“.";
+"booking.before_sending" = "Das Unternehmen sieht deinen Namen und deine E-Mail. Verschieben oder absagen kannst du unter „Meine Termine“.";
+"booking.list.ahead" = "Demnächst";
+"booking.list.past" = "Vergangen";
+"booking.list.subtitle" = "Hier siehst du, ob ein Termin bestätigt ist. Du kannst ihn verschieben oder absagen.";
+"booking.list.unknown" = "Deine Termine wurden nicht geladen";
+"booking.cancel.text" = "Das Unternehmen wird benachrichtigt, und die Zeit wird für andere frei.";
+"booking.move.customer" = "Andere Zeit";
+"booking.move.now" = "Jetzt: %@";
+"booking.move.day" = "Tag";
+"booking.move.time" = "Uhrzeit";
+"booking.move.note" = "Das Unternehmen erfährt von der neuen Zeit.";
+"booking.move.note.confirmed" = "Das Unternehmen muss die neue Zeit noch einmal bestätigen.";
+"booking.move.to" = "Verschieben auf %@";
+"booking.move.pick" = "Wähle eine Zeit";
+"booking.move.failed" = "Verschieben hat nicht geklappt";
+"booking.saved_at" = "Keine Verbindung. Gespeichert: %@";
+"booking.waiting" = "wartet auf Bestätigung";
+"api.error.code.booking_cannot_be_moved" = "Dieser Termin lässt sich nicht mehr verschieben.";
+"api.error.code.past_booking_cannot_be_moved" = "Ein vergangener Termin lässt sich nicht verschieben.";
+"api.error.code.booking_not_started" = "Der Termin hat noch nicht begonnen. Markiere es danach.";
+"business.field.cancellation_hint" = "Zum Beispiel: kostenlos absagen bis 24 Stunden vorher";
+"bm.inbox.closed" = "Geschlossen";
+"bm.inbox.empty.closed" = "Keine geschlossenen Anfragen.";
+"bm.lead.close.title" = "Mit %@ nicht zustande gekommen?";
+"bm.lead.close.text" = "Die Anfrage kommt zu „Geschlossen“. Schreibt die Person wieder, steht sie erneut bei den neuen.";
+"bm.lead.reopen" = "Wieder in Arbeit nehmen";
+"bm.client.open" = "Kundenkarte";
+"bm.client.edit" = "Karte bearbeiten";
+"bm.client.again" = "Wieder buchen";
+"bm.client.next" = "Nächster Termin";
+"bm.client.history" = "Verlauf";
+"bm.client.history.recent" = "Nur gespeicherte Termine. Der Rest erscheint, sobald du online bist.";
+"bm.client.loading" = "Wird geladen…";
+"bm.client.no_history" = "Noch keine vergangenen Termine.";
+"bm.client.visits.one" = "%@ abgeschlossener Besuch";
+"bm.client.visits.few" = "%@ abgeschlossene Besuche";
+"bm.client.visits.many" = "%@ abgeschlossene Besuche";
+"bm.client.missed.one" = "%@ verpasster Termin";
+"bm.client.missed.few" = "%@ verpasste Termine";
+"bm.client.missed.many" = "%@ verpasste Termine";
+"bm.client.spent" = "Insgesamt: %@";
+"bm.client.notes.hint" = "Der Kunde sieht das nicht. Schreib hier keine Gesundheitsdaten auf.";
+"bm.booking.move" = "Verschieben";
+"bm.booking.no_show" = "Nicht erschienen";
+"bm.booking.missed" = "Nicht da";
+"bm.missed.title" = "%@ schreiben?";
+"bm.missed.text" = "Wir bereiten eine freundliche Nachricht vor. Du kannst sie vor dem Senden ändern.";
+"bm.missed.write" = "Nachricht öffnen";
+"bm.missed.later" = "Nicht jetzt";
+"bm.say.missed" = "Guten Tag, %@! Wir hatten einen Termin am %@, haben uns aber verpasst. Ist alles in Ordnung? Gern finden wir eine andere Zeit.";
+"bm.move.note" = "Der Kunde erfährt von der neuen Zeit.";
+"bm.move.note.alone" = "Diese Person hat kein Sweezy-Konto. Sag ihr die neue Zeit bitte selbst.";
+"bm.move.no_slots" = "In deinen Zeiten ist nichts frei. Du kannst selbst eine wählen.";
+"bm.move.other" = "Eigene Zeit";
+"chat.offline.note" = "Keine Verbindung. Gespeichertes kannst du lesen, und neue Texte gehen von selbst raus, sobald sie wieder da ist.";
+"chat.not_loaded" = "Die Nachrichten konnten nicht geladen werden. Prüfe die Verbindung und versuche es noch einmal.";
+"deadline.permit.swiss" = "Der Antrag geht ab drei Monaten vor Ablauf. Letzter Tag für die Einreichung: %@.";
+"deadline.permit.austria.title" = "Dein Schutz in Österreich läuft weiter";
+"deadline.permit.austria" = "Du darfst bis 4. März 2028 bleiben, auch wenn auf der Karte ein früheres Datum steht. Die neue Karte kommt per Post, ein Antrag ist nicht nötig. Prüfe, ob deine Adresse aktuell ist.";
+"deadline.permit.germany" = "Der Schutz in der EU wurde bis 4. März 2028 verlängert. Ob deine Karte automatisch weiter gilt, steht auf germany4ukraine.de.";
+"deadline.permit.germany.step" = "Gültigkeit der §24-Karte prüfen";
+"profile.date.arrival.hint" = "Ab diesem Tag zählen wir die Fristen der ersten Wochen. Nicht sicher? Ein ungefähres Datum reicht, oder lass es leer.";
+"profile.date.expiry.hint" = "Das Datum steht auf deiner Karte. Danach erinnern wir dich an die Verlängerung.";
+"profile.date.choose" = "Datum wählen";
+"profile.date.save" = "Speichern: %@";
+"profile.date.remove" = "Datum entfernen";
+"profile.date.confirm.arrival" = "Angekommen am %@?";
+"profile.date.confirm.expiry" = "Dein Ausweis gilt bis %@?";
+"profile.date.confirm.why" = "Die App hat dieses Datum früher vielleicht selbst eingesetzt. Prüfe es bitte, deine Erinnerungen hängen davon ab.";
+"profile.date.confirm.yes" = "Ja, stimmt";
+"profile.date.confirm.change" = "Ändern";
+"profile.date.confirm.remove" = "Entfernen";
+"settings.biometry.failed" = "Einschalten hat nicht geklappt. Prüfe in den iPhone-Einstellungen, ob Face ID oder Touch ID erlaubt ist, und versuch es nochmal.";
+"settings.rate_app.unavailable" = "Bewerten geht in der Version aus dem App Store.";
+"plan.done.notice" = "Erledigt: %@";
+"plan.tick.a11y" = "Als erledigt markieren: %@";
+"plan.deadlines.all" = "Alle Fristen";
+"plan.deadlines.title" = "Fristen";
+"plan.deadlines.empty" = "Trag das Datum von Ausweis, Pass oder Steuern ein, wir erinnern dich rechtzeitig.";
+"roadmap.level.hint" = "Tippe auf den Kreis, wenn etwas erledigt ist. Ab 80 % öffnet sich das nächste Level.";
+"roadmap.level.hint.last" = "Tippe auf den Kreis, wenn etwas erledigt ist. Das ist das letzte Level.";
+"roadmap.level.finished" = "Level geschafft. Du kannst die Häkchen jederzeit ändern.";
+"roadmap.all_done" = "Alle Level geschafft";
+"roadmap.task.tick" = "Als erledigt markieren: %@";
+"roadmap.task.untick" = "Häkchen entfernen: %@";
+"roadmap.guides.empty" = "Noch keine Guides zu diesem Thema";
+"roadmap.guides.empty.hint" = "Prüfe deine Verbindung und schau etwas später nochmal vorbei.";
+"swiss.discovery.offline.title" = "Offline-Karte";
+"swiss.discovery.offline.save" = "Kartenbild speichern";
+"swiss.discovery.offline.open" = "Gespeicherte Karte öffnen";
+"swiss.discovery.offline.saved" = "Das Kartenbild ist auf diesem Telefon gespeichert und öffnet sich hier auch ohne Internet. Eine Route braucht weiterhin eine Verbindung.";
+"experts.error.title" = "Expert:innen konnten nicht geladen werden";
+"experts.error.text" = "Prüfe deine Verbindung und versuch es nochmal.";
+"experts.qa.failed" = "Die Frage wurde nicht gesendet. Dein Text ist noch da, versuch es nochmal.";
+"market.follow.failed" = "Benachrichtigungen konnten nicht geändert werden";
+"map.offline.text" = "Keine Verbindung: Liste und Adressen gehen trotzdem";
+"map.offline.list" = "Liste öffnen";
+"jobs.offline.kept" = "Auf dem Handy gespeichert. Wir senden es, sobald du wieder online bist.";
+"jobs.offline.waiting" = "Wartet auf Internet";
+"jobs.offline.only_here" = "Nur auf diesem Handy";
+"jobs.detail.saved_copy" = "Keine Verbindung. Das ist eine gespeicherte Kopie der Stelle.";
+"letters.scanned.date" = "Gelesen am %@. Gesendet wird erst, wenn du auf den Knopf tippst.";
+"letters.scanned.offline" = "Dein Brief wartet auf diesem Handy. Erklären geht, sobald du wieder online bist.";
+"letters.scanned.discard" = "Gelesenen Brief löschen";
+"letters.scanned.discard.question" = "Gelesenen Brief löschen? Für eine Erklärung müsstest du ihn später nochmals fotografieren.";
+"letters.help.title" = "Was jetzt hilft";
+"letters.help.advice.title" = "Kostenlose Rechtsberatung";
+"letters.help.advice.ch" = "Rechtsberatungsstellen für Schutzsuchende in deinem Kanton. Melde dich vor Ablauf der Frist.";
+"letters.help.advice.de" = "Beratungshilfe: Bei kleinem Einkommen ist der Rat kostenlos oder kostet 15 €. Melde dich vor Ablauf der Frist.";
+"letters.help.advice.at" = "Kostenlose Auskunft: Amtstag beim Gericht und ein erstes Gespräch mit einer Anwältin oder einem Anwalt. Geh vor Ablauf der Frist hin.";
+"letters.help.office.title" = "Den Besuch vorbereiten";
+"letters.help.office.text" = "%@: was du mitnimmst und was du sagst";
+"letters.help.status.title" = "Mein Ausweis und meine Unterlagen";
+"letters.help.status.text" = "Bis wann sie gültig sind und was noch fehlt";
+"letters.help.tax.title" = "Steuerhilfe";
+"letters.help.tax.text" = "Ein paar Fragen, und du weisst, was zu tun ist und bis wann";
+"letters.help.time.title" = "Um mehr Zeit bitten";
+"letters.help.time.text" = "Ein fertiger Brief ans Steueramt";
+"letters.help.insurance.title" = "Alles zur Krankenkasse";
+"letters.help.insurance.text" = "Wer beim Zahlen hilft und wann du wechseln kannst";
+"letters.help.practise.title" = "Dieses Gespräch üben";
+"letters.help.practise.text" = "Auf Deutsch im Trainer. Der Text des Briefs wird nicht weitergegeben.";
+"market.saved.title" = "Gemerkt";
+"market.saved.empty.title" = "Hier landet, was du dir merkst";
+"market.saved.empty.text" = "Tippe bei Anzeigen und Events auf das Herz. Sie öffnen sich auch ohne Internet.";
+"market.saved.empty.action" = "Zum Markt";
+"market.saved.loading" = "Früher Gemerktes wird geladen…";
+"market.saved.missing" = "Ein Teil konnte nicht geladen werden.";
+"market.stale" = "Aktualisierung fehlgeschlagen. Stand: %@.";
+"market.count" = "Gefunden: %d";
+"market.more_failed" = "Weitere Einträge konnten nicht geladen werden";
+"market.search.reset" = "Suche und Filter zurücksetzen";
+"market.copy.gone" = "Das gibt es auf dem Markt nicht mehr. Hier ist die gespeicherte Kopie.";
+"market.copy.offline" = "Aktualisierung fehlgeschlagen. Die Angaben sind vielleicht nicht mehr aktuell.";
+"market.blocked.title" = "Erledigt";
+"market.contact.failed" = "Kontakt lässt sich nicht öffnen";
+"market.contact.copy" = "Kontakt kopieren";
+"market.contact.hint.telegram" = "Gib einen Telegram-Namen wie @username oder eine Telefonnummer ein.";
+"market.contact.hint.phone" = "Prüfe die Nummer. Zum Beispiel: +41 79 123 45 67.";
+"market.contact.hint.email" = "Prüfe die Adresse. Zum Beispiel: name@example.com.";
+"market.contact.hint.website" = "Prüfe die Webadresse. Zum Beispiel: https://example.com.";
+"posting.draft.restored" = "Weiter mit deinem Entwurf";
+"posting.draft.start_over" = "Neu beginnen";
+"moment.tax_return_de.title" = "Steuererklärung: Musst du abgeben?";
+"moment.tax_return_de.text" = "Musst du eine Steuererklärung abgeben, ist sie für das letzte Jahr bis 31. Juli fällig. Ist das ein Wochenende, zählt der nächste Werktag. Mit Steuerberatung hast du mehr Zeit. Freiwillig kannst du sie bis zu vier Jahre lang abgeben, und oft gibt es Geld zurück.";
+"moment.school_registration_de.title" = "Kind für die Schule anmelden";
+"moment.school_registration_de.text" = "Kommt dein Kind nächstes Jahr in die Schule? Die Anmeldung läuft von Herbst bis Frühling. Jedes Bundesland hat eigene Termine, manche schon im Oktober. Frag in der Grundschule in deiner Nähe.";
+"moment.tax_return_at.title" = "Arbeitnehmerveranlagung machen";
+"moment.tax_return_at.text" = "Ab März hat das Finanzamt deinen Lohnzettel vom letzten Jahr. Dann kannst du die Arbeitnehmerveranlagung in FinanzOnline machen. Bist du dazu verpflichtet, gilt online der 30. Juni. Freiwillig hast du fünf Jahre Zeit.";
+"moment.school_registration_at.title" = "Kind für die Schule anmelden";
+"moment.school_registration_at.text" = "Wird dein Kind bis Ende August sechs? Die Schuleinschreibung läuft meist von November bis Februar. Jedes Bundesland hat eigene Termine. Frag in der Volksschule in deiner Nähe.";
+"data.signout.question" = "Abmelden?";
+"data.signout.stays" = "Lebenslauf, Briefe, Termine und Fristen bleiben auf diesem Handy. Du siehst sie, wenn du dich wieder anmeldest.";
+"data.signout.chats" = "Deine Chats verschwinden vom Handy, bleiben aber in deinem Konto.";
+"data.signout.borrowed" = "Nicht dein Handy? Dann lösch die Daten darauf. Sie lassen sich nicht wiederherstellen.";
+"data.signout.erase" = "Abmelden und Daten löschen";
+"push.team.gone.title" = "Dieses Team gibt es nicht mehr";
+"push.team.gone.text" = "Vielleicht wurde die Einladung zurückgezogen. Frag beim Inhaber nach.";
+
+/* 2.6 */
+"journey.directory.nothing_found.title" = "Nichts gefunden";
+"journey.directory.nothing_found.subtitle" = "Versuch es mit einem kurzen Wort, zum Beispiel «Status» oder «Wohnung».";
+
+/* 2.6 */
+"bm.ticket.visible.alone" = "Nur du siehst den Termin: Kundschaft ohne Sweezy-Konto";

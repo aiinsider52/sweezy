@@ -131,7 +131,7 @@ enum APIClient {
         req.timeoutInterval = 15
         let body = ["email": email, "password": password]
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard httpResp.statusCode == 201 || httpResp.statusCode == 200 else {
             throw makeAPIError(data: data, response: httpResp, fallback: "Registration failed")
@@ -147,7 +147,7 @@ enum APIClient {
         req.timeoutInterval = 15
         let body = ["email": email, "password": password]
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard httpResp.statusCode == 200 else {
             throw makeAPIError(data: data, response: httpResp, fallback: "Login failed")
@@ -163,7 +163,7 @@ enum APIClient {
         req.setValue(AppLanguage.current.rawValue, forHTTPHeaderField: "X-App-Language") // language of the email
         req.timeoutInterval = 15
         req.httpBody = try JSONSerialization.data(withJSONObject: ["email": email])
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard (200..<300).contains(httpResp.statusCode) else {
             throw makeAPIError(data: data, response: httpResp, fallback: "Verification request failed")
@@ -189,7 +189,7 @@ enum APIClient {
             "full_name": fullName as Any,
         ].compactMapValues { $0 })
 
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard (200..<300).contains(httpResp.statusCode) else {
             throw makeAPIError(data: data, response: httpResp, fallback: "Apple Sign-In failed")
@@ -211,7 +211,7 @@ enum APIClient {
             "full_name": fullName as Any,
         ].compactMapValues { $0 })
 
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard (200..<300).contains(httpResp.statusCode) else {
             throw makeAPIError(data: data, response: httpResp, fallback: "Google Sign-In failed")
@@ -235,7 +235,7 @@ enum APIClient {
             "link_token": linkToken,
         ])
 
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard (200..<300).contains(httpResp.statusCode) else {
             throw makeAPIError(data: data, response: httpResp, fallback: "Account link confirmation failed")
@@ -250,7 +250,7 @@ enum APIClient {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.timeoutInterval = 15
         req.httpBody = try JSONSerialization.data(withJSONObject: ["email": email, "code": code])
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard httpResp.statusCode == 200 else {
             throw makeAPIError(data: data, response: httpResp, fallback: "Verification failed")
@@ -267,26 +267,34 @@ enum APIClient {
         guard let refreshToken = KeychainStore.get("refresh_token"), !refreshToken.isEmpty else {
             throw NSError(domain: "API", code: 401, userInfo: [NSLocalizedDescriptionKey: "api.error.session_expired".localized])
         }
+        let person = KeychainStore.get("user_id")
+        let answer: Result<TokenPair, Error>
+        do { answer = .success(try await requestTokens(refreshToken: refreshToken)) } catch { answer = .failure(error) }
+        // Whoever asked may have signed out in the meantime. The answer must neither bring them back nor end the next session.
+        guard KeychainStore.get("refresh_token") != nil, KeychainStore.get("user_id") == person else { throw URLError(.cancelled) }
+        let tokens = try answer.get()
+        try KeychainStore.save(tokens.access_token, for: "access_token")
+        try KeychainStore.save(tokens.refresh_token, for: "refresh_token")
+        try KeychainStore.save(tokens.user_id, for: "user_id")
+        return tokens
+    }
 
-        let endpoint = url("auth/refresh")
-        var req = URLRequest(url: endpoint)
+    /// New tokens for an old one, without touching who is signed in here.
+    static func requestTokens(refreshToken: String) async throws -> TokenPair {
+        var req = URLRequest(url: url("auth/refresh"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.timeoutInterval = 15
         req.httpBody = try JSONSerialization.data(withJSONObject: ["refresh_token": refreshToken])
 
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
         }
         guard httpResp.statusCode == 200 else {
             throw NSError(domain: "API", code: httpResp.statusCode, userInfo: [NSLocalizedDescriptionKey: "api.error.session_expired".localized])
         }
-        let tokens = try JSONDecoder().decode(TokenPair.self, from: data)
-        try KeychainStore.save(tokens.access_token, for: "access_token")
-        try KeychainStore.save(tokens.refresh_token, for: "refresh_token")
-        try KeychainStore.save(tokens.user_id, for: "user_id")
-        return tokens
+        return try JSONDecoder().decode(TokenPair.self, from: data)
     }
 
     static func deleteAccount() async throws {
@@ -301,6 +309,32 @@ enum APIClient {
         guard (200..<300).contains(status) else {
             throw APIErrorText.error(domain: "API", status: status, data: data)
         }
+    }
+
+    // MARK: - Answers for one person
+
+    /// Chats, bookings and tokens must not lie in the shared cache on the disk, which outlives a sign-out.
+    static let privateSession: URLSession = {
+        #if DEBUG
+        // The stub servers of the UI tests only see the shared session.
+        if ProcessInfo.processInfo.environment["UITESTS"] == "1" { return .shared }
+        #endif
+        let configuration = URLSessionConfiguration.default
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: configuration)
+    }()
+
+    static func session(for request: URLRequest) -> URLSession {
+        request.value(forHTTPHeaderField: "Authorization") == nil ? .shared : privateSession
+    }
+
+    /// Up to 2.5 signed answers went into the shared cache. They are cleared out once.
+    static func forgetOldCachedAnswers(cache: URLCache = .shared, defaults: UserDefaults = .standard) {
+        let key = "network.shared_cache_cleaned"
+        guard !defaults.bool(forKey: key) else { return }
+        cache.removeAllCachedResponses()
+        defaults.set(true, forKey: key)
     }
 
     // MARK: - Authorization helpers
@@ -327,9 +361,12 @@ enum APIClient {
         send: (_ request: URLRequest, _ attempt: Int) async throws -> (Data, URLResponse)
     ) async throws -> (Data, URLResponse) {
         var req = request
+        let person = KeychainStore.get("user_id")
         attachAuth(&req)
         let result = try await send(req, 0)
         if let http = result.1 as? HTTPURLResponse, http.statusCode == 401 {
+            // What one person wanted must not be signed with the token of the next one.
+            guard person == nil || KeychainStore.get("user_id") == person else { throw URLError(.cancelled) }
             do {
                 _ = try await TokenRefreshCoordinator.shared.refresh { try await refreshAccessToken() }
             } catch {
@@ -362,35 +399,38 @@ enum APIClient {
     }
 
     // MARK: - Content
+    // The addresses end with a slash because that is where the server has its lists; without it a request may be redirected first.
+    // These lists are the same for everybody, so they are asked for without the account: an answer that has not changed
+    // comes from the cache of the phone, and an old session cannot get in the way.
     struct BackendGuide: Decodable { let id: String; let title: String; let slug: String; let description: String?; let content: String?; let category: String?; let country_code: String?; let subdivision_codes: [String]?; let language: String?; let image_url: String?; let source_url: String?; let source_title: String?; let verified_at: String?; let is_published: Bool? }
     struct BackendTemplate: Decodable { let id: String; let name: String; let category: String?; let content: String; let country_code: String?; let subdivision_codes: [String]?; let language: String? }
     struct BackendChecklist: Decodable { let id: String; let title: String; let description: String?; let items: [String]; let country_code: String?; let subdivision_codes: [String]?; let language: String?; let source_url: String?; let source_title: String?; let verified_at: String?; let is_published: Bool? }
     struct BackendNewsItem: Decodable { let id: String; let title: String; let summary: String; let content: String?; let url: String; let source: String; let language: String; let country_code: String?; let subdivision_codes: [String]?; let published_at: String; let image_url: String? }
 
     static func fetchGuides(limit: Int = 1000, language: String? = nil) async throws -> [BackendGuide] {
-        let url = countryScopedURL("guides?limit=\(limit)", language: language)
-        let (data, resp) = try await authorizedData(from: url)
+        let url = countryScopedURL("guides/?limit=\(limit)", language: language)
+        let (data, resp) = try await timedData(from: url, context: "guides_list")
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return [] }
         return try JSONDecoder().decode([BackendGuide].self, from: data)
     }
 
     static func fetchTemplates(limit: Int = 1000) async throws -> [BackendTemplate] {
-        let url = countryScopedURL("templates?limit=\(limit)")
-        let (data, resp) = try await authorizedData(from: url)
+        let url = countryScopedURL("templates/?limit=\(limit)")
+        let (data, resp) = try await timedData(from: url, context: "templates_list")
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return [] }
         return try JSONDecoder().decode([BackendTemplate].self, from: data)
     }
 
     static func fetchChecklists(limit: Int = 1000, language: String? = nil) async throws -> [BackendChecklist] {
-        let url = countryScopedURL("checklists?limit=\(limit)", language: language)
-        let (data, resp) = try await authorizedData(from: url)
+        let url = countryScopedURL("checklists/?limit=\(limit)", language: language)
+        let (data, resp) = try await timedData(from: url, context: "checklists_list")
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return [] }
         return try JSONDecoder().decode([BackendChecklist].self, from: data)
     }
     
     static func fetchNews(limit: Int = 50, language: String? = nil) async throws -> [BackendNewsItem] {
-        let url = countryScopedURL("news?limit=\(limit)", language: language)
-        let (data, resp) = try await authorizedData(from: url)
+        let url = countryScopedURL("news/?limit=\(limit)", language: language)
+        let (data, resp) = try await timedData(from: url, context: "news_list")
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return [] }
         return try JSONDecoder().decode([BackendNewsItem].self, from: data)
     }
@@ -708,7 +748,7 @@ enum APIClient {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue(AppLanguage.current.rawValue, forHTTPHeaderField: "X-App-Language") // language of the email
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["email": email])
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let http = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         AppLogger.auth("password/forgot status = \(http.statusCode)")
         guard (200..<300).contains(http.statusCode) else {
@@ -730,7 +770,7 @@ enum APIClient {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["email": email, "code": code, "password": newPassword])
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let http = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard (200..<300).contains(http.statusCode) else {
             throw makeAPIError(data: data, response: http, fallback: "Password reset failed")
@@ -825,12 +865,16 @@ extension APIClient {
     static func fetchListings(category: String? = nil,
                               canton: String? = nil,
                               listingType: ListingType? = nil,
-                              page: Int = 1) async throws -> ServiceListingPage {
-        var comps = URLComponents(url: url("marketplace"), resolvingAgainstBaseURL: false)
+                              search: String? = nil,
+                              page: Int = 1,
+                              perPage: Int = 20) async throws -> ServiceListingPage {
+        var comps = URLComponents(url: url("marketplace/"), resolvingAgainstBaseURL: false)
         var items: [URLQueryItem] = [
             URLQueryItem(name: "page", value: String(page)),
+            URLQueryItem(name: "per_page", value: String(perPage)),
             URLQueryItem(name: "country_code", value: countryCode)
         ]
+        if let search { items.append(URLQueryItem(name: "search", value: search)) }
         if let category { items.append(URLQueryItem(name: "category", value: category)) }
         if let listingType { items.append(URLQueryItem(name: "listing_type", value: listingType.rawValue)) }
         if let canton, canton != "all" { items.append(URLQueryItem(name: "canton", value: canton)) }
@@ -846,18 +890,20 @@ extension APIClient {
     static func fetchListingDetail(id: String) async throws -> ServiceListing {
         let (data, resp) = try await timedData(from: url("marketplace/\(id)"), context: "marketplace_detail")
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw URLError(.badServerResponse)
+            throw httpError(data: data, response: resp)
         }
         return try JSONDecoder().decode(ServiceListing.self, from: data)
     }
 
-    static func createListing(_ listing: ServiceListingCreate) async throws -> ServiceListing {
+    /// `key` stays the same while the same listing is sent again, so the server can answer with the one it has already.
+    static func createListing(_ listing: ServiceListingCreate, key: String = UUID().uuidString) async throws -> ServiceListing {
         // Hit canonical trailing-slash route directly. Redirecting an authenticated
         // POST may lose Authorization/body on some URLSession/edge combinations.
         let endpoint = url("marketplace/")
         var req = URLRequest(url: endpoint)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(key, forHTTPHeaderField: "Idempotency-Key")
         req.timeoutInterval = 15
         req.httpBody = try marketplaceJSONEncoder().encode(listing)
         let (data, resp) = try await authorizedData(for: req, context: "marketplace_create")
@@ -935,16 +981,20 @@ extension APIClient {
     static func fetchEvents(category: EventCategory? = nil,
                             canton: String? = nil,
                             freeOnly: Bool = false,
-                            page: Int = 1) async throws -> EventListingPage {
-        var comps = URLComponents(url: url("events"), resolvingAgainstBaseURL: false)
+                            search: String? = nil,
+                            page: Int = 1,
+                            perPage: Int = 20) async throws -> EventListingPage {
+        var comps = URLComponents(url: url("events/"), resolvingAgainstBaseURL: false)
         var items: [URLQueryItem] = [
             URLQueryItem(name: "page", value: String(page)),
+            URLQueryItem(name: "per_page", value: String(perPage)),
             URLQueryItem(name: "upcoming_only", value: "true"),
             URLQueryItem(name: "country_code", value: countryCode),
         ]
         if let category { items.append(URLQueryItem(name: "category", value: category.rawValue)) }
         if let canton, canton != "all" { items.append(URLQueryItem(name: "canton", value: canton)) }
         if freeOnly { items.append(URLQueryItem(name: "free_only", value: "true")) }
+        if let search { items.append(URLQueryItem(name: "search", value: search)) }
         comps?.queryItems = items
         guard let finalURL = comps?.url else { throw URLError(.badURL) }
         let (data, resp) = try await timedData(from: finalURL, context: "events_list")
@@ -957,16 +1007,18 @@ extension APIClient {
     static func fetchEventDetail(id: String) async throws -> EventListing {
         let (data, resp) = try await timedData(from: url("events/\(id)"), context: "event_detail")
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw URLError(.badServerResponse)
+            throw httpError(data: data, response: resp)
         }
         return try JSONDecoder().decode(EventListing.self, from: data)
     }
 
-    static func createEvent(_ event: EventListingCreate) async throws -> EventListing {
-        let endpoint = url("events")
+    /// The final slash and `key` matter for the same reasons as in `createListing`.
+    static func createEvent(_ event: EventListingCreate, key: String = UUID().uuidString) async throws -> EventListing {
+        let endpoint = url("events/")
         var req = URLRequest(url: endpoint)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(key, forHTTPHeaderField: "Idempotency-Key")
         req.timeoutInterval = 15
         req.httpBody = try marketplaceJSONEncoder().encode(event)
         let (data, resp) = try await authorizedData(for: req, context: "events_create")
@@ -1033,7 +1085,7 @@ extension APIClient {
             var body: [String: Any] = ["event_type": eventType]
             if let context, !context.isEmpty { body["context"] = context }
             req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-            _ = try? await URLSession.shared.data(for: req)
+            _ = try? await session(for: req).data(for: req)
         }
     }
 }
@@ -1074,7 +1126,7 @@ extension APIClient {
         body["session_id"] = sessionID
         body["app_version"] = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (_, resp) = try await URLSession.shared.data(for: req)
+        let (_, resp) = try await session(for: req).data(for: req)
         guard let http = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         if [400, 409, 413, 422].contains(http.statusCode) { throw TelemetryRefused(status: http.statusCode) }
         guard (200..<300).contains(http.statusCode) else { throw URLError(.badServerResponse) }
@@ -1105,8 +1157,9 @@ extension APIClient {
         lifeEvents: [String] = [],
         horizonDays: Int = 60
     ) async throws -> [SwissMoment] {
-        var comps = URLComponents(url: url("moments"), resolvingAgainstBaseURL: false)
+        var comps = URLComponents(url: url("moments/"), resolvingAgainstBaseURL: false)
         var items: [URLQueryItem] = [URLQueryItem(name: "horizon_days", value: String(horizonDays))]
+        items.append(URLQueryItem(name: "country_code", value: countryCode))
         if let canton, !canton.isEmpty { items.append(URLQueryItem(name: "canton", value: canton)) }
         if let permit, !permit.isEmpty { items.append(URLQueryItem(name: "permit", value: permit)) }
         if let tenureMonths { items.append(URLQueryItem(name: "tenure_months", value: String(tenureMonths))) }
@@ -1128,7 +1181,7 @@ extension APIClient {
         language: String? = nil,
         canton: String? = nil
     ) async throws -> [ServiceListing] {
-        var comps = URLComponents(url: url("experts"), resolvingAgainstBaseURL: false)
+        var comps = URLComponents(url: url("experts/"), resolvingAgainstBaseURL: false)
         var items: [URLQueryItem] = []
         if let specialty, !specialty.isEmpty { items.append(URLQueryItem(name: "specialty", value: specialty)) }
         if let language, !language.isEmpty { items.append(URLQueryItem(name: "language", value: language)) }
@@ -1183,10 +1236,13 @@ struct BackendRemoteConfig: Decodable {
 
 // MARK: - Network helpers (timing + lightweight retry/backoff)
 extension APIClient {
-    private static func shouldRetry(error: URLError) -> Bool {
+    /// A POST may have been carried out although its answer never came, so it is only repeated when it cannot have left the phone.
+    static func shouldRetry(error: URLError, method: String?) -> Bool {
         switch error.code {
-        case .timedOut, .cannotFindHost, .cannotConnectToHost, .networkConnectionLost, .dnsLookupFailed, .notConnectedToInternet:
+        case .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .notConnectedToInternet:
             return true
+        case .timedOut, .networkConnectionLost:
+            return ["GET", "HEAD", "PUT", "DELETE"].contains((method ?? "GET").uppercased())
         default:
             return false
         }
@@ -1198,20 +1254,23 @@ extension APIClient {
         while true {
             let start = CFAbsoluteTimeGetCurrent()
             do {
-                let result = try await URLSession.shared.data(for: request)
+                let result = try await session(for: request).data(for: request)
                 let ms = (CFAbsoluteTimeGetCurrent() - start) * 1000
                 if ms > 2000 {
                     quickTelemetry(level: "warn", source: "network", type: "slow", message: nil, meta: ["ctx": context, "ms": String(format: "%.0f", ms)])
                 }
                 return result
             } catch {
-                if let urlError = error as? URLError, shouldRetry(error: urlError), attempt < 1 {
+                if let urlError = error as? URLError, shouldRetry(error: urlError, method: request.httpMethod), attempt < 1 {
                     attempt += 1
                     try? await Task.sleep(nanoseconds: currentDelay)
                     currentDelay *= 2
                     continue
                 } else {
-                    quickTelemetry(level: "error", source: "network", type: "failure", message: "\(error)", meta: ["ctx": context])
+                    // A list drops its request with every letter that is typed. That is no failure of the network.
+                    if (error as? URLError)?.code != .cancelled {
+                        quickTelemetry(level: "error", source: "network", type: "failure", message: "\(error)", meta: ["ctx": context])
+                    }
                     throw error
                 }
             }

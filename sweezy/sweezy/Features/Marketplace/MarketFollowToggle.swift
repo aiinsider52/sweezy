@@ -46,6 +46,7 @@ struct MarketFollowToggle: View {
     @EnvironmentObject private var appContainer: AppContainer
     @StateObject private var store = MarketFollowStore.shared
     @State private var isWorking = false
+    @State private var failed = false
 
     private var country: ResidenceCountry { appContainer.userProfile?.country ?? ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland }
     private var subdivision: String { appContainer.userProfile?.administrativeAreaCode ?? "ZH" }
@@ -53,7 +54,11 @@ struct MarketFollowToggle: View {
     private var isOn: Bool { store.follow(country: country.rawValue, subdivision: subdivision, category: category) != nil }
 
     var body: some View {
-        if compact { compactBody } else { fullBody }
+        Group { if compact { compactBody } else { fullBody } }
+            .alert("market.follow.failed".localized, isPresented: $failed) {
+                Button("common.cancel".localized, role: .cancel) {}
+                Button("common.retry".localized, action: toggle)
+            } message: { Text("experts.error.text".localized) }
     }
 
     private var compactBody: some View {
@@ -127,7 +132,12 @@ struct MarketFollowToggle: View {
         isWorking = true
         Task { @MainActor in
             defer { isWorking = false }
-            try? await store.toggle(country: country.rawValue, subdivision: subdivision, category: category)
+            do {
+                try await store.toggle(country: country.rawValue, subdivision: subdivision, category: category)
+            } catch {
+                failed = true
+                return
+            }
             guard isOn else { return }
             // The follow is useless without pushes, so this is the moment to ask for them.
             let service = appContainer.notificationService

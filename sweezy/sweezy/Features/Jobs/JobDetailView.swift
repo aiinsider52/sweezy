@@ -40,6 +40,8 @@ struct JobDetailView: View {
     @State private var showsTranslation = false
     @State private var isTranslating = false
     @State private var isOpeningChat = false
+    /// Without a network: the vacancy as it was when this phone last saw it.
+    @State private var isCopy = false
 
     init(store: JobsStore, job: APIClient.JobItem) {
         self.store = store
@@ -57,6 +59,7 @@ struct JobDetailView: View {
                 VStack(alignment: .leading, spacing: 28) {
                     head
                     if reading == .gone || isClosed { gone }
+                    if isCopy { JobNote(icon: "wifi.slash", text: "jobs.detail.saved_copy".localized).padding(.top, -10) }
                     facts
                     JobFitCard(store: store, job: job) { cover = .cv($0) }.padding(.top, typeSize.isAccessibilitySize ? 0 : 14)
                     if store.resume == nil { asks }
@@ -462,9 +465,15 @@ struct JobDetailView: View {
         do {
             job = try await store.service.job(job.id)
             reading = .ready
+            isCopy = false
+            store.keep(job)
         } catch {
             // The list has most of it already, so the page stays.
             reading = (error as NSError).domain == "API" && (error as NSError).code == 404 ? .gone : .failed
+            if let copy = store.storedVacancy(job.id) {
+                if job.description?.isEmpty != false { job = copy }
+                isCopy = reading == .failed && (error as NSError).domain == NSURLErrorDomain
+            }
         }
         await PaperworkMascot.prepare([.documents, .celebrate, .welcome, .guide], size: 104)
     }

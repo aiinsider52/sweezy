@@ -70,10 +70,24 @@ private struct BusinessTabs: View {
                 case .cabinet: BusinessCabinetView()
                 }
             }
-            .refreshable { await store.load() }
-            .safeAreaInset(edge: .bottom, spacing: 0) { BusinessTabBar() }
+            // A task of its own: leaving the tab ends the pull, and a cancelled question would look like no connection.
+            .refreshable { await Task { await store.load() }.value }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    if store.isOffline {
+                        BusinessSavedNote(date: store.savedAt, isLoading: store.isLoading) { Task { await store.load() } }
+                            .background(JourneyVisual.pageBackground, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .padding(.horizontal, 16)
+                            .frame(maxWidth: 560)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    BusinessTabBar()
+                }
+                .animation(.easeOut(duration: 0.25), value: store.isOffline)
+            }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(item: $store.openLeadID) { BusinessLeadView(leadID: $0) }
+            .navigationDestination(item: $store.openClient) { BusinessClientCard(clientID: $0.id) }
         }
         .onChange(of: scenePhase) { _, phase in
             // The review can end and customers can write while the app is away.

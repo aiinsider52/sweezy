@@ -80,6 +80,11 @@ struct JourneyMapView: View {
                 }
                 VStack(spacing: 0) {
                     topBar
+                    if panel != .welcome && !isWheelOpen {
+                        MapOfflineNote { sheet = .search }
+                            .padding(.horizontal, 16)
+                            .padding(.top, 10)
+                    }
                     Spacer(minLength: 0).allowsHitTesting(false)
                 }
                 if isWheelOpen {
@@ -493,11 +498,12 @@ struct JourneyMapView: View {
 
     private func start() {
         savedHighlights = SwissDiscoveryProgressStore.savedPlaceIDs()
-        model.setLayers(onlyUkrainian: onlyUkrainian, highlights: showsHighlights, markets: showsMarkets && isFestive)
         followPlaces()
         let location = appContainer.locationService
         location.refreshAuthorization()
         if didStart {
+            model.setLayers(onlyUkrainian: onlyUkrainian, highlights: showsHighlights, markets: showsMarkets && isFestive)
+            model.refreshHours()
             location.startLocationUpdates()
             applyRequests()
             return
@@ -506,9 +512,21 @@ struct JourneyMapView: View {
         if appContainer.contentService.places.isEmpty {
             Task { await appContainer.contentService.refreshContent() }
         }
-        model.setPlaces(appContainer.contentService.places, country: mapCountry.rawValue)
-        updateMarkets()
-        showRegion(animated: false)
+        let places = appContainer.contentService.places
+        var hasPlaces = false
+        model.collect {
+            model.setLayers(onlyUkrainian: onlyUkrainian, highlights: showsHighlights, markets: showsMarkets && isFestive)
+            hasPlaces = model.showKept(places, country: mapCountry.rawValue)
+            updateMarkets()
+            showRegion(animated: false)
+        }
+        if !hasPlaces, !places.isEmpty {
+            Task {
+                await model.load(places, country: mapCountry.rawValue)
+                // Still the opening of the map: the towns of the region are framed without a second flight.
+                if panel == .region || panel == .welcome { showRegion(animated: false) }
+            }
+        }
 
         switch location.authorizationStatus {
         case .authorizedAlways, .authorizedWhenInUse:
@@ -711,8 +729,10 @@ struct JourneyMapView: View {
         if nearPerson { waitsForPerson = true } else { panel = panel == .welcome ? .welcome : .rail }
         guard let target else {
             followPlaces()
-            model.setPlaces(appContainer.contentService.places, country: homeCountry.rawValue)
-            afterCountryChange(nearPerson: nearPerson)
+            Task {
+                await model.load(appContainer.contentService.places, country: homeCountry.rawValue)
+                if browsed == nil { afterCountryChange(nearPerson: nearPerson) }
+            }
             return
         }
         model.stopFollowing()
@@ -720,7 +740,8 @@ struct JourneyMapView: View {
             var isFirst = true
             for await places in appContainer.contentService.places(inCountry: target.rawValue) {
                 guard browsed == target else { return }
-                model.setPlaces(places, country: target.rawValue)
+                await model.load(places, country: target.rawValue)
+                guard browsed == target else { return }
                 if isFirst { afterCountryChange(nearPerson: nearPerson) }
                 isFirst = false
             }
@@ -893,7 +914,7 @@ struct JourneyMapView: View {
         switch item.content {
         case .place(let place): appContainer.savedItems.togglePlace(place.id)
         case .highlight(let place): toggleHighlight(place)
-        case .market(let event): appContainer.savedItems.toggleEvent(event.id)
+        case .market(let event): appContainer.savedItems.toggleEvent(event)
         }
     }
 

@@ -30,8 +30,8 @@ struct TrainerHomeCard: View {
                 .padding(.vertical, 18)
                 Color.clear
                     .frame(width: textSize.isAccessibilitySize ? 96 : 140)
-                    .overlay { FocusedSceneImage(name: "story-language", focusY: 0.1) }
-                    .clipped()
+                    .overlay { FocusedSceneImage(name: "story-language", focusY: 0.1, size: FocusedSceneImage.cardSize) }
+                    .cropped()
                     .overlay(alignment: .bottomTrailing) {
                         Image(systemName: "mic.fill")
                             .font(.system(size: 18, weight: .bold))

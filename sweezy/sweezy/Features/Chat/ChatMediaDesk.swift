@@ -108,6 +108,11 @@ struct ChatMessageMenu: View {
         }
         if !isMine {
             Button(role: .destructive) { desk.reported = message } label: { Label("chat.action.report".localized, systemImage: "exclamationmark.bubble") }
+        } else if message.media == nil, message.deliveryState == .waiting || message.deliveryState == .failed {
+            let isWaiting = message.deliveryState == .waiting
+            Button(role: .destructive) { desk.store.removeUnsentText(message) } label: {
+                Label((isWaiting ? "chat.media.cancel" : "common.delete").localized, systemImage: isWaiting ? "xmark" : "trash")
+            }
         } else if let media = message.media, !media.removed {
             switch message.deliveryState {
             case .sending:

@@ -1,5 +1,30 @@
 import Foundation
 
+/// Everything typed into the form of a new service or item.
+struct ListingForm: PostingForm {
+    struct Photo: Codable, Equatable {
+        let id: String
+        let path: String?
+    }
+
+    var photos: [Photo] = []
+    var title = ""
+    var about = ""
+    var category: ServiceCategory?
+    var itemCategory: ItemCategory?
+    var region = APIClient.subdivisionCode
+    var priceInfo = ""
+    var amount = ""
+    var isFree = false
+    var condition: ItemCondition? = .used
+    var negotiable = false
+    var contactType: ContactType = .telegram
+    var contactValue = ""
+    var authorName = ""
+
+    var isBlank: Bool { photos.isEmpty && [title, about, priceInfo, amount, contactValue, authorName].allSatisfy { $0.trimmed.isEmpty } }
+}
+
 /// A listing that was sent already, opened again on what the server lets its author change.
 /// Category, contact and the name of the author stay as they were sent.
 struct ListingDraft: Equatable {

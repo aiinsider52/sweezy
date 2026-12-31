@@ -77,19 +77,16 @@ struct SweezyBackup: Codable {
     }
 
     /// Older files also hold checklists. They stay unread: `ContentService` puts its own list together,
-    /// and the ticks on this phone belong to the steps of that list.
+    /// and the ticks on this phone belong to the steps of that list. The next load puts the other lists together
+    /// again from the app and the server, so nothing of them is written to the phone.
     @MainActor
-    func restoreContent(
-        in service: ContentService,
-        cache folder: URL = LocalPersonalData.folder(.cachesDirectory).appendingPathComponent("SweezyContent")
-    ) {
+    func restoreContent(in service: ContentService) {
         service.guides = guides
         service.templates = templates
         service.places = places
         service.benefitRules = benefitRules
         service.news = news
         service.lastUpdated = Date()
-        persistContent(in: folder)
     }
 
     /// Taken from the text of the file. A guide that is read and written again can come out a little different.
@@ -100,19 +97,6 @@ struct SweezyBackup: Codable {
         return SHA256.hash(data: plain).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// So that the content is still there after a restart.
-    private func persistContent(in folder: URL) {
-        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let encoder = JSONEncoder()
-        func write(_ value: some Encodable, _ name: String) {
-            try? encoder.encode(value).write(to: folder.appendingPathComponent(name), options: .atomic)
-        }
-        write(guides, "guides.json")
-        write(templates, "templates.json")
-        write(places, "places.json")
-        write(benefitRules, "benefit_rules.json")
-        write(news, "news.json")
-    }
 }
 
 struct SweezyBackupDocument: FileDocument {

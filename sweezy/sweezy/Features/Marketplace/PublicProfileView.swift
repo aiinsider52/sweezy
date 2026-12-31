@@ -305,7 +305,7 @@ private struct PublicProfileAvatar: View {
     var body: some View {
         CachedAsyncImage(url: profile.avatarURL.flatMap(APIClient.resolveMediaURL), size: .thumbnail) { initials }
             .frame(width: Self.side - 12, height: Self.side - 12)
-            .clipShape(Circle())
+            .cropped(to: Circle())
             .padding(6)
             .background {
                 Circle().fill(JourneyVisual.pageBackground)
@@ -355,7 +355,7 @@ private struct PublicProfileFeatureCard: View {
                         JourneyRemoteImage(url: listing.coverURL, fallbackAsset: listing.fallbackAsset, size: .card)
                     }
                     .overlay(alignment: .topTrailing) { PublicProfilePhotoCount(count: listing.imageURLs.count) }
-                    .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+                    .cropped(to: RoundedRectangle(cornerRadius: 28, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(JourneyVisual.hairline, lineWidth: 1))
 
                 VStack(alignment: .leading, spacing: 10) {
@@ -396,7 +396,7 @@ private struct PublicProfileTile: View {
                         JourneyRemoteImage(url: listing.coverURL, fallbackAsset: listing.fallbackAsset, size: .tile)
                     }
                     .overlay(alignment: .topTrailing) { PublicProfilePhotoCount(count: listing.imageURLs.count) }
-                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                    .cropped(to: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(JourneyVisual.hairline, lineWidth: 1))
 
                 VStack(alignment: .leading, spacing: 4) {

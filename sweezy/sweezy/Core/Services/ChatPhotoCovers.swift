@@ -27,7 +27,7 @@ struct ChatPhotoCovers: Codable, Equatable {
     mutating func trust(_ conversationID: String) { trusted.insert(conversationID) }
 
     mutating func noteAnswers(in messages: [ChatMessage], me: String) {
-        for message in messages where message.senderID == me && !message.isNotice && message.deliveryState != .failed && message.deliveryState != .sending {
+        for message in messages where message.senderID == me && !message.isNotice && !message.isUnsent {
             answered.insert(message.conversationID)
         }
     }

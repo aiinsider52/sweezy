@@ -23,7 +23,6 @@ struct MapItem: Identifiable, Equatable {
 
     static func == (lhs: MapItem, rhs: MapItem) -> Bool { lhs.id == rhs.id && lhs.openState == rhs.openState && lhs.title == rhs.title && lhs.place == rhs.place }
 
-    @MainActor
     init(place: Place, now: Date) {
         id = place.id.uuidString
         content = .place(place)
@@ -97,6 +96,44 @@ struct MapCity: Identifiable, Equatable {
     static func == (lhs: MapCity, rhs: MapCity) -> Bool { lhs.official == rhs.official && lhs.count == rhs.count }
 }
 
+/// Everything worked out from one list of places. For a whole country this takes long enough to be felt when the map
+/// opens, so it is made away from the main thread and used again on the next visit.
+struct MapCatalogue {
+    let source: [Place]
+    let country: String
+    let language: AppLanguage
+    let madeAt: Date
+    let places: [MapItem]
+    let highlights: [MapItem]
+    let cities: [MapCity]
+
+    init(_ source: [Place], country: String, now: Date = Date()) {
+        self.source = source
+        self.country = country
+        language = .current
+        madeAt = now
+        places = source
+            .filter { $0.countryCode == country && ($0.coordinate.latitude != 0 || $0.coordinate.longitude != 0) }
+            .map { MapItem(place: $0, now: now) }
+        highlights = country == "CH" ? SwissDiscoveryCatalog.places.map(MapItem.init(highlight:)) : []
+        cities = Self.cities(of: places)
+    }
+
+    func isMade(from source: [Place], country: String) -> Bool {
+        self.country == country && language == .current && self.source == source
+    }
+
+    private static func cities(of items: [MapItem]) -> [MapCity] {
+        let groups = Dictionary(grouping: items.filter { !($0.place?.address.city ?? "").isEmpty }) { $0.place?.address.city ?? "" }
+        return groups.map { name, items in
+            let latitude = items.map(\.coordinate.latitude).sorted()[items.count / 2]
+            let longitude = items.map(\.coordinate.longitude).sorted()[items.count / 2]
+            return MapCity(official: name, count: items.count, center: .init(latitude: latitude, longitude: longitude))
+        }
+        .sorted { $0.count == $1.count ? $0.name < $1.name : $0.count > $1.count }
+    }
+}
+
 /// Sorting and filtering for the map screen. Runs when something changes, never while the map moves.
 @MainActor
 final class MapScreenModel: ObservableObject {
@@ -123,7 +160,6 @@ final class MapScreenModel: ObservableObject {
 
     enum Focus { case highlights, markets }
 
-    private(set) var country = "CH"
     @Published private(set) var person: CLLocationCoordinate2D?
     /// The rail lists what is closest to this point: the person first, later the middle of the map.
     private(set) var anchor = MapRegions.country("CH").center
@@ -133,6 +169,23 @@ final class MapScreenModel: ObservableObject {
     private var byID: [String: MapItem] = [:]
     private var matching: [MapItem] = []
     private var source: AnyCancellable?
+    private var catalogue: MapCatalogue?
+    private var making: Making?
+    private var isCollecting = false
+    private var needsRefresh = false
+
+    private struct Making {
+        let source: [Place]
+        let country: String
+        let task: Task<MapCatalogue, Never>
+
+        func isFor(_ source: [Place], country: String) -> Bool { self.country == country && self.source == source }
+    }
+
+    /// The last country shown, for the next visit of the map.
+    private static var kept: MapCatalogue?
+    /// After this long "open until 18:00" may be wrong.
+    private static let hoursStayFresh: TimeInterval = 180
 
     // MARK: Input
 
@@ -140,24 +193,70 @@ final class MapScreenModel: ObservableObject {
     func follow(_ places: AnyPublisher<[Place], Never>, country: @escaping () -> String) {
         source = places
             .debounce(for: .milliseconds(80), scheduler: DispatchQueue.main)
-            .sink { [weak self] in self?.setPlaces($0, country: country()) }
+            .sink { [weak self] places in Task { await self?.load(places, country: country()) } }
     }
 
     func stopFollowing() { source = nil }
 
     func setPlaces(_ places: [Place], country: String, now: Date = Date()) {
-        self.country = country
-        placeItems = places
-            .filter { $0.countryCode == country && ($0.coordinate.latitude != 0 || $0.coordinate.longitude != 0) }
-            .map { MapItem(place: $0, now: now) }
-        highlightItems = country == "CH" ? SwissDiscoveryCatalog.places.map(MapItem.init(highlight:)) : []
-        rebuildCities()
+        making = nil
+        show(MapCatalogue(places, country: country, now: now))
+    }
+
+    /// True when these places are on the map already or were on the last visit, so that nothing has to be waited for.
+    func showKept(_ places: [Place], country: String) -> Bool {
+        let isShown = catalogue?.isMade(from: places, country: country) == true
+        guard isShown || Self.kept?.isMade(from: places, country: country) == true else { return false }
+        // An answer for another list must not replace this one later.
+        if making?.isFor(places, country: country) == false { making = nil }
+        if !isShown, let kept = Self.kept {
+            show(kept)
+            refreshHours()
+        }
+        return true
+    }
+
+    /// Returns when the places are on the map, or when a newer list has taken over.
+    func load(_ places: [Place], country: String) async {
+        guard !showKept(places, country: country) else { return }
+        await make(places, country: country)
+    }
+
+    private func make(_ places: [Place], country: String) async {
+        let task: Task<MapCatalogue, Never>
+        if let making, making.isFor(places, country: country) {
+            task = making.task
+        } else {
+            task = Task.detached(priority: .userInitiated) { MapCatalogue(places, country: country) }
+            making = Making(source: places, country: country, task: task)
+        }
+        let made = await task.value
+        guard making?.task == task else { return }
+        making = nil
+        show(made)
+    }
+
+    private func show(_ next: MapCatalogue) {
+        catalogue = next
+        Self.kept = next
+        placeItems = next.places
+        highlightItems = next.highlights
+        if cities != next.cities { cities = next.cities }
         refresh()
     }
 
     /// A map left open must not say "open until 18:00" at half past six.
-    func refreshHours(now: Date = Date()) {
-        setPlaces(placeItems.compactMap(\.place), country: country, now: now)
+    func refreshHours() {
+        guard making == nil, let catalogue, Date().timeIntervalSince(catalogue.madeAt) > Self.hoursStayFresh / 2 else { return }
+        Task { await make(catalogue.source, country: catalogue.country) }
+    }
+
+    /// Several values at once, sorted and filtered one time at the end.
+    func collect(_ changes: () -> Void) {
+        isCollecting = true
+        changes()
+        isCollecting = false
+        if needsRefresh { refresh() }
     }
 
     func setMarkets(_ markets: [(EventListing, CLLocationCoordinate2D)]) {
@@ -248,6 +347,8 @@ final class MapScreenModel: ObservableObject {
     // MARK: Work
 
     private func refresh() {
+        guard !isCollecting else { return needsRefresh = true }
+        needsRefresh = false
         let words = MapItem.plain(query).split(separator: " ").map(String.init)
         let everything = placeItems + highlightItems + marketItems
         let onMap: [MapItem]
@@ -291,16 +392,6 @@ final class MapScreenModel: ObservableObject {
 
     private func sorted(_ items: [MapItem], from point: CLLocationCoordinate2D) -> [MapItem] {
         items.map { ($0, Self.metres(point, $0.coordinate)) }.sorted { $0.1 < $1.1 }.map(\.0)
-    }
-
-    private func rebuildCities() {
-        let groups = Dictionary(grouping: placeItems.filter { !($0.place?.address.city ?? "").isEmpty }) { $0.place?.address.city ?? "" }
-        cities = groups.map { name, items in
-            let latitude = items.map(\.coordinate.latitude).sorted()[items.count / 2]
-            let longitude = items.map(\.coordinate.longitude).sorted()[items.count / 2]
-            return MapCity(official: name, count: items.count, center: .init(latitude: latitude, longitude: longitude))
-        }
-        .sorted { $0.count == $1.count ? $0.name < $1.name : $0.count > $1.count }
     }
 
     /// Flat-earth distance: exact enough inside one country and far cheaper than CLLocation for every place.

@@ -28,6 +28,8 @@ struct CreateListingView: View {
     @State private var errorMessage: String?
     @State private var showPlusPaywall = false
     @State private var photos: [ListingPhoto] = []
+    @State private var draftStore: PostingDraftStore<ListingForm>?
+    @State private var isContinued = false
 
     @State private var suggestedCategory: ServiceCategory?
     @State private var categorySuggestionVisible = false
@@ -54,9 +56,9 @@ struct CreateListingView: View {
     private var hasDescription: Bool { (description.nilIfBlank?.count ?? 0) >= ListingDraft.shortestAbout }
     private var hasAbout: Bool { hasTitle && hasDescription }
     private var hasPrice: Bool { !isItem || isFreeItem || parsedPrice != nil }
-    private var hasContact: Bool {
-        !contactValue.trimmingCharacters(in: .whitespaces).isEmpty && !authorName.trimmingCharacters(in: .whitespaces).isEmpty
-    }
+    /// The contact in a form that opens for everybody.
+    private var contact: String? { ContactLink.tidy(contactValue, type: contactType, country: APIClient.countryCode) }
+    private var hasContact: Bool { contact != nil && !authorName.trimmingCharacters(in: .whitespaces).isEmpty }
     private var hasCategory: Bool { isItem ? itemCategory != nil : category != nil }
 
     /// Steps that gate publishing; a service price stays optional, so it is not one of them.
@@ -72,7 +74,7 @@ struct CreateListingView: View {
         if !hasDescription { missing.append(descriptionLabel) }
         if !hasCategory { missing.append("marketplace.field.category".localized) }
         if !hasPrice { missing.append("marketplace.field.price".localized) }
-        if contactValue.trimmingCharacters(in: .whitespaces).isEmpty { missing.append("marketplace.field.contact".localized) }
+        if contact == nil { missing.append("marketplace.field.contact".localized) }
         if authorName.trimmingCharacters(in: .whitespaces).isEmpty { missing.append("marketplace.field.author".localized) }
         return "marketplace.create.missing".localized(with: missing.joined(separator: ", ").lowercased())
     }
@@ -104,6 +106,16 @@ struct CreateListingView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 20) {
                         header
+                        if isContinued {
+                            PostingDraftNote {
+                                focusedField = nil
+                                draftStore?.remove()
+                                withAnimation(.easeOut(duration: 0.2)) {
+                                    fill(ListingForm(), photos: [])
+                                    isContinued = false
+                                }
+                            }
+                        }
                         previewCard
                         PostingSection("marketplace.field.photos".localized, done: !photos.isEmpty, optional: true, boxed: false) {
                             ListingPhotosRow(photos: $photos)
@@ -138,7 +150,8 @@ struct CreateListingView: View {
                 .safeAreaInset(edge: .bottom, spacing: PostingBarBackground.fade) { publishBar }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $showSuccess) { successSheet }
+            // However the thank-you sheet goes away, the form goes with it: the listing is sent already.
+            .sheet(isPresented: $showSuccess, onDismiss: { dismiss() }) { successSheet }
             .sheet(isPresented: $showMyListings) { MyListingsView(onCreate: { showMyListings = false }) }
             .fullScreenCover(isPresented: $showPlusPaywall) { SubscriptionView(source: .marketplace) }
             .sheet(isPresented: $showCantonPicker) {
@@ -153,6 +166,51 @@ struct CreateListingView: View {
                 Text(errorMessage ?? "")
             }
         }
+        .onAppear(perform: restoreDraft)
+        .keepsDraft(form, photos: photos, in: draftStore)
+        .onChange(of: focusedField) { old, _ in
+            if old == .contact, let contact { contactValue = contact }
+        }
+    }
+
+    // MARK: - Draft
+
+    private var form: ListingForm {
+        ListingForm(
+            photos: photos.map { ListingForm.Photo(id: $0.id, path: $0.path) },
+            title: title, about: description, category: category, itemCategory: itemCategory, region: canton,
+            priceInfo: priceInfo, amount: priceText, isFree: isFreeItem, condition: condition, negotiable: negotiable,
+            contactType: contactType, contactValue: contactValue, authorName: authorName
+        )
+    }
+
+    private func fill(_ form: ListingForm, photos: [ListingPhoto]) {
+        self.photos = photos
+        title = form.title
+        description = form.about
+        category = form.category
+        itemCategory = form.itemCategory
+        canton = form.region
+        priceInfo = form.priceInfo
+        priceText = form.amount
+        isFreeItem = form.isFree
+        condition = form.condition
+        negotiable = form.negotiable
+        contactType = form.contactType
+        contactValue = form.contactValue
+        authorName = form.authorName
+    }
+
+    /// Runs again when a sheet over the form closes, so only the first time counts.
+    private func restoreDraft() {
+        guard draftStore == nil else { return }
+        let store = PostingDraftStore<ListingForm>(kind: listingType.rawValue)
+        draftStore = store
+        guard let (saved, isSameCountry) = store.read() else { return }
+        var form = saved
+        if !isSameCountry { form.region = APIClient.subdivisionCode }
+        fill(form, photos: form.photos.compactMap { store.photo(id: $0.id, path: $0.path) })
+        isContinued = true
     }
 
     // MARK: - Header & preview
@@ -245,7 +303,7 @@ struct CreateListingView: View {
             }
         }
         .frame(width: 72, height: 72)
-        .clipShape(shape)
+        .cropped(to: shape)
     }
 
     // MARK: - About
@@ -345,6 +403,8 @@ struct CreateListingView: View {
             .padding(.horizontal, 14)
             .frame(height: 50)
 
+            if contact == nil, !contactValue.trimmed.isEmpty, focusedField != .contact { ContactHint(type: contactType) }
+
             PostingDivider()
 
             HStack(spacing: 10) {
@@ -426,10 +486,7 @@ struct CreateListingView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
             Spacer()
-            Button {
-                showSuccess = false
-                dismiss()
-            } label: {
+            Button { showSuccess = false } label: {
                 Text("common.ok".localized)
                     .font(.headline)
                     .foregroundColor(.black)
@@ -511,7 +568,7 @@ struct CreateListingView: View {
     // MARK: - Submit
 
     private func submit() async {
-        guard isValid else { return }
+        guard isValid, !isSubmitting else { return }
         isSubmitting = true
 
         let payload = ServiceListingCreate(
@@ -529,7 +586,7 @@ struct CreateListingView: View {
             condition: listingType == .item ? condition : nil,
             negotiable: listingType == .item && !isFreeItem && negotiable,
             contactType: contactType,
-            contactValue: contactValue.trimmingCharacters(in: .whitespaces),
+            contactValue: contact ?? contactValue.trimmingCharacters(in: .whitespaces),
             authorName: authorName.trimmingCharacters(in: .whitespaces),
             imageURLs: []
         )
@@ -538,7 +595,9 @@ struct CreateListingView: View {
             var payloadWithImages = payload
             try await ListingPhoto.upload($photos)
             payloadWithImages.imageURLs = photos.compactMap(\.path)
-            _ = try await APIClient.createListing(payloadWithImages)
+            let key = draftStore?.requestKey(for: payloadWithImages, form: form, photos: photos)
+            _ = try await APIClient.createListing(payloadWithImages, key: key ?? UUID().uuidString)
+            draftStore?.close()
             EventBus.shared.emit(GamEvent(
                 type: .marketplaceContribution,
                 metadata: [

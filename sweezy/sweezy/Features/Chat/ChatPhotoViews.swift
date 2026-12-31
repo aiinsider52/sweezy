@@ -45,7 +45,7 @@ struct ChatPhotoTile: View {
         ZStack {
             Color(tone: message.media?.tone)
             if let image, !isCovered {
-                Image(uiImage: image).resizable().scaledToFill().frame(width: size.width, height: size.height).clipped().transition(.opacity)
+                Image(uiImage: image).resizable().scaledToFill().frame(width: size.width, height: size.height).cropped().transition(.opacity)
             }
             if isCovered { cover } else if image == nil { waiting }
             if isMine, message.deliveryState == .sending { ChatSendingRing(outbox: desk.store.outbox, id: message.clientMessageID) { desk.remove(message) } }

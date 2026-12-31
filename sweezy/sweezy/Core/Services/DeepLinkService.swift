@@ -24,15 +24,28 @@ enum DeepLink: Equatable {
     case news
     case cvBuilder
     case chat(id: String)
+    case chats
     case listing(id: String)
     case events
+    case event(id: String)
     case deadlines
+    /// "My plan" with the first weeks and the dates Sweezy has worked out.
+    case plan
+    case digest
+    case letters
     /// One vacancy: from a job alert or a change in an application.
     case job(id: String)
     /// The side of an employer who posted a vacancy in Sweezy.
     case jobEmployer
-    /// The owner's side of the app: a new booking, a cancelled one, the page has been checked.
-    case business(section: String?)
+    /// The owner's side of the app: a new booking, a cancelled one, the page has been checked. `id` is a booking.
+    case business(section: String?, id: String? = nil)
+    /// The public page of a business or a club.
+    case businessPage(id: String)
+    /// The team of somebody else's business.
+    case workspace(ownerID: String)
+    /// Visits the person has booked with businesses.
+    case bookings
+    case myListings
     
     // Settings
     case settings
@@ -47,6 +60,14 @@ enum DeepLink: Equatable {
     case onboarding
     case whatsNew
 
+    /// Pages that are empty for a guest. They ask to sign in first and open right after it.
+    var needsAccount: Bool {
+        switch self {
+        case .chat, .chats, .bookings, .workspace, .myListings: return true
+        default: return false
+        }
+    }
+
     var rootTabIndex: Int? {
         switch self {
         case .news, .whatsNew:
@@ -55,13 +76,14 @@ enum DeepLink: Equatable {
             return 1
         case .map, .place:
             return 2
-        case .listing, .events:
+        case .listing, .events, .event:
             return 3
         case .settings:
             return MainTabRouter.settingsTab
         case .profile, .privacy, .language:
             return 0
-        case .onboarding, .passwordReset, .chat, .deadlines, .business, .job, .jobEmployer:
+        case .onboarding, .passwordReset, .chat, .deadlines, .business, .job, .jobEmployer,
+             .chats, .plan, .digest, .letters, .businessPage, .workspace, .bookings, .myListings:
             return nil
         }
     }
@@ -76,6 +98,12 @@ extension Notification.Name {
 class DeepLinkService: ObservableObject {
     @Published var activeDeepLink: DeepLink?
     @Published var shouldNavigate: Bool = false
+
+    /// A link that has passed the sign-in question. It waits until `AppModeShell` is on the screen, so a push that
+    /// starts the app is not lost behind the launch or the onboarding.
+    @Published var waiting: DeepLink?
+    /// The same link once the usual tabs are chosen; `MainTabView` takes it from here.
+    @Published var forTabs: DeepLink?
     
     static let shared = DeepLinkService()
     
@@ -203,8 +231,12 @@ class DeepLinkService: ObservableObject {
         case "listing", "marketplace":
             if path.count == 1, let id = path.first, validID(id) { return .listing(id: id) }
 
-        case "events":
-            guard path.isEmpty else { return nil }; return .events
+        case "events", "event":
+            if path.isEmpty { return .events }
+            if path.count == 1, let id = path.first, validID(id) { return .event(id: id) }
+
+        case "bookings":
+            guard path.isEmpty else { return nil }; return .bookings
 
         case "jobs", "job":
             if path == ["employer"] { return .jobEmployer }
@@ -288,8 +320,8 @@ class DeepLinkService: ObservableObject {
             return URL(string: "\(baseURL)/deadlines")
         case .business:
             return URL(string: "\(baseURL)/business")
-        // The website has no page for a vacancy, and a link that opens nothing must not be shared.
-        case .job, .jobEmployer:
+        // The website has no page for these, and a link that opens nothing must not be shared.
+        case .job, .jobEmployer, .event, .chats, .plan, .digest, .letters, .businessPage, .workspace, .bookings, .myListings:
             return nil
         
         case .settings:
@@ -368,7 +400,8 @@ struct DeepLinkHandler: ViewModifier {
     
     func body(content: Content) -> some View {
         content
-            .onChange(of: deepLinkService.activeDeepLink) { oldValue, newValue in
+            // `initial`: a push that starts the app is tapped before this view exists.
+            .onChange(of: deepLinkService.activeDeepLink, initial: true) { _, newValue in
                 if let deepLink = newValue, deepLinkService.shouldNavigate {
                     action(deepLink)
                     deepLinkService.clearDeepLink()

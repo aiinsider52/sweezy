@@ -79,7 +79,7 @@ struct EventCardView: View {
             .overlay {
                 BundledPicture(name: EventCoverImage.fallbackName(for: event), size: .thumbnail)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .cropped(to: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .overlay(alignment: .topLeading) {
                 CalendarLeaf(date: leafDate, width: 44, raised: true)
                     .padding(8)

@@ -101,7 +101,7 @@ final class SubscriptionManager: ObservableObject {
     func load(force: Bool = false) async {
         guard !isLoading else { return }
         let account = Self.currentAccountKey
-        if !force, !products.isEmpty, let lastLoadedAt, Date().timeIntervalSince(lastLoadedAt) < 300,
+        if !force, let lastLoadedAt, Date().timeIntervalSince(lastLoadedAt) < 300,
            account == lastLoadedAccount { return }
         isLoading = true
         defer { isLoading = false }
@@ -109,33 +109,40 @@ final class SubscriptionManager: ObservableObject {
         lastLoadedAccount = account
 
         do {
-            products = try await fetchProducts(ProductID.all)
-                .sorted { $0.price < $1.price }
+            let plans = try await fetchProducts(ProductID.all).sorted { $0.price < $1.price }
+            update(\.products, to: plans)
             if let subscription = monthlyProduct?.subscription,
                subscription.introductoryOffer?.paymentMode == .freeTrial {
-                isMonthlyTrialEligible = await subscription.isEligibleForIntroOffer
+                update(\.isMonthlyTrialEligible, to: await subscription.isEligibleForIntroOffer)
             } else {
-                isMonthlyTrialEligible = false
+                update(\.isMonthlyTrialEligible, to: false)
             }
             if let subscription = yearlyProduct?.subscription,
                let offer = subscription.introductoryOffer {
                 let eligible = await subscription.isEligibleForIntroOffer
-                isYearlyTrialEligible = eligible && offer.paymentMode == .freeTrial
-                yearlyIntroOffer = eligible && offer.paymentMode != .freeTrial ? offer : nil
+                update(\.isYearlyTrialEligible, to: eligible && offer.paymentMode == .freeTrial)
+                update(\.yearlyIntroOffer, to: eligible && offer.paymentMode != .freeTrial ? offer : nil)
             } else {
-                isYearlyTrialEligible = false
-                yearlyIntroOffer = nil
+                update(\.isYearlyTrialEligible, to: false)
+                update(\.yearlyIntroOffer, to: nil)
             }
         } catch {
-            products = []
-            isMonthlyTrialEligible = false
-            isYearlyTrialEligible = false
-            yearlyIntroOffer = nil
+            // No answer is not an answer to rest on: the next screen asks again.
+            lastLoadedAt = nil
+            update(\.products, to: [])
+            update(\.isMonthlyTrialEligible, to: false)
+            update(\.isYearlyTrialEligible, to: false)
+            update(\.yearlyIntroOffer, to: nil)
         }
         // An app whose plans are not on sale yet gets an empty list, not an error.
-        productsUnavailable = products.isEmpty
+        update(\.productsUnavailable, to: products.isEmpty)
 
         await refreshEntitlements()
+    }
+
+    /// Many screens watch this object, and each assignment draws them anew, also when nothing is different.
+    private func update<Value: Equatable>(_ property: ReferenceWritableKeyPath<SubscriptionManager, Value>, to value: Value) {
+        if self[keyPath: property] != value { self[keyPath: property] = value }
     }
 
     func purchase(productID: String) async -> Bool {
@@ -215,7 +222,7 @@ final class SubscriptionManager: ObservableObject {
             break
         }
 
-        hasStoreSubscription = activeTransaction != nil
+        update(\.hasStoreSubscription, to: activeTransaction != nil)
         var syncIssue: ServerSyncIssue?
         if let activeTransaction {
             syncIssue = await syncWithBackend(activeTransaction)
@@ -223,21 +230,23 @@ final class SubscriptionManager: ObservableObject {
 
         if KeychainStore.get("access_token") != nil,
            let server = await APIClient.fetchEntitlements() {
-            isPremium = hasStoreSubscription || server.is_premium
-            entitlementStatus = server.status
-            entitlementPlan = server.plan
-            entitlementProvider = server.provider
-            entitlementExpiresAt = Self.parseDate(server.expire_at)
-            freeUsesRemaining = server.free_uses_remaining ?? ["cv_tools": server.cv_free_uses_remaining]
+            update(\.isPremium, to: hasStoreSubscription || server.is_premium)
+            update(\.entitlementStatus, to: server.status)
+            update(\.entitlementPlan, to: server.plan)
+            update(\.entitlementProvider, to: server.provider)
+            update(\.entitlementExpiresAt, to: Self.parseDate(server.expire_at))
+            update(\.freeUsesRemaining, to: server.free_uses_remaining ?? ["cv_tools": server.cv_free_uses_remaining])
             // Synced fine but the server still says free: treat it as not confirmed yet.
-            serverSyncIssue = server.is_premium || !hasStoreSubscription ? nil : (syncIssue ?? .unavailable)
+            update(\.serverSyncIssue, to: server.is_premium || !hasStoreSubscription ? nil : (syncIssue ?? .unavailable))
         } else {
-            isPremium = hasStoreSubscription
-            entitlementStatus = hasStoreSubscription ? "premium" : "free"
-            entitlementPlan = nil
-            entitlementProvider = hasStoreSubscription ? "apple" : nil
-            entitlementExpiresAt = nil
-            serverSyncIssue = hasStoreSubscription ? (syncIssue ?? .unavailable) : nil
+            // Signed in but no answer from the server: Plus may be hidden by that, so the next screen asks again.
+            if KeychainStore.get("access_token") != nil { lastLoadedAt = nil }
+            update(\.isPremium, to: hasStoreSubscription)
+            update(\.entitlementStatus, to: hasStoreSubscription ? "premium" : "free")
+            update(\.entitlementPlan, to: nil)
+            update(\.entitlementProvider, to: hasStoreSubscription ? "apple" : nil)
+            update(\.entitlementExpiresAt, to: nil)
+            update(\.serverSyncIssue, to: hasStoreSubscription ? (syncIssue ?? .unavailable) : nil)
         }
         #if DEBUG
         applyScreenshotMembership()

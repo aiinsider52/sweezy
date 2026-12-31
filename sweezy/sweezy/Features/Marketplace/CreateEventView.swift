@@ -7,6 +7,8 @@ struct CreateEventView: View {
     @EnvironmentObject private var sessionManager: SessionManager
 
     @State private var draft = EventDraft()
+    @State private var draftStore: PostingDraftStore<EventDraft>?
+    @State private var isContinued = false
     @State private var isSubmitting = false
     @State private var showSuccess = false
     @State private var showMyEvents = false
@@ -26,6 +28,16 @@ struct CreateEventView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 22) {
                         header
+                        if isContinued {
+                            PostingDraftNote {
+                                focused = nil
+                                draftStore?.remove()
+                                withAnimation(.easeOut(duration: 0.2)) {
+                                    draft = EventDraft()
+                                    isContinued = false
+                                }
+                            }
+                        }
                         poster(page).id(Part.poster)
                         PostingSection("marketplace.field.category".localized, done: true, boxed: false) { categoryChips }
                         PostingSection("journey.event.when".localized, done: draft.isDone(.when)) {
@@ -65,6 +77,22 @@ struct CreateEventView: View {
                 Text(errorMessage ?? "")
             }
         }
+        .onAppear(perform: restoreDraft)
+        .keepsDraft(draft, in: draftStore)
+        .onChange(of: focused) { old, _ in
+            if old == .contact, let contact = draft.contact { draft.contactValue = contact }
+        }
+    }
+
+    /// Runs again when a sheet over the form closes, so only the first time counts.
+    private func restoreDraft() {
+        guard draftStore == nil else { return }
+        let store = PostingDraftStore<EventDraft>(kind: "event")
+        draftStore = store
+        guard let (saved, isSameCountry) = store.read() else { return }
+        draft = saved
+        if !isSameCountry { draft.canton = APIClient.subdivisionCode }
+        isContinued = true
     }
 
     // MARK: - Header and poster
@@ -145,6 +173,8 @@ struct CreateEventView: View {
             }
             .padding(.horizontal, 14)
             .frame(height: 50)
+
+            if draft.contact == nil, !draft.contactValue.trimmed.isEmpty, focused != .contact { ContactHint(type: draft.contactType) }
 
             PostingDivider()
 
@@ -240,7 +270,9 @@ struct CreateEventView: View {
 
         do {
             let payload = draft.payload
-            _ = try await APIClient.createEvent(payload)
+            let key = draftStore?.requestKey(for: payload, form: draft)
+            _ = try await APIClient.createEvent(payload, key: key ?? UUID().uuidString)
+            draftStore?.close()
             EventBus.shared.emit(GamEvent(
                 type: .marketplaceContribution,
                 metadata: [

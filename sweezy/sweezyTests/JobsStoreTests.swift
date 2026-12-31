@@ -216,7 +216,9 @@ final class JobsStoreTests: XCTestCase {
         let store = store(service)
         store.pendingOutside = pending()
         await store.answerPending(.sent)
-        XCTAssertNotNil(store.pendingOutside)
+        XCTAssertNil(store.pendingOutside, "The answer waits in the list, so nobody is asked twice")
+        XCTAssertEqual(store.application(for: JobSamples.warehouse.id)?.status, "applied")
+        XCTAssertEqual(store.waiting, [JobSamples.warehouse.id])
         XCTAssertNotNil(store.notice)
     }
 

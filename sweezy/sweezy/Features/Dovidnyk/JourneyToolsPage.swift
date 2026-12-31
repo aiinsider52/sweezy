@@ -304,7 +304,7 @@ private struct ToolLetterHero: View {
                     }
                 }
                 .overlay(alignment: .leading) { words }
-                .clipShape(shape)
+                .cropped(to: shape)
                 .overlay(shape.stroke(Color.white.opacity(0.14), lineWidth: 1))
                 .contentShape(shape)
                 .stillShadow(shape, color: JourneyVisual.black.opacity(0.14), radius: 16, y: 8)
@@ -731,8 +731,8 @@ private struct ToolPhotoCard: View {
             Color.clear
                 .overlay {
                     switch image {
-                    case .scene(let name): FocusedSceneImage(name: name, focusY: 0.1)
-                    case .photo(let name): Image(name).resizable().scaledToFill()
+                    case .scene(let name): FocusedSceneImage(name: name, focusY: 0.1, size: FocusedSceneImage.cardSize)
+                    case .photo(let name): BundledPicture(name: name, size: FocusedSceneImage.cardSize)
                     }
                 }
                 .overlay {

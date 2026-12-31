@@ -1883,7 +1883,7 @@ private struct HomeSwissMomentPhotoCard: View {
                 .resizable()
                 .scaledToFill()
                 .frame(width: cardSize.width, height: cardSize.height)
-                .clipped()
+                .cropped()
                 .overlay(alignment: .bottom) {
                     LinearGradient(
                         colors: [.clear, .black.opacity(0.35), .black.opacity(0.78)],

@@ -13,6 +13,7 @@ struct MainTabView: View {
     @EnvironmentObject private var themeManager: ThemeManager
     @EnvironmentObject private var lockManager: AppLockManager
     @EnvironmentObject private var sessionManager: SessionManager
+    @EnvironmentObject private var businessMode: BusinessModeStore
     @StateObject private var router = MainTabRouter()
     @State private var deepLinkedGuide: Guide?
     @State private var deepLinkedChecklist: Checklist?
@@ -30,15 +31,17 @@ struct MainTabView: View {
     @State private var deepLinkedListingID: DeepLinkedListing?
     @State private var deepLinkedJob: DeepLinkedJob?
     @State private var showJobEmployer = false
+    @State private var deepLinkedPage: DeepLinkedPage?
+    @ObservedObject private var links = DeepLinkService.shared
     @State private var celebrationCount = 0
+    @State private var dockHeight: CGFloat = 66
     #if DEBUG
     @State private var debugRoute: DebugRoute?
     #endif
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewBuilder
-    private var tabContent: some View {
-        switch router.selectedTab {
+    private func content(of tab: Int) -> some View {
+        switch tab {
         case 1:
             JourneyDirectoryView(
                 requestedSection: router.requestedDirectorySection,
@@ -61,14 +64,34 @@ struct MainTabView: View {
         }
     }
 
-    var body: some View {
-        ZStack {
-            tabContent
-                .id(router.selectedTab)
-                // Tabs glide a little in the direction of travel along the dock and fade, instead of snapping.
-                .transition(reduceMotion ? .opacity : .tabSlide(forward: router.movesForward))
+    /// A tab is built on its first visit and kept after that.
+    private func page(_ tab: Int) -> some View {
+        Group {
+            if let number = router.pages[tab] { content(of: tab).id(number) } else { Color.clear }
         }
-        .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.88), value: router.selectedTab)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear
+                .frame(height: router.isBottomBarHidden ? 0 : dockHeight)
+                .allowsHitTesting(false)
+        }
+        // The dock below is the tab bar of this app.
+        .toolbar(.hidden, for: .tabBar)
+    }
+
+    /// What the pages were built with. Texts and lists of another language, place or status are not carried over.
+    private var pageContext: [String?] {
+        let profile = appContainer.userProfile
+        return [appContainer.currentLocale.identifier, profile?.country.rawValue, profile?.administrativeAreaCode, profile?.residenceStatusCode]
+    }
+
+    var body: some View {
+        // The system tab view keeps the pages alive and takes the hidden ones off the screen, so the map rests there.
+        TabView(selection: Binding(get: { router.selectedTab }, set: { router.select(tab: $0, keepsPage: true) })) {
+            ForEach([0, 1, 2, 3, MainTabRouter.settingsTab], id: \.self) { tab in page(tab).tag(tab) }
+        }
+        .onChange(of: pageContext) { _, _ in router.forgetHiddenPages() }
+        .onReceive(NotificationCenter.default.publisher(for: .accountScopeDidChange)) { _ in router.forgetHiddenPages() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in router.forgetHiddenPages() }
         .overlay {
             ConfettiBurst(trigger: celebrationCount)
                 .ignoresSafeArea()
@@ -77,12 +100,14 @@ struct MainTabView: View {
             celebrationCount += 1
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // Over the pages, not around them: a tab view does not pass an inset of its own on to them.
+        .overlay(alignment: .bottom) {
             if !router.isBottomBarHidden {
                 JourneyBottomBar(selection: Binding(
                     get: { router.selectedTab },
-                    set: { router.select(tab: $0) }
+                    set: { router.select(tab: $0, keepsPage: true) }
                 ))
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockHeight = $0 }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     // A soft paper fade under the floating dock keeps it legible over scrolled content.
                     .background(alignment: .bottom) {
@@ -123,9 +148,17 @@ struct MainTabView: View {
                 router.setBottomBarHidden(output.object as? Bool ?? false)
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .openDeepLinkDestination)) { output in
-            guard let link = output.object as? DeepLink else { return }
-            if case .events = link { MarketModeRouter.requestEvents() }
+        .onChange(of: links.forTabs, initial: true) { _, link in
+            guard let link else { return }
+            links.forTabs = nil
+            if link.opensEvents {
+                // A market page out of sight would answer the request and then be replaced; the new one asks for it itself.
+                if router.selectedTab == 3 { MarketModeRouter.requestEvents() } else { MarketModeRouter.opensEvents = true }
+            }
+            // Before the map is built: it looks for the filter once, when it appears.
+            if case .map(let filter?) = link, let type = PlaceType(rawValue: filter.lowercased()) {
+                MapDeepLinkRouter.pendingFilter = type
+            }
             router.open(link)
             Task { await resolve(link) }
         }
@@ -166,6 +199,7 @@ struct MainTabView: View {
         .sheet(isPresented: $showDeadlines) {
             NavigationStack { DeadlinesView(showsCloseButton: true).environmentObject(appContainer) }
         }
+        .modifier(DeepLinkedPages(page: $deepLinkedPage))
         .sheet(item: $deepLinkedListingID) { link in
             ListingDetailView(listingId: link.id, initialListing: nil)
                 .environmentObject(appContainer)
@@ -188,21 +222,45 @@ struct MainTabView: View {
 
     @MainActor
     private func resolve(_ link: DeepLink) async {
+        // The page of an earlier link goes first: iOS shows one at a time, and the new one would wait behind it.
+        if deepLinkedListingID != nil || deepLinkedPage?.isForReading == true {
+            deepLinkedListingID = nil
+            deepLinkedPage = nil
+            try? await Task.sleep(for: .milliseconds(500))
+        }
         // These open local screens and must not wait for the content catalogue to download.
+        if let page = DeepLinkedPage(link) {
+            if deepLinkedPage != page,
+               !showOnTop(page.id, fullScreen: page.isFullScreen, page: { DeepLinkedPageView(page: page) }) {
+                deepLinkedPage = page
+            }
+            router.consumeDeepLink()
+            return
+        }
         switch link {
+        case .appointments:
+            showAppointments = true
+            router.consumeDeepLink()
+            return
         case .deadlines:
-            showDeadlines = true
+            if !showDeadlines, !showOnTop("deadlines", page: { NavigationStack { DeadlinesView(showsCloseButton: true) } }) {
+                showDeadlines = true
+            }
             router.consumeDeepLink()
             return
         case .listing(let id):
-            deepLinkedListingID = DeepLinkedListing(id: id)
+            if !showOnTop("listing \(id)", page: { ListingDetailView(listingId: id, initialListing: nil) }) {
+                deepLinkedListingID = DeepLinkedListing(id: id)
+            }
             router.consumeDeepLink()
             return
         case .events:
             router.consumeDeepLink()
             return
         case .job(let id):
-            deepLinkedJob = DeepLinkedJob(id: id)
+            if deepLinkedJob?.id != id, !showOnTop("job \(id)", page: { JobLinkView(id: id) }) {
+                deepLinkedJob = DeepLinkedJob(id: id)
+            }
             router.consumeDeepLink()
             return
         case .jobEmployer:
@@ -212,12 +270,13 @@ struct MainTabView: View {
         default:
             break
         }
-        if appContainer.contentService.guides.isEmpty || appContainer.contentService.checklists.isEmpty {
-            await appContainer.contentService.refreshContent()
-        }
+        await appContainer.contentService.prepare(for: link)
         switch link {
         case .guide(let id):
-            deepLinkedGuide = appContainer.contentService.guide(matchingLink: id)
+            let guide = appContainer.contentService.guide(matchingLink: id)
+            if let guide, deepLinkedGuide?.id != guide.id,
+               showOnTop("guide \(guide.id)", page: { GuideDetailView(guide: guide) }) { break }
+            deepLinkedGuide = guide
         case .checklist(let id):
             deepLinkedChecklist = appContainer.contentService.checklists.first { matches($0.id, id) }
         case .template(let id):
@@ -225,10 +284,6 @@ struct MainTabView: View {
         case .place(let id):
             guard APIClient.countryCode == "CH" else { break }
             deepLinkedPlace = SwissDiscoveryCatalog.places.first { $0.id.caseInsensitiveCompare(id) == .orderedSame }
-        case .map(let filter):
-            if let filter, let type = PlaceType(rawValue: filter.lowercased()) {
-                MapDeepLinkRouter.pendingFilter = type
-            }
         case .calculator:
             if APIClient.countryCode == "CH" { showCalculator = true }
         case .appointments: showAppointments = true
@@ -243,10 +298,22 @@ struct MainTabView: View {
         case .deadlines, .listing, .events, .job, .jobEmployer: break
         case .onboarding:
             appContainer.restartOnboarding()
-        case .passwordReset, .chat, .business:
+        case .map, .passwordReset, .chat, .business, .event, .chats, .plan, .digest, .letters, .businessPage, .workspace, .bookings, .myListings:
             break
         }
         router.consumeDeepLink()
+    }
+
+    /// False when nothing covers the tabs; the page then opens as a sheet of this view.
+    private func showOnTop(_ id: String, fullScreen: Bool = false, @ViewBuilder page: () -> some View) -> Bool {
+        PageOnTop.show(
+            id, fullScreen: fullScreen,
+            in: .init(
+                appContainer: appContainer, themeManager: themeManager, lockManager: lockManager,
+                sessionManager: sessionManager, businessMode: businessMode
+            ),
+            page: page
+        )
     }
 
     private func matches(_ uuid: UUID, _ raw: String) -> Bool {

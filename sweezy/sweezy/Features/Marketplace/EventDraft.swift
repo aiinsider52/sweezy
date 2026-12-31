@@ -1,7 +1,7 @@
 import Foundation
 
 /// When a new event starts and ends. Moving the start keeps the length, and the end is never before the start.
-struct EventTiming: Equatable {
+struct EventTiming: Equatable, Codable {
     private(set) var start: Date
     private(set) var end: Date
     /// Off: the event is over within a day of its start, so only the end time matters.
@@ -22,6 +22,14 @@ struct EventTiming: Equatable {
         self.start = start
         self.end = end.flatMap { $0 > start ? $0 : nil } ?? start.addingTimeInterval(2 * 3600)
         isMultiDay = self.end.timeIntervalSince(start) >= 24 * 3600
+    }
+
+    private enum CodingKeys: String, CodingKey { case start, end, isMultiDay }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(start: try c.decode(Date.self, forKey: .start), end: try c.decode(Date.self, forKey: .end))
+        isMultiDay = try c.decode(Bool.self, forKey: .isMultiDay)
     }
 
     var endsNextDay: Bool { !isMultiDay && !calendar.isDate(start, inSameDayAs: end) }
@@ -63,7 +71,7 @@ struct EventTiming: Equatable {
 }
 
 /// Everything typed into the "create event" form, and what is still missing before it can be sent.
-struct EventDraft: Equatable {
+struct EventDraft: PostingForm {
     /// What the server insists on, in the order of the page.
     enum Step: CaseIterable {
         case title, when, city, about, contact, organizer
@@ -103,10 +111,15 @@ struct EventDraft: Equatable {
         case .when: return !timing.isOver(now: now)
         case .city: return !city.trimmed.isEmpty
         case .about: return about.trimmed.count >= Self.shortestAbout
-        case .contact: return !contactValue.trimmed.isEmpty
+        case .contact: return contact != nil
         case .organizer: return !organizerName.trimmed.isEmpty
         }
     }
+
+    var isBlank: Bool { [title, about, city, venueName, address, priceInfo, contactValue, organizerName].allSatisfy { $0.trimmed.isEmpty } }
+
+    /// The contact in a form that opens for everybody.
+    var contact: String? { ContactLink.tidy(contactValue, type: contactType, country: APIClient.countryCode) }
 
     func missingSteps(now: Date = Date()) -> [Step] { Step.allCases.filter { !isDone($0, now: now) } }
 
@@ -133,7 +146,7 @@ struct EventDraft: Equatable {
             isPrivate: false,
             priceInfo: isFree ? nil : priceInfo.nilIfBlank,
             contactType: contactType,
-            contactValue: contactValue.trimmed,
+            contactValue: contact ?? contactValue.trimmed,
             organizerName: organizerName.trimmed
         )
     }

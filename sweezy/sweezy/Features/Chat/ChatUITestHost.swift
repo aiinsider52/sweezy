@@ -43,7 +43,7 @@ struct ChatUITestHost: View {
                 case .business, .mediaBusiness:
                     BusinessThread(
                         chatStore: appContainer.chatStore, lead: ChatSamples.lead,
-                        footer: AnyView(BusinessTicket(date: ChatSamples.meeting(inDays: 3, hour: 14), service: "Стрижка", isFresh: false).padding(.top, 18)), footerID: "sample"
+                        footer: AnyView(BusinessTicket(date: ChatSamples.meeting(inDays: 3, hour: 14), service: "Стрижка", clientSeesIt: true, isFresh: false).padding(.top, 18)), footerID: "sample"
                     )
                 }
             }

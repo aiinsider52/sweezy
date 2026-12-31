@@ -182,11 +182,22 @@ final class BusinessStoreKitTests: XCTestCase {
         return found
     }
 
+    /// `buyProduct` returns before StoreKit lists the purchase, and `checkAtStart` reads that list only once.
+    private func waitUntilEntitled(to productID: String) async throws {
+        for _ in 0..<40 {
+            if await entitled().contains(productID) { return }
+            try await Task.sleep(nanoseconds: 250_000_000)
+        }
+        struct NotListed: Error {}
+        throw NotListed()
+    }
+
     // MARK: Reporting to the server
 
     @MainActor
     func testPlanFromACodeIsReportedAtStart() async throws {
         _ = try await session.buyProduct(identifier: ID.proYearly, options: [.codeOffer(referenceName: "launch-pro-year")])
+        try await waitUntilEntitled(to: ID.proYearly)
         var signed: [String] = []
         let store = BusinessStoreManager(
             sync: { signed.append($0); return try BusinessStoreCheckTests.plan("pro") },

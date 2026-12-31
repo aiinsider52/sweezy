@@ -90,6 +90,9 @@ final class ChatOutbox: ObservableObject {
     /// The item is new or has another step.
     var onChange: ((ChatOutboxItem) -> Void)?
     var onSent: ((_ message: ChatMessage, _ item: ChatOutboxItem, _ file: Data) -> Void)?
+    var onNetworkChange: ((_ isOnline: Bool) -> Void)?
+    /// A text of this conversation that was written before `date` still has to go out first.
+    var waitsForText: ((_ conversationID: String, _ date: Date) -> Bool)?
 
     private let root: URL
     private let server: Server
@@ -121,6 +124,7 @@ final class ChatOutbox: ObservableObject {
                 // The connection is back: nobody wants to wait for the rest of a minute.
                 if value { self.forgetPauses() }
                 self.work()
+                self.onNetworkChange?(value)
             }
         }
     }
@@ -236,9 +240,9 @@ final class ChatOutbox: ObservableObject {
         finish(item, with: message)
     }
 
-    /// Something for this conversation is still on its way and was added before `date`.
-    func holdsBack(_ conversationID: String, before date: Date) -> Bool {
-        isOnline && items.contains { $0.conversationID == conversationID && $0.createdAt < date && ($0.step == .waiting || $0.step == .sending) }
+    /// Something for this conversation is still on its way and was added between these two times.
+    func holdsBack(_ conversationID: String, after start: Date, before date: Date) -> Bool {
+        isOnline && items.contains { $0.conversationID == conversationID && $0.createdAt > start && $0.createdAt < date && ($0.step == .waiting || $0.step == .sending) }
     }
 
     // MARK: Working
@@ -255,10 +259,11 @@ final class ChatOutbox: ObservableObject {
             onChange?(items[index])
         }
         if isOnline {
-            var seen: Set<String> = []
-            for item in items where item.step == .waiting || item.step == .sending {
+            var seen = Set(items.filter { $0.step == .sending }.map(\.conversationID))
+            for item in items.filter({ $0.step == .waiting }).sorted(by: { $0.createdAt < $1.createdAt }) {
                 // One at a time in a conversation, so photos arrive in the order they were chosen.
-                guard seen.insert(item.conversationID).inserted, item.step == .waiting, item.nextTry ?? .distantPast <= time else { continue }
+                guard seen.insert(item.conversationID).inserted, item.nextTry ?? .distantPast <= time,
+                      waitsForText?(item.conversationID, item.createdAt) != true else { continue }
                 upload(item, userID: userID)
             }
             for item in items where item.step == .cancelled && item.nextTry ?? .distantPast <= time && !takingBack.contains(item.id) { takeBack(item) }
@@ -267,7 +272,7 @@ final class ChatOutbox: ObservableObject {
     }
 
     private func upload(_ item: ChatOutboxItem, userID: String) {
-        guard let index = items.firstIndex(where: { $0.id == item.id }) else { return }
+        guard let index = items.firstIndex(where: { $0.id == item.id && $0.step == .waiting }) else { return }
         guard let file = try? Data(contentsOf: folder(userID).appendingPathComponent(item.fileName)), !file.isEmpty else {
             return fail(item.id, code: "chat_media_broken")
         }

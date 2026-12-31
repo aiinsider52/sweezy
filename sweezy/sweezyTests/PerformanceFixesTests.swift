@@ -106,6 +106,33 @@ final class PerformanceFixesTests: XCTestCase {
         XCTAssertNil(KeychainStore.get("user_id"))
     }
 
+    /// The sign-in screens save the tokens first. The stores must still hear that the guest has become somebody,
+    /// or the next letter of the account is written over with the list of the guest.
+    @MainActor
+    func testStoresHearAboutASignIn() throws {
+        try XCTSkipIf(KeychainStore.get("access_token") != nil, "Somebody is signed in on this simulator")
+        try XCTSkipIf(AnalyticsConsentStore.isGranted, "A made-up sign-in must not get into the statistics")
+        let session = SessionManager(lockManager: AppLockManager())
+        let keys = ["access_token", "user_id", "user_email", "user_name"]
+        let before = keys.map { KeychainStore.get($0) }
+        defer {
+            for (key, value) in zip(keys, before) {
+                if let value { try? KeychainStore.save(value, for: key) } else { KeychainStore.delete(key) }
+            }
+            AccountScopedStorage.notifyScopeChange(from: "signintest")
+        }
+        do { try KeychainStore.save("signintest", for: "user_id") } catch { throw XCTSkip("This build has no Keychain") }
+        try KeychainStore.save("made-up", for: "access_token")
+
+        var scopes: [[String?]] = []
+        let observer = NotificationCenter.default.addObserver(forName: .accountScopeDidChange, object: nil, queue: nil) {
+            scopes.append([$0.userInfo?["oldScope"] as? String, $0.userInfo?["newScope"] as? String])
+        }
+        defer { NotificationCenter.default.removeObserver(observer) }
+        session.activateAuthenticatedSession(userID: "signintest", email: "sign-in@example.com", name: nil)
+        XCTAssertEqual(scopes, [["guest", "signintest"]])
+    }
+
     @MainActor
     func testEverySaveAndDeleteIsNoticed() {
         let before = KeychainStore.revision

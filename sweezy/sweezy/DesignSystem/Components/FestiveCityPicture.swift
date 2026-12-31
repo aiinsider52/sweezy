@@ -14,6 +14,20 @@ struct FestiveCityPicture: View {
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
             .clipped()
             .overlay { FestiveForeground(name: name) }
+            // The part cut off above and below still caught taps meant for the buttons around the picture.
+            .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    /// `clipShape` and `clipped` hide what sticks out of the frame but leave it touchable: a picture that fills a
+    /// low frame then takes the taps of the buttons above and below it. These cut off both.
+    func cropped(to shape: some Shape) -> some View {
+        clipShape(shape).contentShape(shape)
+    }
+
+    func cropped() -> some View {
+        clipped().contentShape(Rectangle())
     }
 }
 

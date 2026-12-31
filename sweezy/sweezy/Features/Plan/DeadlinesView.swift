@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// "My deadlines": permit, passport, insurance, tax and any other date the user must not miss.
-/// Every date gets local reminders 30, 7 and 1 day before, at 09:00.
+/// Every date gets local reminders at 09:00; how early depends on the kind (`LifeAdminService.reminders(for:)`).
 struct DeadlinesView: View {
     var showsCloseButton = false
 
@@ -49,7 +49,7 @@ struct DeadlinesView: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             AuthPrimaryButton(title: "deadline.add".localized, identifier: "deadlines.add") {
-                editor = DeadlineEditorTarget(item: nil, kind: suggestedKind)
+                editor = DeadlineEditorTarget(item: nil, kind: appContainer.lifeAdmin.suggestedDeadlineKind)
             }
             .padding(.horizontal, 20)
             .padding(.top, 10)
@@ -65,12 +65,6 @@ struct DeadlinesView: View {
                 .presentationDragIndicator(.visible)
         }
         .accessibilityIdentifier("deadlines.screen")
-    }
-
-    /// First kind the user has not filled in yet, so "Add" opens on the most likely one.
-    private var suggestedKind: DeadlineKind {
-        let used = Set(items.map(\.kind))
-        return [DeadlineKind.permit, .insurance, .passport, .tax].first { !used.contains($0) } ?? .other
     }
 
     private var header: some View {
@@ -170,13 +164,21 @@ struct DeadlinesView: View {
     }
 }
 
+extension LifeAdminService {
+    /// First kind the user has not filled in yet, so "Add" opens on the most likely one.
+    var suggestedDeadlineKind: DeadlineKind {
+        let used = Set(expiryItems.map(\.kind))
+        return [DeadlineKind.permit, .insurance, .passport, .tax].first { !used.contains($0) } ?? .other
+    }
+}
+
 struct DeadlineEditorTarget: Identifiable {
     let id = UUID()
     let item: ExpiryItem?
     let kind: DeadlineKind
 }
 
-private struct DeadlineEditorSheet: View {
+struct DeadlineEditorSheet: View {
     let target: DeadlineEditorTarget
 
     @EnvironmentObject private var appContainer: AppContainer
@@ -260,7 +262,7 @@ private struct DeadlineEditorSheet: View {
                 HStack(alignment: .top, spacing: 10) {
                     Image(systemName: "lightbulb.fill").foregroundColor(JourneyVisual.accentText)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(kind.hint)
+                        Text(appContainer.lifeAdmin.hint(for: kind, date: date))
                             .font(.system(size: 13))
                             .foregroundColor(JourneyVisual.primaryText)
                             .fixedSize(horizontal: false, vertical: true)

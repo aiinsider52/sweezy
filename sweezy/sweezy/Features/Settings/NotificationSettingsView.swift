@@ -324,7 +324,7 @@ private struct NotificationLockScreen: View {
                 .scaledToFill()
                 // The city stands on the left of the picture, the people on the right.
                 .frame(width: area.size.width, height: area.size.height, alignment: .topLeading)
-                .clipped()
+                .cropped()
                 .grayscale(isAsleep ? 1 : 0)
                 .overlay {
                     LinearGradient(stops: [.init(color: .black.opacity(isAsleep ? 0.72 : 0.5), location: 0),
@@ -371,7 +371,7 @@ private struct NotificationLockScreen: View {
                 .resizable()
                 .scaledToFill()
                 .frame(width: 42, height: 42)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .cropped(to: RoundedRectangle(cornerRadius: 10, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(reminder.title).font(.system(size: 16, weight: .bold)).foregroundColor(.black)
                 if !reminder.body.isEmpty {

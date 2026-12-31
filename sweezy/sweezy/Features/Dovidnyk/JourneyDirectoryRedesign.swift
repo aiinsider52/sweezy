@@ -12,7 +12,7 @@ struct JourneyGuideCompactRow: View {
             Color.clear
                 .frame(width: 66, height: 66)
                 .overlay { JourneyRemoteImage(url: guide.coverURL, fallbackAsset: imageName, size: .thumbnail) }
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .cropped(to: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(alignment: .bottomTrailing) {
                     if isRead {
                         Image(systemName: "checkmark")

@@ -142,7 +142,7 @@ struct TrainerPhotoCard<Label: View>: View {
                 )
             }
             .background { FocusedSceneImage(name: picture, focusY: focusY) }
-            .clipShape(shape)
+            .cropped(to: shape)
             .overlay(shape.strokeBorder(Color.white.opacity(0.2), lineWidth: 1))
             .contentShape(shape)
     }

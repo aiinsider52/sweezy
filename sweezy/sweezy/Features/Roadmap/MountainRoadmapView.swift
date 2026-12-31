@@ -7,15 +7,27 @@
 
 import SwiftUI
 
+/// The road map describes ten steps of life in Switzerland. In Germany and Austria the same buttons open My plan.
 struct MountainRoadmapView: View {
+    @EnvironmentObject private var appContainer: AppContainer
+
+    private var country: ResidenceCountry {
+        appContainer.userProfile?.country ?? ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland
+    }
+
+    var body: some View {
+        if country == .switzerland { SwissRoadmapView() } else { MyPlanView() }
+    }
+}
+
+private struct SwissRoadmapView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appContainer: AppContainer
     @StateObject private var roadmapService = RoadmapService()
     @StateObject private var subscriptionManager = SubscriptionManager.shared
     
     @State private var selectedLevel: RoadmapLevel?
-    @State private var showSkipConfirmation = false
-    @State private var levelToSkip: RoadmapLevel?
+    @State private var isInFront = false
     
     private var isPremium: Bool { subscriptionManager.hasFreeExtras }
     
@@ -53,42 +65,26 @@ struct MountainRoadmapView: View {
         }
         .navigationBarBackButtonHidden(true)
         .interactiveSwipeBackEnabled()
-        .sheet(item: $selectedLevel) { level in
-            LevelDetailSheet(
-                level: level,
-                status: roadmapService.status(for: level, isPremium: isPremium),
-                progress: roadmapService.levelProgress(for: level.id),
-                isPremium: isPremium,
-                onSkip: {
-                    levelToSkip = level
-                    showSkipConfirmation = true
-                }
-            )
-            .environmentObject(appContainer)
+        .sheet(item: $selectedLevel, onDismiss: {
+            // Pages opened inside a level show the tab bar again when they close; this page still hides it.
+            if isInFront { NotificationCenter.default.post(name: .setJourneyBottomBarHidden, object: true) }
+        }) { level in
+            LevelDetailSheet(level: level, isPremium: isPremium, roadmapService: roadmapService)
+                .environmentObject(appContainer)
         }
         // Refresh when background sync updates persisted progress
         .onReceive(NotificationCenter.default.publisher(for: .roadmapProgressUpdated)) { _ in
             roadmapService.refreshFromStorage()
         }
-        .alert("roadmap.chrome.skip_level_title".localized, isPresented: $showSkipConfirmation) {
-            Button("common.cancel".localized, role: .cancel) {}
-            Button("roadmap.chrome.skip".localized) {
-                if let level = levelToSkip {
-                    _ = roadmapService.skipLevel(level.id, isPremium: isPremium)
-                }
-            }
-        } message: {
-            Text("roadmap.chrome.skip_level_message".localized)
-        }
         .featureOnboarding(.roadmap)
+        .hidesJourneyBottomBar()
+        .onDisappear { isInFront = false }
         .onAppear {
+            isInFront = true
             roadmapService.refreshFromStorage()
-            NotificationCenter.default.post(name: .setJourneyBottomBarHidden, object: true)
+            roadmapService.apply(RoadmapTaskBook(app: appContainer), isPremium: isPremium)
         }
         .task { await subscriptionManager.load() }
-        .onDisappear {
-            NotificationCenter.default.post(name: .setJourneyBottomBarHidden, object: false)
-        }
     }
 
     private var topBar: some View {
@@ -393,153 +389,37 @@ struct LevelNode: View {
     }
 }
 
-private struct RoadmapAmbientBackdrop: View {
-    @Environment(\.colorScheme) private var colorScheme
-
-    var body: some View {
-        ZStack {
-            VStack {
-                Spacer()
-                RoadmapBackdropAlps()
-                    .fill(
-                        LinearGradient(
-                            colors: colorScheme == .dark
-                                ? [Theme.Colors.primary.opacity(0.14), Theme.Colors.darkSurface.opacity(0.18)]
-                                : [Theme.Colors.primary.opacity(0.08), Theme.Colors.accentTurquoise.opacity(0.05)],
-                            startPoint: .top,
-                            endPoint: .bottom
-                        )
-                    )
-                    .frame(height: 240)
-            }
-
-            GeometryReader { geo in
-                ForEach(0..<16, id: \.self) { index in
-                    Circle()
-                        .fill((colorScheme == .dark ? Color.white : Theme.Colors.primary).opacity(colorScheme == .dark ? 0.12 : 0.08))
-                        .frame(width: index.isMultiple(of: 3) ? 3 : 2, height: index.isMultiple(of: 3) ? 3 : 2)
-                        .position(
-                            x: geo.size.width * (0.08 + (Double(index % 8) * 0.11)),
-                            y: geo.size.height * (0.08 + (Double(index / 8) * 0.16))
-                        )
-                }
-            }
-        }
-        .allowsHitTesting(false)
-    }
-}
-
-private struct RoadmapBackdropAlps: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        let w = rect.width
-        let h = rect.height
-
-        path.move(to: CGPoint(x: 0, y: h))
-        path.addLine(to: CGPoint(x: 0, y: h * 0.76))
-        path.addLine(to: CGPoint(x: w * 0.12, y: h * 0.58))
-        path.addLine(to: CGPoint(x: w * 0.26, y: h * 0.72))
-        path.addLine(to: CGPoint(x: w * 0.42, y: h * 0.34))
-        path.addLine(to: CGPoint(x: w * 0.58, y: h * 0.66))
-        path.addLine(to: CGPoint(x: w * 0.73, y: h * 0.45))
-        path.addLine(to: CGPoint(x: w * 0.9, y: h * 0.78))
-        path.addLine(to: CGPoint(x: w, y: h * 0.7))
-        path.addLine(to: CGPoint(x: w, y: h))
-        path.closeSubpath()
-        return path
-    }
-}
-
-// MARK: - Next Action Row
-
-struct NextActionRow: View {
-    let icon: String
-    let title: String
-    let subtitle: String?
-    var isDone: Bool = false
-    let onTap: () -> Void
-    
-    var body: some View {
-        Button(action: onTap) {
-            HStack(spacing: 12) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(Color(.systemGray6))
-                        .frame(width: 44, height: 44)
-                    Image(systemName: icon)
-                        .foregroundColor(.accentColor)
-                }
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack {
-                        Text(title)
-                            .font(.subheadline.bold())
-                            .foregroundColor(.primary)
-                        if isDone {
-                            Image(systemName: "checkmark.seal.fill")
-                                .foregroundColor(.green)
-                                .font(.caption)
-                        }
-                    }
-                    if let subtitle = subtitle, !subtitle.isEmpty {
-                        Text(subtitle)
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                            .lineLimit(2)
-                    }
-                }
-                Spacer()
-                Image(systemName: "chevron.right")
-                    .foregroundColor(.secondary)
-            }
-            .padding(10)
-            .background(Color(.systemBackground))
-            .cornerRadius(12)
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 // MARK: - Level Detail Sheet
 
+/// One level: its tasks, each with a tick of its own, and the page the task leads to.
 struct LevelDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @EnvironmentObject private var appContainer: AppContainer
     
     let level: RoadmapLevel
-    let status: LevelStatus
-    let progress: Double
     let isPremium: Bool
-    let onSkip: () -> Void
+    @ObservedObject var roadmapService: RoadmapService
     
-    // Track completed tasks locally
-    @State private var completedTaskIds: Set<String> = []
+    @State private var destination: RoadmapDestination?
+    @State private var undo: PlanUndo?
     @State private var showPlusPaywall = false
-    @StateObject private var roadmapService = RoadmapService()
+    @State private var asksToSkip = false
+    /// The ticks live in storage; this redraws the list after one changes.
+    @State private var revision = 0
+
+    private var status: LevelStatus { roadmapService.status(for: level, isPremium: isPremium) }
+    private var book: RoadmapTaskBook { RoadmapTaskBook(app: appContainer) }
     
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    // Header
                     headerSection
-                    
-                    // Progress
-                    if status != .locked {
-                        progressSection
-                    }
-                    
-                    // Tasks - main actionable section
                     tasksSection
-                    
-                    // Description
                     descriptionSection
-                    
-                    // Tips
                     tipsSection
-                    
-                    // Actions
                     actionsSection
-                    
                     Spacer(minLength: 40)
                 }
                 .padding()
@@ -552,187 +432,139 @@ struct LevelDetailSheet: View {
                     Button("common.close".localized) { dismiss() }
                 }
             }
+            .planUndoBar($undo)
+            .journeyScreen(.alpine, darkness: 0.74)
+            .navigationDestination(item: $destination) { RoadmapDestinationView(destination: $0) }
+            // Also after coming back from a guide or a plan, which can finish a task by itself.
+            .onAppear {
+                roadmapService.apply(book, isPremium: isPremium)
+                revision += 1
+            }
         }
-        .journeyScreen(.alpine, darkness: 0.74)
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .fullScreenCover(isPresented: $showPlusPaywall) { SubscriptionView(source: .home) }
-        .onAppear {
-            loadCompletedTasks()
-            recalculateAndPersistLevelProgress()
+        .alert("roadmap.chrome.skip_level_title".localized, isPresented: $asksToSkip) {
+            Button("common.cancel".localized, role: .cancel) {}
+            Button("roadmap.chrome.skip".localized) {
+                if roadmapService.skipLevel(level.id, isPremium: isPremium) { dismiss() }
+            }
+        } message: {
+            Text("roadmap.chrome.skip_level_message".localized)
         }
     }
     
-    // MARK: - Tasks Section (Main Focus)
+    // MARK: - Tasks
+
     private var tasksSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        let _ = revision
+        let book = self.book
+        let openTasks = level.tasks.filter { !isLocked($0) }
+        let done = openTasks.filter { book.isDone($0, in: level) }.count
+        return VStack(alignment: .leading, spacing: 14) {
             HStack {
-                Text("📋 " + "roadmap.chrome.level_tasks".localized)
+                Text("roadmap.chrome.level_tasks".localized)
                     .font(.headline)
+                    .foregroundColor(JourneyVisual.primaryText)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
-                Text("\(completedTasksCount)/\(availableTasks.count)")
-                    .font(.subheadline)
-                    .foregroundColor(.secondary)
+                Text("\(done)/\(openTasks.count)")
+                    .font(.subheadline.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundColor(JourneyVisual.secondaryText)
             }
+            EditorialProgressBar(value: openTasks.isEmpty ? 0 : Double(done) / Double(openTasks.count))
+                .accessibilityHidden(true)
+            Text(hint)
+                .font(.caption)
+                .foregroundColor(JourneyVisual.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
             
-            // XP reward summary (derived from GamificationXP via LevelTask.effectiveXPReward)
-            HStack(spacing: 4) {
-                Image(systemName: "star.fill")
-                    .foregroundColor(.yellow)
-                    .font(.caption)
-                Text("roadmap.chrome.xp_for_level".localized(with: totalXPForLevel))
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-            }
-            
-            // Task cards
-            ForEach(availableTasks) { task in
+            ForEach(level.tasks) { task in
+                let target = book.destination(of: task, language: AppLanguage.current.rawValue)
                 TaskCard(
                     task: task,
-                    isCompleted: isTaskCompleted(task),
-                    isLocked: task.isPremiumOnly && !isPremium,
-                    onTap: {
-                        handleTaskTap(task)
-                    },
+                    isCompleted: book.isDone(task, in: level),
+                    isLocked: isLocked(task),
+                    opensPage: target != nil,
+                    onTick: { tick(task) },
+                    onOpen: { if let target { open(target, for: task) } else { tick(task) } },
                     onLockedTap: { showPlusPaywall = true }
                 )
             }
         }
         .padding()
-        .background(Color(.systemBackground))
-        .cornerRadius(16)
+        .roadmapPanel()
     }
-    
-    private var availableTasks: [LevelTask] {
-        level.tasks
+
+    /// What the ticks are for: the level is finished, the next one is open, or how much is missing.
+    private var hint: String {
+        if status == .completed { return "roadmap.level.finished".localized }
+        return level.id < roadmapService.levels.count ? "roadmap.level.hint".localized : "roadmap.level.hint.last".localized
     }
-    
-    private var completedTasksCount: Int {
-        availableTasks.filter { isTaskCompleted($0) }.count
-    }
-    
-    private var totalXPForLevel: Int {
-        availableTasks.reduce(0) { $0 + $1.effectiveXPReward }
-    }
-    
-    private func isTaskCompleted(_ task: LevelTask) -> Bool {
-        // Check based on task type
-        switch task.type {
-        case .checklist:
-            if let slug = task.targetId {
-                let info = checklistInfo(for: slug)
-                return info.total > 0 && info.completed >= info.total
-            }
-        case .guideCategory:
-            if let cat = task.targetId {
-                let info = guideCategoryInfo(for: cat)
-                return info.read > 0
-            }
-        case .guide:
-            if let guideId = task.targetId {
-                return appContainer.userStats.allReadGuideIds().contains(guideId)
-            }
-        case .action:
-            // Check UserDefaults for action completion
-            return UserDefaults.standard.bool(forKey: AccountScopedStorage.roadmapTaskCompletedKey(for: task.id))
+
+    private func isLocked(_ task: LevelTask) -> Bool { task.isPremiumOnly && !isPremium }
+
+    private func tick(_ task: LevelTask) {
+        let book = self.book
+        let isDone = !book.isDone(task, in: level)
+        write(isDone, for: task)
+        guard isDone else {
+            undo = nil
+            return
         }
-        return completedTaskIds.contains(task.id)
+        undo = PlanUndo(text: "plan.done.notice".localized(with: task.title.localized)) { write(false, for: task) }
+        Celebration.fire()
+        // Only the first tick is worth points; the plans and guides behind the other tasks bring their own.
+        if task.type == .action { EventBus.shared.emit(GamEvent(type: .roadmapStageCompleted, metadata: ["entityId": task.id])) }
+        appContainer.telemetry.retention(
+            .roadmapTaskCompleted,
+            source: "roadmap",
+            meta: ["task_id": task.id, "action_id": task.targetId ?? "", "level": String(level.id)]
+        )
     }
-    
-    private func handleTaskTap(_ task: LevelTask) {
-        dismiss()
+
+    private func write(_ isDone: Bool, for task: LevelTask) {
+        roadmapService.set(isDone, for: task, in: level, book: book, isPremium: isPremium)
+        revision += 1
+    }
+
+    private func open(_ target: RoadmapDestination, for task: LevelTask) {
         appContainer.telemetry.retention(
             .nextActionTapped,
             source: "roadmap",
             meta: ["task_id": task.id, "task_type": task.type.rawValue, "level": String(level.id)]
         )
-        
-        // Small delay to let sheet dismiss
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            switch task.type {
-            case .checklist:
-                NotificationCenter.default.post(name: .switchTab, object: 1) // Dovídnik (Checklists tab)
-            case .guideCategory, .guide:
-                NotificationCenter.default.post(name: .switchTab, object: 1) // Dovídnik (Guides tab)
-            case .action:
-                // Handle specific actions
-                handleAction(task.targetId ?? "")
+        switch target {
+        case .web(let url):
+            openURL(url)
+        case .places(let type):
+            MapDeepLinkRouter.pendingFilter = type
+            dismiss()
+            // The map comes up under the closing sheet.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                NotificationCenter.default.post(name: .switchTab, object: SwitchTabPayload(tab: 2))
             }
-        }
-    }
-    
-    private func handleAction(_ actionId: String) {
-        switch actionId {
-        case "map-gemeinde":
-            NotificationCenter.default.post(name: .switchTab, object: 2) // Map
-            markActionCompleted(actionId)
-        case "save-contacts", "setup-twint", "register-rav", "apply-jobs",
-             "compare-insurance", "check-pillar2", "setup-autopay", "learn-investing",
-             "download-sbb", "calculate-ga", "apply-kinderzulagen", "find-activities",
-             "language-exam", "civics-course", "join-verein", "volunteer", "vote",
-             "become-mentor", "share-story", "learn-phrases", "find-tandem":
-            markActionCompleted(actionId)
         default:
-            break
+            destination = target
         }
-    }
-
-    private func markActionCompleted(_ actionId: String) {
-        guard let task = availableTasks.first(where: { $0.targetId == actionId }) else { return }
-        UserDefaults.standard.set(true, forKey: AccountScopedStorage.roadmapTaskCompletedKey(for: task.id))
-        completedTaskIds.insert(task.id)
-        saveCompletedTasks()
-        Celebration.fire()
-        EventBus.shared.emit(GamEvent(type: .roadmapStageCompleted, metadata: ["entityId": task.id]))
-        appContainer.telemetry.retention(
-            .roadmapTaskCompleted,
-            source: "roadmap",
-            meta: ["task_id": task.id, "action_id": actionId, "level": String(level.id)]
-        )
-        recalculateAndPersistLevelProgress()
-    }
-    
-    private func loadCompletedTasks() {
-        // Load from UserDefaults
-        let key = AccountScopedStorage.namespaced("roadmap.level.\(level.id).completed_tasks")
-        if let saved = UserDefaults.standard.array(forKey: key) as? [String] {
-            completedTaskIds = Set(saved)
-        }
-    }
-
-    private func saveCompletedTasks() {
-        let key = AccountScopedStorage.namespaced("roadmap.level.\(level.id).completed_tasks")
-        UserDefaults.standard.set(Array(completedTaskIds), forKey: key)
-    }
-
-    private func recalculateAndPersistLevelProgress() {
-        let completed = Set(availableTasks.filter { isTaskCompleted($0) }.map(\.id))
-        completedTaskIds.formUnion(completed)
-        saveCompletedTasks()
-        let denominator = max(1, availableTasks.count)
-        let progress = Double(completedTaskIds.count) / Double(denominator)
-        roadmapService.updateProgress(for: level.id, progress: progress)
-        NotificationCenter.default.post(name: .roadmapProgressUpdated, object: nil)
     }
     
     // MARK: - Header
     private var headerSection: some View {
         HStack(spacing: 16) {
-            ZStack {
-                Circle()
-                    .fill(status.color.opacity(0.2))
-                    .frame(width: 80, height: 80)
-                
-                Image(systemName: level.iconName)
-                    .font(.system(size: 32))
-                    .foregroundColor(status.color)
-            }
+            Image(systemName: status == .completed ? "checkmark" : level.iconName)
+                .font(.system(size: 30, weight: .semibold))
+                .foregroundColor(.black)
+                .frame(width: 76, height: 76)
+                .background(JourneyVisual.lime, in: Circle())
+                .accessibilityHidden(true)
             
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
                     Text("roadmap.chrome.level_n".localized(with: level.id))
                         .font(.caption)
-                        .foregroundColor(.secondary)
+                        .foregroundColor(JourneyVisual.secondaryText)
                     
                     if Sales.isOpen, level.tasks.contains(where: { $0.isPremiumOnly }) {
                         Text("PLUS")
@@ -743,281 +575,156 @@ struct LevelDetailSheet: View {
                 
                 Text(level.subtitle.localized)
                     .font(.headline)
+                    .foregroundColor(JourneyVisual.primaryText)
                 
                 Text("roadmap.chrome.altitude".localized(with: level.altitude, level.estimatedDays.localized))
                     .font(.caption)
-                    .foregroundColor(.secondary)
+                    .foregroundColor(JourneyVisual.secondaryText)
             }
         }
-    }
-    
-    // MARK: - Helpers
-    private func slugify(_ text: String) -> String {
-        let lower = text.lowercased()
-        let allowed = lower.map { $0.isLetter || $0.isNumber ? $0 : "-" }
-        let joined = String(allowed)
-        let collapsed = joined.replacingOccurrences(of: "-+", with: "-", options: .regularExpression)
-        return collapsed.trimmingCharacters(in: CharacterSet(charactersIn: "-"))
-    }
-    
-    private func checklistInfo(for slug: String) -> (title: String, completed: Int, total: Int) {
-        let checklists = appContainer.contentService.getChecklistsForLocale(appContainer.currentLocale.identifier)
-
-        // 1) Exact or partial title slug match
-        if let cl = checklists.first(where: { slugify($0.title) == slug || slugify($0.title).contains(slug) }) {
-            let key = AccountScopedStorage.checklistCompletedKey(for: cl.id)
-            let saved = (UserDefaults.standard.array(forKey: key) as? [String]) ?? []
-            return (cl.title, saved.count, cl.steps.count)
-        }
-
-        // 2) Match by ChecklistCategory rawValue (e.g. "housing", "insurance", "work")
-        //    Prefer the user's locale (Ukrainian) first, then any available checklist
-        if let category = ChecklistCategory(rawValue: slug) {
-            let currentLang = AppLanguage.current.rawValue
-            let langTag = "lang:\(currentLang)"
-            // Try to find a checklist tagged for current language first
-            let candidates = checklists.filter { $0.category == category }
-            let cl = candidates.first(where: { $0.tags.contains(langTag) }) ?? candidates.first
-            if let cl {
-                let key = AccountScopedStorage.checklistCompletedKey(for: cl.id)
-                let saved = (UserDefaults.standard.array(forKey: key) as? [String]) ?? []
-                return (cl.title, saved.count, cl.steps.count)
-            }
-        }
-
-        return (slug, 0, 0)
-    }
-    
-    private func guideCategoryInfo(for raw: String) -> (localizedName: String, read: Int, total: Int) {
-        let cat = GuideCategory(rawValue: raw) ?? .documents
-        let guides = appContainer.contentService.getGuidesForLocale(appContainer.currentLocale.identifier)
-        let total = guides.filter { $0.category == cat }.count
-        let read = guides.filter { guide in
-            guide.category == cat && appContainer.userStats.allReadGuideIds().contains(guide.id.uuidString)
-        }.count
-        return (cat.localizedName, read, total)
-    }
-    
-    private var progressSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("roadmap.chrome.progress".localized)
-                    .font(.headline)
-                Spacer()
-                Text("\(Int(progress * 100))%")
-                    .font(.headline)
-                    .foregroundColor(status.color)
-            }
-            
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(Color(.systemGray5))
-                    
-                    RoundedRectangle(cornerRadius: 4)
-                        .fill(status.color)
-                        .frame(width: max(0, geo.size.width * progress))
-                }
-            }
-            .frame(height: 8)
-        }
-        .padding()
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
+        .accessibilityElement(children: .combine)
     }
     
     private var descriptionSection: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("roadmap.chrome.description".localized)
                 .font(.headline)
+                .foregroundColor(JourneyVisual.primaryText)
             
             Text(level.description.localized)
                 .font(.body)
-                .foregroundColor(.secondary)
+                .foregroundColor(JourneyVisual.secondaryText)
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
+        .roadmapPanel()
     }
     
     private var tipsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("💡 " + "roadmap.chrome.tips".localized)
+            Text("roadmap.chrome.tips".localized)
                 .font(.headline)
+                .foregroundColor(JourneyVisual.primaryText)
             
-            ForEach(level.tips, id: \.self) { tip in
+            ForEach(level.tips + level.premiumTips, id: \.self) { tip in
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "lightbulb.fill")
-                        .foregroundColor(.yellow)
+                        .foregroundColor(JourneyVisual.accentText)
                         .font(.caption)
+                        .accessibilityHidden(true)
                     Text(tip.localized)
                         .font(.subheadline)
-                }
-            }
-            
-            // TEMPORARY: show all tips without subscription labeling.
-            ForEach(level.premiumTips, id: \.self) { tip in
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "star.fill")
-                        .foregroundColor(.yellow)
-                        .font(.caption)
-                    Text(tip.localized)
-                        .font(.subheadline)
+                        .foregroundColor(JourneyVisual.primaryText)
                 }
             }
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(.systemBackground))
-        .cornerRadius(12)
+        .roadmapPanel()
     }
     
+    @ViewBuilder
     private var actionsSection: some View {
-        VStack(spacing: 12) {
-            if status == .locked {
-                Button {
-                    onSkip()
-                    dismiss()
-                } label: {
-                    Label("roadmap.chrome.skip_level".localized, systemImage: "forward.fill")
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.orange)
-                        .foregroundColor(JourneyVisual.primaryText)
-                        .cornerRadius(12)
-                }
-            } else if status == .inProgress {
-                Button {
-                    dismiss()
-                    NotificationCenter.default.post(name: .switchTab, object: 1)
-                } label: {
-                    Label("roadmap.chrome.go_directory".localized, systemImage: "book.fill")
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Color.blue)
-                        .foregroundColor(JourneyVisual.primaryText)
-                        .cornerRadius(12)
-                }
+        let canSkip = isPremium && level.id <= roadmapService.progress.currentLevel + 2
+        if canSkip, status == .inProgress || status == .available {
+            Button { asksToSkip = true } label: {
+                Label("roadmap.chrome.skip_level".localized, systemImage: "forward.fill")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(JourneyVisual.primaryText)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                    .background(Theme.Colors.card, in: Capsule())
+                    .overlay(Capsule().stroke(JourneyVisual.softBorder, lineWidth: 1))
             }
+            .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .light))
+            .accessibilityIdentifier("roadmap.skip")
         }
     }
 }
 
+private extension View {
+    func roadmapPanel() -> some View {
+        background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
+    }
+}
+
 // MARK: - Task Card
+
+/// The circle ticks the task and takes the tick back; the rest of the row opens the page it is about.
 struct TaskCard: View {
     let task: LevelTask
     let isCompleted: Bool
     let isLocked: Bool
-    let onTap: () -> Void
+    let opensPage: Bool
+    let onTick: () -> Void
+    let onOpen: () -> Void
     /// A Plus task for someone without Plus: show what unlocks it instead of a dead button.
-    var onLockedTap: (() -> Void)? = nil
+    let onLockedTap: () -> Void
     
     var body: some View {
-        Button(action: {
-            if !isLocked {
-                onTap()
-            } else {
-                onLockedTap?()
+        HStack(alignment: .center, spacing: 6) {
+            Button(action: isLocked ? onLockedTap : onTick) {
+                Image(systemName: isLocked ? "lock.fill" : (isCompleted ? "checkmark.circle.fill" : "circle"))
+                    .font(.system(size: isLocked ? 16 : 25, weight: .semibold))
+                    .foregroundStyle(isCompleted ? Color.black : JourneyVisual.secondaryText, isCompleted ? JourneyVisual.lime : JourneyVisual.secondaryText)
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
-        }) {
-            HStack(spacing: 12) {
-                // Status indicator
-                ZStack {
-                    RoundedRectangle(cornerRadius: 10)
-                        .fill(backgroundColor)
-                        .frame(width: 44, height: 44)
-                    
-                    if isCompleted {
-                        Image(systemName: "checkmark.circle.fill")
-                            .foregroundColor(.green)
-                            .font(.title3)
-                    } else if isLocked {
-                        Image(systemName: "lock.fill")
-                            .foregroundColor(.gray)
-                    } else {
-                        Image(systemName: task.iconName)
-                            .foregroundColor(iconColor)
-                    }
-                }
-                
-                // Task info
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(task.title.localized)
-                            .font(.subheadline.bold())
-                            .foregroundColor(isLocked ? .secondary : .primary)
-                            .strikethrough(isCompleted, color: .green)
-                            .lineLimit(2)
+            .buttonStyle(.plain)
+            .accessibilityLabel((isCompleted ? "roadmap.task.untick" : "roadmap.task.tick").localized(with: task.title.localized))
+            .accessibilityIdentifier("roadmap.task.\(task.id).tick")
+
+            Button(action: isLocked ? onLockedTap : onOpen) {
+                HStack(spacing: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(task.title.localized)
+                                .font(.subheadline.bold())
+                                .foregroundColor(isLocked || isCompleted ? JourneyVisual.secondaryText : JourneyVisual.primaryText)
+                                .strikethrough(isCompleted, color: JourneyVisual.secondaryText)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                            
+                            if Sales.isOpen, task.isPremiumOnly {
+                                Image(systemName: "star.fill")
+                                    .font(.caption2)
+                                    .foregroundColor(JourneyVisual.accentStrong)
+                            }
+                        }
                         
-                        if Sales.isOpen, task.isPremiumOnly {
-                            Image(systemName: "star.fill")
-                                .font(.caption2)
-                                .foregroundColor(JourneyVisual.accentStrong)
+                        Text(task.description.localized)
+                            .font(.caption)
+                            .foregroundColor(JourneyVisual.secondaryText)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    
+                    Spacer(minLength: 4)
+                    
+                    VStack(alignment: .trailing, spacing: 4) {
+                        Text("+\(task.effectiveXPReward) XP")
+                            .font(.caption2.bold())
+                            .foregroundColor(JourneyVisual.secondaryText)
+                        if opensPage && !isLocked {
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.bold))
+                                .foregroundColor(JourneyVisual.secondaryText)
                         }
                     }
-                    
-                    Text(task.description.localized)
-                        .font(.caption)
-                        .foregroundColor(.secondary)
-                        .lineLimit(2)
                 }
-                
-                Spacer()
-                
-                // XP reward (uses LevelTask.effectiveXPReward so it matches global GamificationXP)
-                VStack(alignment: .trailing, spacing: 2) {
-                    HStack(spacing: 2) {
-                        Text("+\(task.effectiveXPReward)")
-                            .font(.caption.bold())
-                            .foregroundColor(isCompleted ? .green : .orange)
-                        Text("XP")
-                            .font(.caption2)
-                            .foregroundColor(.secondary)
-                    }
-                    
-                    if !isLocked && !isCompleted {
-                        Image(systemName: "chevron.right")
-                            .font(.caption)
-                            .foregroundColor(.secondary)
-                    }
-                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            .padding(12)
-            .background(
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(Color(.secondarySystemBackground))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(isCompleted ? Color.green.opacity(0.3) : Color.clear, lineWidth: 1)
-                    )
-            )
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("roadmap.task.\(task.id)")
         }
-        .buttonStyle(.plain)
-        .disabled(isLocked)
+        .padding(.vertical, 10)
+        .padding(.leading, 4)
+        .padding(.trailing, 12)
+        .background(JourneyVisual.softSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         .opacity(isLocked ? 0.6 : 1)
-    }
-    
-    private var backgroundColor: Color {
-        if isCompleted {
-            return Color.green.opacity(0.15)
-        } else if isLocked {
-            return Color(.systemGray5)
-        } else {
-            return taskTypeColor.opacity(0.15)
-        }
-    }
-    
-    private var iconColor: Color {
-        taskTypeColor
-    }
-    
-    private var taskTypeColor: Color {
-        switch task.type {
-        case .checklist: return .green
-        case .guideCategory, .guide: return .blue
-        case .action: return .orange
-        }
     }
 }
 

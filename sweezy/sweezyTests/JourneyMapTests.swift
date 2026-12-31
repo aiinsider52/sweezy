@@ -204,6 +204,18 @@ struct MapFilterTests {
         #expect(model.highlightCount == 0)
     }
 
+    @Test func theNextVisitTakesWhatWasMadeBefore() async {
+        let places = [place("Bibliothek", .library, at: zurich)]
+        let first = MapScreenModel()
+        await first.load(places, country: "CH")
+        #expect(first.cities.map(\.count) == [1])
+        let next = MapScreenModel()
+        #expect(next.showKept(places, country: "CH"))
+        #expect(next.cities.map(\.count) == [1])
+        #expect(!next.showKept(places, country: "DE"), "another country is made anew")
+        #expect(!next.showKept(places + [place("Kiosk", .cafe, at: zurich)], country: "CH"), "and so is another list")
+    }
+
     @Test func distanceComesOnlyWithAPosition() {
         let model = model()
         #expect(model.distance(to: zurich) == nil)

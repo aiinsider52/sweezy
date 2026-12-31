@@ -26,6 +26,7 @@ enum AuthSessionBootstrapper {
         try KeychainStore.save(tokens.access_token, for: "access_token")
         try KeychainStore.save(tokens.refresh_token, for: "refresh_token")
         try KeychainStore.save(tokens.user_id, for: "user_id")
+        appContainer.openAccountProfile()
 
         #if DEBUG
         if !UserDefaults.standard.bool(forKey: "didSyncToBackend") {
@@ -53,8 +54,8 @@ enum AuthSessionBootstrapper {
             lockManager.isRegistered = true
         }
 
+        // Only the points: they are not kept per account. The statistics are, and a reset would empty those of this account.
         if previousEmail != trimmedEmail {
-            appContainer.userStats.reset()
             appContainer.gamification.resetForNewUser()
         }
 

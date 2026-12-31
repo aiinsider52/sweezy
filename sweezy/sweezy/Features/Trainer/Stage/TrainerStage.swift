@@ -74,7 +74,7 @@ struct TrainerStage: View {
         ZStack(alignment: .topLeading) {
             Group {
                 if art.isPhoto {
-                    Image(art.room).resizable().scaledToFill().frame(width: width, height: layout.height, alignment: .top).clipped()
+                    Image(art.room).resizable().scaledToFill().frame(width: width, height: layout.height, alignment: .top).cropped()
                 } else {
                     TrainerRoom(name: art.room, light: light, size: CGSize(width: width, height: layout.height), isRunning: steams)
                 }

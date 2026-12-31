@@ -187,6 +187,22 @@ struct BusinessModeTests {
         #expect(store.isBusiness == false)
     }
 
+    /// The next account on this phone sees nothing of the business before it.
+    @Test func anotherAccountSeesNothingOfTheLastOne() {
+        let store = BusinessModeStore()
+        defer { store.follow(account: nil) }
+        store.follow(account: "test-\(UUID().uuidString)")
+        var settings = BusinessAISettings.empty
+        settings.aiBusinessFacts = "Only for the owner"
+        store.model.aiSettings = settings
+        store.model.error = "x"
+        store.growth.error = "x"
+        store.follow(account: "test-\(UUID().uuidString)")
+        #expect(store.model.aiSettings == .empty)
+        #expect(store.model.error == nil && store.growth.error == nil)
+        #expect(store.model.team.isEmpty && store.model.documents.isEmpty && store.growth.plan == nil)
+    }
+
     /// Every trade has a building of its own, in all three states.
     @Test func everyTradeHasItsShop() {
         let looks = BusinessCategory.allCases.map(BusinessShopLook.init)

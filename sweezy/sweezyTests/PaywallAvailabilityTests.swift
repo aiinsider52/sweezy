@@ -42,6 +42,25 @@ struct PaywallAvailabilityTests {
         #expect(!manager.isLoading, "the button can be used again")
     }
 
+    /// Plans are not on sale yet, and Home asks each time it appears.
+    /// With somebody signed in, a server that does not answer is asked again too, so the count would say nothing.
+    @Test(.enabled(if: KeychainStore.get("access_token") == nil))
+    func anEmptyAnswerIsRememberedButAnErrorIsNot() async {
+        var requests = 0
+        var isOffline = true
+        let manager = SubscriptionManager(fetchProducts: { _ in
+            requests += 1
+            if isOffline { throw URLError(.notConnectedToInternet) }
+            return []
+        })
+        await manager.load()
+        isOffline = false
+        await manager.load()
+        #expect(requests == 2, "an error is no answer")
+        await manager.load()
+        #expect(requests == 2, "an empty list is one")
+    }
+
     @Test func buyingWithoutAProductSaysWhy() async {
         let manager = SubscriptionManager(fetchProducts: { _ in [] })
         #expect(await manager.purchase(productID: SubscriptionManager.ProductID.yearly) == false)

@@ -11,26 +11,47 @@ import SwiftUI
 final class ExpertsDirectoryViewModel: ObservableObject {
     @Published var experts: [ServiceListing] = []
     @Published var isLoading = false
-    @Published var error: String?
+    @Published var failed = false
 
     @Published var specialty: ExpertSpecialty?
     @Published var language: String?
     @Published var canton: String?
 
+    private var request: Task<Void, Never>?
+
+    /// The last filter tapped wins: a slower answer to an earlier tap is dropped.
     func reload() async {
+        request?.cancel()
+        let task = Task { await load() }
+        request = task
+        await task.value
+    }
+
+    func choose(_ specialty: ExpertSpecialty?) {
+        self.specialty = specialty
+        // The old list does not answer the new filter.
+        experts = []
+        failed = false
         isLoading = true
-        defer { isLoading = false }
+        Task { await reload() }
+    }
+
+    private func load() async {
+        isLoading = true
         do {
             let result = try await APIClient.fetchExperts(
                 specialty: specialty?.rawValue,
                 language: language,
                 canton: canton
             )
-            self.experts = result
-            self.error = nil
+            guard !Task.isCancelled else { return }
+            experts = result
+            failed = false
         } catch {
-            self.error = "\(error)"
+            guard !Task.isCancelled else { return }
+            failed = true
         }
+        isLoading = false
     }
 }
 
@@ -49,6 +70,14 @@ struct ExpertsDirectoryView: View {
 
                 if vm.isLoading && vm.experts.isEmpty {
                     ProgressView().frame(maxWidth: .infinity).padding()
+                } else if vm.failed && vm.experts.isEmpty {
+                    MascotEmptyState(
+                        title: "experts.error.title".localized,
+                        subtitle: "experts.error.text".localized,
+                        actionTitle: "common.retry".localized,
+                        actionIdentifier: "experts.retry"
+                    ) { Task { await vm.reload() } }
+                    .padding(.horizontal, Theme.Spacing.md)
                 } else if vm.experts.isEmpty {
                     Text("experts.empty".localized)
                         .foregroundColor(Theme.Colors.textSecondary)
@@ -73,7 +102,8 @@ struct ExpertsDirectoryView: View {
         .background(Color.clear)
         .navigationTitle("experts.section.title".localized)
         .navigationBarTitleDisplayMode(.inline)
-        .task { await vm.reload() }
+        .task { if vm.experts.isEmpty { await vm.reload() } }
+        .refreshable { await vm.reload() }
         .journeyScreen(.market, darkness: 0.7)
     }
 
@@ -81,13 +111,11 @@ struct ExpertsDirectoryView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Theme.Spacing.sm) {
                 pill(label: "common.all".localized, isOn: vm.specialty == nil) {
-                    vm.specialty = nil
-                    Task { await vm.reload() }
+                    vm.choose(nil)
                 }
                 ForEach(ExpertSpecialty.allCases) { spec in
                     pill(label: "\(spec.emoji) \(spec.localizedName)", isOn: vm.specialty == spec) {
-                        vm.specialty = (vm.specialty == spec) ? nil : spec
-                        Task { await vm.reload() }
+                        vm.choose(vm.specialty == spec ? nil : spec)
                     }
                 }
             }
@@ -405,6 +433,7 @@ struct AskExpertView: View {
     @MainActor
     private func submit() async {
         isSubmitting = true
+        errorMessage = nil
         defer { isSubmitting = false }
         let lang = appContainer.userProfile?.preferredLanguage
         do {
@@ -428,7 +457,7 @@ struct AskExpertView: View {
             try? await Task.sleep(nanoseconds: 800_000_000)
             dismiss()
         } catch {
-            errorMessage = "\(error)"
+            errorMessage = "experts.qa.failed".localized
         }
     }
 }

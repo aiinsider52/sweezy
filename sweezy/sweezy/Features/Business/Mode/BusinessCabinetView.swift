@@ -33,6 +33,11 @@ struct BusinessCabinetView: View {
         }
         .businessEditor($editor)
         .navigationDestination(item: $opened) { BusinessListPage(page: $0) }
+        .onChange(of: store.openPage, initial: true) { _, page in
+            guard let page else { return }
+            opened = page
+            store.openPage = nil
+        }
     }
 
     /// What needs a bigger plan is only listed when there is a way to get one.
@@ -128,6 +133,7 @@ struct BusinessListPage: View {
     @EnvironmentObject private var store: BusinessModeStore
     @Environment(\.dismiss) private var dismiss
     @State private var editor: BusinessEditor?
+    @State private var card: BusinessClientLink?
     @State private var deleting: (id: String, title: String)?
     @State private var showsPublicPage = false
 
@@ -142,7 +148,7 @@ struct BusinessListPage: View {
     private var addForm: BusinessEditor? {
         switch page {
         case .services: return .service()
-        case .clients: return .client
+        case .clients: return .client()
         case .replies: return .quickReply
         case .documents: return .document
         case .team: return .team
@@ -203,6 +209,7 @@ struct BusinessListPage: View {
         .toolbar(.hidden, for: .navigationBar)
         .interactiveSwipeBackEnabled()
         .businessEditor($editor)
+        .navigationDestination(item: $card) { BusinessClientCard(clientID: $0.id) }
         .fullScreenCover(isPresented: $showsPublicPage) { BusinessClientPage() }
         .confirmationDialog(deleting?.title ?? "", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("common.delete".localized, role: .destructive) { if let id = deleting?.id { remove(id) } }
@@ -225,7 +232,7 @@ struct BusinessListPage: View {
                 (item.title, [BusinessText.duration(item.durationMinutes), BusinessText.price(item)].filter { !$0.isEmpty }.joined(separator: ", "))
             }
         case .clients:
-            rows(store.model.clients, id: \.id, canDelete: false) { item in
+            rows(store.model.clients, id: \.id, canDelete: false, openIcon: "chevron.right", open: { card = BusinessClientLink(id: $0.id) }) { item in
                 (item.displayName, item.bookingCount > 0 ? BusinessText.plural("bm.clients.bookings", item.bookingCount) : (item.phone ?? item.email ?? ""))
             }
         case .replies: rows(store.model.quickReplies, id: \.id) { ($0.title, BusinessReplyTemplate.shown($0.body)) }
@@ -242,7 +249,7 @@ struct BusinessListPage: View {
         }
     }
 
-    @ViewBuilder private func rows<Item>(_ items: [Item], id: KeyPath<Item, String>, canDelete: Bool = true, open: ((Item) -> Void)? = nil, text: @escaping (Item) -> (title: String, note: String)) -> some View {
+    @ViewBuilder private func rows<Item>(_ items: [Item], id: KeyPath<Item, String>, canDelete: Bool = true, openIcon: String = "pencil", open: ((Item) -> Void)? = nil, text: @escaping (Item) -> (title: String, note: String)) -> some View {
         if items.isEmpty {
             VStack(alignment: .leading, spacing: 20) {
                 Text("bm.list.empty.\(page.rawValue)".localized).font(.system(size: 17)).foregroundStyle(JourneyVisual.secondaryText).fixedSize(horizontal: false, vertical: true)
@@ -263,7 +270,7 @@ struct BusinessListPage: View {
                                 }
                                 .multilineTextAlignment(.leading)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                                if open != nil { Image(systemName: "pencil").font(.system(size: 16, weight: .semibold)).foregroundStyle(JourneyVisual.secondaryText) }
+                                if open != nil { Image(systemName: openIcon).font(.system(size: 16, weight: .semibold)).foregroundStyle(JourneyVisual.secondaryText) }
                             }
                             .contentShape(Rectangle())
                         }

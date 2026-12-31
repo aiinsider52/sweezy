@@ -5,6 +5,7 @@
 //  Created by Vladyslav Katash on 14.10.2025.
 //
 
+import Combine
 import SwiftUI
 
 struct TemplatesView: View {
@@ -15,6 +16,7 @@ struct TemplatesView: View {
     private let initialTemplateIDs: Set<String>
     @State private var selectedCategory: TemplateCategory?
     @State private var searchText: String = ""
+    @State private var contentRevision = 0
 
     init(initialTemplateIDs: [String] = []) {
         self.initialTemplateIDs = Set(initialTemplateIDs.map { $0.lowercased() })
@@ -70,7 +72,20 @@ struct TemplatesView: View {
                 await appContainer.contentService.refreshContent()
             }
         }
+        // The letters can arrive while this page is open.
+        .onReceive(catalogChanges) { _ in contentRevision &+= 1 }
         .featureOnboarding(.templates)
+    }
+
+    private var catalogChanges: AnyPublisher<Void, Never> {
+        guard let service = appContainer.contentService as? ContentService else {
+            return Empty().eraseToAnyPublisher()
+        }
+        // dropFirst: @Published replays its current value on subscribe.
+        return service.$templates.dropFirst().map { _ in () }
+            .merge(with: service.$isLoading.removeDuplicates().dropFirst().map { _ in () })
+            .receive(on: DispatchQueue.main)
+            .eraseToAnyPublisher()
     }
     
     // MARK: - Header Section
@@ -165,8 +180,9 @@ struct TemplatesView: View {
     
     // MARK: - Content Section
     private var contentSection: some View {
-        Group {
-            if appContainer.contentService.isLoading {
+        let _ = contentRevision
+        return Group {
+            if appContainer.contentService.isLoading, appContainer.contentService.templates.isEmpty {
                 loadingView
             } else if filteredTemplates.isEmpty {
                 emptyStateView

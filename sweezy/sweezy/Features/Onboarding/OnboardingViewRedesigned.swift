@@ -336,7 +336,13 @@ struct OnboardingViewRedesigned: View {
             profile.residenceStatusCode = selectedResidenceStatusCode
             profile.canton = selectedCanton
             profile.permitType = selectedPermitType
-            profile.arrivalDate = resolvedArrivalDate
+            // The question is about the month only; a day chosen in the profile stays.
+            if let arrival = resolvedArrivalDate, let known = profile.arrivalDate,
+               Calendar.current.isDate(known, equalTo: arrival, toGranularity: .month) {
+                profile.arrivalDate = known
+            } else {
+                profile.arrivalDate = resolvedArrivalDate
+            }
         }
         
         if !skippedFamilyStep {

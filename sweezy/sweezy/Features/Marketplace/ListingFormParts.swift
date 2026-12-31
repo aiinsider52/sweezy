@@ -27,6 +27,13 @@ struct ListingPhoto: Identifiable, Equatable {
         self.picked = picked
     }
 
+    /// A photo of a form that was put aside.
+    init(id: String, path: String?, picked: Picked?) {
+        self.id = id
+        self.path = path
+        self.picked = picked
+    }
+
     static func == (lhs: ListingPhoto, rhs: ListingPhoto) -> Bool { lhs.id == rhs.id }
 
     /// Uploads what the server does not have yet. A second try goes on where the first one stopped.
@@ -61,6 +68,8 @@ struct ListingPhoto: Identifiable, Equatable {
 struct ListingPhotosRow: View {
     @Binding var photos: [ListingPhoto]
     @State private var selection: [PhotosPickerItem] = []
+    /// Some picture of the last choice could not be read.
+    @State private var failed = false
 
     private static let side: CGFloat = 76
     private var room: Int { max(0, ListingDraft.Limit.photos - photos.count) }
@@ -95,6 +104,14 @@ struct ListingPhotosRow: View {
                 .padding(.horizontal, 1)
             }
             .scrollClipDisabled()
+
+            if failed {
+                Label("chat.photo.unreadable".localized, systemImage: "exclamationmark.circle.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(Theme.Colors.error)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 4)
+            }
 
             if photos.count > 1 {
                 Text("marketplace.photo_make_cover_hint".localized)
@@ -132,7 +149,7 @@ struct ListingPhotosRow: View {
         } label: {
             ListingPhotoImage(photo: photo, size: .thumbnail) { JourneyVisual.softSurface }
                 .frame(width: Self.side, height: Self.side)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .cropped(to: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 .overlay(alignment: .bottomLeading) {
                     if isCover {
                         Text("marketplace.photo_cover".localized)
@@ -167,9 +184,13 @@ struct ListingPhotosRow: View {
     private func add(_ items: [PhotosPickerItem]) async {
         guard !items.isEmpty else { return }
         selection = []
+        failed = false
         for item in items.prefix(room) {
-            guard let data = try? await item.loadTransferable(type: Data.self),
-                  let picked = await ListingPhoto.prepare(data), room > 0 else { continue }
+            guard let data = try? await item.loadTransferable(type: Data.self), let picked = await ListingPhoto.prepare(data) else {
+                failed = true
+                continue
+            }
+            guard room > 0 else { break }
             withAnimation(.easeOut(duration: 0.2)) { photos.append(ListingPhoto(picked: picked)) }
         }
     }

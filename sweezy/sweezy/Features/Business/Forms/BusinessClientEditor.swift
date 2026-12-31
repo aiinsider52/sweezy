@@ -16,8 +16,34 @@ struct BusinessClientDraft: Equatable {
     var language: String?
     var notes = ""
 
+    /// Notes from the web cabinet can be longer than what this form lets one type.
+    var notesLimit = Limit.notes
+    /// A number that was saved in some other shape stays as it is until somebody changes it.
+    private var saved: (phone: PhoneNumber, text: String?)?
+
+    init(name: String = "", phone: PhoneNumber, email: String = "", language: String? = nil, notes: String = "") {
+        self.name = name
+        self.phone = phone
+        self.email = email
+        self.language = language
+        self.notes = notes
+    }
+
+    init(_ client: BusinessClientItem, home: String) {
+        let phone = PhoneNumber(client.phone, home: home)
+        self.init(name: client.displayName, phone: phone, email: client.email ?? "", language: client.language, notes: client.notes)
+        notesLimit = max(Limit.notes, client.notes.count)
+        saved = (phone, client.phone)
+    }
+
+    static func == (one: Self, other: Self) -> Bool {
+        (one.name, one.email, one.language, one.notes) == (other.name, other.email, other.language, other.notes) && one.phone == other.phone
+    }
+
+    private var isPhoneUntouched: Bool { saved?.phone == phone }
+
     /// Something that is typed has to be right; nothing at all is fine.
-    var isPhoneRight: Bool { phone.isEmpty || phone.isValid }
+    var isPhoneRight: Bool { phone.isEmpty || phone.isValid || isPhoneUntouched }
     var isEmailRight: Bool { email.trimmed.isEmpty || Self.isEmail(email) }
 
     static func isEmail(_ text: String) -> Bool {
@@ -27,19 +53,31 @@ struct BusinessClientDraft: Equatable {
     var payload: BusinessClientPayload {
         BusinessClientPayload(displayName: name.trimmed, email: email.nilIfBlank, phone: phone.line, language: language, notes: notes.trimmed)
     }
+
+    var changes: BusinessClientChanges {
+        BusinessClientChanges(displayName: name.trimmed, email: email.nilIfBlank, phone: isPhoneUntouched ? saved?.text : phone.line, language: language, notes: notes.trimmed)
+    }
 }
 
 /// Form for a customer of the business: their card.
 struct BusinessClientEditor: View {
     @ObservedObject var model: BusinessProViewModel
 
+    private let editing: BusinessClientItem?
+    private let update: (BusinessClientItem, BusinessClientChanges) async -> String?
     private let start: BusinessClientDraft
     @State private var draft: BusinessClientDraft
     @FocusState private var focused: BusinessClientField?
 
-    init(model: BusinessProViewModel) {
+    init(
+        model: BusinessProViewModel, editing: BusinessClientItem? = nil,
+        update: @escaping (BusinessClientItem, BusinessClientChanges) async -> String? = { _, _ in nil }
+    ) {
         self.model = model
-        start = BusinessClientDraft(phone: PhoneNumber(nil, home: model.profile?.countryCode ?? APIClient.countryCode))
+        self.editing = editing
+        self.update = update
+        let home = model.profile?.countryCode ?? APIClient.countryCode
+        start = editing.map { BusinessClientDraft($0, home: home) } ?? BusinessClientDraft(phone: PhoneNumber(nil, home: home))
         _draft = State(initialValue: start)
     }
 
@@ -54,15 +92,19 @@ struct BusinessClientEditor: View {
 
     var body: some View {
         BusinessForm(
-            title: "business.client.title".localized,
+            title: (editing == nil ? "business.client.title" : "bm.client.edit").localized,
             identifier: "business.client",
             steps: steps,
-            submit: "business.client.submit".localized,
-            done: "business.form.added".localized,
+            submit: (editing == nil ? "business.client.submit" : "common.save").localized,
+            done: (editing == nil ? "business.form.added" : "business.form.saved").localized,
             isChanged: draft != start,
+            isIdle: editing != nil && draft == start,
             onTicket: .name,
             focused: $focused,
-            save: { await model.problem { await model.addClient(draft.payload) } }
+            save: {
+                if let editing { return await update(editing, draft.changes) }
+                return await model.problem { await model.addClient(draft.payload) }
+            }
         ) { form in
             ticket(form)
         } sections: { _ in
@@ -74,9 +116,10 @@ struct BusinessClientEditor: View {
             }
             PostingSection("business.form.notes".localized, done: !draft.notes.trimmed.isEmpty, optional: true) {
                 PostingAboutEditor(
-                    prompt: "business.client.notes".localized, text: $draft.notes, shortest: 0, limit: BusinessClientDraft.Limit.notes,
+                    prompt: "business.client.notes".localized, text: $draft.notes, shortest: 0, limit: draft.notesLimit,
                     focused: $focused, field: .notes, identifier: "business.client.notes"
                 )
+                BusinessFormNote(text: "bm.client.notes.hint".localized).padding(.horizontal, 14).padding(.bottom, 12)
             }
         }
         .onChange(of: focused) { old, _ in if old == .phone { draft.phone.tidy() } }

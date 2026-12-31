@@ -395,7 +395,7 @@ struct SwissDiscoveryView: View {
                     .resizable()
                     .scaledToFill()
                     .frame(width: 36, height: 36)
-                    .clipShape(Circle())
+                    .cropped(to: Circle())
                     .overlay(Circle().stroke(JourneyVisual.pageBackground, lineWidth: 2.5))
             }
         }
@@ -609,7 +609,7 @@ private struct SwissDiscoveryMapView: View {
                         HStack(spacing: 12) {
                             BundledPicture(name: selectedPlace.imageName, size: .thumbnail)
                                 .frame(width: 72, height: 72)
-                                .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+                                .cropped(to: RoundedRectangle(cornerRadius: 17, style: .continuous))
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(selectedPlace.title)
                                     .font(.system(size: 16, weight: .bold, design: .default))
@@ -700,7 +700,7 @@ private struct SwissDiscoveryHeroCarousel: View {
                     .resizable()
                     .scaledToFill()
                     .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-                    .clipped()
+                    .cropped()
             }
             .frame(width: width, height: height)
             .allowsHitTesting(false)
@@ -911,7 +911,7 @@ private struct SwissDiscoveryMoodTile: View {
                     }
                     .padding(11)
                 }
-                .clipShape(shape)
+                .cropped(to: shape)
                 .overlay(shape.stroke(selected ? JourneyVisual.lime : Color.white.opacity(0.2), lineWidth: selected ? 3 : 1))
                 .overlay(alignment: .topTrailing) {
                     if selected {
@@ -1004,7 +1004,7 @@ private struct SwissDiscoveryWideCard: View {
                 .overlay(alignment: .topLeading) {
                     SwissDiscoveryNumberBadge(number: number).padding(14)
                 }
-                .clipShape(shape)
+                .cropped(to: shape)
                 .overlay(shape.stroke(Color.white.opacity(0.28), lineWidth: 1))
                 .contentShape(shape)
         }
@@ -1076,7 +1076,7 @@ private struct SwissDiscoveryEditorialCard: View {
                     }
                     .padding(12)
                 }
-                .clipShape(shape)
+                .cropped(to: shape)
                 .overlay(shape.stroke(Color.white.opacity(0.28), lineWidth: 1))
                 .contentShape(shape)
         }
@@ -1116,6 +1116,48 @@ private struct SwissDiscoverySaveButton: View {
     }
 }
 
+private struct SavedMapPicture: Identifiable {
+    let id = UUID()
+    let image: UIImage
+}
+
+/// The saved picture of the map, large enough to read the names of villages; it moves sideways under the finger.
+private struct SavedMapView: View {
+    let title: String
+    let image: UIImage
+    let remove: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            GeometryReader { geometry in
+                ScrollView([.horizontal, .vertical], showsIndicators: false) {
+                    Image(uiImage: image)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(height: max(geometry.size.height, geometry.size.width * image.size.height / max(image.size.width, 1)))
+                        .accessibilityLabel(title)
+                }
+                .defaultScrollAnchor(.center)
+            }
+            .ignoresSafeArea(edges: .bottom)
+            .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button(role: .destructive) {
+                        remove()
+                        dismiss()
+                    } label: { Image(systemName: "trash") }
+                    .accessibilityLabel("deadline.delete".localized)
+                }
+                ToolbarItem(placement: .topBarTrailing) { Button("common.close".localized) { dismiss() } }
+            }
+        }
+        .tint(JourneyVisual.primaryText)
+    }
+}
+
 struct SwissDiscoveryDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var appContainer: AppContainer
@@ -1138,6 +1180,8 @@ struct SwissDiscoveryDetailView: View {
     @State private var reviewLoadError: String?
     @State private var offlineNotice: String?
     @State private var downloadingOffline = false
+    @State private var savedMap: SavedMapPicture?
+    @ObservedObject private var network = GlobalNetworkMonitor.shared
     @StateObject private var offlineCache = OfflineMapCacheService()
     @StateObject private var subscription = SubscriptionManager.shared
     @State private var showPaywall = false
@@ -1243,7 +1287,12 @@ struct SwissDiscoveryDetailView: View {
             )
         }
         .fullScreenCover(isPresented: $showPaywall) { SubscriptionView(source: .discovery) }
-        .alert("Offline route", isPresented: Binding(get: { offlineNotice != nil }, set: { if !$0 { offlineNotice = nil } })) { Button("OK") {} } message: { Text(offlineNotice ?? "") }
+        .alert("swiss.discovery.offline.title".localized, isPresented: Binding(get: { offlineNotice != nil }, set: { if !$0 { offlineNotice = nil } })) {
+            Button("common.ok".localized) {}
+        } message: { Text(offlineNotice ?? "") }
+        .sheet(item: $savedMap) { map in
+            SavedMapView(title: place.title, image: map.image) { offlineCache.removeSnapshot(for: place.id) }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("swiss.discovery.detail.\(place.id)")
     }
@@ -1315,7 +1364,7 @@ struct SwissDiscoveryDetailView: View {
                             .resizable()
                             .scaledToFill()
                             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
-                            .clipped()
+                            .cropped()
                     }
                     .frame(width: width, height: height)
                     .tag(index)
@@ -1543,19 +1592,26 @@ struct SwissDiscoveryDetailView: View {
         }
     }
 
-    /// A still map with the pin; the route button opens it in Maps.
+    /// A still map with the pin; the route button opens it in Maps. Without internet, the saved picture takes its place.
     private var whereMap: some View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-        return Map(
-            initialPosition: .region(MKCoordinateRegion(center: place.coordinate, span: MKCoordinateSpan(latitudeDelta: 0.6, longitudeDelta: 0.6))),
-            interactionModes: []
-        ) {
-            Marker(place.title, systemImage: "mappin", coordinate: place.coordinate)
-                .tint(JourneyVisual.black)
+        let saved = network.isOnline ? nil : offlineCache.loadSnapshot(for: place.id)
+        return Group {
+            if let saved {
+                Color.clear.overlay { Image(uiImage: saved).resizable().scaledToFill() }
+            } else {
+                Map(
+                    initialPosition: .region(MKCoordinateRegion(center: place.coordinate, span: MKCoordinateSpan(latitudeDelta: 0.6, longitudeDelta: 0.6))),
+                    interactionModes: []
+                ) {
+                    Marker(place.title, systemImage: "mappin", coordinate: place.coordinate)
+                        .tint(JourneyVisual.black)
+                }
+                .mapStyle(.standard(pointsOfInterest: .excludingAll))
+            }
         }
-        .mapStyle(.standard(pointsOfInterest: .excludingAll))
         .frame(height: 210)
-        .clipShape(shape)
+        .cropped(to: shape)
         .overlay(shape.stroke(JourneyVisual.softBorder, lineWidth: 1))
         .overlay(alignment: .topLeading) {
             Label(place.region, systemImage: "mappin")
@@ -1567,28 +1623,38 @@ struct SwissDiscoveryDetailView: View {
                 .padding(12)
         }
         .contentShape(shape)
-        .onTapGesture(perform: openInMaps)
+        .onTapGesture { if let saved { savedMap = SavedMapPicture(image: saved) } else { openInMaps() } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("swiss.discovery.detail.where".localized + ", " + place.region)
-        .accessibilityHint("swiss.discovery.detail.open_route".localized)
+        .accessibilityHint((saved == nil ? "swiss.discovery.detail.open_route" : "swiss.discovery.offline.open").localized)
         .accessibilityAddTraits(.isButton)
     }
 
+    /// Saves a picture of the map; once it is there, opens it.
     private var offlineButton: some View {
-        Button {
+        let isSaved = offlineCache.hasSnapshot(for: place.id)
+        return Button {
+            if let image = offlineCache.loadSnapshot(for: place.id) {
+                savedMap = SavedMapPicture(image: image)
+                return
+            }
             guard subscription.hasFreeExtras else { showPaywall = true; return }
             Task {
                 downloadingOffline = true
                 defer { downloadingOffline = false }
                 do {
                     try await offlineCache.saveSnapshot(for: place.id, center: place.coordinate, span: MKCoordinateSpan(latitudeDelta: 0.22, longitudeDelta: 0.22))
-                    offlineNotice = "Маршрут і карта-знімок збережені на цьому пристрої.".localized
+                    offlineNotice = "swiss.discovery.offline.saved".localized
                 } catch { offlineNotice = "Не вдалося зберегти карту. Перевір з’єднання й спробуй ще раз.".localized }
             }
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: offlineCache.hasSnapshot(for: place.id) ? "checkmark.circle.fill" : "arrow.down.circle.fill")
-                Text(offlineCache.hasSnapshot(for: place.id) ? "Доступно офлайн".localized : "Зберегти офлайн".localized)
+                if downloadingOffline {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Image(systemName: isSaved ? "checkmark.circle.fill" : "arrow.down.circle.fill")
+                }
+                Text((isSaved ? "swiss.discovery.offline.open" : "swiss.discovery.offline.save").localized)
                 Spacer()
                 if Sales.isOpen {
                     Text("PLUS")
@@ -1639,7 +1705,7 @@ struct SwissDiscoveryDetailView: View {
                                     }
                                     .padding(12)
                                 }
-                                .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                .cropped(to: RoundedRectangle(cornerRadius: 22, style: .continuous))
                                 .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                         }
                         .buttonStyle(CardPressStyle())
@@ -1750,7 +1816,7 @@ struct SwissDiscoveryDetailView: View {
                                 .resizable()
                                 .scaledToFill()
                                 .frame(width: 200, height: 140)
-                                .clipShape(RoundedRectangle(cornerRadius: 19, style: .continuous))
+                                .cropped(to: RoundedRectangle(cornerRadius: 19, style: .continuous))
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 19)
                                         .stroke(index == selectedPhotoIndex ? JourneyVisual.lime : Color.white.opacity(0.18), lineWidth: index == selectedPhotoIndex ? 2 : 1)
@@ -2011,7 +2077,7 @@ private struct SwissDiscoveryReviewEditor: View {
                         HStack(spacing: 13) {
                             BundledPicture(name: place.imageName, size: .thumbnail)
                                 .frame(width: 74, height: 74)
-                                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .cropped(to: RoundedRectangle(cornerRadius: 18, style: .continuous))
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(place.title)
                                     .font(.system(size: 20, weight: .bold, design: .default))

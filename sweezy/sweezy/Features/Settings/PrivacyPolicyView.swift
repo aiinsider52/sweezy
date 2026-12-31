@@ -6,7 +6,7 @@ struct PrivacyPolicyView: View {
     @State private var showsData = false
 
     /// The day the full policy on the website was last changed.
-    private static let updated = DateComponents(calendar: Calendar(identifier: .gregorian), timeZone: TimeZone(identifier: "UTC"), year: 2026, month: 10, day: 23)
+    private static let updated = DateComponents(calendar: Calendar(identifier: .gregorian), timeZone: TimeZone(identifier: "UTC"), year: 2026, month: 12, day: 29)
 
     private var updatedText: String {
         let format = DateFormatter()

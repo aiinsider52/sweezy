@@ -36,7 +36,7 @@ struct CityScene: View {
         GeometryReader { geometry in
             FestiveCityPicture(name: CityArtwork.name(scene))
                 .frame(width: geometry.size.width, height: height)
-                .clipped()
+                .cropped()
         }
         .frame(height: height)
         .accessibilityHidden(true)
@@ -69,7 +69,7 @@ struct FittedAssetImage: View {
                 .resizable()
                 .scaledToFill()
                 .frame(width: geometry.size.width, height: height, alignment: alignment)
-                .clipped()
+                .cropped()
         }
         .frame(height: height)
     }

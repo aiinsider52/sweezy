@@ -1078,7 +1078,7 @@ struct ChecklistDetailView: View {
                 Color.clear
                     .frame(width: 58, height: 58)
                     .overlay { JourneyRemoteImage(url: guide.coverURL, fallbackAsset: guide.coverAsset, size: .thumbnail) }
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .cropped(to: RoundedRectangle(cornerRadius: 14, style: .continuous))
                 VStack(alignment: .leading, spacing: 4) {
                     Text("journey.plan.read_guide".localized.uppercased())
                         .font(.system(size: 10, weight: .black))

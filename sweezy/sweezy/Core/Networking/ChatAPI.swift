@@ -74,9 +74,14 @@ enum ChatAPI {
         try await request("chat/conversations/\(id)", as: ChatConversation.self)
     }
 
+    /// The cursor is a time, "...+00:00". A plus that is not encoded reaches the server as a space, and it refuses the date.
+    static func encoded(cursor: String) -> String? {
+        cursor.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed.subtracting(CharacterSet(charactersIn: "+&")))
+    }
+
     static func conversations(archived: Bool = false, cursor: String? = nil) async throws -> ChatConversationPage {
         var path = "chat/conversations?archived=\(archived)"
-        if let cursor, let encoded = cursor.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) {
+        if let cursor, let encoded = encoded(cursor: cursor) {
             path += "&cursor=\(encoded)"
         }
         return try await request(path, as: ChatConversationPage.self)
@@ -84,7 +89,7 @@ enum ChatAPI {
 
     static func messages(conversationID: String, before: String? = nil) async throws -> ChatMessagePage {
         var path = "chat/conversations/\(conversationID)/messages"
-        if let before, let encoded = before.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) {
+        if let before, let encoded = encoded(cursor: before) {
             path += "?before=\(encoded)"
         }
         return try await request(path, as: ChatMessagePage.self)
@@ -174,7 +179,7 @@ enum ChatAPI {
         request.httpMethod = "DELETE"
         request.timeoutInterval = 10
         request.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
-        let (_, response) = try await URLSession.shared.data(for: request)
+        let (_, response) = try await APIClient.privateSession.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
             throw NSError(
                 domain: "ChatAPI",

@@ -585,7 +585,7 @@ def report_job(
 
 @router.post("/{job_id}/translation", response_model=JobTranslationOut)
 @limiter.limit("10/hour")
-async def translate_job(
+def translate_job(
     request: Request,
     job_id: str,
     payload: JobTranslationRequest,
@@ -596,7 +596,7 @@ async def translate_job(
     if not job or job.status != "active":
         raise HTTPException(status_code=404, detail="Job not found")
     try:
-        text, cached = await translate_job_description(db, job, payload.language)
+        text, cached = translate_job_description(db, job, payload.language)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except RuntimeError as exc:
@@ -765,6 +765,8 @@ def update_employer_application(
                     {
                         "aps": {"alert": {"title": title, "body": body[:180]}, "sound": "default"},
                         "type": "job_application_status",
+                        "target_type": "job",
+                        "target_id": application.job_id,
                         "job_id": application.job_id,
                         "application_id": application.id,
                         "status": payload.status,
@@ -854,6 +856,7 @@ def job_reports(
             select(JobReport)
             .where(JobReport.status == report_status)
             .order_by(JobReport.created_at.desc())
+            .limit(500)
         )
         .scalars()
         .all()
@@ -873,7 +876,7 @@ def resolve_job_report(report_id: str, admin: CurrentAdmin, db: DBSession):
 
 @admin_router.get("/employers", response_model=list[EmployerProfileOut])
 def employers(admin: CurrentAdmin, db: DBSession, verified: bool | None = None):
-    query = select(JobEmployerProfile).order_by(JobEmployerProfile.created_at.desc())
+    query = select(JobEmployerProfile).order_by(JobEmployerProfile.created_at.desc()).limit(500)
     if verified is not None:
         query = query.where(JobEmployerProfile.is_verified.is_(verified))
     return db.execute(query).scalars().all()
@@ -882,7 +885,7 @@ def employers(admin: CurrentAdmin, db: DBSession, verified: bool | None = None):
 @admin_router.get("/pending", response_model=list[JobItem])
 def pending_jobs(admin: CurrentAdmin, db: DBSession):
     rows = (
-        db.execute(select(Job).where(Job.status == "pending").order_by(Job.created_at))
+        db.execute(select(Job).where(Job.status == "pending").order_by(Job.created_at).limit(500))
         .scalars()
         .all()
     )

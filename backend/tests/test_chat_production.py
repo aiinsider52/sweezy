@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
@@ -11,7 +12,7 @@ from backend.app.core.database import SessionLocal
 from backend.app.core.config import get_settings
 from backend.app.core.security import create_access_token, create_refresh_token
 from backend.app.main import app
-from backend.app.models.chat import NotificationOutbox
+from backend.app.models.chat import ChatMessage, NotificationOutbox
 from backend.app.services.users import UserService
 
 
@@ -219,6 +220,30 @@ def test_block_is_bidirectional_and_push_device_lifecycle() -> None:
 
     removed = client.delete("/api/v1/devices/push/" + "ab" * 32, headers=buyer)
     assert removed.status_code == 204
+
+
+def test_older_messages_can_be_asked_for_with_the_cursor_as_it_is() -> None:
+    """The apps put the cursor into the address without encoding a plus, which would arrive as a space."""
+    owner, _ = _identity()
+    buyer, _ = _identity()
+    admin, _ = _identity(admin=True)
+    listing_id = _approved_listing(owner, admin)
+    conversation = client.post("/api/v1/chat/conversations", headers=buyer, json={"listing_id": listing_id}).json()
+    path = f"/api/v1/chat/conversations/{conversation['id']}/messages"
+    start = datetime(2026, 12, 1, 10, tzinfo=timezone.utc)
+    for number in range(3):
+        sent = client.post(path, headers=buyer, json={"client_message_id": str(uuid.uuid4()), "body": f"Text {number}"})
+        assert sent.status_code == 201, sent.text
+        with SessionLocal() as db:
+            db.get(ChatMessage, sent.json()["id"]).created_at = start + timedelta(minutes=number)
+            db.commit()
+
+    latest = client.get(f"{path}?limit=2", headers=buyer).json()
+    assert [item["body"] for item in latest["items"]] == ["Text 1", "Text 2"]
+    assert "+" not in latest["next_cursor"]
+    older = client.get(f"{path}?limit=2&before={latest['next_cursor']}", headers=buyer)
+    assert older.status_code == 200, older.text
+    assert [item["body"] for item in older.json()["items"]] == ["Text 0"]
 
 
 def test_websocket_rejects_missing_token() -> None:

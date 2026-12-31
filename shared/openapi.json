@@ -2184,6 +2184,20 @@
         "title": "Body_upload_media_api_v1_media_upload_post",
         "type": "object"
       },
+      "BookingReschedule": {
+        "properties": {
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "starts_at"
+        ],
+        "title": "BookingReschedule",
+        "type": "object"
+      },
       "BusinessAIReplies": {
         "description": "Automatic answers of the AI receptionist in this calendar month.",
         "properties": {
@@ -17640,6 +17654,12 @@
           "audience_filters": {
             "$ref": "#/components/schemas/AudienceFilters"
           },
+          "country_code": {
+            "default": "CH",
+            "pattern": "^(CH|DE|AT)$",
+            "title": "Country Code",
+            "type": "string"
+          },
           "cta_kind": {
             "$ref": "#/components/schemas/MomentCtaKind",
             "default": "link"
@@ -17704,6 +17724,12 @@
         "properties": {
           "audience_filters": {
             "$ref": "#/components/schemas/AudienceFilters"
+          },
+          "country_code": {
+            "default": "CH",
+            "pattern": "^(CH|DE|AT)$",
+            "title": "Country Code",
+            "type": "string"
           },
           "created_at": {
             "format": "date-time",
@@ -17793,6 +17819,18 @@
                 "type": "null"
               }
             ]
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "pattern": "^(CH|DE|AT)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
           },
           "cta_kind": {
             "anyOf": [
@@ -20818,6 +20856,29 @@
               ],
               "title": "Status"
             }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -22240,6 +22301,29 @@
                 }
               ],
               "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
             }
           }
         ],
@@ -26048,6 +26132,64 @@
           }
         ],
         "summary": "Update Booking",
+        "tags": [
+          "business"
+        ]
+      }
+    },
+    "/api/v1/business/bookings/{booking_id}/reschedule": {
+      "post": {
+        "description": "For the customer. The business is told and confirms the new time again.",
+        "operationId": "reschedule_my_booking_api_v1_business_bookings__booking_id__reschedule_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "title": "Booking Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingReschedule"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerBookingResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reschedule My Booking",
         "tags": [
           "business"
         ]
@@ -30704,6 +30846,25 @@
             }
           },
           {
+            "description": "Every word has to occur.",
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Every word has to occur.",
+              "title": "Search"
+            }
+          },
+          {
             "in": "query",
             "name": "page",
             "required": false,
@@ -34767,6 +34928,25 @@
             }
           },
           {
+            "description": "Every word has to occur.",
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Every word has to occur.",
+              "title": "Search"
+            }
+          },
+          {
             "in": "query",
             "name": "page",
             "required": false,
@@ -35510,6 +35690,18 @@
       "get": {
         "operationId": "list_moments_api_v1_moments__get",
         "parameters": [
+          {
+            "in": "query",
+            "name": "country_code",
+            "required": false,
+            "schema": {
+              "default": "CH",
+              "maxLength": 2,
+              "minLength": 2,
+              "title": "Country Code",
+              "type": "string"
+            }
+          },
           {
             "in": "query",
             "name": "canton",

@@ -23,6 +23,7 @@ admin_router = APIRouter()
 # ── Public expert directory ─────────────────────────────────────────────────
 
 
+@router.get("", response_model=list[ServiceListingResponse], include_in_schema=False)
 @router.get("/", response_model=list[ServiceListingResponse])
 def list_experts(
     db: DBSession,

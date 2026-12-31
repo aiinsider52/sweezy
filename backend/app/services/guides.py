@@ -29,7 +29,7 @@ class GuideService:
                 stmt = stmt.where(Guide.status == "published")  # type: ignore[attr-defined]
             else:
                 stmt = stmt.where(Guide.is_published == True)  # noqa: E712
-        stmt = stmt.offset(offset).limit(limit)
+        stmt = stmt.order_by(Guide.created_at, Guide.id).offset(offset).limit(limit)
         return list(db.execute(stmt).scalars().all())
 
     @staticmethod

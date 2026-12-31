@@ -118,51 +118,60 @@ def words_for_ai(message: ChatMessage) -> str:
 
 
 def waits_for_reply(db: Session, conversation: ChatConversation, user_id: str) -> bool:
+    return conversation.id in _waiting_for_reply(db, [conversation], user_id)
+
+
+def _waiting_for_reply(db: Session, conversations: list[ChatConversation], user_id: str) -> set[str]:
     """A stranger cannot open with a picture: first the other person has to write by themselves.
     Automatic answers have another `kind` and do not count."""
-    other_id = conversation.seller_id if user_id == conversation.buyer_id else conversation.buyer_id
-    answered = db.scalar(
-        select(
-            exists().where(
-                ChatMessage.conversation_id == conversation.id,
-                ChatMessage.sender_id == other_id,
-                ChatMessage.kind == "text",
-            )
-        )
-    )
-    if answered:
-        return False
-    if conversation.listing_type in NO_MEDIA_BEFORE_REPLY:
-        return True
-    sent = db.scalar(
-        select(func.count())
-        .select_from(ChatMedia)
-        .join(ChatMessage, ChatMessage.id == ChatMedia.message_id)
-        .where(ChatMessage.conversation_id == conversation.id, ChatMedia.sender_id == user_id)
-    )
-    return (sent or 0) >= MEDIA_BEFORE_REPLY
+    ids = [item.id for item in conversations]
+    answered = set(db.scalars(
+        select(ChatMessage.conversation_id)
+        .where(ChatMessage.conversation_id.in_(ids), ChatMessage.sender_id != user_id, ChatMessage.kind == "text")
+        .distinct()
+    ))
+    sent = dict(db.execute(
+        select(ChatMessage.conversation_id, func.count())
+        .join(ChatMedia, ChatMessage.id == ChatMedia.message_id)
+        .where(ChatMessage.conversation_id.in_(ids), ChatMedia.sender_id == user_id)
+        .group_by(ChatMessage.conversation_id)
+    ).all())
+    return {
+        item.id
+        for item in conversations
+        if item.id not in answered
+        and (item.listing_type in NO_MEDIA_BEFORE_REPLY or sent.get(item.id, 0) >= MEDIA_BEFORE_REPLY)
+    }
 
 
-def attachments_for(db: Session, conversation: ChatConversation, user_id: str) -> AttachmentsResponse:
+def attachments_for(db: Session, conversations: list[ChatConversation], user_id: str) -> dict[str, AttachmentsResponse]:
     if not media_enabled():
-        return AttachmentsResponse()
-    return AttachmentsResponse(
-        photo=photo_ready(), voice=True, wait_for_reply=waits_for_reply(db, conversation, user_id)
-    )
+        return {item.id: AttachmentsResponse() for item in conversations}
+    waiting = _waiting_for_reply(db, conversations, user_id)
+    photo = photo_ready()
+    return {
+        item.id: AttachmentsResponse(photo=photo, voice=True, wait_for_reply=item.id in waiting) for item in conversations
+    }
 
 
-def last_media_of(db: Session, conversation_id: str) -> LastMediaResponse | None:
-    """Of the latest visible message, if that is a photo or a voice message."""
+def last_media_of(db: Session, conversation_ids: list[str]) -> dict[str, LastMediaResponse]:
+    """Of the latest visible message of each conversation, if that is a photo or a voice message."""
     if not media_enabled():
-        return None
-    row = db.execute(
-        select(ChatMessage.id, ChatMedia)
-        .outerjoin(ChatMedia, ChatMedia.message_id == ChatMessage.id)
-        .where(ChatMessage.conversation_id == conversation_id, ChatMessage.deleted_at.is_(None))
+        return {}
+    latest = (
+        select(ChatMessage.id)
+        .where(ChatMessage.conversation_id == ChatConversation.id, ChatMessage.deleted_at.is_(None))
         .order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc())
         .limit(1)
-    ).first()
-    return LastMediaResponse.model_validate(row[1]) if row and row[1] else None
+        .correlate(ChatConversation)
+        .scalar_subquery()
+    )
+    rows = db.execute(
+        select(ChatConversation.id, ChatMedia)
+        .join(ChatMedia, ChatMedia.message_id == latest)
+        .where(ChatConversation.id.in_(conversation_ids))
+    )
+    return {conversation_id: LastMediaResponse.model_validate(media) for conversation_id, media in rows}
 
 
 def stored_bytes(db: Session, sender_id: str | None = None) -> int:

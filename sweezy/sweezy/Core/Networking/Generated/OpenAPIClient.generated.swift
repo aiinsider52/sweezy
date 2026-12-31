@@ -2,7 +2,7 @@
 import Foundation
 
 enum GeneratedOpenAPIContract {
-    static let sha256 = "986846adcc7f67a3afd415827c1ad44e77e8d2b87121a8fdee681f92ae95d62b"
+    static let sha256 = "7a8da4302383a06f7ebd61fe301a118913cbf7893fec471802596833db79fedd"
 
     struct Operation: Sendable {
         let method: String
@@ -143,6 +143,7 @@ enum GeneratedOpenAPIContract {
         "list_bookings_api_v1_business_bookings_get": Operation(method: "GET", path: "/api/v1/business/bookings", requiresAuthentication: true),
         "create_booking_api_v1_business_bookings_post": Operation(method: "POST", path: "/api/v1/business/bookings", requiresAuthentication: true),
         "update_booking_api_v1_business_bookings__booking_id__patch": Operation(method: "PATCH", path: "/api/v1/business/bookings/{booking_id}", requiresAuthentication: true),
+        "reschedule_my_booking_api_v1_business_bookings__booking_id__reschedule_post": Operation(method: "POST", path: "/api/v1/business/bookings/{booking_id}/reschedule", requiresAuthentication: true),
         "claim_free_boost_api_v1_business_boost_free_post": Operation(method: "POST", path: "/api/v1/business/boost/free", requiresAuthentication: true),
         "list_clients_api_v1_business_clients_get": Operation(method: "GET", path: "/api/v1/business/clients", requiresAuthentication: true),
         "create_client_api_v1_business_clients_post": Operation(method: "POST", path: "/api/v1/business/clients", requiresAuthentication: true),

@@ -10,6 +10,7 @@ from ..services import AppointmentService
 router = APIRouter()
 
 
+@router.get("", response_model=List[AppointmentOut], include_in_schema=False)
 @router.get("/", response_model=List[AppointmentOut])
 def list_appointments(
     db: DBSession,
@@ -28,6 +29,7 @@ def get_appointment(appointment_id: str, db: DBSession, _: CurrentAdmin) -> Appo
     return obj
 
 
+@router.post("", response_model=AppointmentOut, include_in_schema=False)
 @router.post("/", response_model=AppointmentOut)
 def create_appointment(payload: AppointmentCreate, db: DBSession, _: CurrentAdmin) -> AppointmentOut:
     return AppointmentService.create(db, payload)

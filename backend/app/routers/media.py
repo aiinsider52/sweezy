@@ -2,21 +2,18 @@ from __future__ import annotations
 
 import asyncio
 import re
-from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import StreamingResponse
 
 from ..core.config import get_settings
 from ..core.rate_limit import limiter
 from ..dependencies import CurrentUser, get_db
 from ..models.media_upload import MediaUpload
 from ..services.image_metadata import BrokenImage, strip_metadata
-from ..services.media_storage import MediaStorageError, get_media_storage
+from ..services.media_storage import IMMUTABLE, MediaStorageError, get_media_storage
 
-# Kept for legacy importers; it is no longer exposed by a static mount.
-UPLOAD_DIR = Path("backend/uploads")
 router = APIRouter()
 public_router = APIRouter()
 
@@ -102,15 +99,18 @@ def read_media(filename: str):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media not found")
     try:
         storage = get_media_storage(get_settings())
-        signed_url = storage.signed_read_url(filename)
-        if signed_url:
-            return RedirectResponse(signed_url, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
-        path = storage.local_path(filename)
+        stored = storage.stream(filename)
     except MediaStorageError as exc:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="Media storage is unavailable",
         ) from exc
-    if path is None or not path.is_file():
+    if stored is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Media not found")
-    return FileResponse(path)
+    # Not a link to the storage: such a link changes every few minutes, and phones would load every picture again.
+    media_type = next(kind for kind, extension in _ALLOWED_IMAGE_TYPES.items() if filename.endswith(extension))
+    return StreamingResponse(
+        stored.chunks,
+        media_type=media_type,
+        headers={"Cache-Control": IMMUTABLE, "Content-Length": str(stored.size)},
+    )

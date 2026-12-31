@@ -201,3 +201,28 @@ def test_deleting_the_account_removes_closed_days() -> None:
         assert db.query(BusinessClosedDay).filter_by(business_user_id=owner_id).count() == 1
         UserService.delete_account(db, user=db.get(User, owner_id))
         assert db.query(BusinessClosedDay).filter_by(business_user_id=owner_id).count() == 0
+
+
+def test_a_customer_who_writes_again_opens_the_closed_lead() -> None:
+    headers, _ = _owner_with_hours()
+    buyer = _headers(premium=False)
+    owner_id, buyer_id = _subject(headers), _subject(buyer)
+    conversation_id = _conversation(owner_id, buyer_id, last_sender=owner_id, text="See you on Monday")
+    lead = client.get("/api/v1/business/leads", headers=headers).json()[0]
+
+    def status() -> str:
+        return client.get("/api/v1/business/leads", headers=headers).json()[0]["status"]
+
+    def customer_writes(when: datetime) -> None:
+        with SessionLocal() as db:
+            row = db.get(ChatConversation, conversation_id)
+            row.last_message_sender_id, row.last_message_at = buyer_id, when
+            db.commit()
+
+    for closed in ("booked", "lost"):
+        assert client.patch(f"/api/v1/business/leads/{lead['id']}", headers=headers, json={"status": closed}).status_code == 200
+        # Closed without an answer to an older message: that stays closed.
+        customer_writes(datetime.now(timezone.utc) - timedelta(hours=1))
+        assert status() == closed
+        customer_writes(datetime.now(timezone.utc) + timedelta(seconds=5))
+        assert status() == "new"

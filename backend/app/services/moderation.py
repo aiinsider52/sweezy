@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-import json
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
 from sqlalchemy import func, select
 
-from ..models.chat import NotificationOutbox
 from ..models.moderation import ModerationAction, ModerationCase, ModerationNotification, UserSanction
 from ..models.user import User
+from . import push_texts
 
 
 AUTO_SUSPEND_UNIQUE_REPORTERS = 5
@@ -136,8 +136,7 @@ def _auto_suspend_if_needed(db, user_id: str, trigger_case: ModerationCase) -> N
         user_id=user_id,
         case_id=trigger_case.id,
         kind="suspended",
-        title="Account temporarily restricted",
-        body=f"Access is restricted while safety reports are reviewed. Restriction ends {expires_at:%Y-%m-%d %H:%M UTC}.",
+        params={"until": f"{expires_at:%d.%m.%Y, %H:%M} UTC"},
         event_key=f"moderation:auto_suspend:{sanction.id}",
     )
 
@@ -169,12 +168,14 @@ def notify_user(
     user_id: str,
     case_id: str | None,
     kind: str,
-    title: str,
-    body: str,
     event_key: str,
+    body: str | None = None,
+    params: dict[str, Any] | None = None,
 ) -> None:
+    """In the app and as a push, in the language of the person. `body` is what a moderator wrote for them."""
     if db.scalar(select(ModerationNotification.id).where(ModerationNotification.event_key == event_key)):
         return
+    title, text = push_texts.render(kind, push_texts.locale_of(db, user_id), params, body=body)
     db.add(
         ModerationNotification(
             event_key=event_key,
@@ -182,37 +183,60 @@ def notify_user(
             case_id=case_id,
             kind=kind,
             title=title,
-            body=body,
+            body=text,
         )
     )
-    from ..core.config import get_settings
-    if not get_settings().PUSH_NOTIFICATIONS_ENABLED:
-        return
-    payload = {
-        "aps": {"alert": {"title": title[:80], "body": body[:180]}, "sound": "default"},
-        "type": "moderation",
-        "case_id": case_id,
-        "kind": kind,
-    }
-    db.add(
-        NotificationOutbox(
-            event_key=f"push:{event_key}",
-            recipient_id=user_id,
-            event_type="moderation",
-            payload_json=json.dumps(payload, ensure_ascii=False),
-        )
+    # Here, because signing in needs this module and nothing of the pushes.
+    from .push_notifications import enqueue_account_push
+
+    enqueue_account_push(
+        db,
+        event_key=f"push:{event_key}",
+        recipient_id=user_id,
+        event_type="moderation",
+        kind=kind,
+        target_type="moderation_case",
+        target_id=case_id,
+        params=params,
+        body=body,
+        data={"case_id": case_id, "kind": kind},
     )
 
 
 def serialize_case(db, case: ModerationCase) -> dict[str, Any]:
-    subject = db.get(User, case.subject_user_id) if case.subject_user_id else None
-    reporter = db.get(User, case.reporter_id) if case.reporter_id else None
-    actions = db.scalars(
-        select(ModerationAction).where(ModerationAction.case_id == case.id).order_by(ModerationAction.created_at)
-    ).all()
-    sanctions = db.scalars(
-        select(UserSanction).where(UserSanction.case_id == case.id).order_by(UserSanction.created_at)
-    ).all()
+    return serialize_cases(db, [case])[0]
+
+
+def serialize_cases(db, cases: list[ModerationCase]) -> list[dict[str, Any]]:
+    """Three queries, however many cases there are."""
+    if not cases:
+        return []
+    people = {user_id for case in cases for user_id in (case.subject_user_id, case.reporter_id) if user_id}
+    users = {user.id: user for user in db.scalars(select(User).where(User.id.in_(people)))} if people else {}
+    ids = [case.id for case in cases]
+    actions: dict[str, list[ModerationAction]] = defaultdict(list)
+    for action in db.scalars(
+        select(ModerationAction).where(ModerationAction.case_id.in_(ids)).order_by(ModerationAction.created_at)
+    ):
+        actions[action.case_id].append(action)
+    sanctions: dict[str, list[UserSanction]] = defaultdict(list)
+    for sanction in db.scalars(
+        select(UserSanction).where(UserSanction.case_id.in_(ids)).order_by(UserSanction.created_at)
+    ):
+        sanctions[sanction.case_id].append(sanction)
+    return [
+        _case_json(case, users.get(case.subject_user_id), users.get(case.reporter_id), actions[case.id], sanctions[case.id])
+        for case in cases
+    ]
+
+
+def _case_json(
+    case: ModerationCase,
+    subject: User | None,
+    reporter: User | None,
+    actions: list[ModerationAction],
+    sanctions: list[UserSanction],
+) -> dict[str, Any]:
     return {
         "id": case.id,
         "source_type": case.source_type,
@@ -261,7 +285,9 @@ def serialize_case(db, case: ModerationCase) -> dict[str, Any]:
 
 
 def backfill_legacy_cases(db) -> int:
-    """Idempotently expose pre-existing reports and pending profiles in unified queue."""
+    """Idempotently expose pre-existing reports and pending profiles in unified queue.
+
+    Runs once after every start. New reports and profiles open their case themselves."""
     from ..models.chat import ChatMessage, ChatMessageReport
     from ..models.discovery_review import DiscoveryReview, DiscoveryReviewReport
     from ..models.event_listing import EventListing, EventReport

@@ -14,13 +14,30 @@ from ..models.business import BusinessLead, BusinessProfile, BusinessService
 from ..models.chat import ChatConversation, ChatMessage, ChatParticipant
 from ..models.user import PublicUserProfile, User
 from ..schemas.business import AIReceptionistDraftResponse
+from . import push_texts
 from .business_plans import effective_plan, give_back_ai_reply, take_ai_reply
 from .chat_media import words_for_ai
 from .chat_realtime import chat_realtime
 from .push_notifications import enqueue_chat_push
 
 
+OPENAI_TIMEOUT_SECONDS = 25
 _SAFE_STATUSES = {"new", "replied", "qualifying", "quoted", "booked", "completed", "cancelled", "lost"}
+
+
+def _is_waiting(conversation: ChatConversation, lead: BusinessLead) -> bool:
+    """The customer wrote last. Does that open the lead again?"""
+    if lead.status == "replied":
+        return True
+    if lead.status not in {"booked", "completed", "cancelled", "lost"} or conversation.last_message_at is None:
+        return False
+    # Only a message after the owner closed it. Closing a lead whose question stays unanswered has to last.
+    # Whole seconds, because SQLite keeps no more of `updated_at`.
+    return _utc(conversation.last_message_at).replace(microsecond=0) > _utc(lead.updated_at)
+
+
+def _utc(value: datetime) -> datetime:
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
 def sync_marketplace_leads(db: Session, owner_id: str) -> list[BusinessLead]:
@@ -39,11 +56,16 @@ def sync_marketplace_leads(db: Session, owner_id: str) -> list[BusinessLead]:
             )
         ).scalars().all()
     }
+    names = dict(db.execute(
+        select(PublicUserProfile.user_id, PublicUserProfile.display_name)
+        .where(PublicUserProfile.user_id.in_({conversation.buyer_id for conversation in conversations}))
+    ).all()) if conversations else {}
+    reply = push_texts.ANSWER_CUSTOMER[push_texts.locale_of(db, owner_id)]
+    own_steps = {None, "Reply to customer", *push_texts.ANSWER_CUSTOMER.values()}
     changed = False
     for conversation in conversations:
         lead = existing.get(conversation.id)
-        public = db.get(PublicUserProfile, conversation.buyer_id)
-        name = public.display_name if public else "Sweezy client"
+        name = names.get(conversation.buyer_id) or "Sweezy client"
         if lead is None:
             lead = BusinessLead(
                 business_user_id=owner_id,
@@ -52,7 +74,7 @@ def sync_marketplace_leads(db: Session, owner_id: str) -> list[BusinessLead]:
                 customer_name=name,
                 source="marketplace",
                 status="new" if conversation.last_message_sender_id == conversation.buyer_id else "replied",
-                next_action="Reply to customer" if conversation.last_message_sender_id == conversation.buyer_id else None,
+                next_action=reply if conversation.last_message_sender_id == conversation.buyer_id else None,
             )
             db.add(lead)
             existing[conversation.id] = lead
@@ -60,10 +82,13 @@ def sync_marketplace_leads(db: Session, owner_id: str) -> list[BusinessLead]:
         else:
             # The chat itself says who is waiting: the customer after their message, nobody after the owner's answer.
             desired_status = lead.status
-            if conversation.last_message_sender_id == conversation.buyer_id and lead.status == "replied":
+            if conversation.last_message_sender_id == conversation.buyer_id and _is_waiting(conversation, lead):
                 desired_status = "new"
             elif conversation.last_message_sender_id == owner_id and lead.status == "new":
                 desired_status = "replied"
+            # A step the owner wrote stays.
+            if desired_status != lead.status and lead.next_action in own_steps:
+                lead.next_action = reply if desired_status == "new" else None
             if desired_status != lead.status or lead.customer_name != name:
                 lead.status = desired_status
                 lead.customer_name = name
@@ -179,7 +204,9 @@ def generate_receptionist_draft(
     try:
         from openai import OpenAI
 
-        client = OpenAI(api_key=settings.OPENAI_API_KEY)
+        # Everything needed is read. The connection to the database goes back while the AI is thinking.
+        db.commit()
+        client = OpenAI(api_key=settings.OPENAI_API_KEY, timeout=OPENAI_TIMEOUT_SECONDS, max_retries=1)
         response = client.responses.create(
             store=False,
             model=settings.OPENAI_MODEL,
@@ -253,6 +280,10 @@ def maybe_send_auto_reply(conversation_id: str, trigger_message_id: str) -> None
             return
         if draft.should_handoff:
             # Counts too: the AI was asked and paid, only its answer is left to the owner.
+            return
+        db.refresh(conversation)
+        if conversation.last_message_sender_id == seller.id:
+            # The owner was faster.
             return
         now = datetime.now(timezone.utc)
         message = ChatMessage(

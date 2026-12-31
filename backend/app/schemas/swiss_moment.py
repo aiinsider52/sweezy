@@ -33,6 +33,7 @@ class AudienceFilters(BaseModel):
 
 class SwissMomentBase(BaseModel):
     key: str = Field(..., min_length=2, max_length=64)
+    country_code: str = Field("CH", pattern="^(CH|DE|AT)$")
     title: str = Field(..., min_length=2, max_length=160)
     description_md: str = ""
     starts_at: datetime
@@ -50,6 +51,7 @@ class SwissMomentCreate(SwissMomentBase):
 
 
 class SwissMomentUpdate(BaseModel):
+    country_code: Optional[str] = Field(None, pattern="^(CH|DE|AT)$")
     title: Optional[str] = None
     description_md: Optional[str] = None
     starts_at: Optional[datetime] = None

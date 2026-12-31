@@ -2,7 +2,9 @@ from __future__ import annotations
 
 import hashlib
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from threading import BoundedSemaphore
 from typing import Any
 
 from ..core.config import get_settings
@@ -31,6 +33,29 @@ def redact(value: Any, *, key: str = "") -> Any:
 def fingerprint_for(source: str, title: str, dedupe_key: str | None = None) -> str:
     stable = f"{source.strip().lower()}|{(dedupe_key or title).strip().lower()}"
     return hashlib.sha256(stable.encode("utf-8")).hexdigest()
+
+
+_reporter = ThreadPoolExecutor(max_workers=1, thread_name_prefix="incidents")
+_waiting = BoundedSemaphore(50)
+
+
+def report_incident(**incident: Any) -> None:
+    """`record_incident` for code on the event loop: the database and Telegram are left to a thread.
+    When everything fails at once, what does not fit into the queue is dropped; repeats add nothing."""
+    if not get_settings().INCIDENTS_ENABLED or not _waiting.acquire(blocking=False):
+        return
+
+    def run() -> None:
+        try:
+            record_incident(**incident)
+        finally:
+            _waiting.release()
+
+    try:
+        _reporter.submit(run)
+    except RuntimeError:
+        # The process is shutting down.
+        _waiting.release()
 
 
 def record_incident(

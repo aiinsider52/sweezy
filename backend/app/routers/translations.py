@@ -8,6 +8,7 @@ from ..models.glossary import GlossaryTerm
 router = APIRouter()
 
 
+@router.get("", response_model=List[Dict], include_in_schema=False)
 @router.get("/", response_model=List[Dict])
 def list_translations(
     db: DBSession,
@@ -57,6 +58,7 @@ def list_glossary(db: DBSession, q: Optional[str] = None, limit: int = 200) -> L
     ]
 
 
+@router.post("", response_model=Dict, dependencies=[require_roles("translator", "editor")], include_in_schema=False)
 @router.post("/", response_model=Dict, dependencies=[require_roles("translator", "editor")])
 def create_or_update_translation(payload: Dict, db: DBSession, user: CurrentUser) -> Dict:
     entity = payload.get("entity")

@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 from contextlib import asynccontextmanager
 import contextlib
-from typing import List
 import subprocess
 from pathlib import Path
 import os
@@ -93,43 +92,29 @@ except Exception:
 
 
 async def _background_tick() -> None:
-    from .core.database import SessionLocal
-    from .models.rss_feed import RSSFeed
-    from .services.rss_importer import RSSImporter
-    from .services.brave_search_importer import BraveSearchImporter
+    from .services import content_import
+    from .services.analytics_retention import remove_old_analytics
 
     interval = int(os.getenv("FEED_IMPORT_INTERVAL_SEC", "900"))
     brave_interval = int(os.getenv("BRAVE_REFRESH_INTERVAL_SEC", str(settings.BRAVE_REFRESH_INTERVAL_SEC)))
     last_run = 0.0
     last_brave_run = 0.0
+    last_cleanup = 0.0
     while True:
         await asyncio.sleep(60)
         now = _time.monotonic()
-        if now - last_run < interval:
-            pass
-        else:
-            last_run = now
-            try:
-                with SessionLocal() as db:
-                    feeds: List[RSSFeed] = db.query(RSSFeed).filter(RSSFeed.enabled == True).all()  # noqa: E712
-                    for f in feeds:
-                        try:
-                            RSSImporter.import_feed_record(db, f)
-                        except Exception:
-                            continue
-            except Exception:
-                # never break background loop
-                pass
-
-        if not settings.BRAVE_API_KEY or now - last_brave_run < brave_interval:
-            continue
-
-        last_brave_run = now
         try:
-            with SessionLocal() as db:
-                BraveSearchImporter.import_enabled_queries(db)
-        except Exception:
-            pass
+            if now - last_run >= interval:
+                last_run = now
+                await asyncio.to_thread(content_import.import_feeds)
+            if settings.BRAVE_API_KEY and now - last_brave_run >= brave_interval:
+                last_brave_run = now
+                await asyncio.to_thread(content_import.import_searches)
+            if now - last_cleanup >= 24 * 60 * 60:
+                last_cleanup = now
+                await asyncio.to_thread(remove_old_analytics)
+        except Exception as exc:
+            log.error("background_tick_failed", error=str(exc))
 
 
 @asynccontextmanager
@@ -234,10 +219,25 @@ async def lifespan(app: FastAPI):
     from .services.chat_realtime import chat_realtime
     from .services.push_notifications import notification_worker
     from .services.jobs_aggregator import jobs_sync_worker
+    from .services.content_import import stopping as import_stopping
+
+    import_stopping.clear()
+
+    def _open_missing_cases() -> None:
+        from .services.moderation import backfill_legacy_cases
+
+        try:
+            with SessionLocal() as db:
+                opened = backfill_legacy_cases(db)
+            if opened:
+                log.info("moderation_cases_opened", opened=opened)
+        except Exception as exc:
+            log.warning("moderation_backfill_failed", error=str(exc))
 
     chat_media_photo.protect_memory()
     if settings.CHAT_ENABLED:
         await chat_realtime.start()
+    cases_task = asyncio.create_task(asyncio.to_thread(_open_missing_cases))
     task = asyncio.create_task(_background_tick())
     jobs_task = asyncio.create_task(jobs_sync_worker())
     push_task = (
@@ -254,6 +254,8 @@ async def lifespan(app: FastAPI):
     try:
         yield
     finally:
+        import_stopping.set()
+        cases_task.cancel()
         task.cancel()
         jobs_task.cancel()
         if push_task:
@@ -327,9 +329,9 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
             response = await call_next(request)
             return response
         except Exception as exc:
-            from .services.incidents import record_incident
+            from .services.incidents import report_incident
 
-            record_incident(
+            report_incident(
                 source="http",
                 title="Unhandled server exception",
                 severity="critical",
@@ -360,9 +362,9 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
                 client_ip=client_host,
             )
             if response is not None and status_code >= 500:
-                from .services.incidents import record_incident
+                from .services.incidents import report_incident
 
-                record_incident(
+                report_incident(
                     source="http",
                     title=f"HTTP {status_code} response",
                     severity="error",

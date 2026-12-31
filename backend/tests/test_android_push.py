@@ -18,7 +18,9 @@ from backend.app.core.database import SessionLocal
 from backend.app.core.security import create_access_token
 from backend.app.main import app
 from backend.app.models.chat import NotificationOutbox, PushDevice
+from backend.app.models.user import User
 from backend.app.services import push_notifications
+from backend.app.services.auth_email_codes import AuthEmailCodeService
 from backend.app.services.push_notifications import enqueue_account_notification, fcm_client, process_notification_outbox
 from backend.app.services.users import UserService
 
@@ -70,7 +72,7 @@ def google(monkeypatch):
 
 def identity() -> tuple[dict[str, str], str]:
     with SessionLocal() as db:
-        user = UserService.create(db, email=f"android_{uuid.uuid4().hex}@example.test", password="StrongPass1!", role="user", email_verified=True)
+        user = UserService.create(db, email=f"android_{uuid.uuid4().hex}@example.com", password="StrongPass1!", role="user", email_verified=True)
         return {"Authorization": f"Bearer {create_access_token(subject=user.id, is_admin=False, role=user.role)}"}, user.id
 
 
@@ -166,6 +168,22 @@ def test_a_phone_changes_hands_only_after_signing_out() -> None:
     client.delete(f"/api/v1/devices/push/{token}", headers=first)
     assert register(second, token).status_code == 200
     assert (device(token).user_id, device(token).enabled) == (second_id, True)
+
+
+def test_a_new_password_frees_the_phones_of_the_old_sessions() -> None:
+    first, first_id = identity()
+    second, second_id = identity()
+    token = phone_token()
+    register(first, token)
+    with SessionLocal() as db:
+        user = db.get(User, first_id)
+        email = user.email
+        code = AuthEmailCodeService.issue_code(db, user=user, purpose=AuthEmailCodeService.RESET_PASSWORD, ttl_minutes=15)
+    answer = client.post("/api/v1/auth/password/reset", json={"email": email, "code": code, "password": "AnotherPass1!"})
+    assert answer.status_code == 200
+    assert device(token).enabled is False
+    assert register(second, token).status_code == 200
+    assert device(token).user_id == second_id
 
 
 def test_broken_key_is_refused_without_showing_it() -> None:

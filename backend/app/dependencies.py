@@ -186,6 +186,9 @@ def require_premium_or_free_uses(feature: str, free_limit: int):
             expire_at is None or expire_at > datetime.now(timezone.utc)
         )
         if premium:
+            # The answer of the AI takes up to a minute. With the row still locked, everything else this person does
+            # would wait for it.
+            db.commit()
             yield locked_user
             return
 

@@ -6,11 +6,13 @@ from ..dependencies import CurrentAdmin, DBSession, OptionalAdmin
 from ..schemas import ChecklistCreate, ChecklistOut, ChecklistUpdate
 from ..services import ChecklistService
 from ..core.countries import normalize_country_code
+from ..core.http_cache import CacheableRoute
 
 
-router = APIRouter()
+router = APIRouter(route_class=CacheableRoute)
 
 
+@router.get("", response_model=List[ChecklistOut], include_in_schema=False)
 @router.get("/", response_model=List[ChecklistOut])
 def list_checklists(
     db: DBSession,
@@ -42,6 +44,7 @@ def get_checklist(checklist_id: str, db: DBSession, is_admin: OptionalAdmin) -> 
     return obj
 
 
+@router.post("", response_model=ChecklistOut, include_in_schema=False)
 @router.post("/", response_model=ChecklistOut)
 def create_checklist(payload: ChecklistCreate, db: DBSession, req: Request, _: CurrentAdmin) -> ChecklistOut:
     try:

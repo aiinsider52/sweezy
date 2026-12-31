@@ -1,10 +1,12 @@
 """Idempotent bootstrap of guides/checklists/templates/news from iOS seed JSON.
 
 Runs on startup when tables are empty so production Directory/News are not blank
-after a fresh database. Existing rows are never overwritten.
+after a fresh database. Existing rows are never overwritten, except for a guide that still
+has, word for word, a seed text that has turned out to be outdated.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import uuid
@@ -25,6 +27,38 @@ SEED_DIRS = [
     REPO_ROOT / "sweezy" / "sweezy" / "Resources" / "AppContent" / "seeds",
     REPO_ROOT / "backend" / "seeds",
 ]
+
+GUIDE_FILES = [
+    "guides_uk.json",
+    "guides_comprehensive_uk.json",
+    "guides_documents_all.json",
+    "guides_housing_all.json",
+    "guides_health_insurance_all.json",
+    "guides_work_finance_all.json",
+    "guides_education_integration_all.json",
+    "guides_legal_emergency_all.json",
+    "guides_transport_banking_all.json",
+    "guides_lifestyle_uk.json",
+    "guides_extra.json",
+]
+
+# SHA-256 of the texts on status S that were corrected on 31 December 2026, by guide id.
+OUTDATED_GUIDES = {
+    "doc-uk-002": "1deba8eb45cdfb6a48aaf0988b3e5c9d111805203151112d362775f9be02c574",
+    "doc-en-002": "a9fe6186587ad97d70619038e74a06f412598d48700fbc511840e3dc0b01d916",
+    "doc-de-002": "46df921c05946524b3bbd52d30ed13baa7a0d5e082e6d5aad60e29abc614c32b",
+    "work-uk-001": "1b6c6a2dff2c897da507f9cd99bf70ff9167a92c0bf81a85d764045a6f7d18d2",
+    "work-uk-005": "ae097dae2e603c056d3673cafefdf37adc0f140718785b160512f00fbe2dfd2c",
+    "finance-uk-001": "729e0121754a7fd3ed82a06bafb8eb901748069dfaa38d6e0d1e882c33b64bd0",
+    "work-en-001": "9f9872d63f28a3a1f5cec681e204f6818667a7e9c75de99d368e1e3a7c668a9b",
+    "work-de-001": "2f47d0165d7bd826499f68a0c41aed84850713874dca23aafcac7989746778d3",
+    "finance-en-001": "90b84c51709e4b73ec964a751b5eb3911c1713750b6292b37aa6fb35ff5fa22b",
+    "finance-de-001": "8bc6dad316aee440818d68eb4491eac852795aaea3f9f67224abaca02651d678",
+    "integration-uk-005": "fec4fc8e3b7f3595408e8d743a24011aca6b9a62326729b9f1ec85bd8bf91ad6",
+    "legal-uk-001": "28206f8f32cfac22d1d23db6e7ef6cd51554db31a75bb8b99f7e34593f7d3bff",
+    "transport-uk-004": "bcb802a18c1c343bae59b995d171d99ffab9126aad0f0be517cbc910cd1cf2fe",
+    "ls006-life-ch-permit-c-citizenship": "da1511c4f79561953c3ea852c9bea869b157042dcb2ad27b11d90e16d299e39c",
+}
 
 
 def _seed_dir() -> Optional[Path]:
@@ -67,22 +101,9 @@ def _seed_visibility(raw: dict[str, Any]) -> dict[str, Any]:
 def _seed_guides(db: Session, seed_dir: Path) -> int:
     if db.query(Guide.id).first() is not None:
         return 0
-    files = [
-        "guides_uk.json",
-        "guides_comprehensive_uk.json",
-        "guides_documents_all.json",
-        "guides_housing_all.json",
-        "guides_health_insurance_all.json",
-        "guides_work_finance_all.json",
-        "guides_education_integration_all.json",
-        "guides_legal_emergency_all.json",
-        "guides_transport_banking_all.json",
-        "guides_lifestyle_uk.json",
-        "guides_extra.json",
-    ]
     seen_slugs: set[str] = set()
     created = 0
-    for raw in _load_json_lists(seed_dir, files):
+    for raw in _load_json_lists(seed_dir, GUIDE_FILES):
         title = raw.get("title") or raw.get("name")
         if not title:
             continue
@@ -132,6 +153,34 @@ def _seed_guides(db: Session, seed_dir: Path) -> int:
     if created:
         db.commit()
     return created
+
+
+def _correct_outdated_guides(db: Session, seed_dir: Path) -> int:
+    """The app shows the server's text in place of its own, so a correction in the seeds alone reaches nobody
+    who is online. A guide edited here since is left alone, and so are its address and whether it is shown."""
+    outdated = [
+        guide
+        for guide in db.query(Guide).filter(Guide.id.in_(OUTDATED_GUIDES))
+        if hashlib.sha256((guide.content or "").encode()).hexdigest() == OUTDATED_GUIDES[guide.id]
+    ]
+    if not outdated:
+        return 0
+    seeds = {str(raw.get("id")): raw for raw in _load_json_lists(seed_dir, GUIDE_FILES)}
+    corrected = 0
+    for guide in outdated:
+        raw = seeds.get(guide.id)
+        if not raw or not raw.get("bodyMarkdown") or raw["bodyMarkdown"] == guide.content:
+            continue
+        guide.title = str(raw.get("title") or guide.title)
+        guide.description = (raw.get("subtitle") or guide.description or "")[:500] or None
+        guide.content = raw["bodyMarkdown"]
+        guide.source_url = raw.get("source") or guide.source_url
+        guide.source_title = raw.get("sourceTitle") or guide.source_title
+        guide.verified_at = _parse_datetime(raw.get("verifiedAt")) or guide.verified_at
+        corrected += 1
+    if corrected:
+        db.commit()
+    return corrected
 
 
 def _seed_checklists(db: Session, seed_dir: Path) -> int:
@@ -327,6 +376,7 @@ def seed_core_content(db: Session) -> dict[str, int]:
     result = {"guides": 0, "checklists": 0, "templates": 0, "news": 0}
     if seed_dir is not None:
         result["guides"] = _seed_guides(db, seed_dir)
+        result["guides_corrected"] = _correct_outdated_guides(db, seed_dir)
         result["checklists"] = _seed_checklists(db, seed_dir)
         result["templates"] = _seed_templates(db, seed_dir)
     result["news"] = _seed_news(db)

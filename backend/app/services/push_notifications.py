@@ -8,18 +8,23 @@ from typing import Any
 
 import httpx
 import jwt
-from sqlalchemy import delete, func, or_, select
+from sqlalchemy import case, delete, func, or_, select
 
 from ..core.chat_metrics import CHAT_PUSH_DELIVERIES
 from ..core.config import get_settings
 from ..core.database import SessionLocal
 from ..core.logging import get_logger
 from ..models.chat import ChatMessage, ChatParticipant, NotificationOutbox, PushDevice
+from . import push_texts
 
 log = get_logger(module="push_notifications")
 
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
 FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging"
+
+CLAIM_SIZE = 100
+# Apple and Google take many requests over one connection. A slow phone must not hold up everybody else.
+PARALLEL_SENDS = 10
 
 
 class APNsClient:
@@ -92,14 +97,26 @@ class FCMClient:
         self._access_token: str | None = None
         self._access_token_until = 0.0
         self._client: httpx.AsyncClient | None = None
+        self._sign_in: tuple[asyncio.AbstractEventLoop, asyncio.Lock] | None = None
+
+    def _sign_in_lock(self) -> asyncio.Lock:
+        """A lock belongs to one event loop, this object lives longer than that."""
+        loop = asyncio.get_running_loop()
+        if self._sign_in is None or self._sign_in[0] is not loop:
+            self._sign_in = (loop, asyncio.Lock())
+        return self._sign_in[1]
 
     @property
     def configured(self) -> bool:
         return bool(self.settings.FCM_SERVICE_ACCOUNT_JSON)
 
     async def _token(self, client: httpx.AsyncClient, account: dict[str, str]) -> str:
-        if self._access_token and time.monotonic() < self._access_token_until:
-            return self._access_token
+        async with self._sign_in_lock():
+            if self._access_token and time.monotonic() < self._access_token_until:
+                return self._access_token
+            return await self._fetch_token(client, account)
+
+    async def _fetch_token(self, client: httpx.AsyncClient, account: dict[str, str]) -> str:
         now = int(datetime.now(timezone.utc).timestamp())
         claims = {"iss": account["client_email"], "scope": FCM_SCOPE, "aud": GOOGLE_TOKEN_URL, "iat": now, "exp": now + 3600}
         response = await client.post(
@@ -179,7 +196,11 @@ def enqueue_chat_push(
     settings = get_settings()
     if not settings.PUSH_NOTIFICATIONS_ENABLED:
         return
-    body = message_preview[:120] if settings.PUSH_SHOW_MESSAGE_PREVIEW else label or "У вас нове повідомлення"
+    body = (
+        message_preview[:120]
+        if settings.PUSH_SHOW_MESSAGE_PREVIEW
+        else label or push_texts.new_message(push_texts.locale_of(db, recipient_id))
+    )
     unread_count = db.scalar(
         select(func.count(ChatMessage.id))
         .select_from(ChatMessage)
@@ -201,6 +222,8 @@ def enqueue_chat_push(
             "mutable-content": 1,
         },
         "type": "chat_message",
+        "target_type": "conversation",
+        "target_id": conversation_id,
         "conversation_id": conversation_id,
         "message_id": message_id,
     }
@@ -245,7 +268,39 @@ def enqueue_account_notification(
     )
 
 
-def _claim_batch() -> list[tuple[str, str, str, list[tuple[str, str]]]]:
+def enqueue_account_push(
+    db,
+    *,
+    event_key: str,
+    recipient_id: str,
+    event_type: str,
+    kind: str,
+    target_type: str,
+    target_id: str | None,
+    params: dict[str, Any] | None = None,
+    body: str | None = None,
+    data: dict[str, Any] | None = None,
+) -> bool:
+    """A push in the language of its reader that says what it opens: `target_type` and `target_id`.
+    False when there is already one with this key."""
+    if not get_settings().PUSH_NOTIFICATIONS_ENABLED:
+        return False
+    if db.scalar(select(NotificationOutbox.id).where(NotificationOutbox.event_key == event_key[:120])):
+        return False
+    title, text = push_texts.render(kind, push_texts.locale_of(db, recipient_id), params, body=body)
+    enqueue_account_notification(
+        db,
+        event_key=event_key,
+        recipient_id=recipient_id,
+        event_type=event_type,
+        title=title,
+        body=text,
+        data={"target_type": target_type, "target_id": target_id, **(data or {})},
+    )
+    return True
+
+
+def _claim_batch() -> list[tuple[str, str, str, list[PushDevice]]]:
     platforms = [platform for platform in ("ios", "android") if client_for(platform)]
     if not platforms:
         return []
@@ -258,71 +313,89 @@ def _claim_batch() -> list[tuple[str, str, str, list[tuple[str, str]]]]:
                 or_(NotificationOutbox.status == "pending", NotificationOutbox.status == "processing"),
                 NotificationOutbox.attempts < 6,
             )
-            .order_by(NotificationOutbox.created_at)
+            # Somebody is waiting for a chat message. A digest can come a minute later.
+            .order_by(case((NotificationOutbox.event_type == "chat_message", 0), else_=1), NotificationOutbox.created_at)
             .with_for_update(skip_locked=True)
-            .limit(25)
+            .limit(CLAIM_SIZE)
         ).scalars().all()
-        claimed: list[tuple[str, str, str, list[tuple[str, str]]]] = []
-        for row in rows:
-            row.status = "processing"
-            row.attempts += 1
-            row.next_attempt_at = now + timedelta(minutes=5)
-            devices = db.execute(
+        devices_of: dict[str, list[PushDevice]] = {}
+        if rows:
+            for device in db.execute(
                 select(PushDevice).where(
-                    PushDevice.user_id == row.recipient_id,
+                    PushDevice.user_id.in_({row.recipient_id for row in rows}),
                     PushDevice.platform.in_(platforms),
                     PushDevice.enabled.is_(True),
                     PushDevice.revoked_at.is_(None),
                 )
-            ).scalars().all()
-            claimed.append((row.id, row.event_key, row.payload_json, [(d.id, d.token) for d in devices]))
+            ).scalars():
+                devices_of.setdefault(device.user_id, []).append(device)
+        claimed: list[tuple[str, str, str, list[PushDevice]]] = []
+        for row in rows:
+            row.status = "processing"
+            row.attempts += 1
+            row.next_attempt_at = now + timedelta(minutes=5)
+            claimed.append((row.id, row.event_key, row.payload_json, devices_of.get(row.recipient_id, [])))
         db.commit()
         return claimed
 
 
 async def process_notification_outbox() -> int:
     claimed = await asyncio.to_thread(_claim_batch)
-    processed = 0
-    for row_id, event_key, raw_payload, device_refs in claimed:
-        payload = json.loads(raw_payload)
-        results: list[tuple[str, bool, bool, str | None]] = []
-        with SessionLocal() as db:
-            devices = [db.get(PushDevice, device_id) for device_id, _ in device_refs]
-            devices = [device for device in devices if device is not None]
-        for device in devices:
-            client = client_for(device.platform)
-            if client is None:
-                continue
-            ok, permanent, error = await client.send(device, payload, event_key)
-            results.append((device.id, ok, permanent, error))
+    slots = asyncio.Semaphore(PARALLEL_SENDS)
 
-        now = datetime.now(timezone.utc)
-        with SessionLocal() as db:
-            row = db.get(NotificationOutbox, row_id)
-            if not row:
-                continue
-            for device_id, _, permanent, _ in results:
-                if permanent:
-                    device = db.get(PushDevice, device_id)
-                    if device:
-                        device.enabled = False
-                        device.revoked_at = now
-            successful = any(ok for _, ok, _, _ in results)
-            transient_errors = [error for _, ok, permanent, error in results if not ok and not permanent and error]
-            if successful or not devices:
-                row.status = "processed"
-                row.processed_at = now
-                row.last_error = None
-                processed += 1
-            elif row.attempts >= 6 or not transient_errors:
-                row.status = "failed"
-                row.last_error = "; ".join(error or "Push service rejected the device" for _, _, _, error in results)[:500]
-            else:
-                row.status = "pending"
-                row.next_attempt_at = now + timedelta(seconds=min(900, 2 ** row.attempts * 15))
-                row.last_error = "; ".join(transient_errors)[:500]
-            db.commit()
-    return processed
+    async def send(device: PushDevice, payload: dict[str, Any], event_key: str) -> tuple[str, bool, bool, str | None] | None:
+        client = client_for(device.platform)
+        if client is None:
+            return None
+        async with slots:
+            return (device.id, *await client.send(device, payload, event_key))
+
+    async def deliver(row_id: str, event_key: str, raw_payload: str, devices: list[PushDevice]) -> int:
+        payload = json.loads(raw_payload)
+        results = [
+            result
+            for result in await asyncio.gather(*(send(device, payload, event_key) for device in devices))
+            if result is not None
+        ]
+        return await asyncio.to_thread(_finish, row_id, bool(devices), results)
+
+    done = await asyncio.gather(*(deliver(*row) for row in claimed), return_exceptions=True)
+    for (row_id, *_), outcome in zip(claimed, done):
+        if isinstance(outcome, Exception):
+            # The row stays claimed and is tried again in five minutes.
+            log.error("push_delivery_failed", outbox_id=row_id, error=str(outcome)[:300])
+    return sum(outcome for outcome in done if isinstance(outcome, int))
+
+
+def _finish(row_id: str, had_devices: bool, results: list[tuple[str, bool, bool, str | None]]) -> int:
+    """Writes down how it went. 1 when nothing is left to do for this push."""
+    now = datetime.now(timezone.utc)
+    with SessionLocal() as db:
+        row = db.get(NotificationOutbox, row_id)
+        if not row:
+            return 0
+        for device_id, _, permanent, _ in results:
+            if permanent:
+                device = db.get(PushDevice, device_id)
+                if device:
+                    device.enabled = False
+                    device.revoked_at = now
+        successful = any(ok for _, ok, _, _ in results)
+        transient_errors = [error for _, ok, permanent, error in results if not ok and not permanent and error]
+        processed = successful or not had_devices
+        if processed:
+            row.status = "processed"
+            row.processed_at = now
+            row.last_error = None
+        elif row.attempts >= 6 or not transient_errors:
+            row.status = "failed"
+            row.last_error = "; ".join(error or "Push service rejected the device" for _, _, _, error in results)[:500]
+        else:
+            row.status = "pending"
+            row.next_attempt_at = now + timedelta(seconds=min(900, 2 ** row.attempts * 15))
+            row.last_error = "; ".join(transient_errors)[:500]
+        db.commit()
+        return int(processed)
 
 
 def cleanup_notification_data() -> tuple[int, int]:
@@ -349,35 +422,46 @@ def cleanup_notification_data() -> tuple[int, int]:
         return int(outbox_result.rowcount or 0), int(device_result.rowcount or 0)
 
 
-async def notification_worker() -> None:
+async def _deliver_forever() -> None:
+    while True:
+        try:
+            sent = await process_notification_outbox()
+        except Exception as exc:
+            sent = 0
+            log.error("push_outbox_failed", error=str(exc))
+        # A full batch means that more is waiting.
+        await asyncio.sleep(0.2 if sent >= CLAIM_SIZE else 2)
+
+
+async def _plan_forever() -> None:
+    """Digests, reminders and cleaning up. Apart from the delivery, so that a long run never delays a chat message."""
+    from .booking_reminders import run_booking_jobs
     from .engagement_push import run_engagement_jobs
 
     last_cleanup = 0.0
-    last_engagement = 0.0
-    try:
-        while True:
+    while True:
+        for run in (run_booking_jobs, run_engagement_jobs):
             try:
-                await process_notification_outbox()
-                # Digests look at each user's local time, so a 15-minute tick lands inside every window.
-                if time.monotonic() - last_engagement >= 15 * 60:
-                    last_engagement = time.monotonic()
-                    queued = await asyncio.to_thread(run_engagement_jobs)
-                    if any(queued.values()):
-                        log.info("engagement_pushes_queued", **queued)
-                if time.monotonic() - last_cleanup >= 60 * 60:
-                    removed_outbox, removed_devices = await asyncio.to_thread(cleanup_notification_data)
-                    last_cleanup = time.monotonic()
-                    if removed_outbox or removed_devices:
-                        log.info(
-                            "chat_notification_cleanup",
-                            removed_outbox=removed_outbox,
-                            removed_devices=removed_devices,
-                        )
-            except asyncio.CancelledError:
-                raise
+                queued = await asyncio.to_thread(run)
+                if any(queued.values()):
+                    log.info("pushes_queued", **queued)
             except Exception as exc:
-                log.error("push_outbox_failed", error=str(exc))
-            await asyncio.sleep(2)
+                log.error("push_planning_failed", job=run.__name__, error=str(exc))
+        if time.monotonic() - last_cleanup >= 60 * 60:
+            try:
+                removed_outbox, removed_devices = await asyncio.to_thread(cleanup_notification_data)
+                last_cleanup = time.monotonic()
+                if removed_outbox or removed_devices:
+                    log.info("chat_notification_cleanup", removed_outbox=removed_outbox, removed_devices=removed_devices)
+            except Exception as exc:
+                log.error("push_cleanup_failed", error=str(exc))
+        # Everything here looks at the local time of a person, so a 15-minute step lands inside every window.
+        await asyncio.sleep(15 * 60)
+
+
+async def notification_worker() -> None:
+    try:
+        await asyncio.gather(_deliver_forever(), _plan_forever())
     finally:
         await apns_client.close()
         await fcm_client.close()

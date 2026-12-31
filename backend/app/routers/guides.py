@@ -6,11 +6,13 @@ from ..dependencies import CurrentAdmin, DBSession, OptionalAdmin
 from ..schemas import GuideCreate, GuideOut, GuideUpdate
 from ..services import GuideService
 from ..core.countries import normalize_country_code
+from ..core.http_cache import CacheableRoute
 
 
-router = APIRouter()
+router = APIRouter(route_class=CacheableRoute)
 
 
+@router.get("", response_model=List[GuideOut], include_in_schema=False)
 @router.get("/", response_model=List[GuideOut])
 def list_guides(
     db: DBSession,
@@ -50,6 +52,7 @@ def get_guide_by_slug(slug: str, db: DBSession, is_admin: OptionalAdmin) -> Guid
     return obj
 
 
+@router.post("", response_model=GuideOut, include_in_schema=False)
 @router.post("/", response_model=GuideOut)
 def create_guide(payload: GuideCreate, db: DBSession, req: Request, _: CurrentAdmin) -> GuideOut:
     try:

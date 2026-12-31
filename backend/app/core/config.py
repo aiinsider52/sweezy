@@ -27,6 +27,11 @@ class Settings(BaseSettings):
         default="postgresql+psycopg2://postgres:postgres@localhost:5432/sweeezy",
         description="SQLAlchemy database URL",
     )
+    # Used with PostgreSQL only. During a deploy two servers run side by side, so keep twice the sum below the
+    # connection limit of the database.
+    DB_POOL_SIZE: int = Field(default=10, ge=1, le=50)
+    DB_MAX_OVERFLOW: int = Field(default=10, ge=0, le=50)
+    DB_POOL_TIMEOUT_SECONDS: int = Field(default=10, ge=1, le=60)
 
     # Security
     JWT_SECRET_KEY: str = Field(default="change-me-in-production")
@@ -34,7 +39,8 @@ class Settings(BaseSettings):
     JWT_ISSUER: str = Field(default="sweezy-api")
     JWT_AUDIENCE: str = Field(default="sweezy-clients")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=60 * 24, alias="JWT_EXPIRE_MINUTES")
-    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=7)
+    # Every refresh gives a new pair, so this is how long somebody may stay away without signing in again.
+    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=90)
 
     # Private media storage. S3-compatible settings support AWS S3 and Cloudflare R2.
     MEDIA_MAX_UPLOAD_BYTES: int = Field(default=8 * 1024 * 1024, ge=1, le=25 * 1024 * 1024)
@@ -50,6 +56,8 @@ class Settings(BaseSettings):
     # Keep false by default; Render must opt in explicitly and logs a warning.
     MEDIA_ALLOW_EPHEMERAL_FALLBACK: bool = False
     TELEMETRY_MAX_BATCH_SIZE: int = Field(default=50)
+    # Deletes older statistics for good every day. Empty keeps everything: the owner decides.
+    ANALYTICS_RETENTION_DAYS: int | None = Field(default=None, ge=366)
 
     # Marketplace chat realtime and push notifications
     CHAT_ENABLED: bool = Field(default=True)
@@ -169,10 +177,11 @@ class Settings(BaseSettings):
 
 
     @field_validator(
-        "BUSINESS_LAUNCH_STARTS_ON", "BUSINESS_LAUNCH_MONTHLY_ENDS_ON", "BUSINESS_LAUNCH_YEARLY_DAYS", mode="before"
+        "BUSINESS_LAUNCH_STARTS_ON", "BUSINESS_LAUNCH_MONTHLY_ENDS_ON", "BUSINESS_LAUNCH_YEARLY_DAYS",
+        "ANALYTICS_RETENTION_DAYS", mode="before",
     )
     @classmethod
-    def blank_launch_setting_means_default(cls, value, info):
+    def blank_setting_means_default(cls, value, info):
         if isinstance(value, str) and not value.strip():
             return cls.model_fields[info.field_name].default
         return value

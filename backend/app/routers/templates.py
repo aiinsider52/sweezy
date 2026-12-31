@@ -7,11 +7,13 @@ from ..schemas import TemplateCreate, TemplateOut, TemplateUpdate
 from ..services import TemplateService
 from ..services.audit import log_audit
 from ..core.countries import normalize_country_code
+from ..core.http_cache import CacheableRoute
 
 
-router = APIRouter()
+router = APIRouter(route_class=CacheableRoute)
 
 
+@router.get("", response_model=List[TemplateOut], include_in_schema=False)
 @router.get("/", response_model=List[TemplateOut])
 def list_templates(
     db: DBSession,
@@ -43,6 +45,7 @@ def get_template(template_id: str, db: DBSession, is_admin: OptionalAdmin) -> Te
     return obj
 
 
+@router.post("", response_model=TemplateOut, include_in_schema=False)
 @router.post("/", response_model=TemplateOut)
 def create_template(payload: TemplateCreate, db: DBSession, req: Request, _: CurrentAdmin) -> TemplateOut:
     obj = TemplateService.create(db, payload)

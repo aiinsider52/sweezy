@@ -5,7 +5,10 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import and_, func, or_, select
+from sqlalchemy.exc import IntegrityError
 
+from ..core.idempotency import IdempotencyKey, id_for_key
+from ..core.text_search import SEARCH_MAX_LENGTH, contains_words
 from ..core.security import decode_token
 from ..core.rate_limit import limiter
 from ..dependencies import CurrentAdmin, CurrentUser, DBSession
@@ -121,6 +124,7 @@ def _get_optional_user_id(
 # ── Public endpoints ─────────────────────────────────────────────────────────
 
 
+@router.get("", response_model=ServiceListingPage, include_in_schema=False)
 @router.get("/", response_model=ServiceListingPage)
 def list_listings(
     db: DBSession,
@@ -130,6 +134,7 @@ def list_listings(
     country_code: str = Query("CH", min_length=2, max_length=2),
     subdivision_code: Optional[str] = Query(None, min_length=1, max_length=10),
     listing_type: Optional[ListingType] = None,
+    search: Optional[str] = Query(None, max_length=SEARCH_MAX_LENGTH, description="Every word has to occur."),
     page: int = Query(1, ge=1),
     per_page: int = Query(20, ge=1, le=100),
 ) -> ServiceListingPage:
@@ -170,13 +175,16 @@ def list_listings(
     if subdivision_code:
         stmt = stmt.where(ServiceListing.subdivision_code == subdivision_code)
         count_stmt = count_stmt.where(ServiceListing.subdivision_code == subdivision_code)
+    found = contains_words(search, ServiceListing.title, ServiceListing.description, ServiceListing.author_name)
+    stmt = stmt.where(*found)
+    count_stmt = count_stmt.where(*found)
 
     total: int = db.scalar(count_stmt) or 0
     pages = max(1, math.ceil(total / per_page))
     offset = (page - 1) * per_page
 
     rows = db.execute(
-        stmt.order_by(ServiceListing.is_featured.desc(), ServiceListing.is_verified.desc(), ServiceListing.created_at.desc())
+        stmt.order_by(ServiceListing.is_featured.desc(), ServiceListing.is_verified.desc(), ServiceListing.created_at.desc(), ServiceListing.id)
         .offset(offset)
         .limit(per_page)
     ).scalars().all()
@@ -444,21 +452,29 @@ def unblock_author(author_id: str, db: DBSession, user: CurrentUser) -> Marketpl
     return MarketplaceSafetyResponse(message="Author unblocked")
 
 
+@router.post("", response_model=ServiceListingResponse, status_code=status.HTTP_201_CREATED, include_in_schema=False)
 @router.post("/", response_model=ServiceListingResponse, status_code=status.HTTP_201_CREATED)
 def create_listing(
     payload: ServiceListingCreate,
     bg: BackgroundTasks,
     db: DBSession,
     user: CurrentUser,
+    idempotency_key: IdempotencyKey = None,
 ) -> ServiceListingResponse:
     if not user.email_verified:
         raise HTTPException(status_code=403, detail="Verify your email before creating a listing")
+    listing_id = id_for_key("listing", user.id, idempotency_key)
+    if listing_id and (sent := db.get(ServiceListing, listing_id)):
+        return ServiceListingResponse.model_validate(sent)
     current_count = db.scalar(select(func.count()).select_from(ServiceListing).where(
         ServiceListing.author_id == user.id,
         ServiceListing.status.in_(("pending", "approved")),
     )) or 0
     publication_limit = 20 if _premium(user) else 3
     if current_count >= publication_limit:
+        # The other try may have taken the last place while this one was counting.
+        if listing_id and (sent := db.get(ServiceListing, listing_id)):
+            return ServiceListingResponse.model_validate(sent)
         code = "publication_limit" if _premium(user) else "plus_required"
         raise HTTPException(status_code=409 if _premium(user) else 402,
             detail={"code": code, "feature": "marketplace_publications", "limit": publication_limit})
@@ -484,6 +500,8 @@ def create_listing(
         author_name=payload.author_name,
         status="pending",
     )
+    if listing_id:
+        listing.id = listing_id
     db.add(listing)
     profile = db.get(PublicUserProfile, user.id)
     if profile is None:
@@ -494,12 +512,20 @@ def create_listing(
         ))
     elif profile.display_name != payload.author_name.strip():
         listing.author_name = profile.display_name
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Both tries were on their way at the same time, and the other one was faster.
+        db.rollback()
+        if listing_id and (sent := db.get(ServiceListing, listing_id)):
+            return ServiceListingResponse.model_validate(sent)
+        raise
     db.refresh(listing)
-
+    response = ServiceListingResponse.model_validate(listing)
+    # The session of the request stays open until the background task is done: give its connection back now.
+    db.commit()
     bg.add_task(moderate_listing, listing.id)
-
-    return ServiceListingResponse.model_validate(listing)
+    return response
 
 
 @router.delete("/{listing_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -580,11 +606,15 @@ def admin_list_listings(
     _: CurrentAdmin,
     db: DBSession,
     listing_status: Optional[str] = Query(None, alias="status"),
+    limit: int = Query(500, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
 ) -> list[AdminServiceListingDetail]:
     stmt = select(ServiceListing)
     if listing_status:
         stmt = stmt.where(ServiceListing.status == listing_status)
-    rows = db.execute(stmt.order_by(ServiceListing.created_at.desc())).scalars().all()
+    rows = db.execute(
+        stmt.order_by(ServiceListing.created_at.desc(), ServiceListing.id).offset(offset).limit(limit)
+    ).scalars().all()
 
     updated = False
     for row in rows:

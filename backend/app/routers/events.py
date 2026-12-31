@@ -5,9 +5,12 @@ from typing import Any, Dict, Optional
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import and_, case, func, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..core.event_promotion import as_utc, extended_promotion
+from ..core.idempotency import IdempotencyKey, id_for_key
+from ..core.text_search import SEARCH_MAX_LENGTH, contains_words
 from ..core.security import decode_token
 from ..dependencies import CurrentAdmin, CurrentUser, DBSession
 from ..models.event_listing import EventListing, EventReport
@@ -64,6 +67,7 @@ def _get_optional_user_id(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authentication")
 
 
+@router.get("", response_model=EventListingPage, include_in_schema=False)
 @router.get("/", response_model=EventListingPage)
 def list_events(
     db: DBSession,
@@ -71,6 +75,7 @@ def list_events(
     canton: Optional[str] = None,
     country_code: str = Query("CH", min_length=2, max_length=2),
     subdivision_code: Optional[str] = Query(None, min_length=1, max_length=10),
+    search: Optional[str] = Query(None, max_length=SEARCH_MAX_LENGTH, description="Every word has to occur."),
     page: int = Query(1, ge=1),
     per_page: int = Query(20, ge=1, le=100),
     upcoming_only: bool = Query(True),
@@ -97,6 +102,16 @@ def list_events(
     if subdivision_code:
         stmt = stmt.where(EventListing.subdivision_code == subdivision_code)
         count_stmt = count_stmt.where(EventListing.subdivision_code == subdivision_code)
+    found = contains_words(
+        search,
+        EventListing.title,
+        EventListing.description,
+        EventListing.organizer_name,
+        EventListing.city,
+        EventListing.venue_name,
+    )
+    stmt = stmt.where(*found)
+    count_stmt = count_stmt.where(*found)
     if free_only:
         stmt = stmt.where(EventListing.is_free.is_(True))
         count_stmt = count_stmt.where(EventListing.is_free.is_(True))
@@ -116,7 +131,8 @@ def list_events(
     pages = max(1, math.ceil(total / per_page))
     offset = (page - 1) * per_page
 
-    ordering = [EventListing.starts_at.asc(), EventListing.created_at.desc()]
+    # The id decides between equal ones, or the pages could repeat one event and leave another out.
+    ordering = [EventListing.starts_at.asc(), EventListing.created_at.desc(), EventListing.id]
     if promoted_first:
         # Portable CASE (SQLite + Postgres): live promotions of upcoming or still
         # running events rank 0, everything else keeps the regular order behind them.
@@ -207,15 +223,20 @@ def get_event(event_id: str, db: DBSession) -> EventListingResponse:
     return EventListingResponse.model_validate(event)
 
 
+@router.post("", response_model=EventListingResponse, status_code=status.HTTP_201_CREATED, include_in_schema=False)
 @router.post("/", response_model=EventListingResponse, status_code=status.HTTP_201_CREATED)
 def create_event(
     payload: EventListingCreate,
     bg: BackgroundTasks,
     db: DBSession,
     user: CurrentUser,
+    idempotency_key: IdempotencyKey = None,
 ) -> EventListingResponse:
     if not user.email_verified:
         raise HTTPException(status_code=403, detail="Verify your email before creating an event")
+    event_id = id_for_key("event", user.id, idempotency_key)
+    if event_id and (sent := db.get(EventListing, event_id)):
+        return EventListingResponse.model_validate(sent)
     if payload.is_private and not _is_premium(user):
         raise HTTPException(status_code=402, detail={"code": "plus_required", "feature": "private_events"})
     event = EventListing(
@@ -240,12 +261,23 @@ def create_event(
         author_id=user.id,
         status="pending",
     )
+    if event_id:
+        event.id = event_id
     db.add(event)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Both tries were on their way at the same time, and the other one was faster.
+        db.rollback()
+        if event_id and (sent := db.get(EventListing, event_id)):
+            return EventListingResponse.model_validate(sent)
+        raise
     db.refresh(event)
-
+    response = EventListingResponse.model_validate(event)
+    # The session of the request stays open until the background task is done: give its connection back now.
+    db.commit()
     bg.add_task(moderate_event_listing, event.id)
-    return EventListingResponse.model_validate(event)
+    return response
 
 
 @router.patch("/{event_id}", response_model=EventListingDetail)
@@ -303,11 +335,16 @@ def admin_list_events(
     _: CurrentAdmin,
     db: DBSession,
     listing_status: Optional[str] = Query(None, alias="status"),
+    limit: int = Query(500, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
 ) -> list[EventListingDetail]:
     stmt = select(EventListing)
     if listing_status:
         stmt = stmt.where(EventListing.status == listing_status)
-    rows = db.execute(stmt.order_by(EventListing.starts_at.asc(), EventListing.created_at.desc())).scalars().all()
+    rows = db.execute(stmt.order_by(
+        # Without a status the coming events come before the thousand past ones.
+        (EventListing.starts_at < func.now()).asc(), EventListing.starts_at.asc(), EventListing.id
+    ).offset(offset).limit(limit)).scalars().all()
     return [EventListingDetail.model_validate(r) for r in rows]
 
 

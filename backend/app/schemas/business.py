@@ -696,6 +696,17 @@ class PublicBookingCreate(BaseModel):
         return value
 
 
+class BookingReschedule(BaseModel):
+    starts_at: datetime
+
+    @field_validator("starts_at")
+    @classmethod
+    def timezone_required(cls, value: datetime) -> datetime:
+        if value.tzinfo is None:
+            raise ValueError("starts_at must include timezone")
+        return value
+
+
 class CustomerBookingResponse(BusinessBookingResponse):
     business_name: str
     service_title: str | None = None

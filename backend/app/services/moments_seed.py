@@ -2,7 +2,8 @@
 
 Called from app startup so that production gets the default set of windows
 (KK switching, tax season, school registration, end-of-year deductions, …)
-without manual intervention. Existing rows (matched by `key`) are not
+without manual intervention. The dates only have to be right once: `services/moments.py`
+works out the later years. Existing rows (matched by `key`) are not
 overwritten — admins can safely tune them through the admin UI.
 """
 from __future__ import annotations
@@ -116,6 +117,68 @@ def _default_moments(year: int) -> Iterable[dict]:
             "cta_payload": {"url": "https://www.sem.admin.ch/sem/en/home.html"},
             "priority": 40,
         },
+        {
+            "key": "tax_return_de",
+            "country_code": "DE",
+            "title": "Tax return: is yours due?",
+            "description_md": (
+                "If you have to file, last year's return is due by **31 July**. When that is a weekend, the next "
+                "working day counts. With a tax adviser you have more time. If you do not have to file, you can "
+                "still do it for up to four years, and many people get money back."
+            ),
+            "starts_at": _utc(year, 5, 1),
+            "ends_at": _utc(year, 7, 31),
+            "cta_payload": {"url": "https://www.elster.de/eportal/start"},
+            "priority": 80,
+        },
+        {
+            "key": "school_registration_de",
+            "country_code": "DE",
+            "title": "Register your child for school",
+            "description_md": (
+                "Your child starts school next year? Registration takes place between **autumn and spring**. Every "
+                "Land sets its own dates, some as early as October. Ask the primary school near you now."
+            ),
+            # Since last autumn, or a start in January would leave out the time that is open right now.
+            "starts_at": _utc(year - 1, 10, 1),
+            "ends_at": _utc(year, 3, 31),
+            "audience_filters": {"has_children": True},
+            "cta_payload": {"url": "https://www.bildungsserver.de/schule/kultusministerien-580-de.html"},
+            "priority": 70,
+        },
+        {
+            "key": "tax_return_at",
+            "country_code": "AT",
+            "title": "Employee tax assessment: money back?",
+            "description_md": (
+                "From March the tax office has your payslips from last year, so you can file the "
+                "**Arbeitnehmerveranlagung** in FinanzOnline. If you have to file, it is due online by **30 June**. "
+                "If it is voluntary, you have five years."
+            ),
+            "starts_at": _utc(year, 3, 1),
+            "ends_at": _utc(year, 6, 30),
+            "cta_payload": {
+                "url": "https://www.bmf.gv.at/themen/steuern/arbeitnehmerveranlagung/"
+                "verfahren-arbeitnehmerinnenveranlagung/arbeitnehmerinnenveranlagung.html"
+            },
+            "priority": 80,
+        },
+        {
+            "key": "school_registration_at",
+            "country_code": "AT",
+            "title": "Register your child for school",
+            "description_md": (
+                "Your child turns six by the end of August? Registration (Schuleinschreibung) usually takes place "
+                "between **November and February**. Every Land sets its own dates. Ask the primary school near you."
+            ),
+            "starts_at": _utc(year - 1, 11, 1),
+            "ends_at": _utc(year, 2, 28),
+            "audience_filters": {"has_children": True},
+            "cta_payload": {
+                "url": "https://www.oesterreich.gv.at/de/themen/bildung_und_ausbildung/schulen/4/Seite.110031"
+            },
+            "priority": 70,
+        },
     ]
 
 
@@ -133,6 +196,7 @@ def seed_swiss_moments(db: Session) -> int:
             continue
         moment = SwissMoment(
             key=spec["key"],
+            country_code=spec.get("country_code", "CH"),
             title=spec["title"],
             description_md=spec.get("description_md", ""),
             starts_at=spec["starts_at"],

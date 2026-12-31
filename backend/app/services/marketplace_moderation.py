@@ -11,6 +11,8 @@ if TYPE_CHECKING:
 
 log = get_logger(module="marketplace_moderation")
 
+OPENAI_TIMEOUT_SECONDS = 25
+
 
 def moderate_listing(listing_id: str) -> None:
     """Run AI moderation on a listing and update its status in the DB."""
@@ -23,10 +25,16 @@ def moderate_listing(listing_id: str) -> None:
             log.warning("moderate_listing_not_found", listing_id=listing_id)
             return
 
-        decision, reason, score, score_reason = _call_openai(listing)
+    # The answer may take half a minute. No database connection is held in the meantime.
+    decision, reason, score, score_reason = _call_openai(listing)
+    with SessionLocal() as db:
+        listing = db.get(ServiceListing, listing_id)
+        if listing is None:
+            return
         listing.ai_score = score
         listing.ai_score_reason = score_reason
-        if decision in ("approved", "rejected"):
+        # An administrator may have decided while the AI was thinking.
+        if decision in ("approved", "rejected") and listing.status == "pending":
             listing.status = decision
             listing.rejection_reason = reason
             log.info("moderate_listing_done", listing_id=listing_id, decision=decision, ai_score=score)
@@ -49,7 +57,7 @@ def _call_openai(listing: ServiceListing) -> tuple[str, str | None, int | None, 
     try:
         from openai import OpenAI
 
-        client = OpenAI(api_key=api_key)
+        client = OpenAI(api_key=api_key, timeout=OPENAI_TIMEOUT_SECONDS, max_retries=1)
 
         country_names = {"CH": "Швейцарії", "DE": "Німеччині", "AT": "Австрії"}
         country_name = country_names.get((listing.country_code or "CH").upper(), "обраній країні")

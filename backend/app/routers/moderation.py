@@ -19,7 +19,7 @@ from ..models.social import SocialProfile, SocialProfileReport
 from ..models.user import User
 from ..services import chat_media
 from ..services.chat_realtime import chat_realtime
-from ..services.moderation import backfill_legacy_cases, notify_user, serialize_case, utcnow
+from ..services.moderation import notify_user, serialize_case, serialize_cases, utcnow
 
 
 router = APIRouter()
@@ -108,7 +108,6 @@ def cases(
     search: str | None = Query(default=None, max_length=120),
     limit: int = Query(default=100, ge=1, le=500),
 ):
-    backfill_legacy_cases(db)
     query = select(ModerationCase)
     if status: query = query.where(ModerationCase.status == status)
     if source_type: query = query.where(ModerationCase.source_type == source_type)
@@ -121,12 +120,11 @@ def cases(
         )
     order = {"critical": 0, "high": 1, "normal": 2, "low": 3}
     rows = db.scalars(query.order_by(ModerationCase.created_at.desc()).limit(limit)).all()
-    return [serialize_case(db, row) for row in sorted(rows, key=lambda row: order.get(row.priority, 2))]
+    return serialize_cases(db, sorted(rows, key=lambda row: order.get(row.priority, 2)))
 
 
 @admin_router.get("/reports-safety/stats")
 def stats(db: DBSession, _: CurrentAdmin):
-    backfill_legacy_cases(db)
     return {
         "open": db.scalar(select(func.count()).select_from(ModerationCase).where(ModerationCase.status == "open")) or 0,
         "reviewing": db.scalar(select(func.count()).select_from(ModerationCase).where(ModerationCase.status == "reviewing")) or 0,
@@ -199,10 +197,9 @@ def decide(case_id: str, payload: ModerationDecision, bg: BackgroundTasks, db: D
     _sync_legacy_report(db, case, case.status)
     db.add(ModerationAction(case_id=case.id, subject_user_id=case.subject_user_id, moderator_id=admin.get("sub"), action=payload.action, comment=payload.comment, metadata_json={"suspension_days": payload.suspension_days}))
     if user and payload.action != "dismiss":
-        titles = {"approve": "Profile approved", "reject": "Profile needs changes", "dismiss": "Report review completed", "warn": "Account warning", "hide": "Content hidden", "suspend": "Account temporarily suspended", "ban": "Account blocked"}
-        notify_user(db, user_id=user.id, case_id=case.id, kind=payload.action, title=titles[payload.action], body=payload.comment, event_key=f"moderation:decision:{case.id}")
+        notify_user(db, user_id=user.id, case_id=case.id, kind=payload.action, body=payload.comment, event_key=f"moderation:decision:{case.id}")
     if case.reporter_id:
-        notify_user(db, user_id=case.reporter_id, case_id=case.id, kind="report_result", title="Report reviewed", body="Thank you. Moderation completed review of your report.", event_key=f"moderation:reporter:{case.id}")
+        notify_user(db, user_id=case.reporter_id, case_id=case.id, kind="report_result", event_key=f"moderation:reporter:{case.id}")
     db.commit(); db.refresh(case)
     return serialize_case(db, case)
 
@@ -213,7 +210,7 @@ def user_history(user_id: str, db: DBSession, _: CurrentAdmin):
     if not user: raise HTTPException(status_code=404, detail="User not found")
     cases = db.scalars(select(ModerationCase).where(ModerationCase.subject_user_id == user_id).order_by(ModerationCase.created_at.desc())).all()
     sanctions = db.scalars(select(UserSanction).where(UserSanction.user_id == user_id).order_by(UserSanction.created_at.desc())).all()
-    return {"user": {"id": user.id, "email": user.email, "safety_status": user.safety_status, "strike_count": user.safety_strike_count, "suspended_until": user.safety_suspended_until}, "cases": [serialize_case(db, row) for row in cases], "sanctions": [{"id": row.id, "action": row.action, "status": row.status, "reason": row.reason, "strike_points": row.strike_points, "expires_at": row.expires_at, "created_at": row.created_at} for row in sanctions]}
+    return {"user": {"id": user.id, "email": user.email, "safety_status": user.safety_status, "strike_count": user.safety_strike_count, "suspended_until": user.safety_suspended_until}, "cases": serialize_cases(db, list(cases)), "sanctions": [{"id": row.id, "action": row.action, "status": row.status, "reason": row.reason, "strike_points": row.strike_points, "expires_at": row.expires_at, "created_at": row.created_at} for row in sanctions]}
 
 
 @admin_router.post("/reports-safety/sanctions/{sanction_id}/revoke")
@@ -235,7 +232,7 @@ def revoke(sanction_id: str, payload: ModerationDecision, db: DBSession, admin: 
             user.safety_status = "active"; user.safety_suspended_until = None
     if sanction.case_id:
         db.add(ModerationAction(case_id=sanction.case_id, subject_user_id=sanction.user_id, moderator_id=admin.get("sub"), action="revoke", comment=payload.comment, metadata_json={"sanction_id": sanction.id}))
-    notify_user(db, user_id=sanction.user_id, case_id=sanction.case_id, kind="sanction_revoked", title="Account restriction removed", body=payload.comment, event_key=f"moderation:revoke:{sanction.id}")
+    notify_user(db, user_id=sanction.user_id, case_id=sanction.case_id, kind="sanction_revoked", body=payload.comment, event_key=f"moderation:revoke:{sanction.id}")
     db.commit()
     return {"ok": True}
 

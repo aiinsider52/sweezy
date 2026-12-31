@@ -15,7 +15,20 @@ class Base(DeclarativeBase):
 
 settings = get_settings()
 
-engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True)
+
+
+def _pool_options() -> dict[str, int]:
+    if not settings.DATABASE_URL.startswith("postgres"):
+        return {}
+    return {
+        "pool_size": settings.DB_POOL_SIZE,
+        "max_overflow": settings.DB_MAX_OVERFLOW,
+        "pool_timeout": settings.DB_POOL_TIMEOUT_SECONDS,
+        "pool_recycle": 1800,
+    }
+
+
+engine = create_engine(settings.DATABASE_URL, pool_pre_ping=True, **_pool_options())
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expire_on_commit=False, class_=Session)
 
 

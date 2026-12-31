@@ -122,30 +122,28 @@ def summarize_all(db: Session, profiles: list[BusinessProfile]) -> list[Business
 
 def club_links(db: Session, profile: BusinessProfile) -> tuple[list[BusinessSummary], list[BusinessSummary]]:
     """Returns (clubs this business belongs to, approved members when the profile is a club)."""
-    clubs: list[BusinessSummary] = []
-    memberships = db.execute(
-        select(BusinessClubMember).where(
+    clubs = db.scalars(
+        select(BusinessProfile)
+        .join(BusinessClubMember, BusinessClubMember.club_user_id == BusinessProfile.user_id)
+        .where(
             BusinessClubMember.member_user_id == profile.user_id,
             BusinessClubMember.status == "approved",
+            BusinessProfile.status == "approved",
         )
-    ).scalars().all()
-    for membership in memberships:
-        club = db.get(BusinessProfile, membership.club_user_id)
-        if club and club.status == "approved":
-            clubs.append(summarize(club))
-    members: list[BusinessSummary] = []
-    if profile.kind == "club":
-        rows = db.execute(
-            select(BusinessClubMember).where(
-                BusinessClubMember.club_user_id == profile.user_id,
-                BusinessClubMember.status == "approved",
-            ).order_by(BusinessClubMember.created_at.asc())
-        ).scalars().all()
-        for row in rows:
-            member = db.get(BusinessProfile, row.member_user_id)
-            if member and member.status == "approved":
-                members.append(summarize(member))
-    return clubs, members
+        .order_by(BusinessClubMember.created_at)
+    ).all()
+    members = db.scalars(
+        select(BusinessProfile)
+        .join(BusinessClubMember, BusinessClubMember.member_user_id == BusinessProfile.user_id)
+        .where(
+            BusinessClubMember.club_user_id == profile.user_id,
+            BusinessClubMember.status == "approved",
+            BusinessProfile.status == "approved",
+        )
+        .order_by(BusinessClubMember.created_at)
+        .limit(500)
+    ).all() if profile.kind == "club" else []
+    return [summarize(club) for club in clubs], [summarize(member) for member in members]
 
 
 def public_profile_response(db: Session, profile: BusinessProfile) -> PublicBusinessProfileResponse:

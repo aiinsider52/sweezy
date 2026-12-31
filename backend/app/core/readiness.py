@@ -1,11 +1,11 @@
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
 
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from redis import Redis
 from sqlalchemy import text
 
 from .config import get_settings
@@ -17,16 +17,24 @@ ALEMBIC_CONFIG = BACKEND_ROOT / "alembic.ini"
 ALEMBIC_SCRIPTS = BACKEND_ROOT / "alembic"
 
 
-def database_readiness() -> str:
+@lru_cache(maxsize=1)
+def _revisions() -> tuple[frozenset[str], frozenset[str]]:
+    """The newest migrations of this code and all it knows. Files do not change while the server runs."""
     config = Config(str(ALEMBIC_CONFIG))
     config.set_main_option("script_location", str(ALEMBIC_SCRIPTS))
-    expected_heads = set(ScriptDirectory.from_config(config).get_heads())
+    scripts = ScriptDirectory.from_config(config)
+    return frozenset(scripts.get_heads()), frozenset(item.revision for item in scripts.walk_revisions())
 
+
+def database_readiness() -> str:
+    expected_heads, known = _revisions()
     with engine.connect() as connection:
         connection.execute(text("SELECT 1"))
-        current_heads = set(MigrationContext.configure(connection).get_current_heads())
+        current_heads = frozenset(MigrationContext.configure(connection).get_current_heads())
 
-    if current_heads != expected_heads:
+    # A migration this code has never heard of means that the next version is being deployed right now.
+    # The old server has to go on answering until the new one takes over.
+    if current_heads != expected_heads and not current_heads - known:
         raise RuntimeError(
             f"Database migration mismatch: current={sorted(current_heads)} expected={sorted(expected_heads)}"
         )
@@ -34,24 +42,13 @@ def database_readiness() -> str:
 
 
 def redis_readiness() -> str:
+    """Never an error: without Redis the chat works on this server alone, and everything else does not need it."""
     settings = get_settings()
     if not settings.CHAT_ENABLED:
         return "disabled"
-    if not settings.REDIS_URL:
-        raise RuntimeError("REDIS_URL is missing")
+    from ..services.chat_realtime import chat_realtime
 
-    client = Redis.from_url(
-        settings.REDIS_URL,
-        socket_connect_timeout=2,
-        socket_timeout=2,
-        health_check_interval=30,
-    )
-    try:
-        if client.ping() is not True:
-            raise RuntimeError("Redis ping failed")
-    finally:
-        client.close()
-    return "ok"
+    return "ok" if chat_realtime.connected else "degraded"
 
 
 def run_readiness_checks() -> dict[str, str]:

@@ -25,7 +25,7 @@ class ChecklistService:
             stmt = stmt.where(getattr(Checklist, "status", None) == status)  # type: ignore[attr-defined]
         elif not include_drafts and hasattr(Checklist, "status"):
             stmt = stmt.where(Checklist.status == "published")  # type: ignore[attr-defined]
-        stmt = stmt.offset(offset).limit(limit)
+        stmt = stmt.order_by(Checklist.created_at, Checklist.id).offset(offset).limit(limit)
         return list(db.execute(stmt).scalars().all())
 
     @staticmethod

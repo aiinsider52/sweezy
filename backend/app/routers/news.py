@@ -9,8 +9,9 @@ from ..dependencies import get_db, CurrentAdmin
 from ..core.security import decode_token
 from ..services.users import UserService
 from ..core.countries import normalize_country_code
+from ..core.http_cache import CacheableRoute
 
-router = APIRouter()
+router = APIRouter(route_class=CacheableRoute)
 _optional_bearer = HTTPBearer(auto_error=False)
 
 
@@ -28,6 +29,7 @@ def _is_admin_request(
   except Exception:
     return False
 
+@router.get("", response_model=List[NewsOut], include_in_schema=False)
 @router.get("/", response_model=List[NewsOut])
 def list_news(
   language: Optional[str] = None,
@@ -76,6 +78,7 @@ def get_news(
     raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="News not found")
   return news
 
+@router.post("", response_model=NewsOut, include_in_schema=False)
 @router.post("/", response_model=NewsOut)
 def create_news(payload: NewsCreate, _: CurrentAdmin, db: Session = Depends(get_db)):
   return NewsService.create(db, **payload.model_dump())

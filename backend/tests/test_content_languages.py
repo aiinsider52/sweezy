@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 from collections import Counter
 from pathlib import Path
@@ -19,6 +20,7 @@ from backend.app.models.checklist import Checklist
 from backend.app.models.guide import Guide
 from backend.app.models.user import User
 from backend.app.services import ChecklistService, GuideService
+from backend.app.services import content_seed
 from backend.app.services.content_seed import _seed_checklists, _seed_dir, _seed_guides
 
 client = TestClient(app)
@@ -111,6 +113,31 @@ def test_migration_leaves_edited_rows_alone(seeded):
     assert checklists[relabelled] == ("ru", "published", True)
     assert checklists[archived] == ("uk", "archived", True)
     assert Counter(status for _, status, _ in checklists.values()) == {"published": 14, "draft": 6, "archived": 1}
+
+
+def test_outdated_texts_are_corrected_and_edited_ones_are_not(seeded, monkeypatch):
+    new = seeded.get(Guide, "transport-uk-004")
+    title, content = new.title, new.content
+    old = "Подорожі — потрібен дозвіл"
+    monkeypatch.setitem(content_seed.OUTDATED_GUIDES, "transport-uk-004", hashlib.sha256(old.encode()).hexdigest())
+    seeded.execute(update(Guide).where(Guide.id == "transport-uk-004").values(
+        title="Подорожі з статусом S", content=old, slug="trips", is_published=False, status="draft"))
+    seeded.execute(update(Guide).where(Guide.id == "doc-uk-002").values(content="Змінено в адмінці"))
+    seeded.commit()
+
+    assert content_seed._correct_outdated_guides(seeded, _seed_dir()) == 1
+    seeded.expire_all()
+    guide = seeded.get(Guide, "transport-uk-004")
+    assert (guide.title, guide.content) == (title, content)
+    assert guide.source_url.startswith("https://www.sem.admin.ch") and guide.verified_at
+    assert (guide.slug, guide.status, guide.is_published) == ("trips", "draft", False)
+    assert seeded.get(Guide, "doc-uk-002").content == "Змінено в адмінці"
+    assert content_seed._correct_outdated_guides(seeded, _seed_dir()) == 0
+
+
+def test_every_outdated_text_has_a_new_one_in_the_seeds(seeded):
+    for guide_id, digest in content_seed.OUTDATED_GUIDES.items():
+        assert hashlib.sha256(seeded.get(Guide, guide_id).content.encode()).hexdigest() != digest, guide_id
 
 
 @pytest.fixture

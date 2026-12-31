@@ -269,7 +269,12 @@ def send_inside(db: Session, user: User, job_id: str, letter: Letter) -> JobAppl
             event_type="job_application_new",
             title=title,
             body=body.format(job.title),
-            data={"job_id": job.id, "application_id": application.id},
+            data={
+                "target_type": "job_employer",
+                "target_id": application.id,
+                "job_id": job.id,
+                "application_id": application.id,
+            },
         )
         db.commit()
     except IntegrityError as exc:

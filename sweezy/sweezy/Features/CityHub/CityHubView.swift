@@ -95,6 +95,8 @@ struct CityHubView: View {
                         style: .continuous
                     )
                     .fill(Theme.Colors.paper)
+                    .overlay { FestivePageLayer(garland: false).padding(.top, Self.sheetCornerRadius) }
+                    .ignoresSafeArea(edges: .bottom)
                 )
                 .padding(.top, -Self.sheetCornerRadius)
             }

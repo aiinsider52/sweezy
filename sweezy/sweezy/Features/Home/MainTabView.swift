@@ -7,13 +7,13 @@
 
 import SwiftUI
 import MapKit
-import UserNotifications
 
 struct MainTabView: View {
     @EnvironmentObject private var appContainer: AppContainer
     @EnvironmentObject private var themeManager: ThemeManager
     @EnvironmentObject private var lockManager: AppLockManager
     @EnvironmentObject private var sessionManager: SessionManager
+    @EnvironmentObject private var businessMode: BusinessModeStore
     @StateObject private var router = MainTabRouter()
     @State private var deepLinkedGuide: Guide?
     @State private var deepLinkedChecklist: Checklist?
@@ -29,15 +29,19 @@ struct MainTabView: View {
     @State private var showWhatsNew = false
     @State private var showDeadlines = false
     @State private var deepLinkedListingID: DeepLinkedListing?
+    @State private var deepLinkedJob: DeepLinkedJob?
+    @State private var showJobEmployer = false
+    @State private var deepLinkedPage: DeepLinkedPage?
+    @ObservedObject private var links = DeepLinkService.shared
     @State private var celebrationCount = 0
+    @State private var dockHeight: CGFloat = 66
     #if DEBUG
     @State private var debugRoute: DebugRoute?
     #endif
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewBuilder
-    private var tabContent: some View {
-        switch router.selectedTab {
+    private func content(of tab: Int) -> some View {
+        switch tab {
         case 1:
             JourneyDirectoryView(
                 requestedSection: router.requestedDirectorySection,
@@ -45,16 +49,10 @@ struct MainTabView: View {
             )
             .featureOnboarding(.dovidnyk)
         case 2:
+            // The map explains itself on its own first screen, together with the question about the position.
             JourneyMapView()
-                .featureOnboarding(.map)
         case 3:
             JourneyMarketplaceView()
-        case 4:
-            FriendNetworkView(showsDismissButton: false)
-                .environmentObject(appContainer)
-                .environmentObject(lockManager)
-                .environmentObject(sessionManager)
-                .featureOnboarding(.people)
         case MainTabRouter.settingsTab:
             SettingsView()
                 .environmentObject(appContainer)
@@ -66,14 +64,34 @@ struct MainTabView: View {
         }
     }
 
-    var body: some View {
-        ZStack {
-            tabContent
-                .id(router.selectedTab)
-                // Tabs glide a little in the direction of travel along the dock and fade, instead of snapping.
-                .transition(reduceMotion ? .opacity : .tabSlide(forward: router.movesForward))
+    /// A tab is built on its first visit and kept after that.
+    private func page(_ tab: Int) -> some View {
+        Group {
+            if let number = router.pages[tab] { content(of: tab).id(number) } else { Color.clear }
         }
-        .animation(reduceMotion ? nil : .spring(response: 0.42, dampingFraction: 0.88), value: router.selectedTab)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear
+                .frame(height: router.isBottomBarHidden ? 0 : dockHeight)
+                .allowsHitTesting(false)
+        }
+        // The dock below is the tab bar of this app.
+        .toolbar(.hidden, for: .tabBar)
+    }
+
+    /// What the pages were built with. Texts and lists of another language, place or status are not carried over.
+    private var pageContext: [String?] {
+        let profile = appContainer.userProfile
+        return [appContainer.currentLocale.identifier, profile?.country.rawValue, profile?.administrativeAreaCode, profile?.residenceStatusCode]
+    }
+
+    var body: some View {
+        // The system tab view keeps the pages alive and takes the hidden ones off the screen, so the map rests there.
+        TabView(selection: Binding(get: { router.selectedTab }, set: { router.select(tab: $0, keepsPage: true) })) {
+            ForEach([0, 1, 2, 3, MainTabRouter.settingsTab], id: \.self) { tab in page(tab).tag(tab) }
+        }
+        .onChange(of: pageContext) { _, _ in router.forgetHiddenPages() }
+        .onReceive(NotificationCenter.default.publisher(for: .accountScopeDidChange)) { _ in router.forgetHiddenPages() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)) { _ in router.forgetHiddenPages() }
         .overlay {
             ConfettiBurst(trigger: celebrationCount)
                 .ignoresSafeArea()
@@ -82,12 +100,14 @@ struct MainTabView: View {
             celebrationCount += 1
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        // Over the pages, not around them: a tab view does not pass an inset of its own on to them.
+        .overlay(alignment: .bottom) {
             if !router.isBottomBarHidden {
                 JourneyBottomBar(selection: Binding(
                     get: { router.selectedTab },
-                    set: { router.select(tab: $0) }
+                    set: { router.select(tab: $0, keepsPage: true) }
                 ))
+                    .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { dockHeight = $0 }
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                     // A soft paper fade under the floating dock keeps it legible over scrolled content.
                     .background(alignment: .bottom) {
@@ -102,6 +122,8 @@ struct MainTabView: View {
                         .padding(.top, -28)
                         .ignoresSafeArea(edges: .bottom)
                         .allowsHitTesting(false)
+                        // The map runs under the dock and has its own buttons right above it.
+                        .opacity(router.selectedTab == 2 ? 0 : 1)
                     }
             }
         }
@@ -126,8 +148,17 @@ struct MainTabView: View {
                 router.setBottomBarHidden(output.object as? Bool ?? false)
             }
         }
-        .onReceive(NotificationCenter.default.publisher(for: .openDeepLinkDestination)) { output in
-            guard let link = output.object as? DeepLink else { return }
+        .onChange(of: links.forTabs, initial: true) { _, link in
+            guard let link else { return }
+            links.forTabs = nil
+            if link.opensEvents {
+                // A market page out of sight would answer the request and then be replaced; the new one asks for it itself.
+                if router.selectedTab == 3 { MarketModeRouter.requestEvents() } else { MarketModeRouter.opensEvents = true }
+            }
+            // Before the map is built: it looks for the filter once, when it appears.
+            if case .map(let filter?) = link, let type = PlaceType(rawValue: filter.lowercased()) {
+                MapDeepLinkRouter.pendingFilter = type
+            }
             router.open(link)
             Task { await resolve(link) }
         }
@@ -150,9 +181,12 @@ struct MainTabView: View {
         .sheet(item: $deepLinkedGuide) { GuideDetailView(guide: $0).environmentObject(appContainer) }
         .sheet(item: $deepLinkedChecklist) { ChecklistDetailView(checklist: $0).environmentObject(appContainer) }
         .sheet(item: $deepLinkedTemplate) { TemplateDetailView(template: $0).environmentObject(appContainer) }
-        .sheet(item: $deepLinkedPlace) {
-            SwissDiscoveryDetailView(place: $0, isSaved: false, toggleSaved: {})
-                .environmentObject(appContainer)
+        .sheet(item: $deepLinkedPlace) { place in
+            // In a stack so "similar places" can open from a shared link too.
+            NavigationStack {
+                SwissDiscoveryDetailView(place: place, isSaved: false, toggleSaved: {})
+            }
+            .environmentObject(appContainer)
         }
         .sheet(item: $deepLinkedNews) { NewsDetailView(news: $0) }
         .sheet(isPresented: $showCalculator) { NavigationStack { BenefitsCalculatorView() }.environmentObject(appContainer) }
@@ -165,8 +199,21 @@ struct MainTabView: View {
         .sheet(isPresented: $showDeadlines) {
             NavigationStack { DeadlinesView(showsCloseButton: true).environmentObject(appContainer) }
         }
+        .modifier(DeepLinkedPages(page: $deepLinkedPage))
         .sheet(item: $deepLinkedListingID) { link in
             ListingDetailView(listingId: link.id, initialListing: nil)
+                .environmentObject(appContainer)
+                .environmentObject(lockManager)
+                .environmentObject(sessionManager)
+        }
+        .sheet(item: $deepLinkedJob) { link in
+            JobLinkView(id: link.id)
+                .environmentObject(appContainer)
+                .environmentObject(lockManager)
+                .environmentObject(sessionManager)
+        }
+        .fullScreenCover(isPresented: $showJobEmployer) {
+            JobEmployerHubView()
                 .environmentObject(appContainer)
                 .environmentObject(lockManager)
                 .environmentObject(sessionManager)
@@ -175,28 +222,61 @@ struct MainTabView: View {
 
     @MainActor
     private func resolve(_ link: DeepLink) async {
+        // The page of an earlier link goes first: iOS shows one at a time, and the new one would wait behind it.
+        if deepLinkedListingID != nil || deepLinkedPage?.isForReading == true {
+            deepLinkedListingID = nil
+            deepLinkedPage = nil
+            try? await Task.sleep(for: .milliseconds(500))
+        }
         // These open local screens and must not wait for the content catalogue to download.
+        if let page = DeepLinkedPage(link) {
+            if deepLinkedPage != page,
+               !showOnTop(page.id, fullScreen: page.isFullScreen, page: { DeepLinkedPageView(page: page) }) {
+                deepLinkedPage = page
+            }
+            router.consumeDeepLink()
+            return
+        }
         switch link {
+        case .appointments:
+            showAppointments = true
+            router.consumeDeepLink()
+            return
         case .deadlines:
-            showDeadlines = true
+            if !showDeadlines, !showOnTop("deadlines", page: { NavigationStack { DeadlinesView(showsCloseButton: true) } }) {
+                showDeadlines = true
+            }
             router.consumeDeepLink()
             return
         case .listing(let id):
-            deepLinkedListingID = DeepLinkedListing(id: id)
+            if !showOnTop("listing \(id)", page: { ListingDetailView(listingId: id, initialListing: nil) }) {
+                deepLinkedListingID = DeepLinkedListing(id: id)
+            }
             router.consumeDeepLink()
             return
-        case .people:
+        case .events:
+            router.consumeDeepLink()
+            return
+        case .job(let id):
+            if deepLinkedJob?.id != id, !showOnTop("job \(id)", page: { JobLinkView(id: id) }) {
+                deepLinkedJob = DeepLinkedJob(id: id)
+            }
+            router.consumeDeepLink()
+            return
+        case .jobEmployer:
+            showJobEmployer = true
             router.consumeDeepLink()
             return
         default:
             break
         }
-        if appContainer.contentService.guides.isEmpty || appContainer.contentService.checklists.isEmpty {
-            await appContainer.contentService.refreshContent()
-        }
+        await appContainer.contentService.prepare(for: link)
         switch link {
         case .guide(let id):
-            deepLinkedGuide = appContainer.contentService.guides.first { matches($0.id, id) }
+            let guide = appContainer.contentService.guide(matchingLink: id)
+            if let guide, deepLinkedGuide?.id != guide.id,
+               showOnTop("guide \(guide.id)", page: { GuideDetailView(guide: guide) }) { break }
+            deepLinkedGuide = guide
         case .checklist(let id):
             deepLinkedChecklist = appContainer.contentService.checklists.first { matches($0.id, id) }
         case .template(let id):
@@ -204,10 +284,6 @@ struct MainTabView: View {
         case .place(let id):
             guard APIClient.countryCode == "CH" else { break }
             deepLinkedPlace = SwissDiscoveryCatalog.places.first { $0.id.caseInsensitiveCompare(id) == .orderedSame }
-        case .map(let filter):
-            if let filter, let type = PlaceType(rawValue: filter.lowercased()) {
-                MapDeepLinkRouter.pendingFilter = type
-            }
         case .calculator:
             if APIClient.countryCode == "CH" { showCalculator = true }
         case .appointments: showAppointments = true
@@ -219,13 +295,25 @@ struct MainTabView: View {
         case .privacy: showPrivacy = true
         case .language: showLanguage = true
         case .whatsNew: showWhatsNew = true
-        case .deadlines, .listing, .people: break
+        case .deadlines, .listing, .events, .job, .jobEmployer: break
         case .onboarding:
             appContainer.restartOnboarding()
-        case .passwordReset, .chat:
+        case .map, .passwordReset, .chat, .business, .event, .chats, .plan, .digest, .letters, .businessPage, .workspace, .bookings, .myListings:
             break
         }
         router.consumeDeepLink()
+    }
+
+    /// False when nothing covers the tabs; the page then opens as a sheet of this view.
+    private func showOnTop(_ id: String, fullScreen: Bool = false, @ViewBuilder page: () -> some View) -> Bool {
+        PageOnTop.show(
+            id, fullScreen: fullScreen,
+            in: .init(
+                appContainer: appContainer, themeManager: themeManager, lockManager: lockManager,
+                sessionManager: sessionManager, businessMode: businessMode
+            ),
+            page: page
+        )
     }
 
     private func matches(_ uuid: UUID, _ raw: String) -> Bool {
@@ -234,6 +322,7 @@ struct MainTabView: View {
 }
 
 private struct DeepLinkedListing: Identifiable { let id: String }
+private struct DeepLinkedJob: Identifiable { let id: String }
 
 enum DovidnykRouteSection: String {
     case guides
@@ -2036,7 +2125,6 @@ struct HomeSimplifiedView: View {
                 QuickAction(title: "guides.title".localized, icon: "book.fill", color: .blue, tab: 1)
                 QuickAction(title: "qa.map".localized, icon: "map.fill", color: .orange, tab: 2)
                 QuickAction(title: "marketplace.tab".localized, icon: "bag.fill", color: Theme.Colors.primary, tab: 3)
-                QuickAction(title: "journey.tab.people".localized, icon: "person.2.fill", color: JourneyVisual.lime, tab: 4)
             }
         }
     }
@@ -2244,7 +2332,7 @@ struct GuideRow: View {
                             .cornerRadius(4)
                     }
                     
-                    if guide.isPremium {
+                    if Sales.isOpen, guide.isPremium {
                         Text("PLUS")
                             .font(.caption2.bold())
                             .padding(.horizontal, 6)
@@ -2675,366 +2763,10 @@ struct LanguageSettingsView: View {
             Text("English")
             Text("Deutsch")
         }
+        .contentMargins(.top, 20, for: .scrollContent)
         .journeyForm()
         .navigationTitle("settings.language".localized)
         .journeyScreen(.city, darkness: 0.72)
-    }
-}
-
-struct NotificationSettingsView: View {
-    @EnvironmentObject private var appContainer: AppContainer
-    @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
-
-    @State private var notificationsEnabled = NotificationPreference.isEnabled
-    @State private var authorizationStatus: UNAuthorizationStatus = .notDetermined
-    @State private var pendingCount = 0
-    @State private var isWorking = false
-    @State private var showSettingsPrompt = false
-    @State private var engagement = EngagementPreferences.default
-    @State private var deadlineReminders = DeadlineReminderPreference.isEnabled
-
-    var body: some View {
-        ScrollView(showsIndicators: false) {
-            VStack(alignment: .leading, spacing: 16) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("settings.notifications.eyebrow".localized)
-                        .font(.system(size: 12, weight: .bold))
-                        .tracking(1.5)
-                        .foregroundColor(Theme.Colors.textPrimary)
-
-                    Text("settings.notifications.title".localized)
-                        .font(.system(size: 34, weight: .bold, design: .default))
-                        .foregroundColor(JourneyVisual.primaryText)
-
-                    Text("settings.notifications.subtitle".localized)
-                        .font(.system(size: 15, weight: .medium))
-                        .foregroundColor(JourneyVisual.secondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                notificationMasterCard
-                if notificationsEnabled {
-                    notificationTopicsCard
-                }
-                notificationStatusCard
-
-                Text("settings.notifications.privacy".localized)
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(JourneyVisual.secondaryText)
-                    .padding(.horizontal, 4)
-            }
-            .padding(.horizontal, 18)
-            .padding(.top, 18)
-            .padding(.bottom, 36)
-        }
-        .navigationTitle("")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                Button("common.done".localized) { dismiss() }
-                    .foregroundColor(Theme.Colors.textPrimary)
-            }
-        }
-        .journeyScreen(.city, darkness: 0.72)
-        .task { await refreshState() }
-        .alert("settings.notifications.disabled_title".localized, isPresented: $showSettingsPrompt) {
-            Button("common.cancel".localized, role: .cancel) { }
-            Button("settings.notifications.open_settings".localized) {
-                guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
-                openURL(url)
-            }
-        } message: {
-            Text("settings.notifications.disabled_message".localized)
-        }
-    }
-
-    private var notificationMasterCard: some View {
-        JourneyGlassPanel(cornerRadius: 26) {
-            VStack(spacing: 15) {
-                HStack(spacing: 14) {
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(notificationsEnabled ? JourneyVisual.lime : Color.white.opacity(0.08))
-                            .frame(width: 54, height: 54)
-                        Image(systemName: notificationsEnabled ? "bell.badge.fill" : "bell.slash.fill")
-                            .font(.system(size: 22, weight: .bold))
-                            .foregroundColor(notificationsEnabled ? .black : .white.opacity(0.7))
-                    }
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("settings.notifications.master".localized)
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundColor(JourneyVisual.primaryText)
-                        Text(notificationsEnabled
-                             ? "settings.notifications.master_on".localized
-                             : "settings.notifications.master_off".localized)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(JourneyVisual.secondaryText)
-                    }
-
-                    Spacer()
-
-                    if isWorking {
-                        ProgressView().tint(JourneyVisual.lime)
-                    } else {
-                        Toggle("", isOn: Binding(
-                            get: { notificationsEnabled },
-                            set: { newValue in Task { await setNotificationsEnabled(newValue) } }
-                        ))
-                        .labelsHidden()
-                        .tint(JourneyVisual.accentText)
-                        .accessibilityLabel("settings.notifications.master".localized)
-                        .accessibilityIdentifier("settings.notifications.masterToggle")
-                    }
-                }
-
-                Divider().overlay(Color.white.opacity(0.12))
-
-                HStack(spacing: 8) {
-                    notificationBenefit(icon: "calendar.badge.clock", title: "settings.notifications.deadlines".localized)
-                    notificationBenefit(icon: "bubble.left.and.bubble.right.fill", title: "settings.notifications.chat".localized)
-                    notificationBenefit(icon: "person.crop.circle.badge.clock", title: "settings.notifications.appointments".localized)
-                }
-            }
-            .padding(18)
-        }
-    }
-
-    /// One switch per kind of push, so people mute what bores them instead of everything.
-    private var notificationTopicsCard: some View {
-        JourneyGlassPanel(cornerRadius: 24) {
-            VStack(spacing: 0) {
-                topicRow(
-                    icon: "calendar.badge.clock",
-                    title: "settings.notifications.topic.deadlines".localized,
-                    subtitle: "settings.notifications.topic.deadlines_hint".localized,
-                    isOn: Binding(get: { deadlineReminders }, set: { value in
-                        deadlineReminders = value
-                        DeadlineReminderPreference.isEnabled = value
-                        appContainer.lifeAdmin.scheduleReminderSync()
-                    }),
-                    id: "deadlines"
-                )
-                if NotificationsAPI.isSignedIn {
-                    Divider().overlay(Color.white.opacity(0.12))
-                    topicRow(
-                        icon: "heart.circle.fill",
-                        title: "settings.notifications.topic.social".localized,
-                        subtitle: "settings.notifications.topic.social_hint".localized,
-                        isOn: engagementBinding(\.socialEnabled) { try await NotificationsAPI.updatePreferences(social: $0) },
-                        id: "social"
-                    )
-                    Divider().overlay(Color.white.opacity(0.12))
-                    topicRow(
-                        icon: "party.popper.fill",
-                        title: "settings.notifications.topic.events".localized,
-                        subtitle: "settings.notifications.topic.events_hint".localized,
-                        isOn: engagementBinding(\.eventsEnabled) { try await NotificationsAPI.updatePreferences(events: $0) },
-                        id: "events"
-                    )
-                    Divider().overlay(Color.white.opacity(0.12))
-                    topicRow(
-                        icon: "bag.fill",
-                        title: "settings.notifications.topic.marketplace".localized,
-                        subtitle: "settings.notifications.topic.marketplace_hint".localized,
-                        isOn: engagementBinding(\.marketplaceEnabled) { try await NotificationsAPI.updatePreferences(marketplace: $0) },
-                        id: "marketplace"
-                    )
-                }
-                Divider().overlay(Color.white.opacity(0.12))
-                Label("settings.notifications.quiet_hours".localized, systemImage: "moon.zzz.fill")
-                    .font(.system(size: 12, weight: .medium))
-                    .foregroundColor(JourneyVisual.secondaryText)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(17)
-            }
-        }
-        .task {
-            guard NotificationsAPI.isSignedIn, let loaded = try? await NotificationsAPI.preferences() else { return }
-            engagement = loaded
-        }
-    }
-
-    private func topicRow(icon: String, title: String, subtitle: String, isOn: Binding<Bool>, id: String) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(Theme.Colors.textPrimary)
-                .frame(width: 36, height: 36)
-                .background(Color.white.opacity(0.08), in: Circle())
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundColor(JourneyVisual.primaryText)
-                Text(subtitle)
-                    .font(.system(size: 12))
-                    .foregroundColor(JourneyVisual.secondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            Toggle("", isOn: isOn)
-                .labelsHidden()
-                .tint(JourneyVisual.accentText)
-                .accessibilityLabel(title)
-                .accessibilityIdentifier("settings.notifications.topic.\(id)")
-        }
-        .padding(.horizontal, 17)
-        .padding(.vertical, 13)
-    }
-
-    /// Flips the switch at once and rolls it back if the server refuses.
-    private func engagementBinding(
-        _ keyPath: WritableKeyPath<EngagementPreferences, Bool>,
-        save: @escaping (Bool) async throws -> EngagementPreferences
-    ) -> Binding<Bool> {
-        Binding(
-            get: { engagement[keyPath: keyPath] },
-            set: { value in
-                let previous = engagement
-                engagement[keyPath: keyPath] = value
-                Task { @MainActor in
-                    do { engagement = try await save(value) } catch { engagement = previous }
-                }
-            }
-        )
-    }
-
-    private var notificationStatusCard: some View {
-        JourneyGlassPanel(cornerRadius: 24) {
-            VStack(spacing: 0) {
-                HStack(spacing: 12) {
-                    Circle()
-                        .fill(statusColor.opacity(0.16))
-                        .frame(width: 42, height: 42)
-                        .overlay(
-                            Image(systemName: statusIcon)
-                                .font(.system(size: 17, weight: .bold))
-                                .foregroundColor(statusColor)
-                        )
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("settings.notifications.system_status".localized)
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundColor(JourneyVisual.primaryText)
-                        Text(statusTitle)
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(statusColor)
-                    }
-                    Spacer()
-                    Text("\(pendingCount)")
-                        .font(.system(size: 19, weight: .bold, design: .default))
-                        .foregroundColor(JourneyVisual.primaryText)
-                    Text("settings.notifications.pending".localized)
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(JourneyVisual.secondaryText)
-                }
-                .padding(17)
-
-                if authorizationStatus == .denied {
-                    Divider().overlay(Color.white.opacity(0.12))
-                    Button {
-                        showSettingsPrompt = true
-                    } label: {
-                        HStack {
-                            Text("settings.notifications.open_settings".localized)
-                                .font(.system(size: 14, weight: .bold))
-                            Spacer()
-                            Image(systemName: "arrow.up.right")
-                        }
-                        .foregroundColor(Theme.Colors.textPrimary)
-                        .padding(17)
-                    }
-                    .accessibilityIdentifier("settings.notifications.openSystemSettings")
-                }
-            }
-        }
-    }
-
-    private func notificationBenefit(icon: String, title: String) -> some View {
-        VStack(spacing: 7) {
-            Image(systemName: icon)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(Theme.Colors.textPrimary)
-            Text(title)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundColor(JourneyVisual.secondaryText)
-                .lineLimit(2)
-                .multilineTextAlignment(.center)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: 58)
-    }
-
-    private var statusColor: Color {
-        switch authorizationStatus {
-        case .authorized, .provisional, .ephemeral: return JourneyVisual.lime
-        case .denied: return .orange
-        default: return .white.opacity(0.66)
-        }
-    }
-
-    private var statusIcon: String {
-        switch authorizationStatus {
-        case .authorized, .provisional, .ephemeral: return "checkmark.circle.fill"
-        case .denied: return "exclamationmark.triangle.fill"
-        default: return "questionmark.circle.fill"
-        }
-    }
-
-    private var statusTitle: String {
-        switch authorizationStatus {
-        case .authorized: return "settings.notifications.status_allowed".localized
-        case .provisional, .ephemeral: return "settings.notifications.status_quiet".localized
-        case .denied: return "settings.notifications.status_denied".localized
-        case .notDetermined: return "settings.notifications.status_not_asked".localized
-        @unknown default: return "settings.notifications.status_unknown".localized
-        }
-    }
-
-    @MainActor
-    private func refreshState() async {
-        await appContainer.notificationService.refreshAuthorizationStatus()
-        authorizationStatus = appContainer.notificationService.authorizationStatus
-        if UserDefaults.standard.object(forKey: NotificationPreference.enabledKey) == nil,
-           appContainer.notificationService.isAuthorized {
-            NotificationPreference.isEnabled = true
-        }
-        notificationsEnabled = NotificationPreference.isEnabled && appContainer.notificationService.isAuthorized
-        pendingCount = await appContainer.notificationService.getPendingNotifications().count
-    }
-
-    @MainActor
-    private func setNotificationsEnabled(_ enabled: Bool) async {
-        guard !isWorking else { return }
-        isWorking = true
-        defer { isWorking = false }
-
-        if enabled {
-            await appContainer.notificationService.refreshAuthorizationStatus()
-            authorizationStatus = appContainer.notificationService.authorizationStatus
-            if authorizationStatus == .denied {
-                notificationsEnabled = false
-                NotificationPreference.isEnabled = false
-                showSettingsPrompt = true
-                return
-            }
-            var granted = appContainer.notificationService.isAuthorized
-            if !granted {
-                granted = await appContainer.notificationService.requestPermission()
-            }
-            NotificationPreference.isEnabled = granted
-            notificationsEnabled = granted
-            if granted {
-                await SweezyAppDelegate.registerForChatPush()
-            }
-        } else {
-            NotificationPreference.isEnabled = false
-            notificationsEnabled = false
-            appContainer.notificationService.cancelAllNotifications()
-            await SweezyAppDelegate.disableChatPush()
-        }
-        await refreshState()
     }
 }
 
@@ -3088,7 +2820,11 @@ extension Notification.Name {
 #if DEBUG
 /// Screens that screenshot automation can open directly (see the `-debugRoute` launch argument).
 enum DebugRoute: String, Identifiable {
-    case ask, documents, digest, paywall, plan, letters, deadlines, whatsnew
+    case ask, documents, digest, paywall, plan, letters, deadlines, whatsnew, taxes, taxpapers, health
+    case taxesde, taxesat
+    case jobs, templates, holidays, closures, services, office, calculator, appointments, cv, roadmap, discovery, trip
+    case glossary, experts, listings, events, createevent, createlisting, chats, profile, icons, about, privacy, terms, data
+    case notifications, suggest, bookings, network, friends, language, languages, theme, login, register, entry
     var id: String { rawValue }
 
     @MainActor @ViewBuilder
@@ -3102,6 +2838,58 @@ enum DebugRoute: String, Identifiable {
         case .letters: LetterExplainerView()
         case .deadlines: DeadlinesView()
         case .whatsnew: WhatsNewView()
+        case .taxes: TaxHelperView()
+        case .taxpapers: TaxPapersView(taxYear: SwissPaperwork.current?.taxYear ?? 2026)
+        case .taxesde: CountryTaxView(country: .germany, stage: .debugLaunch)
+        case .taxesat: CountryTaxView(country: .austria, stage: .debugLaunch)
+        case .health: HealthInsuranceView()
+        case .jobs: JobsView()
+        case .templates: TemplatesView()
+        case .holidays: HolidaysView()
+        case .closures: FestiveClosuresView(country: .switzerland)
+        case .services: UsefulServicesView(country: .switzerland)
+        case .office: OfficeVisitView(country: .switzerland)
+        case .calculator: BenefitsCalculatorView()
+        case .appointments: AppointmentsView()
+        case .cv: CVBuilderView()
+        case .roadmap: MountainRoadmapView()
+        case .discovery: SwissDiscoveryView()
+        case .trip: SwissTripPlannerView()
+        case .glossary: GlossaryView()
+        case .experts: ExpertsDirectoryView()
+        case .listings: MyListingsView()
+        case .events: MyEventsView()
+        case .createevent: CreateEventView(onCreated: {})
+        case .createlisting: CreateListingView(onCreated: {})
+        case .chats: ChatInboxView()
+        case .profile: ProfileEditView()
+        case .icons: AppIconPickerView()
+        case .about: AboutView()
+        case .privacy: PrivacyPolicyView()
+        case .terms: TermsOfUseView()
+        case .data: DataManagementView()
+        case .languages: LanguageSelectionSheet()
+        case .notifications: NotificationSettingsView()
+        case .suggest: SuggestPlaceView()
+        case .bookings: MyBusinessBookingsView()
+        case .network: ProfessionalNetworkView()
+        case .friends: FriendNetworkView()
+        case .language: LanguageSettingsView()
+        case .theme: ThemeSettingsView()
+        case .login: LoginView()
+        case .register: RegistrationView()
+        case .entry: AuthEntryView()
+        }
+    }
+}
+
+private extension PaperworkStage {
+    /// "-debugTaxStage 2|result|plan": the page the German and Austrian tax screens start on.
+    static var debugLaunch: PaperworkStage {
+        switch UserDefaults.standard.string(forKey: "debugTaxStage") {
+        case "result": return .result
+        case "plan": return .plan
+        case let step: return .question(step.flatMap { Int($0) } ?? 0)
         }
     }
 }

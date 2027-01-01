@@ -10,11 +10,13 @@ from ..services import RemoteConfigService
 router = APIRouter()
 
 
+@router.get("", response_model=RemoteConfigOut, include_in_schema=False)
 @router.get("/", response_model=RemoteConfigOut)
 def get_remote_config() -> RemoteConfigOut:
     return RemoteConfigOut(**RemoteConfigService.get_config())
 
 
+@router.post("", include_in_schema=False)
 @router.post("/")
 def update_remote_config(payload: dict, _: CurrentAdmin) -> RemoteConfigOut:
     try:

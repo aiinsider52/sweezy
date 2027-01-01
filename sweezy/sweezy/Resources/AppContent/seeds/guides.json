@@ -169,49 +169,6 @@
     "language": "uk"
   },
   {
-    "id": "22222222-2222-2222-2222-222222222001",
-    "title": "Статус S: отримання та продовження",
-    "subtitle": "Ausweis S та його дія",
-    "summary": "Статус S дозволяє легально жити у Швейцарії та дає доступ до базових сервісів, включно з роботою. Слідкуйте за листами від кантону та актуальними рішеннями SEM щодо продовження дії документа.",
-    "bodyMarkdown": "# Статус S\n\nСтатус тимчасового захисту дозволяє жити та працювати у Швейцарії. Документ Ausweis S видається кантональною владою.\n\n## Продовження\nТермін дії продовжується автоматично за рішенням Федерації. Перевіряйте новини кантону та листи від міграційної служби.",
-    "tags": [
-      "documents",
-      "permit",
-      "status-s",
-      "lang:uk"
-    ],
-    "category": "documents",
-    "cantonCodes": [],
-    "links": [
-      {
-        "id": "2222-1",
-        "title": "SEM (Міграційний секретаріат)",
-        "url": "https://www.sem.admin.ch/",
-        "type": "website"
-      },
-      {
-        "id": "official-source-22222222-2222-2222-2222-",
-        "title": "ch.ch — Foreign nationals in Switzerland",
-        "url": "https://www.ch.ch/en/foreign-nationals-in-switzerland/",
-        "type": "website",
-        "description": "Official Swiss source used to verify this material"
-      }
-    ],
-    "priority": 9,
-    "isNew": false,
-    "estimatedReadingTime": 5,
-    "verifiedAt": "2026-07-15T00:00:00Z",
-    "source": "https://www.ch.ch/en/foreign-nationals-in-switzerland/",
-    "relatedMarketplaceTags": [
-      "legal",
-      "translation"
-    ],
-    "lastUpdated": "2023-10-14T10:00:00Z",
-    "createdAt": "2023-10-14T10:00:00Z",
-    "sourceTitle": "ch.ch — Foreign nationals in Switzerland",
-    "language": "uk"
-  },
-  {
     "id": "22222222-2222-2222-2222-222222222002",
     "title": "Migration Office у вашому кантоні",
     "subtitle": "Як знайти та звернутися",
@@ -738,38 +695,6 @@
       }
     ],
     "priority": 6,
-    "isNew": false,
-    "estimatedReadingTime": 3,
-    "lastUpdated": "2023-10-14T10:00:00Z",
-    "createdAt": "2023-10-14T10:00:00Z",
-    "source": "https://www.ch.ch/en/work/",
-    "sourceTitle": "ch.ch — Work",
-    "verifiedAt": "2026-07-15T00:00:00Z",
-    "language": "uk"
-  },
-  {
-    "id": "66666666-6666-6666-6666-666666666003",
-    "title": "Дозволи на роботу зі статусом S",
-    "subtitle": "Що можна та що потрібно врахувати",
-    "bodyMarkdown": "# Працевлаштування зі статусом S\n\nСтатус S дозволяє працювати без окремого дозволу, але роботодавець може подати повідомлення до кантональних органів.\n\n## Порада\nПеревіряйте колективні договори (GAV) і мінімальні ставки.",
-    "tags": [
-      "work",
-      "permit",
-      "status-s",
-      "lang:uk"
-    ],
-    "category": "work",
-    "cantonCodes": [],
-    "links": [
-      {
-        "id": "official-source-66666666-6666-6666-6666-",
-        "title": "ch.ch — Work",
-        "url": "https://www.ch.ch/en/work/",
-        "type": "website",
-        "description": "Official Swiss source used to verify this material"
-      }
-    ],
-    "priority": 5,
     "isNew": false,
     "estimatedReadingTime": 3,
     "lastUpdated": "2023-10-14T10:00:00Z",

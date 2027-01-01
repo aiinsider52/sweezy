@@ -7,7 +7,10 @@
     "source": "BAG",
     "language": "uk",
     "publishedAt": "2023-10-10T10:00:00Z",
-    "tags": ["health", "insurance"],
+    "tags": [
+      "health",
+      "insurance"
+    ],
     "imageURL": null
   },
   {
@@ -18,7 +21,10 @@
     "source": "Kanton Zürich",
     "language": "de",
     "publishedAt": "2023-10-12T08:30:00Z",
-    "tags": ["integration", "language"],
+    "tags": [
+      "integration",
+      "language"
+    ],
     "imageURL": null
   },
   {
@@ -29,18 +35,10 @@
     "source": "Canton Geneva",
     "language": "en",
     "publishedAt": "2023-10-13T12:15:00Z",
-    "tags": ["legal", "support"],
-    "imageURL": null
-  },
-  {
-    "id": "990e8400-e29b-41d4-a716-446655440004",
-    "title": "Updated work permit guidelines for S permit holders",
-    "summary": "The State Secretariat for Migration published updated employment guidelines for protection status S holders across all cantons.",
-    "url": "https://www.sem.admin.ch/sem/en/home/publiservice/aktuell/news.html",
-    "source": "SEM",
-    "language": "en",
-    "publishedAt": "2023-10-14T14:30:00Z",
-    "tags": ["employment", "permits"],
+    "tags": [
+      "legal",
+      "support"
+    ],
     "imageURL": null
   },
   {
@@ -51,7 +49,10 @@
     "source": "Stadt Zürich",
     "language": "uk",
     "publishedAt": "2023-10-13T09:00:00Z",
-    "tags": ["housing", "Zurich"],
+    "tags": [
+      "housing",
+      "Zurich"
+    ],
     "imageURL": null
   },
   {
@@ -62,18 +63,10 @@
     "source": "Caritas Schweiz",
     "language": "de",
     "publishedAt": "2023-10-12T11:20:00Z",
-    "tags": ["legal", "support"],
-    "imageURL": null
-  },
-  {
-    "id": "990e8400-e29b-41d4-a716-446655440007",
-    "title": "Extension of S permit status confirmed through 2024",
-    "summary": "Federal Council confirms automatic extension of protection status S for Ukrainian refugees through March 2024.",
-    "url": "https://www.admin.ch/gov/en/start/documentation/media-releases.html",
-    "source": "Swiss Federal Council",
-    "language": "en",
-    "publishedAt": "2023-10-11T15:45:00Z",
-    "tags": ["permits", "status-s"],
+    "tags": [
+      "legal",
+      "support"
+    ],
     "imageURL": null
   },
   {
@@ -84,7 +77,11 @@
     "source": "Kanton Bern",
     "language": "uk",
     "publishedAt": "2023-10-10T08:15:00Z",
-    "tags": ["language", "integration", "Bern"],
+    "tags": [
+      "language",
+      "integration",
+      "Bern"
+    ],
     "imageURL": null
   },
   {
@@ -95,7 +92,10 @@
     "source": "Swiss Red Cross",
     "language": "en",
     "publishedAt": "2023-10-09T13:00:00Z",
-    "tags": ["healthcare", "mental-health"],
+    "tags": [
+      "healthcare",
+      "mental-health"
+    ],
     "imageURL": null
   },
   {
@@ -106,8 +106,52 @@
     "source": "EDK",
     "language": "de",
     "publishedAt": "2023-10-08T10:30:00Z",
-    "tags": ["education", "children"],
+    "tags": [
+      "education",
+      "children"
+    ],
+    "imageURL": null
+  },
+  {
+    "id": "990e8400-e29b-41d4-a716-446655440007",
+    "title": "Status S stays until at least 4 March 2028",
+    "summary": "The Federal Council will not lift protection status S before 4 March 2028. From March 2027 the first people receive the linked B permit after five years.",
+    "url": "https://www.sem.admin.ch/de/newnsb/hFEfxUQEMQFg",
+    "source": "Swiss Federal Council",
+    "language": "en",
+    "publishedAt": "2026-08-19T10:00:00Z",
+    "tags": [
+      "permits",
+      "status-s"
+    ],
+    "imageURL": null
+  },
+  {
+    "id": "990e8400-e29b-41d4-a716-446655440011",
+    "title": "Статус S діє щонайменше до 4 березня 2028 року",
+    "summary": "Федеральна рада не скасує статус захисту S раніше ніж 4 березня 2028 року. З березня 2027 року перші люди отримають прив'язану до нього посвідку B після п'яти років.",
+    "url": "https://www.sem.admin.ch/de/newnsb/hFEfxUQEMQFg",
+    "source": "Федеральна рада Швейцарії",
+    "language": "uk",
+    "publishedAt": "2026-08-19T10:00:00Z",
+    "tags": [
+      "permits",
+      "status-s"
+    ],
+    "imageURL": null
+  },
+  {
+    "id": "990e8400-e29b-41d4-a716-446655440012",
+    "title": "Status S gilt mindestens bis 4. März 2028",
+    "summary": "Der Bundesrat hebt den Schutzstatus S nicht vor dem 4. März 2028 auf. Ab März 2027 erhalten die ersten Personen nach fünf Jahren die daran gekoppelte B-Bewilligung.",
+    "url": "https://www.sem.admin.ch/de/newnsb/hFEfxUQEMQFg",
+    "source": "Bundesrat",
+    "language": "de",
+    "publishedAt": "2026-08-19T10:00:00Z",
+    "tags": [
+      "permits",
+      "status-s"
+    ],
     "imageURL": null
   }
 ]
-

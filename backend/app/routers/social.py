@@ -136,8 +136,11 @@ def _response(profile: SocialProfile, viewer: SocialProfile | None, connection: 
 def _connection_response(db: DBSession, item: FriendConnection, viewer_id: str) -> FriendConnectionResponse:
     other_id = item.requester_id if item.target_id == viewer_id else item.target_id
     profile = db.get(SocialProfile, other_id)
-    viewer = db.get(SocialProfile, viewer_id)
     if not profile: raise HTTPException(404, "Social profile not found")
+    return _connection_json(item, viewer_id, profile, db.get(SocialProfile, viewer_id))
+
+
+def _connection_json(item: FriendConnection, viewer_id: str, profile: SocialProfile, viewer: SocialProfile | None) -> FriendConnectionResponse:
     return FriendConnectionResponse(
         id=item.id, direction="incoming" if item.target_id == viewer_id else "outgoing", status=item.status,
         message=item.message, context_event_id=item.context_event_id, conversation_id=item.conversation_id,
@@ -400,7 +403,12 @@ def swipe(target_id: str, payload: SocialSwipeCreate, db: DBSession, user: Curre
             kind="friend_match",
             event_key=f"friend_match:{pair_key}",
             params={"name": own.display_name, "score": _response(own, target).match_score},
-            data={"conversation_id": connection.conversation_id, "profile_id": user.id},
+            data={
+                "target_type": "conversation",
+                "target_id": connection.conversation_id,
+                "conversation_id": connection.conversation_id,
+                "profile_id": user.id,
+            },
         )
     try:
         db.commit()
@@ -545,8 +553,15 @@ def connect(target_id: str, payload: FriendRequestCreate, db: DBSession, user: C
 
 @router.get("/connections", response_model=list[FriendConnectionResponse])
 def connections(db: DBSession, user: CurrentUser):
-    rows = db.execute(select(FriendConnection).where(or_(FriendConnection.requester_id == user.id, FriendConnection.target_id == user.id)).order_by(FriendConnection.updated_at.desc())).scalars().all()
-    return [_connection_response(db, row, user.id) for row in rows]
+    rows = db.execute(select(FriendConnection).where(or_(FriendConnection.requester_id == user.id, FriendConnection.target_id == user.id)).order_by(FriendConnection.updated_at.desc(), FriendConnection.id).limit(500)).scalars().all()
+    people = {user.id} | {row.requester_id for row in rows} | {row.target_id for row in rows}
+    known = {profile.user_id: profile for profile in db.scalars(select(SocialProfile).where(SocialProfile.user_id.in_(people)))}
+    result = []
+    for row in rows:
+        profile = known.get(row.requester_id if row.target_id == user.id else row.target_id)
+        if profile:
+            result.append(_connection_json(row, user.id, profile, known.get(user.id)))
+    return result
 
 
 @router.patch("/connections/{connection_id}", response_model=FriendConnectionResponse)

@@ -599,6 +599,7 @@ struct OnboardingAmbientBackground: View {
                 }
             }
         }
+        .overlay { FestivePageLayer() }
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)

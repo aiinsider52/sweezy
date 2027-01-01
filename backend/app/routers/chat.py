@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import math
 import re
 import time
@@ -60,6 +61,7 @@ from ..schemas.chat import (
     ReadReceiptCreate,
 )
 from ..schemas.marketplace import MarketplaceSafetyResponse
+from ..services import chat_media
 from ..services.chat_realtime import chat_realtime
 from ..services.push_notifications import enqueue_chat_push
 from ..services.users import UserService
@@ -85,6 +87,11 @@ def _now() -> datetime:
 
 def _utc(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def _cursor(value: datetime) -> str:
+    """With "Z": apps up to 2.5 send a "+00:00" unencoded, it arrives as a space, and the next page was refused."""
+    return _utc(value).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
 def _participant_ids(conversation: ChatConversation) -> tuple[str, str]:
@@ -127,6 +134,24 @@ def _is_blocked(db, first_id: str, second_id: str) -> bool:
     ) > 0
 
 
+def _blocked_pair():
+    """One of the two people of a conversation has blocked the other. For queries over ChatConversation."""
+    return exists(
+        select(MarketplaceBlock.id).where(
+            or_(
+                and_(
+                    MarketplaceBlock.user_id == ChatConversation.buyer_id,
+                    MarketplaceBlock.blocked_author_id == ChatConversation.seller_id,
+                ),
+                and_(
+                    MarketplaceBlock.user_id == ChatConversation.seller_id,
+                    MarketplaceBlock.blocked_author_id == ChatConversation.buyer_id,
+                ),
+            )
+        )
+    )
+
+
 def _ensure_not_blocked(db, conversation: ChatConversation) -> None:
     if _is_blocked(db, conversation.buyer_id, conversation.seller_id):
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Conversation unavailable")
@@ -143,54 +168,94 @@ def _public_display_name(db, user_id: str, fallback: str = "Sweezy user") -> str
     return profile.display_name if profile and profile.display_name.strip() else fallback
 
 
-def _conversation_response(db, conversation: ChatConversation, user_id: str) -> ConversationResponse:
-    participant = db.execute(
-        select(ChatParticipant).where(
-            ChatParticipant.conversation_id == conversation.id,
-            ChatParticipant.user_id == user_id,
+def _unread_by_conversation(user_id: str):
+    """Conversation id and number of messages this person has not read."""
+    return (
+        select(ChatMessage.conversation_id, func.count(ChatMessage.id).label("unread"))
+        .join(
+            ChatParticipant,
+            and_(ChatParticipant.conversation_id == ChatMessage.conversation_id, ChatParticipant.user_id == user_id),
         )
-    ).scalar_one()
-    other_id = _other_user_id(conversation, user_id)
-    other_name = _public_display_name(
-        db,
-        other_id,
-        conversation.seller_name if other_id == conversation.seller_id else "Sweezy user",
+        .where(
+            ChatMessage.sender_id != user_id,
+            ChatMessage.deleted_at.is_(None),
+            or_(ChatParticipant.last_read_at.is_(None), ChatMessage.created_at > ChatParticipant.last_read_at),
+        )
+        .group_by(ChatMessage.conversation_id)
     )
-    unread_stmt = select(func.count()).select_from(ChatMessage).where(
-        ChatMessage.conversation_id == conversation.id,
-        ChatMessage.sender_id != user_id,
-        ChatMessage.deleted_at.is_(None),
+
+
+def _conversation_responses(db, conversations: list[ChatConversation], user_id: str) -> list[ConversationResponse]:
+    """The same number of queries for one conversation and for fifty."""
+    if not conversations:
+        return []
+    ids = [conversation.id for conversation in conversations]
+
+    def lookup(key, value, wanted: set[str | None]) -> dict:
+        wanted = wanted - {None}
+        return dict(db.execute(select(key, value).where(key.in_(wanted))).all()) if wanted else {}
+
+    participants = {
+        row.conversation_id: row
+        for row in db.execute(
+            select(ChatParticipant).where(ChatParticipant.conversation_id.in_(ids), ChatParticipant.user_id == user_id)
+        ).scalars()
+    }
+    unread = dict(db.execute(_unread_by_conversation(user_id).where(ChatMessage.conversation_id.in_(ids))).all())
+    names = lookup(
+        PublicUserProfile.user_id, PublicUserProfile.display_name, {_other_user_id(item, user_id) for item in conversations}
     )
-    if participant.last_read_at is not None:
-        unread_stmt = unread_stmt.where(ChatMessage.created_at > participant.last_read_at)
-    unread = db.scalar(unread_stmt) or 0
-    listing = db.get(ServiceListing, conversation.listing_id) if conversation.listing_id else None
-    job = db.get(Job, conversation.job_id) if conversation.job_id else None
-    network_profile = db.get(ProfessionalProfile, conversation.network_profile_id) if conversation.network_profile_id else None
-    social_profile = db.get(SocialProfile, conversation.social_profile_id) if conversation.social_profile_id else None
-    return ConversationResponse(
-        id=conversation.id,
-        listing_id=conversation.listing_id,
-        job_id=conversation.job_id,
-        network_profile_id=conversation.network_profile_id,
-        social_profile_id=conversation.social_profile_id,
-        listing_type=conversation.listing_type,
-        listing_title=conversation.listing_title,
-        listing_image_url=conversation.listing_image_url,
-        listing_price=conversation.listing_price,
-        listing_status=listing.status if listing else (job.status if job else ("approved" if network_profile or social_profile else "removed")),
-        other_user_id=other_id,
-        other_user_name=other_name,
-        is_seller=user_id == conversation.seller_id,
-        status=conversation.status,
-        last_message_preview=conversation.last_message_preview,
-        last_message_sender_id=conversation.last_message_sender_id,
-        last_message_at=conversation.last_message_at,
-        unread_count=unread,
-        muted=participant.muted,
-        archived=participant.archived,
-        created_at=conversation.created_at,
-    )
+    statuses = lookup(ServiceListing.id, ServiceListing.status, {item.listing_id for item in conversations})
+    statuses |= lookup(Job.id, Job.status, {item.job_id for item in conversations})
+    profiles = lookup(
+        ProfessionalProfile.user_id, ProfessionalProfile.user_id, {item.network_profile_id for item in conversations}
+    ).keys() | lookup(
+        SocialProfile.user_id, SocialProfile.user_id, {item.social_profile_id for item in conversations}
+    ).keys()
+    attachments = chat_media.attachments_for(db, conversations, user_id)
+    last_media = chat_media.last_media_of(db, ids)
+
+    def target_status(item: ChatConversation) -> str:
+        known = statuses.get(item.listing_id) or statuses.get(item.job_id)
+        if known:
+            return known
+        return "approved" if profiles & {item.network_profile_id, item.social_profile_id} else "removed"
+
+    result = []
+    for item in conversations:
+        participant = participants[item.id]
+        other_id = _other_user_id(item, user_id)
+        fallback = item.seller_name if other_id == item.seller_id else "Sweezy user"
+        result.append(ConversationResponse(
+            id=item.id,
+            listing_id=item.listing_id,
+            job_id=item.job_id,
+            network_profile_id=item.network_profile_id,
+            social_profile_id=item.social_profile_id,
+            listing_type=item.listing_type,
+            listing_title=item.listing_title,
+            listing_image_url=item.listing_image_url,
+            listing_price=item.listing_price,
+            listing_status=target_status(item),
+            other_user_id=other_id,
+            other_user_name=names[other_id] if (names.get(other_id) or "").strip() else fallback,
+            is_seller=user_id == item.seller_id,
+            status=item.status,
+            last_message_preview=item.last_message_preview,
+            last_message_sender_id=item.last_message_sender_id,
+            last_message_at=item.last_message_at,
+            unread_count=unread.get(item.id, 0),
+            muted=participant.muted,
+            archived=participant.archived,
+            created_at=item.created_at,
+            attachments=attachments[item.id],
+            last_media=last_media.get(item.id),
+        ))
+    return result
+
+
+def _conversation_response(db, conversation: ChatConversation, user_id: str) -> ConversationResponse:
+    return _conversation_responses(db, [conversation], user_id)[0]
 
 
 @router.post("/conversations", response_model=ConversationResponse, status_code=status.HTTP_201_CREATED)
@@ -374,21 +439,7 @@ def list_conversations(
             ChatParticipant.archived.is_(archived),
         )
     )
-    blocked = exists(
-        select(MarketplaceBlock.id).where(
-            or_(
-                and_(
-                    MarketplaceBlock.user_id == ChatConversation.buyer_id,
-                    MarketplaceBlock.blocked_author_id == ChatConversation.seller_id,
-                ),
-                and_(
-                    MarketplaceBlock.user_id == ChatConversation.seller_id,
-                    MarketplaceBlock.blocked_author_id == ChatConversation.buyer_id,
-                ),
-            )
-        )
-    )
-    stmt = stmt.where(~blocked)
+    stmt = stmt.where(~_blocked_pair())
     if cursor:
         stmt = stmt.where(func.coalesce(ChatConversation.last_message_at, ChatConversation.created_at) < cursor)
     rows = db.execute(
@@ -398,36 +449,22 @@ def list_conversations(
     visible = rows[:limit]
     next_cursor = None
     if has_more and visible:
-        next_cursor = (visible[-1].last_message_at or visible[-1].created_at).isoformat()
+        next_cursor = _cursor(visible[-1].last_message_at or visible[-1].created_at)
     return ConversationPage(
-        items=[_conversation_response(db, row, user.id) for row in visible],
+        items=_conversation_responses(db, list(visible), user.id),
         next_cursor=next_cursor,
     )
 
 
 @router.get("/conversations/unread-count")
 def unread_count(db: DBSession, user: CurrentUser) -> dict[str, int]:
-    participants = db.execute(
-        select(ChatParticipant).where(
-            ChatParticipant.user_id == user.id,
-            ChatParticipant.archived.is_(False),
-            ChatParticipant.deleted_at.is_(None),
-        )
-    ).scalars().all()
-    total = 0
-    for participant in participants:
-        conversation = db.get(ChatConversation, participant.conversation_id)
-        if not conversation or _is_blocked(db, conversation.buyer_id, conversation.seller_id):
-            continue
-        unread_stmt = select(func.count()).select_from(ChatMessage).where(
-            ChatMessage.conversation_id == conversation.id,
-            ChatMessage.sender_id != user.id,
-            ChatMessage.deleted_at.is_(None),
-        )
-        if participant.last_read_at is not None:
-            unread_stmt = unread_stmt.where(ChatMessage.created_at > participant.last_read_at)
-        total += db.scalar(unread_stmt) or 0
-    return {"count": total}
+    unread = (
+        _unread_by_conversation(user.id)
+        .join(ChatConversation, ChatConversation.id == ChatMessage.conversation_id)
+        .where(ChatParticipant.archived.is_(False), ChatParticipant.deleted_at.is_(None), ~_blocked_pair())
+        .subquery()
+    )
+    return {"count": db.scalar(select(func.coalesce(func.sum(unread.c.unread), 0))) or 0}
 
 
 @router.get("/conversations/{conversation_id}", response_model=ConversationResponse)
@@ -457,7 +494,7 @@ def list_messages(
     rows = db.execute(stmt.order_by(ChatMessage.created_at.desc(), ChatMessage.id.desc()).limit(limit + 1)).scalars().all()
     has_more = len(rows) > limit
     rows = rows[:limit]
-    next_cursor = rows[-1].created_at.isoformat() if has_more and rows else None
+    next_cursor = _cursor(rows[-1].created_at) if has_more and rows else None
     rows.reverse()
     newly_delivered = [
         row for row in rows
@@ -529,10 +566,44 @@ def send_message(
         kind="text",
         body=payload.body,
     )
+    return deliver_message(
+        db, bg, conversation, participant, user, message,
+        preview=payload.body.replace("\n", " ")[:240], push_text=payload.body,
+    )
+
+
+def deliver_message(
+    db,
+    bg: BackgroundTasks,
+    conversation: ChatConversation,
+    participant: ChatParticipant,
+    user: User,
+    message: ChatMessage,
+    preview: str,
+    push_text: str,
+    push_label: str | None = None,
+    push: bool = True,
+) -> ChatMessageResponse:
+    """Everything that happens when a message has passed the checks, the same for words, photos and voice."""
     now = _now()
+    conversation_id = conversation.id
+    sender_id, client_message_id = message.sender_id, message.client_message_id
     db.add(message)
-    db.flush()
-    conversation.last_message_preview = payload.body.replace("\n", " ")[:240]
+    try:
+        db.flush()
+    except IntegrityError:
+        # A repeated request was faster and has stored this message already.
+        db.rollback()
+        duplicate = db.execute(
+            select(ChatMessage).where(
+                ChatMessage.sender_id == sender_id,
+                ChatMessage.client_message_id == client_message_id,
+            )
+        ).scalar_one_or_none()
+        if duplicate and duplicate.conversation_id == conversation_id:
+            return ChatMessageResponse.model_validate(duplicate)
+        raise
+    conversation.last_message_preview = preview
     conversation.last_message_sender_id = user.id
     conversation.last_message_at = now
     participant.last_read_at = now
@@ -557,36 +628,28 @@ def send_message(
         user.id,
         conversation.seller_name if user.id == conversation.seller_id else "Sweezy user",
     )
-    if not recipient.muted:
+    if push and not recipient.muted:
         enqueue_chat_push(
             db,
             message_id=message.id,
             recipient_id=recipient_id,
             conversation_id=conversation.id,
             sender_name=sender_name,
-            message_preview=payload.body,
+            message_preview=push_text,
+            label=push_label,
         )
-    try:
-        db.commit()
-    except IntegrityError:
-        db.rollback()
-        duplicate = db.execute(
-            select(ChatMessage).where(
-                ChatMessage.sender_id == user.id,
-                ChatMessage.client_message_id == payload.client_message_id,
-            )
-        ).scalar_one_or_none()
-        if duplicate and duplicate.conversation_id == conversation.id:
-            return ChatMessageResponse.model_validate(duplicate)
-        raise
+    db.commit()
     db.refresh(message)
-    CHAT_MESSAGES_SENT.labels(listing_type=conversation.listing_type, kind=message.kind).inc()
+    kind = message.media.kind if message.media else message.kind
+    CHAT_MESSAGES_SENT.labels(listing_type=conversation.listing_type, kind=kind).inc()
     response = ChatMessageResponse.model_validate(message)
     bg.add_task(
         chat_realtime.publish,
         recipient_id,
         {"type": "message.created", "conversation_id": conversation.id, "message": response.model_dump(mode="json")},
     )
+    # The session of the request stays open until the background tasks are done: give its connection back now.
+    db.commit()
     if conversation.listing_id and user.id == conversation.buyer_id:
         bg.add_task(maybe_send_auto_reply, conversation.id, message.id)
     return response
@@ -771,7 +834,17 @@ def report_message(
             )
         db.add(report)
         db.flush()
-        ensure_case(db, source_type="chat_message", source_id=message.id, subject_user_id=message.sender_id, reporter_id=user.id, reason=payload.reason, details=payload.details, context={"legacy_report_id": report.id, "conversation_id": message.conversation_id, "message": message.body[:500]})
+        context = {"legacy_report_id": report.id, "conversation_id": message.conversation_id, "message": message.body[:500]}
+        if message.media:
+            # The caption as well: the words of a removed message no longer have it.
+            context["media"] = {
+                "kind": message.media.kind,
+                "duration_ms": message.media.duration_ms,
+                "message_id": message.id,
+                "caption": message.media.caption,
+                "removed": message.media.removed,
+            }
+        ensure_case(db, source_type="chat_message", source_id=message.id, subject_user_id=message.sender_id, reporter_id=user.id, reason=payload.reason, details=payload.details, context=context)
         db.commit()
         CHAT_SAFETY_ACTIONS.labels(action="message_report").inc()
     return MarketplaceSafetyResponse(message="Report received for moderation")
@@ -797,17 +870,21 @@ def block_chat_user(conversation_id: str, db: DBSession, user: CurrentUser) -> M
 
 @devices_router.post("/push", response_model=PushDeviceResponse)
 def register_push_device(payload: PushDeviceCreate, db: DBSession, user: CurrentUser) -> PushDeviceResponse:
-    token = payload.token.lower()
+    token = payload.token
     device = db.execute(select(PushDevice).where(PushDevice.token == token)).scalar_one_or_none()
     if device:
         if device.user_id != user.id:
-            raise HTTPException(status_code=409, detail="Push token is already bound to another account")
+            if device.enabled:
+                raise HTTPException(status_code=409, detail="Push token is already bound to another account")
+            # The other person signed out on this phone, so it is free for the next one.
+            device.user_id = user.id
+        device.platform = payload.platform
         device.environment = payload.environment
         device.enabled = True
         device.revoked_at = None
         device.last_seen_at = _now()
     else:
-        device = PushDevice(user_id=user.id, token=token, environment=payload.environment)
+        device = PushDevice(user_id=user.id, token=token, platform=payload.platform, environment=payload.environment)
         db.add(device)
     db.commit()
     db.refresh(device)
@@ -817,12 +894,34 @@ def register_push_device(payload: PushDeviceCreate, db: DBSession, user: Current
 @devices_router.delete("/push/{token}", status_code=204)
 def unregister_push_device(token: str, db: DBSession, user: CurrentUser) -> None:
     device = db.execute(
-        select(PushDevice).where(PushDevice.token == token.lower(), PushDevice.user_id == user.id)
-    ).scalar_one_or_none()
+        select(PushDevice).where(PushDevice.token.in_({token, token.lower()}), PushDevice.user_id == user.id)
+    ).scalars().first()
     if device:
         device.enabled = False
         device.revoked_at = _now()
         db.commit()
+
+
+def _check_socket_user(user_id: str) -> None:
+    from ..services.moderation import refresh_safety_state
+
+    with SessionLocal() as db:
+        user = UserService.get_by_id(db, user_id)
+        if not user or not user.is_active:
+            raise ValueError("Inactive user")
+        refresh_safety_state(db, user)
+        if user.safety_status in {"suspended", "banned"}:
+            raise ValueError("Restricted user")
+
+
+def _typing_recipient(conversation_id: str, user_id: str) -> str | None:
+    with SessionLocal() as db:
+        conversation = db.get(ChatConversation, conversation_id)
+        if not conversation or user_id not in _participant_ids(conversation):
+            return None
+        if _is_blocked(db, conversation.buyer_id, conversation.seller_id):
+            return None
+        return _other_user_id(conversation, user_id)
 
 
 @router.websocket("/ws")
@@ -837,14 +936,8 @@ async def chat_websocket(websocket: WebSocket) -> None:
         if payload.get("type") != "access":
             raise ValueError("Access token required")
         user_id = str(payload["sub"])
-        with SessionLocal() as db:
-            user = UserService.get_by_id(db, user_id)
-            if not user or not user.is_active:
-                raise ValueError("Inactive user")
-            from ..services.moderation import refresh_safety_state
-            refresh_safety_state(db, user)
-            if user.safety_status in {"suspended", "banned"}:
-                raise ValueError("Restricted user")
+        # In a thread: this function runs on the event loop, and every request waits while it waits.
+        await asyncio.to_thread(_check_socket_user, user_id)
     except Exception:  # noqa: BLE001 - websocket authentication rejects every malformed token variant
         await websocket.close(code=4401, reason="Invalid authentication")
         return
@@ -867,13 +960,9 @@ async def chat_websocket(websocket: WebSocket) -> None:
             if is_typing and now_monotonic - _typing_last_sent.get(typing_key, 0) < 0.75:
                 continue
             _typing_last_sent[typing_key] = now_monotonic
-            with SessionLocal() as db:
-                conversation = db.get(ChatConversation, conversation_id)
-                if not conversation or user_id not in _participant_ids(conversation):
-                    continue
-                if _is_blocked(db, conversation.buyer_id, conversation.seller_id):
-                    continue
-                recipient_id = _other_user_id(conversation, user_id)
+            recipient_id = await asyncio.to_thread(_typing_recipient, conversation_id, user_id)
+            if recipient_id is None:
+                continue
             await chat_realtime.publish(
                 recipient_id,
                 {
@@ -886,6 +975,8 @@ async def chat_websocket(websocket: WebSocket) -> None:
     except WebSocketDisconnect:
         pass
     finally:
+        for key in [key for key in _typing_last_sent if key[0] == user_id]:
+            _typing_last_sent.pop(key, None)
         await chat_realtime.disconnect(user_id, websocket)
 
 

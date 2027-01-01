@@ -20,7 +20,7 @@ struct NewsDetailView: View, Identifiable {
                         }
                     }
                     .frame(height: 200)
-                    .clipShape(RoundedRectangle(cornerRadius: Theme.CornerRadius.xl, style: .continuous))
+                    .cropped(to: RoundedRectangle(cornerRadius: Theme.CornerRadius.xl, style: .continuous))
                 }
                 
                 Text(news.title)

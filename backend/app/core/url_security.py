@@ -2,12 +2,15 @@ from __future__ import annotations
 
 import ipaddress
 import socket
+import time
 from urllib.parse import urljoin, urlparse
 
 import httpx
 
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 MAX_REDIRECTS = 5
+# The timeouts of httpx count from byte to byte, so a server that drips would keep us forever.
+MAX_SECONDS = 20.0
 
 
 def validate_public_http_url(url: str) -> str:
@@ -28,6 +31,7 @@ def validate_public_http_url(url: str) -> str:
 
 
 def fetch_public_bytes(client: httpx.Client, url: str, *, max_bytes: int = MAX_RESPONSE_BYTES) -> tuple[bytes, str, str]:
+    deadline = time.monotonic() + MAX_SECONDS
     current = validate_public_http_url(url)
     for _ in range(MAX_REDIRECTS + 1):
         with client.stream("GET", current, follow_redirects=False) as response:
@@ -47,6 +51,8 @@ def fetch_public_bytes(client: httpx.Client, url: str, *, max_bytes: int = MAX_R
                 total += len(chunk)
                 if total > max_bytes:
                     raise ValueError("Remote response is too large")
+                if time.monotonic() > deadline:
+                    raise ValueError("Remote response takes too long")
                 chunks.append(chunk)
             return b"".join(chunks), current, response.encoding or "utf-8"
     raise ValueError("Too many redirects")

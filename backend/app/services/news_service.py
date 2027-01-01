@@ -21,7 +21,7 @@ class NewsService:
     import_source: Optional[str] = None,
     country_code: str = "CH",
   ) -> List[News]:
-    query = db.query(News).filter(News.country_code == country_code).order_by(News.published_at.desc())
+    query = db.query(News).filter(News.country_code == country_code).order_by(News.published_at.desc(), News.id)
     if language:
       query = query.filter(News.language == language)
     if import_source:
@@ -30,7 +30,8 @@ class NewsService:
       query = query.filter(News.status == status)
     elif not include_drafts:
       query = query.filter(News.status == "published")
-    return query.limit(limit).all()
+    # Out-of-range limits are cut and not refused: older apps may ask for more.
+    return query.limit(max(1, min(limit, 100))).all()
 
   @staticmethod
   def get(db: Session, news_id: str) -> Optional[News]:

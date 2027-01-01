@@ -12,7 +12,7 @@ from datetime import datetime, time, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from ..core.config import get_settings
@@ -46,6 +46,7 @@ DAILY_CAP = 1
 WEEKLY_CAP = 3
 QUIET_START = time(21, 0)
 QUIET_END = time(9, 0)
+BATCH_SIZE = 200
 VIEW_MILESTONES = (10, 25, 50, 100, 250, 500, 1000)
 
 
@@ -242,7 +243,7 @@ def notify_price_drop(db: Session, listing: ServiceListing, old_minor: int | Non
                 "old": format_price(old_minor, listing.currency_code),
                 "new": format_price(new_minor, listing.currency_code),
             },
-            data={"listing_id": listing.id},
+            data={"target_type": "listing", "target_id": listing.id, "listing_id": listing.id},
         )
     return sent
 
@@ -256,7 +257,7 @@ def notify_listing_views(db: Session, listing: ServiceListing) -> bool:
         kind="listing_views",
         event_key=f"listing_views:{listing.id}:{listing.view_count}",
         params={"title": listing.title[:60], "count": listing.view_count},
-        data={"listing_id": listing.id},
+        data={"target_type": "listing", "target_id": listing.id, "listing_id": listing.id},
     )
 
 
@@ -264,6 +265,8 @@ def notify_listing_views(db: Session, listing: ServiceListing) -> bool:
 
 
 def _likes_digest(db: Session, now: datetime) -> int:
+    if not get_settings().PEOPLE_SEARCH_ENABLED:
+        return 0
     incoming = aliased(SocialSwipe)
     answer = aliased(SocialSwipe)
     rows = db.execute(
@@ -295,86 +298,155 @@ def _likes_digest(db: Session, now: datetime) -> int:
     return sent
 
 
+def _zones_at(db: Session, now: datetime, from_hour: int, to_hour: int) -> list[str]:
+    """The time zones of our people where it is between these hours."""
+    zones = db.execute(select(NotificationPreference.timezone).distinct()).scalars()
+    return [zone for zone in zones if from_hour <= now.astimezone(_zone(zone)).hour < to_hour]
+
+
 def _events_nearby(db: Session, now: datetime) -> int:
-    sent = 0
-    profiles = db.execute(select(SocialProfile).where(SocialProfile.is_visible.is_(True))).scalars().all()
-    for profile in profiles:
-        prefs = preferences_for(db, profile.user_id, profile.country_code)
-        local = local_now(prefs, now)
-        checked = _utc(prefs.events_checked_at) if prefs.events_checked_at else None
-        if not 10 <= local.hour < 13 or (checked and now - checked < timedelta(hours=20)):
-            continue
-        attending = select(EventAttendance.event_id).where(EventAttendance.user_id == profile.user_id)
-        event = db.execute(
-            select(EventListing)
-            .where(
-                EventListing.status == "approved",
-                EventListing.is_private.is_(False),
-                EventListing.country_code == profile.country_code,
-                EventListing.subdivision_code == profile.subdivision_code,
-                EventListing.starts_at > now + timedelta(hours=3),
-                EventListing.starts_at < now + timedelta(days=7),
-                EventListing.created_at > (checked or now - timedelta(days=3)),
-                func.coalesce(EventListing.author_id, "") != profile.user_id,
-                EventListing.id.not_in(attending),
+    upcoming: dict[tuple[str, str], list[EventListing]] = {}
+    for event in db.execute(
+        select(EventListing)
+        .where(
+            EventListing.status == "approved",
+            EventListing.is_private.is_(False),
+            EventListing.starts_at > now + timedelta(hours=3),
+            EventListing.starts_at < now + timedelta(days=7),
+        )
+        .order_by(EventListing.starts_at, EventListing.id)
+    ).scalars():
+        upcoming.setdefault((event.country_code, event.subdivision_code), []).append(event)
+
+    zones = _zones_at(db, now, 10, 13)
+    due = (
+        select(SocialProfile, NotificationPreference)
+        .outerjoin(NotificationPreference, NotificationPreference.user_id == SocialProfile.user_id)
+        .where(
+            SocialProfile.is_visible.is_(True),
+            or_(
+                # Has never been asked about: gets the default row below, and then belongs to a time zone.
+                NotificationPreference.user_id.is_(None),
+                and_(
+                    NotificationPreference.timezone.in_(zones),
+                    or_(
+                        NotificationPreference.events_checked_at.is_(None),
+                        NotificationPreference.events_checked_at <= now - timedelta(hours=20),
+                    ),
+                ),
+            ),
+        )
+        .order_by(SocialProfile.user_id)
+        .limit(BATCH_SIZE)
+    )
+    sent, last_id = 0, ""
+    while people := db.execute(due.where(SocialProfile.user_id > last_id)).all():
+        last_id = people[-1][0].user_id
+        going = {
+            (user_id, event_id)
+            for user_id, event_id in db.execute(
+                select(EventAttendance.user_id, EventAttendance.event_id).where(
+                    EventAttendance.user_id.in_([profile.user_id for profile, _ in people])
+                )
             )
-            .order_by(EventListing.starts_at)
-            .limit(1)
-        ).scalar_one_or_none()
-        prefs.events_checked_at = now
-        if event is None:
-            continue
-        starts = _utc(event.starts_at).astimezone(local.tzinfo)
-        if enqueue_engagement(
-            db,
-            user_id=profile.user_id,
-            kind="event_nearby",
-            event_key=f"event_nearby:{profile.user_id}:{event.id}",
-            params={"title": event.title[:50], "city": event.city, "when": starts.strftime("%d.%m, %H:%M")},
-            data={"event_id": event.id},
-            now=now,
-        ):
-            sent += 1
+        }
+        for profile, prefs in people:
+            prefs = prefs or preferences_for(db, profile.user_id, profile.country_code)
+            local = local_now(prefs, now)
+            if not 10 <= local.hour < 13:
+                continue
+            since = _utc(prefs.events_checked_at) if prefs.events_checked_at else now - timedelta(days=3)
+            prefs.events_checked_at = now
+            event = next(
+                (
+                    event for event in upcoming.get((profile.country_code, profile.subdivision_code), ())
+                    if _utc(event.created_at) > since
+                    and event.author_id != profile.user_id
+                    and (profile.user_id, event.id) not in going
+                ),
+                None,
+            )
+            if event is None:
+                continue
+            starts = _utc(event.starts_at).astimezone(local.tzinfo)
+            sent += enqueue_engagement(
+                db,
+                user_id=profile.user_id,
+                kind="event_nearby",
+                event_key=f"event_nearby:{profile.user_id}:{event.id}",
+                params={"title": event.title[:50], "city": event.city, "when": starts.strftime("%d.%m, %H:%M")},
+                data={"target_type": "event", "target_id": event.id, "event_id": event.id},
+                now=now,
+            )
+        # A crash later must not send these again.
+        db.commit()
     return sent
 
 
 def _marketplace_follows(db: Session, now: datetime) -> int:
-    sent = 0
     published_at = func.coalesce(ServiceListing.last_moderated_at, ServiceListing.created_at)
-    for follow in db.execute(select(MarketplaceFollow)).scalars().all():
-        since = _utc(follow.last_notified_at or follow.created_at)
-        query = select(ServiceListing).where(
-            ServiceListing.status == "approved",
-            ServiceListing.country_code == follow.country_code,
-            ServiceListing.subdivision_code == follow.subdivision_code,
-            published_at > since,
-            func.coalesce(ServiceListing.author_id, "") != follow.user_id,
-        )
-        if follow.category:
-            query = query.where(ServiceListing.category == follow.category)
-        listings = db.execute(query.order_by(published_at.desc()).limit(20)).scalars().all()
-        if not listings:
-            continue
-        prefs = db.get(NotificationPreference, follow.user_id)
-        if prefs is not None and not prefs.marketplace_enabled:
-            follow.last_notified_at = now
-            continue
-        country = COUNTRIES.get(follow.country_code)  # type: ignore[call-overload]
-        region = country.subdivisions.get(follow.subdivision_code, follow.subdivision_code) if country else follow.subdivision_code
-        newest = listings[0]
-        if enqueue_engagement(
-            db,
-            user_id=follow.user_id,
-            kind="listing_follow",
-            event_key=f"listing_follow:{follow.id}:{newest.id}",
-            params={"title": newest.title[:70], "count": len(listings), "region": region},
-            data={"listing_id": newest.id},
-            now=now,
-        ):
-            sent += 1
-            follow.last_notified_at = now
-        # When capped, leave the marker alone: tomorrow's push then says "and N more".
+    newest: dict[tuple[str, str, str], datetime] = {}
+    for country, region, category, moment in db.execute(
+        select(ServiceListing.country_code, ServiceListing.subdivision_code, ServiceListing.category, func.max(published_at))
+        .where(ServiceListing.status == "approved")
+        .group_by(ServiceListing.country_code, ServiceListing.subdivision_code, ServiceListing.category)
+    ):
+        for key in ((country, region, category), (country, region, "")):
+            newest[key] = max(_utc(moment), newest.get(key, _utc(moment)))
+
+    sent, last_id = 0, ""
+    query = (
+        select(MarketplaceFollow, NotificationPreference)
+        .outerjoin(NotificationPreference, NotificationPreference.user_id == MarketplaceFollow.user_id)
+        .order_by(MarketplaceFollow.id)
+        .limit(BATCH_SIZE)
+    )
+    while rows := db.execute(query.where(MarketplaceFollow.id > last_id)).all():
+        last_id = rows[-1][0].id
+        for follow, prefs in rows:
+            since = _utc(follow.last_notified_at or follow.created_at)
+            latest = newest.get((follow.country_code, follow.subdivision_code, follow.category or ""))
+            if latest is not None and latest > since:
+                sent += _tell_follower(db, follow, prefs, since, now)
+        db.commit()
     return sent
+
+
+def _tell_follower(
+    db: Session, follow: MarketplaceFollow, prefs: NotificationPreference | None, since: datetime, now: datetime
+) -> bool:
+    published_at = func.coalesce(ServiceListing.last_moderated_at, ServiceListing.created_at)
+    query = select(ServiceListing).where(
+        ServiceListing.status == "approved",
+        ServiceListing.country_code == follow.country_code,
+        ServiceListing.subdivision_code == follow.subdivision_code,
+        published_at > since,
+        func.coalesce(ServiceListing.author_id, "") != follow.user_id,
+    )
+    if follow.category:
+        query = query.where(ServiceListing.category == follow.category)
+    listings = db.execute(query.order_by(published_at.desc()).limit(20)).scalars().all()
+    if not listings:
+        return False
+    if prefs is not None and not prefs.marketplace_enabled:
+        follow.last_notified_at = now
+        return False
+    country = COUNTRIES.get(follow.country_code)  # type: ignore[call-overload]
+    region = country.subdivisions.get(follow.subdivision_code, follow.subdivision_code) if country else follow.subdivision_code
+    newest = listings[0]
+    # When capped, the marker stays: tomorrow's push then says "and N more".
+    if not enqueue_engagement(
+        db,
+        user_id=follow.user_id,
+        kind="listing_follow",
+        event_key=f"listing_follow:{follow.id}:{newest.id}",
+        params={"title": newest.title[:70], "count": len(listings), "region": region},
+        data={"target_type": "listing", "target_id": newest.id, "listing_id": newest.id},
+        now=now,
+    ):
+        return False
+    follow.last_notified_at = now
+    return True
 
 
 def _utc(value: datetime) -> datetime:

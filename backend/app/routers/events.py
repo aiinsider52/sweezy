@@ -1,15 +1,21 @@
 import math
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Dict, Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from sqlalchemy import func, select
+from sqlalchemy import and_, case, func, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
 
+from ..core.event_promotion import as_utc, extended_promotion
+from ..core.idempotency import IdempotencyKey, id_for_key
+from ..core.text_search import SEARCH_MAX_LENGTH, contains_words
 from ..core.security import decode_token
 from ..dependencies import CurrentAdmin, CurrentUser, DBSession
 from ..models.event_listing import EventListing, EventReport
 from ..models.marketplace import MarketplaceBlock
+from ..models.user import User
 from ..schemas.events import (
     EventCategory,
     EventListingCreate,
@@ -17,9 +23,11 @@ from ..schemas.events import (
     EventListingPage,
     EventListingResponse,
     EventListingUpdate,
+    EventPromotionRequest,
     EventReportCreate,
     EventSafetyResponse,
 )
+from ..services.audit import log_audit
 from ..services.events_moderation import moderate_event_listing
 from ..services.users import UserService
 from ..services.moderation import ensure_case
@@ -59,6 +67,7 @@ def _get_optional_user_id(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid authentication")
 
 
+@router.get("", response_model=EventListingPage, include_in_schema=False)
 @router.get("/", response_model=EventListingPage)
 def list_events(
     db: DBSession,
@@ -66,9 +75,14 @@ def list_events(
     canton: Optional[str] = None,
     country_code: str = Query("CH", min_length=2, max_length=2),
     subdivision_code: Optional[str] = Query(None, min_length=1, max_length=10),
+    search: Optional[str] = Query(None, max_length=SEARCH_MAX_LENGTH, description="Every word has to occur."),
     page: int = Query(1, ge=1),
     per_page: int = Query(20, ge=1, le=100),
     upcoming_only: bool = Query(True),
+    free_only: bool = Query(False, description="Only events marked as free."),
+    promoted_first: bool = Query(
+        True, description="Put currently promoted upcoming events ahead of the regular order."
+    ),
     user_id: str | None = Depends(_get_optional_user_id),
 ) -> EventListingPage:
     try:
@@ -88,10 +102,26 @@ def list_events(
     if subdivision_code:
         stmt = stmt.where(EventListing.subdivision_code == subdivision_code)
         count_stmt = count_stmt.where(EventListing.subdivision_code == subdivision_code)
+    found = contains_words(
+        search,
+        EventListing.title,
+        EventListing.description,
+        EventListing.organizer_name,
+        EventListing.city,
+        EventListing.venue_name,
+    )
+    stmt = stmt.where(*found)
+    count_stmt = count_stmt.where(*found)
+    if free_only:
+        stmt = stmt.where(EventListing.is_free.is_(True))
+        count_stmt = count_stmt.where(EventListing.is_free.is_(True))
     if upcoming_only:
+        # "Upcoming" includes events that already opened and are still running
+        # (a Christmas market from 20 Nov to 23 Dec), not only future starts.
         now = datetime.utcnow()
-        stmt = stmt.where(EventListing.starts_at >= now)
-        count_stmt = count_stmt.where(EventListing.starts_at >= now)
+        still_on = func.coalesce(EventListing.ends_at, EventListing.starts_at) >= now
+        stmt = stmt.where(still_on)
+        count_stmt = count_stmt.where(still_on)
     if user_id:
         blocked_authors = select(MarketplaceBlock.blocked_author_id).where(MarketplaceBlock.user_id == user_id)
         stmt = stmt.where((EventListing.author_id.is_(None)) | (~EventListing.author_id.in_(blocked_authors)))
@@ -101,9 +131,26 @@ def list_events(
     pages = max(1, math.ceil(total / per_page))
     offset = (page - 1) * per_page
 
-    rows = db.execute(
-        stmt.order_by(EventListing.starts_at.asc(), EventListing.created_at.desc()).offset(offset).limit(per_page)
-    ).scalars().all()
+    # The id decides between equal ones, or the pages could repeat one event and leave another out.
+    ordering = [EventListing.starts_at.asc(), EventListing.created_at.desc(), EventListing.id]
+    if promoted_first:
+        # Portable CASE (SQLite + Postgres): live promotions of upcoming or still
+        # running events rank 0, everything else keeps the regular order behind them.
+        promotion_now = datetime.now(timezone.utc)
+        promoted_rank = case(
+            (
+                and_(
+                    EventListing.promoted_until.is_not(None),
+                    EventListing.promoted_until > promotion_now,
+                    func.coalesce(EventListing.ends_at, EventListing.starts_at) >= promotion_now,
+                ),
+                0,
+            ),
+            else_=1,
+        )
+        ordering.insert(0, promoted_rank.asc())
+
+    rows = db.execute(stmt.order_by(*ordering).offset(offset).limit(per_page)).scalars().all()
 
     return EventListingPage(
         items=[EventListingResponse.model_validate(r) for r in rows],
@@ -176,15 +223,20 @@ def get_event(event_id: str, db: DBSession) -> EventListingResponse:
     return EventListingResponse.model_validate(event)
 
 
+@router.post("", response_model=EventListingResponse, status_code=status.HTTP_201_CREATED, include_in_schema=False)
 @router.post("/", response_model=EventListingResponse, status_code=status.HTTP_201_CREATED)
 def create_event(
     payload: EventListingCreate,
     bg: BackgroundTasks,
     db: DBSession,
     user: CurrentUser,
+    idempotency_key: IdempotencyKey = None,
 ) -> EventListingResponse:
     if not user.email_verified:
         raise HTTPException(status_code=403, detail="Verify your email before creating an event")
+    event_id = id_for_key("event", user.id, idempotency_key)
+    if event_id and (sent := db.get(EventListing, event_id)):
+        return EventListingResponse.model_validate(sent)
     if payload.is_private and not _is_premium(user):
         raise HTTPException(status_code=402, detail={"code": "plus_required", "feature": "private_events"})
     event = EventListing(
@@ -209,12 +261,23 @@ def create_event(
         author_id=user.id,
         status="pending",
     )
+    if event_id:
+        event.id = event_id
     db.add(event)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Both tries were on their way at the same time, and the other one was faster.
+        db.rollback()
+        if event_id and (sent := db.get(EventListing, event_id)):
+            return EventListingResponse.model_validate(sent)
+        raise
     db.refresh(event)
-
+    response = EventListingResponse.model_validate(event)
+    # The session of the request stays open until the background task is done: give its connection back now.
+    db.commit()
     bg.add_task(moderate_event_listing, event.id)
-    return EventListingResponse.model_validate(event)
+    return response
 
 
 @router.patch("/{event_id}", response_model=EventListingDetail)
@@ -272,11 +335,16 @@ def admin_list_events(
     _: CurrentAdmin,
     db: DBSession,
     listing_status: Optional[str] = Query(None, alias="status"),
+    limit: int = Query(500, ge=1, le=1000),
+    offset: int = Query(0, ge=0),
 ) -> list[EventListingDetail]:
     stmt = select(EventListing)
     if listing_status:
         stmt = stmt.where(EventListing.status == listing_status)
-    rows = db.execute(stmt.order_by(EventListing.starts_at.asc(), EventListing.created_at.desc())).scalars().all()
+    rows = db.execute(stmt.order_by(
+        # Without a status the coming events come before the thousand past ones.
+        (EventListing.starts_at < func.now()).asc(), EventListing.starts_at.asc(), EventListing.id
+    ).offset(offset).limit(limit)).scalars().all()
     return [EventListingDetail.model_validate(r) for r in rows]
 
 
@@ -318,6 +386,62 @@ def admin_reject_event(
     db.add(event)
     db.commit()
     db.refresh(event)
+    return EventListingDetail.model_validate(event)
+
+
+def _iso(value: datetime | None) -> str | None:
+    value = as_utc(value)
+    return value.isoformat() if value else None
+
+
+def _audit_promotion(db: Session, admin: dict, action: str, event: EventListing, before: datetime | None) -> None:
+    actor = db.get(User, admin.get("sub"))
+    log_audit(
+        db,
+        user_email=actor.email if actor else f"admin:{admin.get('sub', 'unknown')}",
+        action=action,
+        entity="event_listing",
+        entity_id=event.id,
+        before={"promoted_until": _iso(before)},
+        after={"promoted_until": _iso(event.promoted_until)},
+    )
+
+
+@admin_router.patch("/events/{event_id}/promote", response_model=EventListingDetail)
+def admin_promote_event(
+    event_id: str,
+    payload: EventPromotionRequest,
+    admin: CurrentAdmin,
+    db: DBSession,
+) -> EventListingDetail:
+    """Feature an approved event for `days` days, stacking on a running promotion."""
+    event = db.get(EventListing, event_id)
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    if event.status != "approved":
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Only approved events can be promoted")
+
+    before = event.promoted_until
+    event.promoted_until = extended_promotion(before, payload.days)
+    db.add(event)
+    db.commit()
+    db.refresh(event)
+    _audit_promotion(db, admin, "event_promote", event, before)
+    return EventListingDetail.model_validate(event)
+
+
+@admin_router.delete("/events/{event_id}/promote", response_model=EventListingDetail)
+def admin_stop_event_promotion(event_id: str, admin: CurrentAdmin, db: DBSession) -> EventListingDetail:
+    event = db.get(EventListing, event_id)
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+
+    before = event.promoted_until
+    event.promoted_until = None
+    db.add(event)
+    db.commit()
+    db.refresh(event)
+    _audit_promotion(db, admin, "event_unpromote", event, before)
     return EventListingDetail.model_validate(event)
 
 

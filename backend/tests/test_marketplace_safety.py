@@ -114,3 +114,30 @@ def test_marketplace_pro_dashboard_and_promotion() -> None:
     dashboard = client.get("/api/v1/marketplace/pro/dashboard", headers=owner)
     assert dashboard.status_code == 200
     assert dashboard.json()["publication_limit"] == 20
+
+
+def test_the_same_form_sent_twice_is_one_listing_and_one_event() -> None:
+    owner, neighbour = _user_headers(), _user_headers()
+    key = uuid.uuid4().hex
+    listing = {
+        "listing_type": "service", "title": "Sent twice",
+        "description": "The answer to the first try got lost on the way.",
+        "category": "other", "canton": "ZH", "contact_type": "email",
+        "contact_value": "owner@example.test", "author_name": "Owner", "image_urls": [],
+    }
+    event = {
+        "title": "Sent twice", "description": "The answer to the first try got lost on the way.",
+        "category": "community", "canton": "ZH", "city": "Zürich", "starts_at": "2099-05-01T18:00:00Z",
+        "contact_type": "email", "contact_value": "owner@example.test", "organizer_name": "Owner",
+    }
+    for path, body in (("marketplace", listing), ("events", event)):
+        def post(headers: dict[str, str], request_key: str) -> str:
+            answer = client.post(f"/api/v1/{path}/", headers={**headers, "Idempotency-Key": request_key}, json=body)
+            assert answer.status_code == 201
+            return answer.json()["id"]
+
+        first = post(owner, key)
+        assert post(owner, key) == first
+        assert [row["id"] for row in client.get(f"/api/v1/{path}/my", headers=owner).json()] == [first]
+        assert post(owner, uuid.uuid4().hex) != first
+        assert post(neighbour, key) != first

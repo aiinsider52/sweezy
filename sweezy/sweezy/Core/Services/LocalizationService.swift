@@ -324,7 +324,12 @@ final class LocalizationBundleProvider {
 extension String {
     /// The localization key for text that may already be a translation; unknown text is returned unchanged.
     var localizationKey: String {
-        LocalizationBundleProvider.keysByTranslation[self] ?? self
+        // The table of all translations takes a noticeable moment to build, and most texts do not need it:
+        // Ukrainian text on a Ukrainian screen, or text that is a key itself.
+        if AppLanguage.current == .uk, unicodeScalars.contains(where: { (0x0400...0x04FF).contains($0.value) }) { return self }
+        let missing = "\u{0}"
+        if LocalizationBundleProvider.shared.bundle.localizedString(forKey: self, value: missing, table: nil) != missing { return self }
+        return LocalizationBundleProvider.keysByTranslation[self] ?? self
     }
 
     var localized: String {

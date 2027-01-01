@@ -38,6 +38,11 @@ struct LetterExplanation: Codable, Hashable {
     }
 
     var kind: LetterCategory { LetterCategory(rawValue: category) ?? .other }
+
+    /// Kind used when the letter's date goes to "My deadlines". Tax letters become tax dates;
+    /// everything else stays a personal date, so a letter never overwrites the permit, passport
+    /// or insurance expiry stored on the readiness documents.
+    var deadlineKind: DeadlineKind { kind == .tax ? .tax : .other }
 }
 
 enum LetterCategory: String, CaseIterable {

@@ -1,19 +1,24 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
+from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import (
     JSON,
     Boolean,
+    Date,
     DateTime,
     Float,
     ForeignKey,
     Index,
     Integer,
+    LargeBinary,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -27,6 +32,7 @@ class Job(Base):
         UniqueConstraint("source", "source_job_id", name="uq_jobs_source_external"),
         Index("ix_jobs_search", "status", "canton", "employment_type", "posted_at"),
         Index("ix_jobs_freshness", "status", "last_seen_at"),
+        Index("ix_jobs_country_status_posted", "country", "status", "posted_at"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
@@ -61,6 +67,15 @@ class Job(Base):
     no_experience_required: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     degree_required: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     recognition_required: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Read out of the text by services/job_sources/text.py, see DERIVED_VERSION there.
+    occupation: Mapped[str | None] = mapped_column(String(24), nullable=True, index=True)
+    german_level: Mapped[str | None] = mapped_column(String(4), nullable=True)
+    german_level_stated: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
+    requirement_codes: Mapped[list[dict[str, Any]] | None] = mapped_column(JSON, nullable=True)
+    apply_kind: Mapped[str] = mapped_column(String(10), default="website", server_default="website", nullable=False)
+    apply_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    apply_documents: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    derived_version: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0", nullable=False)
     employer_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
     status: Mapped[str] = mapped_column(String(20), default="active", nullable=False, index=True)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False, index=True)
@@ -92,6 +107,31 @@ class JobProviderState(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+
+class JobSourceBudget(Base):
+    """Requests used today and the next word to ask, one row per source and scope: every Jooble
+    country has its own key, Adzuna counts the requests of the account and the words per country."""
+
+    __tablename__ = "job_source_budgets"
+
+    source: Mapped[str] = mapped_column(String(20), primary_key=True)
+    scope: Mapped[str] = mapped_column(String(20), primary_key=True)
+    day: Mapped[date | None] = mapped_column(Date, nullable=True)
+    used: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    cursor: Mapped[int] = mapped_column(Integer, default=0, server_default="0", nullable=False)
+    round_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Every word has been asked at least once since this moment.
+    covered_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class JobLiveSearch(Base):
+    """When a search was last put to Adzuna, so that the same one is not asked again for hours."""
+
+    __tablename__ = "job_live_searches"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    fetched_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
 
 
 class JobFavorite(Base):
@@ -128,10 +168,42 @@ class JobApplication(Base):
     employer_notes: Mapped[str | None] = mapped_column(String(2000), nullable=True)
     cover_letter: Mapped[str | None] = mapped_column(Text, nullable=True)
     applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # in_app, email, form, website, other. The fields below it are filled for in_app only.
+    channel: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    candidate_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
+    candidate_phone: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    contact_email: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    consent_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    # The mail service took the message / the employer opened the application or the file.
+    employer_notified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    employer_opened_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    notice_attempts: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0", nullable=False)
+    notice_failed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    personal_data_deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     next_action_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+class JobApplicationFile(Base):
+    """The CV of an application sent inside Sweezy. In the database, because the media storage may
+    fall back to a disk that is wiped with every deploy."""
+
+    __tablename__ = "job_application_files"
+
+    application_id: Mapped[str] = mapped_column(
+        ForeignKey("job_applications.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    filename: Mapped[str] = mapped_column(String(120), nullable=False)
+    size_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(String(64), nullable=False)
+    content: Mapped[bytes] = mapped_column(LargeBinary, nullable=False, deferred=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False, index=True
     )
 
 

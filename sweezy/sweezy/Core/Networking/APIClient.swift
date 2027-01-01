@@ -127,10 +127,11 @@ enum APIClient {
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(AppLanguage.current.rawValue, forHTTPHeaderField: "X-App-Language") // language of the email
         req.timeoutInterval = 15
         let body = ["email": email, "password": password]
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard httpResp.statusCode == 201 || httpResp.statusCode == 200 else {
             throw makeAPIError(data: data, response: httpResp, fallback: "Registration failed")
@@ -146,7 +147,7 @@ enum APIClient {
         req.timeoutInterval = 15
         let body = ["email": email, "password": password]
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard httpResp.statusCode == 200 else {
             throw makeAPIError(data: data, response: httpResp, fallback: "Login failed")
@@ -159,9 +160,10 @@ enum APIClient {
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(AppLanguage.current.rawValue, forHTTPHeaderField: "X-App-Language") // language of the email
         req.timeoutInterval = 15
         req.httpBody = try JSONSerialization.data(withJSONObject: ["email": email])
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard (200..<300).contains(httpResp.statusCode) else {
             throw makeAPIError(data: data, response: httpResp, fallback: "Verification request failed")
@@ -187,7 +189,7 @@ enum APIClient {
             "full_name": fullName as Any,
         ].compactMapValues { $0 })
 
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard (200..<300).contains(httpResp.statusCode) else {
             throw makeAPIError(data: data, response: httpResp, fallback: "Apple Sign-In failed")
@@ -209,7 +211,7 @@ enum APIClient {
             "full_name": fullName as Any,
         ].compactMapValues { $0 })
 
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard (200..<300).contains(httpResp.statusCode) else {
             throw makeAPIError(data: data, response: httpResp, fallback: "Google Sign-In failed")
@@ -233,7 +235,7 @@ enum APIClient {
             "link_token": linkToken,
         ])
 
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard (200..<300).contains(httpResp.statusCode) else {
             throw makeAPIError(data: data, response: httpResp, fallback: "Account link confirmation failed")
@@ -248,7 +250,7 @@ enum APIClient {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.timeoutInterval = 15
         req.httpBody = try JSONSerialization.data(withJSONObject: ["email": email, "code": code])
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard httpResp.statusCode == 200 else {
             throw makeAPIError(data: data, response: httpResp, fallback: "Verification failed")
@@ -265,26 +267,34 @@ enum APIClient {
         guard let refreshToken = KeychainStore.get("refresh_token"), !refreshToken.isEmpty else {
             throw NSError(domain: "API", code: 401, userInfo: [NSLocalizedDescriptionKey: "api.error.session_expired".localized])
         }
+        let person = KeychainStore.get("user_id")
+        let answer: Result<TokenPair, Error>
+        do { answer = .success(try await requestTokens(refreshToken: refreshToken)) } catch { answer = .failure(error) }
+        // Whoever asked may have signed out in the meantime. The answer must neither bring them back nor end the next session.
+        guard KeychainStore.get("refresh_token") != nil, KeychainStore.get("user_id") == person else { throw URLError(.cancelled) }
+        let tokens = try answer.get()
+        try KeychainStore.save(tokens.access_token, for: "access_token")
+        try KeychainStore.save(tokens.refresh_token, for: "refresh_token")
+        try KeychainStore.save(tokens.user_id, for: "user_id")
+        return tokens
+    }
 
-        let endpoint = url("auth/refresh")
-        var req = URLRequest(url: endpoint)
+    /// New tokens for an old one, without touching who is signed in here.
+    static func requestTokens(refreshToken: String) async throws -> TokenPair {
+        var req = URLRequest(url: url("auth/refresh"))
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.timeoutInterval = 15
         req.httpBody = try JSONSerialization.data(withJSONObject: ["refresh_token": refreshToken])
 
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let httpResp = resp as? HTTPURLResponse else {
             throw URLError(.badServerResponse)
         }
         guard httpResp.statusCode == 200 else {
             throw NSError(domain: "API", code: httpResp.statusCode, userInfo: [NSLocalizedDescriptionKey: "api.error.session_expired".localized])
         }
-        let tokens = try JSONDecoder().decode(TokenPair.self, from: data)
-        try KeychainStore.save(tokens.access_token, for: "access_token")
-        try KeychainStore.save(tokens.refresh_token, for: "refresh_token")
-        try KeychainStore.save(tokens.user_id, for: "user_id")
-        return tokens
+        return try JSONDecoder().decode(TokenPair.self, from: data)
     }
 
     static func deleteAccount() async throws {
@@ -301,6 +311,32 @@ enum APIClient {
         }
     }
 
+    // MARK: - Answers for one person
+
+    /// Chats, bookings and tokens must not lie in the shared cache on the disk, which outlives a sign-out.
+    static let privateSession: URLSession = {
+        #if DEBUG
+        // The stub servers of the UI tests only see the shared session.
+        if ProcessInfo.processInfo.environment["UITESTS"] == "1" { return .shared }
+        #endif
+        let configuration = URLSessionConfiguration.default
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: configuration)
+    }()
+
+    static func session(for request: URLRequest) -> URLSession {
+        request.value(forHTTPHeaderField: "Authorization") == nil ? .shared : privateSession
+    }
+
+    /// Up to 2.5 signed answers went into the shared cache. They are cleared out once.
+    static func forgetOldCachedAnswers(cache: URLCache = .shared, defaults: UserDefaults = .standard) {
+        let key = "network.shared_cache_cleaned"
+        guard !defaults.bool(forKey: key) else { return }
+        cache.removeAllCachedResponses()
+        defaults.set(true, forKey: key)
+    }
+
     // MARK: - Authorization helpers
     static func attachAuth(_ request: inout URLRequest) {
         if let token = KeychainStore.get("access_token"), !token.isEmpty {
@@ -314,10 +350,23 @@ enum APIClient {
     }
 
     static func authorizedData(for request: URLRequest, context: String) async throws -> (Data, URLResponse) {
+        try await authorized(request) { request, attempt in
+            try await timedData(for: request, context: attempt == 0 ? context : "\(context)-retry")
+        }
+    }
+
+    /// Signs the request, and once more with a fresh token if the server answers 401.
+    static func authorized(
+        _ request: URLRequest,
+        send: (_ request: URLRequest, _ attempt: Int) async throws -> (Data, URLResponse)
+    ) async throws -> (Data, URLResponse) {
         var req = request
+        let person = KeychainStore.get("user_id")
         attachAuth(&req)
-        let result = try await timedData(for: req, context: context)
+        let result = try await send(req, 0)
         if let http = result.1 as? HTTPURLResponse, http.statusCode == 401 {
+            // What one person wanted must not be signed with the token of the next one.
+            guard person == nil || KeychainStore.get("user_id") == person else { throw URLError(.cancelled) }
             do {
                 _ = try await TokenRefreshCoordinator.shared.refresh { try await refreshAccessToken() }
             } catch {
@@ -328,7 +377,7 @@ enum APIClient {
             }
             var retryReq = request
             attachAuth(&retryReq)
-            let retryResult = try await timedData(for: retryReq, context: "\(context)-retry")
+            let retryResult = try await send(retryReq, 1)
             if let retryHTTP = retryResult.1 as? HTTPURLResponse, retryHTTP.statusCode == 401 {
                 invalidateSession()
             }
@@ -350,35 +399,38 @@ enum APIClient {
     }
 
     // MARK: - Content
+    // The addresses end with a slash because that is where the server has its lists; without it a request may be redirected first.
+    // These lists are the same for everybody, so they are asked for without the account: an answer that has not changed
+    // comes from the cache of the phone, and an old session cannot get in the way.
     struct BackendGuide: Decodable { let id: String; let title: String; let slug: String; let description: String?; let content: String?; let category: String?; let country_code: String?; let subdivision_codes: [String]?; let language: String?; let image_url: String?; let source_url: String?; let source_title: String?; let verified_at: String?; let is_published: Bool? }
     struct BackendTemplate: Decodable { let id: String; let name: String; let category: String?; let content: String; let country_code: String?; let subdivision_codes: [String]?; let language: String? }
     struct BackendChecklist: Decodable { let id: String; let title: String; let description: String?; let items: [String]; let country_code: String?; let subdivision_codes: [String]?; let language: String?; let source_url: String?; let source_title: String?; let verified_at: String?; let is_published: Bool? }
     struct BackendNewsItem: Decodable { let id: String; let title: String; let summary: String; let content: String?; let url: String; let source: String; let language: String; let country_code: String?; let subdivision_codes: [String]?; let published_at: String; let image_url: String? }
 
     static func fetchGuides(limit: Int = 1000, language: String? = nil) async throws -> [BackendGuide] {
-        let url = countryScopedURL("guides?limit=\(limit)", language: language)
-        let (data, resp) = try await authorizedData(from: url)
+        let url = countryScopedURL("guides/?limit=\(limit)", language: language)
+        let (data, resp) = try await timedData(from: url, context: "guides_list")
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return [] }
         return try JSONDecoder().decode([BackendGuide].self, from: data)
     }
 
     static func fetchTemplates(limit: Int = 1000) async throws -> [BackendTemplate] {
-        let url = countryScopedURL("templates?limit=\(limit)")
-        let (data, resp) = try await authorizedData(from: url)
+        let url = countryScopedURL("templates/?limit=\(limit)")
+        let (data, resp) = try await timedData(from: url, context: "templates_list")
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return [] }
         return try JSONDecoder().decode([BackendTemplate].self, from: data)
     }
 
     static func fetchChecklists(limit: Int = 1000, language: String? = nil) async throws -> [BackendChecklist] {
-        let url = countryScopedURL("checklists?limit=\(limit)", language: language)
-        let (data, resp) = try await authorizedData(from: url)
+        let url = countryScopedURL("checklists/?limit=\(limit)", language: language)
+        let (data, resp) = try await timedData(from: url, context: "checklists_list")
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return [] }
         return try JSONDecoder().decode([BackendChecklist].self, from: data)
     }
     
     static func fetchNews(limit: Int = 50, language: String? = nil) async throws -> [BackendNewsItem] {
-        let url = countryScopedURL("news?limit=\(limit)", language: language)
-        let (data, resp) = try await authorizedData(from: url)
+        let url = countryScopedURL("news/?limit=\(limit)", language: language)
+        let (data, resp) = try await timedData(from: url, context: "news_list")
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return [] }
         return try JSONDecoder().decode([BackendNewsItem].self, from: data)
     }
@@ -438,7 +490,7 @@ enum APIClient {
         case .summary: targetKey = "summary"
         case .experience(let id): targetKey = "experience:\(id.uuidString)"
         }
-        let url = url("ai/cv-improve")
+        let url = countryScopedURL("ai/cv-improve")
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -464,8 +516,12 @@ enum APIClient {
             throw makeAPIError(data: data, response: resp as? HTTPURLResponse, fallback: "CV improvement unavailable")
         }
         let decoded = try JSONDecoder().decode(CVAIResponse.self, from: data)
+        guard decoded.generated_by_ai else { throw cvAssistantAway }
         return decoded.text
     }
+
+    /// The server hands the person's own text back when the model did not answer. That is not an improvement or a translation.
+    private static var cvAssistantAway: NSError { NSError(domain: "API", code: 503) }
 
     private struct LetterExplainRequest: Encodable {
         let text: String
@@ -498,7 +554,7 @@ enum APIClient {
     }
 
     static func translateCVToGerman(resume: CVResume) async throws -> CVResume {
-        let url = url("ai/cv-translate")
+        let url = countryScopedURL("ai/cv-translate")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -523,6 +579,7 @@ enum APIClient {
             throw makeAPIError(data: data, response: response as? HTTPURLResponse, fallback: "CV translation unavailable")
         }
         let translated = try JSONDecoder().decode(CVTranslationResponse.self, from: data)
+        guard translated.generated_by_ai else { throw cvAssistantAway }
         guard translated.education.count == resume.education.count,
               translated.experience.count == resume.experience.count,
               translated.languages.count == resume.languages.count else {
@@ -551,147 +608,6 @@ enum APIClient {
         result.skills = translated.skills
         result.hobbies = translated.hobbies
         return result
-    }
-    
-    // MARK: - Jobs
-    struct JobItem: Codable, Identifiable, Hashable {
-        let id: String
-        let source: String
-        let title: String
-        let company: String?
-        let location: String?
-        let canton: String?
-        let country: String?
-        let url: String
-        let posted_at: String?
-        let employment_type: String?
-        let workplace_type: String?
-        let workload_min: Int?
-        let workload_max: Int?
-        let salary: String?
-        let salary_min: Int?
-        let salary_max: Int?
-        let salary_currency: String?
-        let salary_period: String?
-        let snippet: String?
-        let description: String?
-        let languages: [String]?
-        let skills: [String]?
-        let permit_requirements: [String]?
-        let experience_level: String?
-        let no_experience_required: Bool?
-        let degree_required: Bool?
-        let recognition_required: Bool?
-        let latitude: Double?
-        let longitude: Double?
-        let is_verified: Bool?
-        let is_promoted: Bool?
-        let can_message: Bool?
-        let status: String?
-        let freshness: String?
-        let expires_at: String?
-    }
-    struct JobProviderHealth: Codable, Hashable {
-        let provider: String
-        let configured: Bool
-        let status: String
-        let last_success_at: String?
-        let last_item_count: Int
-        let message: String?
-    }
-    struct JobSearchResponse: Codable {
-        let items: [JobItem]
-        let total: Int?
-        let page: Int?
-        let per_page: Int?
-        let pages: Int?
-        let sources: [String:Int]?
-        let catalog_status: String?
-        let is_stale: Bool?
-        let providers: [JobProviderHealth]?
-    }
-    
-    static func searchJobs(
-        keyword: String,
-        canton: String?,
-        employmentType: String? = nil,
-        workplaceType: String? = nil,
-        noExperience: Bool? = nil,
-        noDegree: Bool? = nil,
-        minSalary: Int? = nil,
-        page: Int = 1,
-        perPage: Int = 20
-    ) async throws -> JobSearchResponse {
-        // Build URL safely
-        var comps = URLComponents(url: url("jobs/search"), resolvingAgainstBaseURL: false)
-        var qItems: [URLQueryItem] = [
-            URLQueryItem(name: "q", value: keyword),
-            URLQueryItem(name: "country", value: countryCode),
-            URLQueryItem(name: "page", value: String(page)),
-            URLQueryItem(name: "per_page", value: String(perPage))
-        ]
-        if let canton, !canton.isEmpty { qItems.append(URLQueryItem(name: "canton", value: canton)) }
-        if let employmentType, !employmentType.isEmpty { qItems.append(URLQueryItem(name: "employment_type", value: employmentType)) }
-        if let workplaceType, !workplaceType.isEmpty { qItems.append(URLQueryItem(name: "workplace_type", value: workplaceType)) }
-        if let noExperience { qItems.append(URLQueryItem(name: "no_experience", value: String(noExperience))) }
-        if let noDegree { qItems.append(URLQueryItem(name: "no_degree", value: String(noDegree))) }
-        if let minSalary { qItems.append(URLQueryItem(name: "min_salary", value: String(minSalary))) }
-        comps?.queryItems = qItems
-        guard let finalURL = comps?.url ?? URL(string: url("jobs/search").absoluteString + "?q=\(keyword)") else {
-            throw URLError(.badURL)
-        }
-        
-        // Catalog is server-backed. Keep short offline cache; never cache empty/provider-error states.
-        let cacheKey = "jobs|country=\(countryCode)|q=\(keyword)|canton=\(canton ?? "")|employment=\(employmentType ?? "")|workplace=\(workplaceType ?? "")|experience=\(String(describing: noExperience))|degree=\(String(describing: noDegree))|salary=\(minSalary ?? 0)|page=\(page)|per=\(perPage)"
-        let ttl: TimeInterval = 300
-        
-        do {
-            let (data, resp) = try await authorizedData(from: finalURL)
-            guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-                if let cached = loadJobSearchCache(for: cacheKey, ttl: ttl) { return cached }
-                guard let http = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-                throw makeAPIError(data: data, response: http, fallback: "Job catalog unavailable")
-            }
-            let decoded = try JSONDecoder().decode(JobSearchResponse.self, from: data)
-            if !decoded.items.isEmpty && decoded.catalog_status != "source_unavailable" {
-                saveJobSearchCache(decoded, for: cacheKey)
-            }
-            return decoded
-        } catch {
-            if let cached = loadJobSearchCache(for: cacheKey, ttl: ttl) { return cached }
-            throw error
-        }
-    }
-    
-    static func draftJobApplication(
-        title: String,
-        company: String?,
-        description: String?,
-        language: String?,
-        candidateSummary: String?
-    ) async -> String? {
-        guard KeychainStore.get("access_token")?.isEmpty == false else { return nil }
-        let url = url("ai/job-apply")
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        attachAuth(&req)
-        let body: [String: Any?] = [
-            "jobTitle": title,
-            "company": company,
-            "description": description,
-            "language": language,
-            "candidateSummary": candidateSummary
-        ]
-        req.httpBody = try? JSONSerialization.data(withJSONObject: body.compactMapValues { $0 })
-        do {
-            let (data, resp) = try await authorizedData(for: req, context: "job_application_draft")
-            guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
-            let decoded = try JSONDecoder().decode(CVAIResponse.self, from: data)
-            return decoded.text
-        } catch {
-            return nil
-        }
     }
     
     // MARK: - Subscriptions
@@ -757,366 +673,6 @@ enum APIClient {
         return try JSONDecoder().decode(AppleSubscriptionSync.self, from: data)
     }
     
-    // MARK: - Job Favorites
-    enum AddFavoriteOutcome {
-        case success
-        case upgradeRequired
-        case failure
-    }
-    struct JobFavorite: Decodable {
-        let id: String
-        let job_id: String
-    }
-    
-    static func listJobFavorites() async -> [JobFavorite] {
-        let url = url("jobs/favorites?country=\(countryCode)")
-        do {
-            let (data, resp) = try await authorizedData(from: url)
-            guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return [] }
-            return (try? JSONDecoder().decode([JobFavorite].self, from: data)) ?? []
-        } catch {
-            return []
-        }
-    }
-    @discardableResult
-    static func addJobFavorite(job: JobItem) async -> AddFavoriteOutcome {
-        let url = url("jobs/favorites")
-        var req = URLRequest(url: url)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        attachAuth(&req)
-        let payload: [String: Any?] = [
-            "job_id": job.id,
-            "source": job.source,
-            "title": job.title,
-            "company": job.company,
-            "location": job.location,
-            "canton": job.canton,
-            "country": job.country ?? countryCode,
-            "url": job.url
-        ]
-        req.httpBody = try? JSONSerialization.data(withJSONObject: payload.compactMapValues { $0 })
-        do {
-            let (_, resp) = try await URLSession.shared.data(for: req)
-            guard let http = resp as? HTTPURLResponse else { return .failure }
-            if (200..<300).contains(http.statusCode) { return .success }
-            if http.statusCode == 402 { return .upgradeRequired }
-            return .failure
-        } catch {
-            return .failure
-        }
-    }
-    
-    @discardableResult
-    static func removeJobFavorite(jobId: String, source: String) async -> Bool {
-        var req = URLRequest(url: url("jobs/favorites/by-job/\(jobId)"))
-        req.httpMethod = "DELETE"
-        attachAuth(&req)
-        do {
-            let (_, resp) = try await URLSession.shared.data(for: req)
-            if let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) { return true }
-        } catch {
-            // fallthrough to query-variant
-        }
-        return false
-    }
-
-    struct JobApplication: Codable, Identifiable {
-        let id: String
-        let job_id: String
-        let job_title: String
-        let company: String?
-        let location: String?
-        let source: String
-        let job_url: String
-        let status: String
-        let notes: String?
-        let cover_letter: String?
-        let applied_at: String?
-        let next_action_at: String?
-        let created_at: String
-        let updated_at: String
-    }
-
-    struct EmployerJobApplication: Codable, Identifiable {
-        let id: String
-        let job_id: String
-        let job_title: String
-        let company: String?
-        let location: String?
-        let source: String
-        let job_url: String
-        let status: String
-        let notes: String?
-        let cover_letter: String?
-        let applied_at: String?
-        let next_action_at: String?
-        let created_at: String
-        let updated_at: String
-        let candidate_id: String
-        let candidate_email: String
-    }
-
-    static func listJobApplications() async throws -> [JobApplication] {
-        let (data, response) = try await authorizedData(from: url("jobs/applications"))
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw URLError(.badServerResponse)
-        }
-        return try JSONDecoder().decode([JobApplication].self, from: data)
-    }
-
-    static func updateJobApplication(
-        jobId: String,
-        status: String,
-        notes: String? = nil,
-        coverLetter: String? = nil,
-        nextActionAt: Date? = nil
-    ) async throws -> JobApplication {
-        var request = URLRequest(url: url("jobs/applications/\(jobId)"))
-        request.httpMethod = "PUT"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        var payload: [String: Any] = ["job_id": jobId, "status": status]
-        if let notes { payload["notes"] = notes }
-        if let coverLetter { payload["cover_letter"] = coverLetter }
-        if let nextActionAt { payload["next_action_at"] = ISO8601DateFormatter().string(from: nextActionAt) }
-        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
-        let (data, response) = try await authorizedData(for: request, context: "job_application_update")
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw URLError(.badServerResponse)
-        }
-        return try JSONDecoder().decode(JobApplication.self, from: data)
-    }
-
-    struct JobAlert: Codable, Identifiable {
-        let id: String
-        let name: String
-        let keywords: String
-        let canton: String?
-        let employment_type: String?
-        let workplace_type: String?
-        let min_salary: Int?
-        let enabled: Bool
-        let last_notified_at: String?
-        let created_at: String
-        let updated_at: String
-    }
-
-    static func listJobAlerts() async throws -> [JobAlert] {
-        let (data, response) = try await authorizedData(from: url("jobs/alerts"))
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw URLError(.badServerResponse)
-        }
-        return try JSONDecoder().decode([JobAlert].self, from: data)
-    }
-
-    static func createJobAlert(name: String, keywords: String, canton: String?, employmentType: String?, workplaceType: String?) async throws -> JobAlert {
-        var request = URLRequest(url: url("jobs/alerts"))
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        var payload: [String: Any] = ["name": name, "keywords": keywords, "enabled": true]
-        if let canton, !canton.isEmpty { payload["canton"] = canton }
-        if let employmentType, !employmentType.isEmpty { payload["employment_type"] = employmentType }
-        if let workplaceType, !workplaceType.isEmpty { payload["workplace_type"] = workplaceType }
-        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
-        let (data, response) = try await authorizedData(for: request, context: "job_alert_create")
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw URLError(.badServerResponse)
-        }
-        return try JSONDecoder().decode(JobAlert.self, from: data)
-    }
-
-    static func deleteJobAlert(id: String) async throws {
-        var request = URLRequest(url: url("jobs/alerts/\(id)"))
-        request.httpMethod = "DELETE"
-        let (_, response) = try await authorizedData(for: request, context: "job_alert_delete")
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw URLError(.badServerResponse)
-        }
-    }
-
-    static func reportJob(id: String, reason: String, details: String? = nil) async throws {
-        var request = URLRequest(url: url("jobs/\(id)/report"))
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        var payload: [String: Any] = ["reason": reason]
-        if let details { payload["details"] = details }
-        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
-        let (_, response) = try await authorizedData(for: request, context: "job_report")
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw URLError(.badServerResponse)
-        }
-    }
-
-    struct JobTranslation: Codable {
-        let job_id: String
-        let language: String
-        let text: String
-        let cached: Bool
-    }
-
-    static func translateJob(id: String, language: String) async throws -> JobTranslation {
-        var request = URLRequest(url: url("jobs/\(id)/translation"))
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: ["language": language])
-        let (data, response) = try await authorizedData(for: request, context: "job_translation")
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw makeAPIError(
-                data: data,
-                response: response as? HTTPURLResponse,
-                fallback: "Job translation unavailable"
-            )
-        }
-        return try JSONDecoder().decode(JobTranslation.self, from: data)
-    }
-
-    struct JobEmployerProfile: Codable {
-        let user_id: String
-        let company_name: String
-        let website: String?
-        let canton: String
-        let contact_name: String
-        let contact_email: String
-        let description: String?
-        let is_verified: Bool
-        let created_at: String
-        let updated_at: String
-    }
-
-    struct JobEmployerProfilePayload: Encodable {
-        let company_name: String
-        let website: String?
-        let canton: String
-        let contact_name: String
-        let contact_email: String
-        let description: String?
-    }
-
-    struct EmployerJobPayload: Encodable {
-        let title: String
-        let description: String
-        let location: String
-        let canton: String
-        let employment_type: String?
-        let workplace_type: String?
-        let workload_min: Int?
-        let workload_max: Int?
-        let salary_min: Int?
-        let salary_max: Int?
-        let salary_period: String?
-        let languages: [String]
-        let skills: [String]
-        let permit_requirements: [String]
-        let experience_level: String?
-        let no_experience_required: Bool
-        let degree_required: Bool
-        let recognition_required: Bool
-        let apply_url: String?
-        let expires_at: String?
-    }
-
-    static func getJobEmployerProfile() async throws -> JobEmployerProfile {
-        let (data, response) = try await authorizedData(from: url("jobs/employer/profile"))
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw makeAPIError(data: data, response: response as? HTTPURLResponse, fallback: "Employer profile unavailable")
-        }
-        return try JSONDecoder().decode(JobEmployerProfile.self, from: data)
-    }
-
-    static func saveJobEmployerProfile(_ payload: JobEmployerProfilePayload) async throws -> JobEmployerProfile {
-        var request = URLRequest(url: url("jobs/employer/profile"))
-        request.httpMethod = "PUT"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(payload)
-        let (data, response) = try await authorizedData(for: request, context: "job_employer_profile")
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw makeAPIError(data: data, response: response as? HTTPURLResponse, fallback: "Could not save employer profile")
-        }
-        return try JSONDecoder().decode(JobEmployerProfile.self, from: data)
-    }
-
-    static func listEmployerJobs() async throws -> [JobItem] {
-        let (data, response) = try await authorizedData(from: url("jobs/employer/jobs"))
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw makeAPIError(data: data, response: response as? HTTPURLResponse, fallback: "Employer jobs unavailable")
-        }
-        return try JSONDecoder().decode([JobItem].self, from: data)
-    }
-
-    static func listEmployerJobApplications() async throws -> [EmployerJobApplication] {
-        let (data, response) = try await authorizedData(from: url("jobs/employer/applications"))
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw makeAPIError(data: data, response: response as? HTTPURLResponse, fallback: "Employer applications unavailable")
-        }
-        return try JSONDecoder().decode([EmployerJobApplication].self, from: data)
-    }
-
-    static func updateEmployerJobApplication(id: String, status: String) async throws -> EmployerJobApplication {
-        var request = URLRequest(url: url("jobs/employer/applications/\(id)"))
-        request.httpMethod = "PUT"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONSerialization.data(withJSONObject: ["status": status])
-        let (data, response) = try await authorizedData(for: request, context: "job_employer_application_update")
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw makeAPIError(data: data, response: response as? HTTPURLResponse, fallback: "Could not update application")
-        }
-        return try JSONDecoder().decode(EmployerJobApplication.self, from: data)
-    }
-
-    static func createEmployerJob(_ payload: EmployerJobPayload) async throws -> JobItem {
-        var request = URLRequest(url: url("jobs/employer/jobs"))
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try JSONEncoder().encode(payload)
-        let (data, response) = try await authorizedData(for: request, context: "job_employer_publish")
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw makeAPIError(data: data, response: response as? HTTPURLResponse, fallback: "Could not submit vacancy")
-        }
-        return try JSONDecoder().decode(JobItem.self, from: data)
-    }
-
-    struct JobMatchResult: Decodable {
-        let job: JobItem
-        let score: Int
-        let reasons: [String]
-        let missing: [String]
-        let method: String
-    }
-    struct JobMatchResponse: Decodable {
-        let items: [JobMatchResult]
-        let method: String
-        let profile_quality: Int
-    }
-
-    static func matchJobs(
-        desiredPosition: String,
-        skills: [String],
-        canton: String?,
-        employmentType: String?,
-        remote: Bool,
-        experienceLevel: String?
-    ) async throws -> JobMatchResponse {
-        var request = URLRequest(url: url("jobs/match"))
-        request.httpMethod = "POST"
-        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        var payload: [String: Any] = [
-            "desired_position": desiredPosition,
-            "skills": skills,
-            "country": countryCode,
-            "remote": remote,
-            "limit": 20
-        ]
-        if let canton { payload["canton"] = canton }
-        if let employmentType { payload["employment_type"] = employmentType }
-        if let experienceLevel { payload["experience_level"] = experienceLevel }
-        request.httpBody = try JSONSerialization.data(withJSONObject: payload)
-        let (data, response) = try await authorizedData(for: request, context: "jobs_match")
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw URLError(.badServerResponse)
-        }
-        return try JSONDecoder().decode(JobMatchResponse.self, from: data)
-    }
-
     struct CountryContextResponse: Decodable {
         let country_code: String
         let subdivision_code: String?
@@ -1190,8 +746,9 @@ enum APIClient {
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(AppLanguage.current.rawValue, forHTTPHeaderField: "X-App-Language") // language of the email
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["email": email])
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let http = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         AppLogger.auth("password/forgot status = \(http.statusCode)")
         guard (200..<300).contains(http.statusCode) else {
@@ -1213,7 +770,7 @@ enum APIClient {
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = try? JSONSerialization.data(withJSONObject: ["email": email, "code": code, "password": newPassword])
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await privateSession.data(for: req)
         guard let http = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
         guard (200..<300).contains(http.statusCode) else {
             throw makeAPIError(data: data, response: http, fallback: "Password reset failed")
@@ -1249,11 +806,11 @@ extension APIClient {
 
 // MARK: - Marketplace
 extension APIClient {
-    private static func makeAPIError(data: Data, response: HTTPURLResponse?, fallback: String) -> NSError {
+    static func makeAPIError(data: Data, response: HTTPURLResponse?, fallback: String) -> NSError {
         APIErrorText.error(domain: "API", status: response?.statusCode ?? 0, data: data)
     }
 
-    private static func httpError(data: Data, response: URLResponse?) -> Error {
+    static func httpError(data: Data, response: URLResponse?) -> Error {
         APIErrorText.error(domain: "API", status: (response as? HTTPURLResponse)?.statusCode ?? 0, data: data)
     }
 
@@ -1308,12 +865,16 @@ extension APIClient {
     static func fetchListings(category: String? = nil,
                               canton: String? = nil,
                               listingType: ListingType? = nil,
-                              page: Int = 1) async throws -> ServiceListingPage {
-        var comps = URLComponents(url: url("marketplace"), resolvingAgainstBaseURL: false)
+                              search: String? = nil,
+                              page: Int = 1,
+                              perPage: Int = 20) async throws -> ServiceListingPage {
+        var comps = URLComponents(url: url("marketplace/"), resolvingAgainstBaseURL: false)
         var items: [URLQueryItem] = [
             URLQueryItem(name: "page", value: String(page)),
+            URLQueryItem(name: "per_page", value: String(perPage)),
             URLQueryItem(name: "country_code", value: countryCode)
         ]
+        if let search { items.append(URLQueryItem(name: "search", value: search)) }
         if let category { items.append(URLQueryItem(name: "category", value: category)) }
         if let listingType { items.append(URLQueryItem(name: "listing_type", value: listingType.rawValue)) }
         if let canton, canton != "all" { items.append(URLQueryItem(name: "canton", value: canton)) }
@@ -1329,18 +890,20 @@ extension APIClient {
     static func fetchListingDetail(id: String) async throws -> ServiceListing {
         let (data, resp) = try await timedData(from: url("marketplace/\(id)"), context: "marketplace_detail")
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw URLError(.badServerResponse)
+            throw httpError(data: data, response: resp)
         }
         return try JSONDecoder().decode(ServiceListing.self, from: data)
     }
 
-    static func createListing(_ listing: ServiceListingCreate) async throws -> ServiceListing {
+    /// `key` stays the same while the same listing is sent again, so the server can answer with the one it has already.
+    static func createListing(_ listing: ServiceListingCreate, key: String = UUID().uuidString) async throws -> ServiceListing {
         // Hit canonical trailing-slash route directly. Redirecting an authenticated
         // POST may lose Authorization/body on some URLSession/edge combinations.
         let endpoint = url("marketplace/")
         var req = URLRequest(url: endpoint)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(key, forHTTPHeaderField: "Idempotency-Key")
         req.timeoutInterval = 15
         req.httpBody = try marketplaceJSONEncoder().encode(listing)
         let (data, resp) = try await authorizedData(for: req, context: "marketplace_create")
@@ -1417,15 +980,21 @@ extension APIClient {
 
     static func fetchEvents(category: EventCategory? = nil,
                             canton: String? = nil,
-                            page: Int = 1) async throws -> EventListingPage {
-        var comps = URLComponents(url: url("events"), resolvingAgainstBaseURL: false)
+                            freeOnly: Bool = false,
+                            search: String? = nil,
+                            page: Int = 1,
+                            perPage: Int = 20) async throws -> EventListingPage {
+        var comps = URLComponents(url: url("events/"), resolvingAgainstBaseURL: false)
         var items: [URLQueryItem] = [
             URLQueryItem(name: "page", value: String(page)),
+            URLQueryItem(name: "per_page", value: String(perPage)),
             URLQueryItem(name: "upcoming_only", value: "true"),
             URLQueryItem(name: "country_code", value: countryCode),
         ]
         if let category { items.append(URLQueryItem(name: "category", value: category.rawValue)) }
         if let canton, canton != "all" { items.append(URLQueryItem(name: "canton", value: canton)) }
+        if freeOnly { items.append(URLQueryItem(name: "free_only", value: "true")) }
+        if let search { items.append(URLQueryItem(name: "search", value: search)) }
         comps?.queryItems = items
         guard let finalURL = comps?.url else { throw URLError(.badURL) }
         let (data, resp) = try await timedData(from: finalURL, context: "events_list")
@@ -1438,16 +1007,18 @@ extension APIClient {
     static func fetchEventDetail(id: String) async throws -> EventListing {
         let (data, resp) = try await timedData(from: url("events/\(id)"), context: "event_detail")
         guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw URLError(.badServerResponse)
+            throw httpError(data: data, response: resp)
         }
         return try JSONDecoder().decode(EventListing.self, from: data)
     }
 
-    static func createEvent(_ event: EventListingCreate) async throws -> EventListing {
-        let endpoint = url("events")
+    /// The final slash and `key` matter for the same reasons as in `createListing`.
+    static func createEvent(_ event: EventListingCreate, key: String = UUID().uuidString) async throws -> EventListing {
+        let endpoint = url("events/")
         var req = URLRequest(url: endpoint)
         req.httpMethod = "POST"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.setValue(key, forHTTPHeaderField: "Idempotency-Key")
         req.timeoutInterval = 15
         req.httpBody = try marketplaceJSONEncoder().encode(event)
         let (data, resp) = try await authorizedData(for: req, context: "events_create")
@@ -1514,7 +1085,7 @@ extension APIClient {
             var body: [String: Any] = ["event_type": eventType]
             if let context, !context.isEmpty { body["context"] = context }
             req.httpBody = try? JSONSerialization.data(withJSONObject: body)
-            _ = try? await URLSession.shared.data(for: req)
+            _ = try? await session(for: req).data(for: req)
         }
     }
 }
@@ -1531,7 +1102,11 @@ extension APIClient {
         let meta: [String: String]?
     }
     
-    static func sendTelemetryBatch(events: [TelemetryEventPayload]) async throws {
+    /// The server will never take this batch, so sending it again would only block the ones behind it.
+    struct TelemetryRefused: Error { let status: Int }
+
+    /// People without an account need `guestID`, or the server refuses the whole batch.
+    static func sendTelemetryBatch(events: [TelemetryEventPayload], guestID: String, sessionID: String?) async throws {
         guard AnalyticsConsentStore.isGranted, !events.isEmpty else { return }
         let url = url("telemetry/batch")
         var req = URLRequest(url: url)
@@ -1539,7 +1114,7 @@ extension APIClient {
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("granted", forHTTPHeaderField: "X-Analytics-Consent")
         attachAuth(&req)
-        let body = ["events": events.map { e -> [String: Any] in
+        var body: [String: Any] = ["events": events.map { e -> [String: Any] in
             var dict: [String: Any] = [
                 "id": e.id, "ts": e.ts, "level": e.level, "source": e.source, "type": e.type
             ]
@@ -1547,11 +1122,14 @@ extension APIClient {
             if let meta = e.meta { dict["meta"] = meta }
             return dict
         }]
+        body["guest_id"] = guestID
+        body["session_id"] = sessionID
+        body["app_version"] = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (_, resp) = try await URLSession.shared.data(for: req)
-        guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw URLError(.badServerResponse)
-        }
+        let (_, resp) = try await session(for: req).data(for: req)
+        guard let http = resp as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+        if [400, 409, 413, 422].contains(http.statusCode) { throw TelemetryRefused(status: http.statusCode) }
+        guard (200..<300).contains(http.statusCode) else { throw URLError(.badServerResponse) }
     }
     
     private static func isoNow() -> String {
@@ -1564,7 +1142,8 @@ extension APIClient {
         guard AnalyticsConsentStore.isGranted else { return }
         Task.detached {
             let payload = TelemetryEventPayload(id: UUID().uuidString, ts: isoNow(), level: level, source: source, type: type, message: message, meta: meta)
-            try? await sendTelemetryBatch(events: [payload])
+            guard let guest = UserDefaults.standard.string(forKey: TelemetryService.installKey) else { return }
+            try? await sendTelemetryBatch(events: [payload], guestID: guest, sessionID: nil)
         }
     }
 
@@ -1578,8 +1157,9 @@ extension APIClient {
         lifeEvents: [String] = [],
         horizonDays: Int = 60
     ) async throws -> [SwissMoment] {
-        var comps = URLComponents(url: url("moments"), resolvingAgainstBaseURL: false)
+        var comps = URLComponents(url: url("moments/"), resolvingAgainstBaseURL: false)
         var items: [URLQueryItem] = [URLQueryItem(name: "horizon_days", value: String(horizonDays))]
+        items.append(URLQueryItem(name: "country_code", value: countryCode))
         if let canton, !canton.isEmpty { items.append(URLQueryItem(name: "canton", value: canton)) }
         if let permit, !permit.isEmpty { items.append(URLQueryItem(name: "permit", value: permit)) }
         if let tenureMonths { items.append(URLQueryItem(name: "tenure_months", value: String(tenureMonths))) }
@@ -1601,7 +1181,7 @@ extension APIClient {
         language: String? = nil,
         canton: String? = nil
     ) async throws -> [ServiceListing] {
-        var comps = URLComponents(url: url("experts"), resolvingAgainstBaseURL: false)
+        var comps = URLComponents(url: url("experts/"), resolvingAgainstBaseURL: false)
         var items: [URLQueryItem] = []
         if let specialty, !specialty.isEmpty { items.append(URLQueryItem(name: "specialty", value: specialty)) }
         if let language, !language.isEmpty { items.append(URLQueryItem(name: "language", value: language)) }
@@ -1645,37 +1225,6 @@ extension APIClient {
     }
 }
 
-// MARK: - Simple file cache for job search
-extension APIClient {
-    private static func jobsCacheURL(for key: String) -> URL? {
-        do {
-            let dir = try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            let name = "jobs-\(key.hashValue).json"
-            return dir.appendingPathComponent(name)
-        } catch {
-            return nil
-        }
-    }
-    
-    private static func saveJobSearchCache(_ resp: JobSearchResponse, for key: String) {
-        guard let url = jobsCacheURL(for: key) else { return }
-        do {
-            let data = try JSONEncoder().encode(resp)
-            try data.write(to: url, options: .atomic)
-        } catch { /* ignore */ }
-    }
-    
-    private static func loadJobSearchCache(for key: String, ttl: TimeInterval) -> JobSearchResponse? {
-        guard let url = jobsCacheURL(for: key) else { return nil }
-        guard let attrs = try? FileManager.default.attributesOfItem(atPath: url.path),
-              let mdate = attrs[.modificationDate] as? Date,
-              Date().timeIntervalSince(mdate) <= ttl else { return nil }
-        guard let data = try? Data(contentsOf: url),
-              let decoded = try? JSONDecoder().decode(JobSearchResponse.self, from: data) else { return nil }
-        return decoded
-    }
-}
-
 // MARK: - Backend DTOs
 
 struct BackendRemoteConfig: Decodable {
@@ -1687,10 +1236,13 @@ struct BackendRemoteConfig: Decodable {
 
 // MARK: - Network helpers (timing + lightweight retry/backoff)
 extension APIClient {
-    private static func shouldRetry(error: URLError) -> Bool {
+    /// A POST may have been carried out although its answer never came, so it is only repeated when it cannot have left the phone.
+    static func shouldRetry(error: URLError, method: String?) -> Bool {
         switch error.code {
-        case .timedOut, .cannotFindHost, .cannotConnectToHost, .networkConnectionLost, .dnsLookupFailed, .notConnectedToInternet:
+        case .cannotFindHost, .cannotConnectToHost, .dnsLookupFailed, .notConnectedToInternet:
             return true
+        case .timedOut, .networkConnectionLost:
+            return ["GET", "HEAD", "PUT", "DELETE"].contains((method ?? "GET").uppercased())
         default:
             return false
         }
@@ -1702,20 +1254,23 @@ extension APIClient {
         while true {
             let start = CFAbsoluteTimeGetCurrent()
             do {
-                let result = try await URLSession.shared.data(for: request)
+                let result = try await session(for: request).data(for: request)
                 let ms = (CFAbsoluteTimeGetCurrent() - start) * 1000
                 if ms > 2000 {
                     quickTelemetry(level: "warn", source: "network", type: "slow", message: nil, meta: ["ctx": context, "ms": String(format: "%.0f", ms)])
                 }
                 return result
             } catch {
-                if let urlError = error as? URLError, shouldRetry(error: urlError), attempt < 1 {
+                if let urlError = error as? URLError, shouldRetry(error: urlError, method: request.httpMethod), attempt < 1 {
                     attempt += 1
                     try? await Task.sleep(nanoseconds: currentDelay)
                     currentDelay *= 2
                     continue
                 } else {
-                    quickTelemetry(level: "error", source: "network", type: "failure", message: "\(error)", meta: ["ctx": context])
+                    // A list drops its request with every letter that is typed. That is no failure of the network.
+                    if (error as? URLError)?.code != .cancelled {
+                        quickTelemetry(level: "error", source: "network", type: "failure", message: "\(error)", meta: ["ctx": context])
+                    }
                     throw error
                 }
             }

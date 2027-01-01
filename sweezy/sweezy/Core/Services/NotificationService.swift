@@ -47,6 +47,7 @@ class NotificationService: NotificationServiceProtocol {
         guard NotificationPreference.isEnabled && isAuthorized else { return false }
         // Skip past
         guard date > Date() else { return false }
+        let date = QuietHours.awake(date)
         
         let content = UNMutableNotificationContent()
         content.title = title
@@ -122,7 +123,10 @@ class NotificationService: NotificationServiceProtocol {
         content.categoryIdentifier = "REENGAGE"
         content.userInfo = ["type": "reengage"]
         
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, Double(days * 24 * 3600)), repeats: false)
+        let date = QuietHours.awake(Date().addingTimeInterval(max(1, Double(days * 24 * 3600))))
+        let trigger = UNCalendarNotificationTrigger(
+            dateMatching: Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date), repeats: false
+        )
         let request = UNNotificationRequest(identifier: "reengage_\(days)d", content: content, trigger: trigger)
         do {
             try await notificationCenter.add(request)
@@ -158,16 +162,10 @@ class NotificationService: NotificationServiceProtocol {
         
         var success = true
         
-        for reminderTime in appointment.reminderSettings.reminderTimes {
-            let identifier = "\(appointment.id.uuidString)_\(Int(reminderTime))"
-            let triggerDate = appointment.dateTime.addingTimeInterval(-reminderTime)
-            
-            // Don't schedule notifications for past dates
-            guard triggerDate > Date() else { continue }
-            
+        for (identifier, triggerDate) in Self.upcomingReminders(of: appointment) {
             let content = UNMutableNotificationContent()
             content.title = appointment.reminderSettings.notificationTitle ?? "notifications.appointment_reminder".localized
-            content.body = appointment.reminderSettings.notificationBody ?? "You have an appointment: \(appointment.title)"
+            content.body = appointment.reminderSettings.notificationBody ?? appointment.title
             content.sound = .default
             content.badge = 1
             
@@ -215,25 +213,35 @@ class NotificationService: NotificationServiceProtocol {
     // MARK: - Appointment-specific methods
     
     func cancelAppointmentNotifications(for appointmentId: UUID) {
-        Task {
-            let pendingNotifications = await getPendingNotifications()
-            let appointmentNotifications = pendingNotifications.filter { request in
-                request.identifier.hasPrefix(appointmentId.uuidString)
-            }
-            
-            let identifiers = appointmentNotifications.map { $0.identifier }
-            notificationCenter.removePendingNotificationRequests(withIdentifiers: identifiers)
-            
-            AppLogger.notification("Cancelled \(identifiers.count) notifications for appointment: \(appointmentId)")
-        }
+        Task { await removeReminders(of: appointmentId, keeping: []) }
     }
     
+    /// A reminder that is set again replaces the old one, so only the others are removed. iOS removes
+    /// in its own time, and removing all of them could take the new ones too.
     func rescheduleAppointmentNotifications(for appointment: Appointment) async -> Bool {
-        // Cancel existing notifications
-        cancelAppointmentNotifications(for: appointment.id)
-        
-        // Schedule new notifications
+        let canSchedule = NotificationPreference.isEnabled && isAuthorized
+        let new = canSchedule ? Self.upcomingReminders(of: appointment).map(\.id) : []
+        await removeReminders(of: appointment.id, keeping: new)
         return await scheduleAppointmentReminder(for: appointment)
+    }
+
+    private func removeReminders(of appointmentId: UUID, keeping new: [String]) async {
+        let pending = await getPendingNotifications().map(\.identifier)
+        let outdated = Self.outdatedReminders(in: pending, of: appointmentId, keeping: new)
+        notificationCenter.removePendingNotificationRequests(withIdentifiers: outdated)
+        AppLogger.notification("Cancelled \(outdated.count) notifications for appointment: \(appointmentId)")
+    }
+
+    /// Identifier and time of every reminder that is still ahead.
+    nonisolated static func upcomingReminders(of appointment: Appointment, now: Date = Date()) -> [(id: String, date: Date)] {
+        guard appointment.reminderSettings.isEnabled else { return [] }
+        return appointment.reminderSettings.reminderTimes
+            .map { (id: "\(appointment.id.uuidString)_\(Int($0))", date: appointment.dateTime.addingTimeInterval(-$0)) }
+            .filter { $0.date > now }
+    }
+
+    nonisolated static func outdatedReminders(in pending: [String], of appointmentId: UUID, keeping new: [String]) -> [String] {
+        pending.filter { $0.hasPrefix(appointmentId.uuidString) && !new.contains($0) }
     }
     
     // MARK: - Content update notifications

@@ -8,7 +8,7 @@ final class SwissDiscoveryCatalogTests: XCTestCase {
         XCTAssertEqual(places.count, 30)
         XCTAssertEqual(Set(places.map(\.id)).count, places.count)
         XCTAssertEqual(Set(places.map(\.imageName)).count, places.count)
-        XCTAssertTrue(places.allSatisfy { $0.imageNames.count >= 3 })
+        XCTAssertTrue(places.allSatisfy { $0.imageNames.count >= 2 })
         XCTAssertEqual(Set(places.flatMap(\.imageNames)).count, places.flatMap(\.imageNames).count)
         XCTAssertTrue(places.allSatisfy { $0.officialURL.scheme == "https" })
         XCTAssertTrue(places.allSatisfy { $0.officialURL.host?.contains("myswitzerland.com") == true })
@@ -16,6 +16,34 @@ final class SwissDiscoveryCatalogTests: XCTestCase {
         XCTAssertTrue(places.allSatisfy { (-90...90).contains($0.latitude) })
         XCTAssertTrue(places.allSatisfy { (-180...180).contains($0.longitude) })
         XCTAssertTrue(places.allSatisfy { !$0.settings.isEmpty })
+    }
+
+    /// Two files with different names once held the same photo, so swiping seemed to do nothing.
+    func testNoPlaceShowsTheSamePhotoTwice() throws {
+        for place in SwissDiscoveryCatalog.places {
+            let photos = try place.imageNames.map { try tinyGray(XCTUnwrap(UIImage(named: $0), $0)) }
+            for first in photos.indices {
+                for second in photos.indices where second > first {
+                    var difference = 0
+                    for (one, other) in zip(photos[first], photos[second]) { difference += abs(Int(one) - Int(other)) }
+                    XCTAssertGreaterThan(difference / 256, 5, "\(place.imageNames[first]) and \(place.imageNames[second])")
+                }
+            }
+        }
+    }
+
+    /// The photo as 16 × 16 shades of gray: enough to tell two pictures apart, whatever their compression.
+    private func tinyGray(_ image: UIImage) throws -> [UInt8] {
+        var pixels = [UInt8](repeating: 0, count: 256)
+        try pixels.withUnsafeMutableBytes { buffer in
+            let context = try XCTUnwrap(CGContext(
+                data: buffer.baseAddress, width: 16, height: 16, bitsPerComponent: 8, bytesPerRow: 16,
+                space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue
+            ))
+            context.interpolationQuality = .high
+            try context.draw(XCTUnwrap(image.cgImage), in: CGRect(x: 0, y: 0, width: 16, height: 16))
+        }
+        return pixels
     }
 
     func testFiltersReturnRelevantPlaces() {

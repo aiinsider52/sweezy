@@ -1,11 +1,9 @@
 from __future__ import annotations
 
-import asyncio
 import logging
 import uuid
 from datetime import datetime, timezone
 
-import httpx
 from fastapi.testclient import TestClient
 
 from backend.app.core.database import SessionLocal
@@ -13,13 +11,8 @@ from backend.app.core.logging import configure_logging
 from backend.app.core.security import create_access_token
 from backend.app.main import app
 from backend.app.models.job import Job
-from backend.app.services.jobs_aggregator import (
-    NormalizedJob,
-    _fetch_jooble,
-    _salary_currency,
-    _upsert_jobs,
-    job_fingerprint,
-)
+from backend.app.services.job_sources.base import NormalizedJob, job_fingerprint, salary_currency
+from backend.app.services.jobs_aggregator import _upsert_jobs
 from backend.app.services.users import UserService
 
 client = TestClient(app)
@@ -31,31 +24,9 @@ def test_httpx_info_logs_are_disabled_to_protect_provider_keys() -> None:
 
 
 def test_salary_currency_preserves_provider_currency() -> None:
-    assert _salary_currency("€ 33 - € 36 pro Stunde") == "EUR"
-    assert _salary_currency("CHF 95'000 pro Jahr") == "CHF"
-    assert _salary_currency("$ 120,000 per year") == "USD"
-
-
-def test_jooble_uses_localized_api_endpoint(monkeypatch) -> None:
-    requests: list[httpx.Request] = []
-
-    async def handler(request: httpx.Request) -> httpx.Response:
-        requests.append(request)
-        return httpx.Response(200, json={"totalCount": 0, "jobs": []})
-
-    monkeypatch.setenv("JOOBLE_API_KEY", "test-key")
-    monkeypatch.setenv("JOOBLE_SYNC_QUERIES", "it")
-    monkeypatch.setenv("JOOBLE_SYNC_PAGES", "1")
-    monkeypatch.setenv("JOOBLE_RESULTS_PER_PAGE", "10")
-    monkeypatch.delenv("JOOBLE_API_BASE_URL", raising=False)
-
-    async def run() -> list[NormalizedJob]:
-        transport = httpx.MockTransport(handler)
-        async with httpx.AsyncClient(transport=transport) as api_client:
-            return await _fetch_jooble(api_client)
-
-    assert asyncio.run(run()) == []
-    assert requests[0].url == "https://de.jooble.org/api/test-key"
+    assert salary_currency("€ 33 - € 36 pro Stunde") == "EUR"
+    assert salary_currency("CHF 95'000 pro Jahr") == "CHF"
+    assert salary_currency("$ 120,000 per year") == "USD"
 
 
 def _identity(*, admin: bool = False) -> tuple[dict[str, str], str]:
@@ -131,9 +102,9 @@ def test_catalog_search_filters_and_health_state() -> None:
     assert selected["salary_period"] == "year"
 
 
-def test_catalog_search_requires_registration() -> None:
+def test_catalog_search_is_open_to_guests() -> None:
     response = client.get("/api/v1/jobs/search", params={"q": "designer"})
-    assert response.status_code == 401
+    assert response.status_code == 200, response.text
 
 
 def test_cross_provider_jobs_are_deduplicated_by_fingerprint() -> None:
@@ -232,6 +203,12 @@ def test_server_favorite_tracker_alert_and_report() -> None:
         "canton": detail["canton"],
         "url": detail["url"],
     }
+    invalid_start = client.put(
+        f"/api/v1/jobs/applications/{job_id}",
+        headers=headers,
+        json={"job_id": job_id, "status": "applied"},
+    )
+    assert invalid_start.status_code == 409
     favorite = client.post(
         "/api/v1/jobs/favorites", headers=headers, json=favorite_payload
     )
@@ -243,12 +220,6 @@ def test_server_favorite_tracker_alert_and_report() -> None:
         == 201
     )
 
-    invalid_start = client.put(
-        f"/api/v1/jobs/applications/{job_id}",
-        headers=headers,
-        json={"job_id": job_id, "status": "applied"},
-    )
-    assert invalid_start.status_code == 409
     saved = client.put(
         f"/api/v1/jobs/applications/{job_id}",
         headers=headers,

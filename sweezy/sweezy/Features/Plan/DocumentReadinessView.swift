@@ -11,7 +11,7 @@ struct DocumentReadinessView: View {
 
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground(garland: false)
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
                     header

@@ -15,6 +15,12 @@ enum AuthErrorPresenter {
             }
         }
 
+        // The server accepted the code but the tokens could not be stored (Keychain).
+        // Saying "wrong code" here sends people in circles with a code that is already used.
+        if nsError.domain == NSOSStatusErrorDomain {
+            return "auth.error.keychain".localized
+        }
+
         if let code = nsError.userInfo["api.code"] as? String {
             switch code {
             case "INVALID_CREDENTIALS":

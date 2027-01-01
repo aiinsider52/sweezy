@@ -22,6 +22,9 @@ final class AppLockManager: ObservableObject {
     // Cached biometry type to avoid repeated LAContext calls during body evaluation
     private var _cachedBiometryType: LABiometryType?
     private var didInitializeLockState = false
+
+    /// Locked from the first frame: a push that starts the app must not open its page before `loadBiometryType` has run.
+    init() { isLocked = biometricsEnabled }
     
     var biometryDisplayName: String {
         // Return cached value if available to avoid blocking main thread

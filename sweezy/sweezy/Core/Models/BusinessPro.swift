@@ -132,7 +132,7 @@ struct BusinessProfilePayload: Encodable {
     }
 }
 
-struct BusinessAISettings: Codable {
+struct BusinessAISettings: Codable, Equatable {
     var aiEnabled: Bool
     var aiAutoReply: Bool
     var aiTone: String
@@ -148,6 +148,21 @@ struct BusinessAISettings: Codable {
         case aiGreeting = "ai_greeting", aiFAQ = "ai_faq", aiHandoffTopics = "ai_handoff_topics"
         case aiAllowedLanguages = "ai_allowed_languages"
     }
+
+    /// A greeting that was deleted goes out as null: left out, the server would keep the old one.
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(aiEnabled, forKey: .aiEnabled)
+        try container.encode(aiAutoReply, forKey: .aiAutoReply)
+        try container.encode(aiTone, forKey: .aiTone)
+        try container.encode(aiBusinessFacts, forKey: .aiBusinessFacts)
+        try container.encode(aiInstructions, forKey: .aiInstructions)
+        try container.encode(aiGreeting, forKey: .aiGreeting)
+        try container.encode(aiFAQ, forKey: .aiFAQ)
+        try container.encode(aiHandoffTopics, forKey: .aiHandoffTopics)
+        try container.encode(aiAllowedLanguages, forKey: .aiAllowedLanguages)
+    }
+
     static let empty = BusinessAISettings(
         aiEnabled: true, aiAutoReply: false, aiTone: "friendly_professional",
         aiBusinessFacts: "", aiInstructions: "", aiGreeting: nil, aiFAQ: [],
@@ -205,6 +220,30 @@ struct BusinessServicePayload: Encodable {
     }
 }
 
+/// What the form changed on a service. A price that was taken away goes out as `null`: the server leaves alone what is not mentioned.
+struct BusinessServiceChanges: Encodable {
+    let title: String
+    let description: String
+    let durationMinutes: Int
+    let priceCents: Int?
+    let priceToCents: Int?
+    let deliveryMode: String
+    enum CodingKeys: String, CodingKey {
+        case title, description
+        case durationMinutes = "duration_minutes", priceCents = "price_cents", priceToCents = "price_to_cents", deliveryMode = "delivery_mode"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(title, forKey: .title)
+        try container.encode(description, forKey: .description)
+        try container.encode(durationMinutes, forKey: .durationMinutes)
+        try container.encode(priceCents, forKey: .priceCents)
+        try container.encode(priceToCents, forKey: .priceToCents)
+        try container.encode(deliveryMode, forKey: .deliveryMode)
+    }
+}
+
 struct BusinessAvailabilityRule: Codable, Identifiable {
     let id: String
     var weekday: Int
@@ -241,8 +280,16 @@ struct BusinessLead: Codable, Identifiable {
     var assigneeName: String?
     let createdAt: Date
     let updatedAt: Date
+    /// The listing or service this is about, and the last words of the chat.
+    var subject: String?
+    var subjectPrice: String?
+    var lastMessage: String?
+    var lastMessageAt: Date?
+    var lastMessageMine: Bool?
     enum CodingKeys: String, CodingKey {
-        case id, status, source, notes
+        case id, status, source, notes, subject
+        case subjectPrice = "subject_price", lastMessage = "last_message"
+        case lastMessageAt = "last_message_at", lastMessageMine = "last_message_mine"
         case businessUserID = "business_user_id", conversationID = "conversation_id", customerUserID = "customer_user_id"
         case serviceID = "service_id", customerName = "customer_name", customerLanguage = "customer_language"
         case contactValue = "contact_value", budgetCents = "budget_cents", desiredAt = "desired_at"

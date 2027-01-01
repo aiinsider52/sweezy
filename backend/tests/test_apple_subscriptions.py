@@ -18,6 +18,7 @@ from app.models.subscription import PremiumUsage, Subscription, SubscriptionEven
 from app.models.user import User
 from app.services import apple_iap_service
 from app.services.apple_iap_service import AppleIAPConflict, AppleIAPError, apply_verified_transaction
+from app.services.users import UserService
 
 
 def _user(db, prefix: str = "apple") -> User:
@@ -77,6 +78,43 @@ def test_apple_original_transaction_cannot_move_between_accounts():
 
         with pytest.raises(AppleIAPConflict):
             apply_verified_transaction(db, attacker, decoded)
+
+
+def test_subscription_of_a_deleted_account_goes_to_the_next_one():
+    with SessionLocal() as db:
+        deleted, returning = _user(db, "apple-deleted"), _user(db, "apple-returning")
+        expires = datetime.now(timezone.utc) + timedelta(days=300)
+        decoded = _transaction(deleted, original_id=f"orig-{uuid4().hex}", expires_at=expires)
+        decoded.offerDiscountType = None
+        apply_verified_transaction(db, deleted, decoded)
+        with pytest.raises(AppleIAPConflict):
+            apply_verified_transaction(db, returning, decoded)
+        UserService.delete_account(db, user=deleted)
+
+        row = apply_verified_transaction(db, returning, decoded)
+        assert (row.user_id, row.status, returning.subscription_status) == (returning.id, "active", "premium")
+        # Apple sends the token of the deleted account with every renewal.
+        decoded.transactionId = f"tx-{uuid4().hex}"
+        assert apple_iap_service._resolve_notification_user(db, decoded).id == returning.id
+        assert apply_verified_transaction(db, returning, decoded).id == row.id
+
+        third = _user(db, "apple-third")
+        with pytest.raises(AppleIAPConflict):
+            apply_verified_transaction(db, third, decoded)
+        assert (row.user_id, third.subscription_status) == (returning.id, "free")
+
+
+def test_subscription_left_on_an_inactive_account_moves():
+    with SessionLocal() as db:
+        inactive, current = _user(db, "apple-inactive"), _user(db, "apple-current")
+        expires = datetime.now(timezone.utc) + timedelta(days=30)
+        decoded = _transaction(inactive, original_id=f"orig-{uuid4().hex}", expires_at=expires)
+        apply_verified_transaction(db, inactive, decoded)
+        inactive.is_active = False
+        db.commit()
+
+        assert apply_verified_transaction(db, current, decoded).user_id == current.id
+        assert db.query(Subscription).filter(Subscription.user_id == inactive.id).count() == 0
 
 
 def test_expired_apple_transaction_downgrades_user():

@@ -1,6 +1,6 @@
 {
   "images" : [
-    { "filename" : "friend-preview-sofia.jpg", "idiom" : "universal", "scale" : "1x" },
+    { "filename" : "friend-preview-sofia.heic", "idiom" : "universal", "scale" : "1x" },
     { "idiom" : "universal", "scale" : "2x" },
     { "idiom" : "universal", "scale" : "3x" }
   ],

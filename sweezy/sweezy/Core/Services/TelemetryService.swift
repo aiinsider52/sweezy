@@ -30,6 +30,11 @@ final class TelemetryService {
         case letterExplained = "letter_explained"
         case letterDeadlineAdded = "letter_deadline_added"
         case letterLimitReached = "letter_limit_reached"
+        case officeVisitOpened = "office_visit_opened"
+        case officeVisitScheduled = "office_visit_scheduled"
+        case officeVisitMapOpened = "office_visit_map_opened"
+        case partnerOfferOpened = "partner_offer_opened"
+        case paperworkOpened = "paperwork_opened"
     }
 
     /// The app's one telemetry pipe, for code that lives outside the view tree (purchases, sign-in).
@@ -66,6 +71,7 @@ final class TelemetryService {
         let meta: [String: String]?
     }
     
+    nonisolated static let installKey = "privacy.analytics.install_id"
     private var buffer: [Event] = []
     private var isFlushScheduled = false
     private var heartbeatTimer: Timer?
@@ -80,7 +86,7 @@ final class TelemetryService {
     }()
 
     init(defaults: UserDefaults = .standard) {
-        let key = "privacy.analytics.install_id"
+        let key = Self.installKey
         if let existing = defaults.string(forKey: key), UUID(uuidString: existing) != nil {
             installID = existing
         } else {
@@ -197,19 +203,35 @@ final class TelemetryService {
             return
         }
         guard !buffer.isEmpty else { return }
-        let events = buffer
+        let batches = Self.batches(of: buffer)
         buffer.removeAll(keepingCapacity: true)
-        do {
-            try await APIClient.sendTelemetryBatch(events: events.map {
-                APIClient.TelemetryEventPayload(
-                    id: $0.id, ts: $0.ts, level: $0.level, source: $0.source, type: $0.type, message: $0.message, meta: $0.meta
-                )
-            })
-        } catch {
-            // On failure, return events to buffer (but keep cap)
-            buffer.insert(contentsOf: events, at: 0)
-            if buffer.count > 200 {
-                buffer = Array(buffer.suffix(200))
+        for (index, batch) in batches.enumerated() {
+            do {
+                try await APIClient.sendTelemetryBatch(events: batch.map {
+                    APIClient.TelemetryEventPayload(
+                        id: $0.id, ts: $0.ts, level: $0.level, source: $0.source, type: $0.type, message: $0.message, meta: $0.meta
+                    )
+                }, guestID: installID, sessionID: batch.first?.meta?["session_id"])
+            } catch is APIClient.TelemetryRefused {
+                continue
+            } catch {
+                // No connection: everything not sent yet waits for the next time (but keep cap)
+                buffer.insert(contentsOf: batches[index...].joined(), at: 0)
+                if buffer.count > 200 {
+                    buffer = Array(buffer.suffix(200))
+                }
+                return
+            }
+        }
+    }
+
+    /// The server takes at most 50 events at once, all of one session.
+    static func batches(of events: [Event], limit: Int = 50) -> [[Event]] {
+        events.reduce(into: [[Event]]()) { batches, event in
+            if let last = batches.last, last.count < limit, last[0].meta?["session_id"] == event.meta?["session_id"] {
+                batches[batches.count - 1].append(event)
+            } else {
+                batches.append([event])
             }
         }
     }

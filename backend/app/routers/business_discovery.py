@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import timedelta
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
-from sqlalchemy import func, or_, select
+from sqlalchemy import Row, func, or_, select
 
 from ..core.config import get_settings
 from ..core.rate_limit import limiter
@@ -21,8 +21,10 @@ from ..models.business import (
 from ..models.user import PublicUserProfile, User
 from ..schemas.business import (
     AdminBusinessReviewModeration,
+    BusinessAIReplies,
     BusinessAppleTransaction,
     BusinessDirectoryResponse,
+    BusinessFreeBoostClaim,
     BusinessOfferCreate,
     BusinessOfferResponse,
     BusinessOfferUpdate,
@@ -40,13 +42,15 @@ from ..schemas.business import (
     ClubMembershipUpdate,
     PublicOfferResponse,
 )
-from ..services import apple_iap_service
-from ..services.business_directory import active_offers_query, summarize, top_offer_labels
+from ..services import apple_iap_service, business_claims, business_launch
+from ..services.business_directory import active_offers_query, summarize, summarize_all
 from ..services.business_plans import (
     CONTEXT_TOPICS,
     PLAN_LIMITS,
     BusinessPurchaseError,
+    ai_replies_used,
     apply_business_transaction,
+    billing_period,
     effective_plan,
     is_boosted,
     limits_dict,
@@ -57,7 +61,7 @@ from ..services.business_plans import (
     refresh_rating,
     require_plan,
 )
-from ..services.push_notifications import enqueue_account_notification
+from ..services.push_notifications import enqueue_account_push
 
 
 public_router = APIRouter()
@@ -94,8 +98,20 @@ def _matching_profiles(
     q: str | None,
     verified: bool,
     with_location: bool,
-) -> list[BusinessProfile]:
-    stmt = select(BusinessProfile).join(User, User.id == BusinessProfile.user_id).where(
+) -> list[Row]:
+    """All matches, best first, but only the columns that decide about the order. `_cards` loads the ones to show."""
+    stmt = select(
+        BusinessProfile.user_id,
+        BusinessProfile.subdivision_code,
+        BusinessProfile.languages,
+        BusinessProfile.plan,
+        BusinessProfile.plan_expires_at,
+        BusinessProfile.boost_until,
+        BusinessProfile.is_verified,
+        BusinessProfile.average_rating,
+        BusinessProfile.review_count,
+        BusinessProfile.updated_at,
+    ).join(User, User.id == BusinessProfile.user_id).where(
         BusinessProfile.status == "approved",
         User.is_active.is_(True),
     )
@@ -120,16 +136,25 @@ def _matching_profiles(
             func.lower(func.coalesce(BusinessProfile.tagline, "")).like(pattern),
             func.lower(BusinessProfile.description).like(pattern),
         ))
-    rows = db.execute(stmt.limit(1000)).scalars().all()
+    rows = db.execute(stmt.order_by(BusinessProfile.user_id)).all()
     if language:
         wanted = language.strip().lower()
         rows = [row for row in rows if wanted in [item.lower() for item in (row.languages or [])]]
     return sorted(rows, key=ranking_key, reverse=True)
 
 
-def _summaries(db: DBSession, profiles: list[BusinessProfile]) -> list[BusinessSummary]:
-    labels = top_offer_labels(db, [profile.user_id for profile in profiles])
-    return [summarize(profile, top_offer_label=labels.get(profile.user_id)) for profile in profiles]
+def _in_order(db: DBSession, user_ids: list[str]) -> list[BusinessProfile]:
+    if not user_ids:
+        return []
+    profiles = {
+        profile.user_id: profile
+        for profile in db.scalars(select(BusinessProfile).where(BusinessProfile.user_id.in_(user_ids)))
+    }
+    return [profiles[user_id] for user_id in user_ids if user_id in profiles]
+
+
+def _cards(db: DBSession, rows: list[Row]) -> list[BusinessSummary]:
+    return summarize_all(db, _in_order(db, [row.user_id for row in rows]))
 
 
 # MARK: - Public discovery
@@ -162,7 +187,7 @@ def business_directory(
         verified=verified,
         with_location=with_location,
     )
-    return BusinessDirectoryResponse(items=_summaries(db, rows[offset:offset + limit]), total=len(rows))
+    return BusinessDirectoryResponse(items=_cards(db, rows[offset:offset + limit]), total=len(rows))
 
 
 @public_router.get("/contextual", response_model=list[BusinessSummary])
@@ -192,7 +217,7 @@ def contextual_businesses(
         # Same canton/Land first, the rest of the country after.
         local = subdivision.upper()
         rows = sorted(rows, key=lambda row: row.subdivision_code == local, reverse=True)
-    return _summaries(db, rows[:limit])
+    return _cards(db, rows[:limit])
 
 
 @public_router.get("/offers", response_model=list[PublicOfferResponse])
@@ -203,9 +228,9 @@ def offers_feed(
     limit: int = Query(default=30, ge=1, le=100),
 ) -> list[PublicOfferResponse]:
     offers = db.execute(active_offers_query().limit(500)).scalars().all()
-    owners = {
-        profile.user_id: profile
-        for profile in _matching_profiles(
+    ranked = {
+        row.user_id: row
+        for row in _matching_profiles(
             db,
             country=country,
             subdivision=subdivision,
@@ -218,14 +243,18 @@ def offers_feed(
             with_location=False,
         )
     }
-    visible = [offer for offer in offers if offer.business_user_id in owners]
-    visible.sort(key=lambda offer: (is_boosted(owners[offer.business_user_id]), offer.created_at), reverse=True)
+    visible = [offer for offer in offers if offer.business_user_id in ranked]
+    visible.sort(key=lambda offer: (is_boosted(ranked[offer.business_user_id]), offer.created_at), reverse=True)
+    visible = visible[:limit]
+    owners = {
+        profile.user_id: profile for profile in _in_order(db, sorted({offer.business_user_id for offer in visible}))
+    }
     return [
         PublicOfferResponse(
             **BusinessOfferResponse.model_validate(offer).model_dump(),
             business=summarize(owners[offer.business_user_id], top_offer_label=offer.discount_label),
         )
-        for offer in visible[:limit]
+        for offer in visible
     ]
 
 
@@ -327,13 +356,15 @@ def write_review(
     db.add(review)
     db.flush()
     refresh_rating(db, user_id)
-    enqueue_account_notification(
+    enqueue_account_push(
         db,
         event_key=f"business-review:{review.id}:{payload.rating}:{len(payload.text)}",
         recipient_id=profile.user_id,
         event_type="business_review",
-        title="Новий відгук",
-        body=f"{author_name}: {'★' * payload.rating}",
+        kind="business_review",
+        params={"author": author_name, "rating": payload.rating},
+        target_type="business_review",
+        target_id=review.id,
         data={"business_user_id": user_id, "review_id": review.id},
     )
     db.commit()
@@ -363,6 +394,14 @@ def _plan_response(db: DBSession, profile: BusinessProfile) -> BusinessPlanRespo
         limits=BusinessPlanLimits(**limits_dict(plan)),
         usage={"services": services, "offers": offers},
         product_ids=get_settings().parsed_apple_business_product_ids(),
+        plan_offer=profile.plan_offer if plan != "free" else None,
+        billing_period=billing_period(profile.plan_product_id) if plan != "free" else None,
+        trial_used=business_claims.trial_used(db, profile),
+        free_boost=business_launch.free_boost(profile),
+        launch_offer=business_launch.launch_offer(db, profile),
+        ai_replies=BusinessAIReplies(
+            used=ai_replies_used(db, profile.user_id), limit=get_settings().BUSINESS_AI_REPLIES_PER_MONTH
+        ),
     )
 
 
@@ -380,8 +419,18 @@ def sync_business_purchase(payload: BusinessAppleTransaction, db: DBSession, use
     except apple_iap_service.AppleIAPNotConfigured as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except (apple_iap_service.AppleIAPError, BusinessPurchaseError) as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        code = getattr(exc, "code", None)
+        raise HTTPException(status_code=422, detail={"code": code} if code else str(exc)) from exc
     return _plan_response(db, profile)
+
+
+@owner_router.post("/boost/free", response_model=BusinessPlanResponse)
+@limiter.limit("5/hour")
+def claim_free_boost(
+    request: Request, payload: BusinessFreeBoostClaim, db: DBSession, user: CurrentUser
+) -> BusinessPlanResponse:
+    """Three days on top, once per business and Apple Account."""
+    return _plan_response(db, business_launch.claim_free_boost(db, user, payload.app_transaction))
 
 
 @owner_router.get("/stats", response_model=BusinessStatsResponse)
@@ -528,13 +577,15 @@ def review_club_member(membership_id: str, payload: ClubMembershipUpdate, db: DB
     db.add(row)
     if payload.status == "approved":
         club = db.get(BusinessProfile, user.id)
-        enqueue_account_notification(
+        enqueue_account_push(
             db,
             event_key=f"business-club-approved:{row.id}",
             recipient_id=row.member_user_id,
             event_type="business_club_membership",
-            title="Вас прийнято до клубу",
-            body=f"{club.display_name if club else 'Клуб'} підтвердив ваше членство",
+            kind="club_approved",
+            params={"business": club.display_name if club else "Sweezy"},
+            target_type="club",
+            target_id=user.id,
             data={"club_user_id": user.id},
         )
     db.commit()
@@ -583,13 +634,15 @@ def join_club(request: Request, club_user_id: str, db: DBSession, user: CurrentU
         row = BusinessClubMember(club_user_id=club_user_id, member_user_id=user.id, status="pending")
         db.add(row)
         db.flush()
-        enqueue_account_notification(
+        enqueue_account_push(
             db,
             event_key=f"business-club-request:{row.id}",
             recipient_id=club_user_id,
             event_type="business_club_request",
-            title="Нова заявка до клубу",
-            body=f"{profile.display_name} хоче приєднатися до клубу",
+            kind="club_request",
+            params={"business": profile.display_name},
+            target_type="club_request",
+            target_id=row.id,
             data={"membership_id": row.id},
         )
         db.commit()

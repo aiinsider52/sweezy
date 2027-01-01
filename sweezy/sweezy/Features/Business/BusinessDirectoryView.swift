@@ -8,7 +8,11 @@ final class BusinessDirectoryModel: ObservableObject {
     @Published private(set) var total = 0
     @Published private(set) var isLoading = false
     @Published private(set) var loadFailed = false
+    /// Set while the copy on the phone is shown, because the server did not answer.
+    @Published private(set) var copyDate: Date?
     private var loadedQuery: BusinessProAPI.DirectoryQuery?
+    /// When the list last came from the server.
+    private(set) var loadedAt: Date?
     private var searchTask: Task<Void, Never>?
 
     var hasLoaded: Bool { loadedQuery != nil }
@@ -20,18 +24,36 @@ final class BusinessDirectoryModel: ObservableObject {
 
     func load() async {
         isLoading = true
-        defer { isLoading = false }
         let current = query
+        // An older question that ends now must not stop the wait for the newer one.
+        defer { if current == query { isLoading = false } }
+        let country = current.country ?? APIClient.countryCode
         do {
             async let page = BusinessProAPI.directory(current)
             async let feed = BusinessProAPI.offersFeed()
             let result = try await page
+            let fresh = try? await feed
+            // Another filter was tapped in the meantime, and its answer may be here already.
+            guard current == query else { return }
             items = result.items
             total = result.total
-            offers = (try? await feed) ?? offers
+            offers = fresh ?? offers
+            copyDate = nil
             loadedQuery = current
+            loadedAt = Date()
             loadFailed = false
+            if current == BusinessProAPI.DirectoryQuery() {
+                let copy = BusinessDirectoryCopy(items: items, total: total, offers: offers)
+                Task.detached(priority: .utility) { BusinessDirectoryCopy.write(copy, country: country) }
+            }
         } catch {
+            guard !Task.isCancelled, (error as? URLError)?.code != .cancelled, current == query else { return }
+            if let stored = await Task.detached(operation: { BusinessDirectoryCopy.read(country: country) }).value, current == query {
+                items = stored.copy.matching(current)
+                total = items.count
+                offers = stored.copy.currentOffers()
+                copyDate = stored.savedAt
+            }
             loadFailed = items.isEmpty
         }
     }
@@ -178,6 +200,7 @@ struct BusinessDirectoryContent: View {
 
     @ViewBuilder
     private var results: some View {
+        if let date = model.copyDate, !model.items.isEmpty { BusinessCopyNote(date: date) }
         if model.isLoading && model.items.isEmpty {
             SkeletonList(rows: 3)
         } else if model.items.isEmpty {
@@ -204,6 +227,29 @@ struct BusinessDirectoryContent: View {
                     .foregroundStyle(JourneyVisual.secondaryText)
             }
         }
+    }
+}
+
+/// Says from when a page is that is shown without a connection.
+struct BusinessCopyNote: View {
+    let date: Date
+
+    private var time: String {
+        let style = Date.FormatStyle(date: Calendar.current.isDateInToday(date) ? .omitted : .abbreviated, time: .shortened, locale: AppLanguage.current.locale)
+        return date.formatted(style)
+    }
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "wifi.slash").font(.subheadline.weight(.bold)).accessibilityHidden(true)
+            Text("jobs.state.offline".localized(with: time)).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(JourneyVisual.primaryText)
+        .padding(14)
+        .background(JourneyVisual.lime.opacity(0.14), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("business.copy")
     }
 }
 

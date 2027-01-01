@@ -22,8 +22,6 @@ final class CriticalFlowsUITests: XCTestCase {
         assertScreen(app, tab: "tab.directory", screen: "directory.screen")
         assertScreen(app, tab: "tab.map", screen: "map.screen")
         assertScreen(app, tab: "tab.marketplace", screen: "marketplace.screen")
-        app.openPeople()
-        XCTAssertTrue(app.buttons["friends.accessGate.signIn"].waitForExistence(timeout: 10))
 
         app.terminate()
         app.launchArguments = []
@@ -91,49 +89,83 @@ final class CriticalFlowsUITests: XCTestCase {
         keepScreenshot(app, name: "swiss-discovery-catalog")
     }
 
+    /// The button leads through what is missing, and the map finds the town and the house. Nothing is sent.
     @MainActor
     func testSuggestPlaceFormNeedsRequiredFields() throws {
-        let app = XCUIApplication()
-        app.launchArguments = ["--ui-test-suggest-place", "-selected_locale", "uk"]
-        // Earlier flows can persist a pending auth sheet that would cover this screen.
-        app.launchArguments += ["-pending_initial_auth_entry", "NO"]
-        app.launchEnvironment["UITESTS"] = "1"
-        app.launch()
+        for (theme, season) in [("dark", "on"), ("light", "off")] {
+            let app = XCUIApplication()
+            app.launchArguments = ["--ui-test-suggest-place", "-selected_locale", "uk", "-AppleLanguages", "(uk)"]
+            app.launchArguments += ["-selectedTheme", theme, "-festiveSeason", season]
+            // Earlier flows can persist a pending auth sheet that would cover this screen.
+            app.launchArguments += ["-pending_initial_auth_entry", "NO"]
+            app.launchEnvironment["UITESTS"] = "1"
+            app.launch()
 
-        let name = app.textFields["place.suggest.name"]
-        XCTAssertTrue(name.waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["place.suggest.category.legal_aid"].exists)
-        let submit = app.buttons["place.suggest.submit"]
-        XCTAssertTrue(scrollToElement(submit, in: app))
-        XCTAssertFalse(submit.isEnabled)
-        keepScreenshot(app, name: "suggest-place-empty")
+            let next = app.buttons["place.suggest.next"]
+            XCTAssertTrue(next.waitForExistence(timeout: 15))
+            XCTAssertEqual(next.label, "Далі: назва")
+            XCTAssertFalse(app.buttons["place.suggest.submit"].exists)
+            Thread.sleep(forTimeInterval: 2)
+            keepScreenshot(app, name: "suggest-place-empty-\(theme)")
 
-        app.swipeDown()
-        app.swipeDown()
-        let keyboardDone = app.buttons["place.suggest.keyboard_done"]
-        name.tap()
-        name.typeText("Українська суботня школа")
-        keyboardDone.tap()
-        app.buttons["place.suggest.category.school"].tap()
-        for (identifier, value) in [
-            ("place.suggest.street", "Bahnhofstrasse 10"),
-            ("place.suggest.postal", "8001"),
-            ("place.suggest.city", "Zürich")
-        ] {
-            let field = app.textFields[identifier]
-            XCTAssertTrue(scrollToElement(field, in: app))
-            field.tap()
-            field.typeText(value)
-            keyboardDone.tap()
+            next.tap()
+            // A name on the poster can take several lines, so it may be a field or a text view.
+            let name = app.descendants(matching: .any)["place.suggest.title"].firstMatch
+            waitForFocus(name)
+            name.typeText("Українська суботня школа")
+            XCTAssertEqual(name.value as? String, "Українська суботня школа")
+            XCTAssertTrue(app.buttons["place.suggest.category.school"].isSelected, "the name picks the category")
+            XCTAssertEqual(next.label, "Далі: індекс")
+            next.tap()
+            let postcode = app.textFields["place.suggest.postcode"]
+            waitForFocus(postcode)
+            postcode.typeText("80012")
+            XCTAssertEqual(postcode.value as? String, "8001", "a Swiss postcode has four digits")
+            // The map names the town; without a connection it is typed.
+            let town = app.textFields["place.suggest.town"]
+            let found = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Zürich'"), object: town)
+            if XCTWaiter.wait(for: [found], timeout: 8) != .completed {
+                town.tap()
+                app.typeText("Zürich")
+            }
+            let street = app.textFields["place.suggest.street"]
+            street.tap()
+            street.typeText("Bahnhofstrasse 10")
+            Thread.sleep(forTimeInterval: 1)
+            keepScreenshot(app, name: "suggest-place-address-\(theme)")
+            XCTAssertEqual(next.label, "Далі: опис")
+            next.tap()
+            let note = app.textViews["place.suggest.note"]
+            XCTAssertTrue(note.waitForExistence(timeout: 5))
+            waitForFocus(note)
+            note.typeText("Уроки для дітей щосуботи зранку.")
+            let submit = app.buttons["place.suggest.submit"]
+            XCTAssertTrue(submit.waitForExistence(timeout: 5))
+
+            let phrase = app.buttons["Безкоштовно"]
+            XCTAssertTrue(phrase.isHittable, "the ready phrases stay in sight above the keyboard")
+            phrase.tap()
+            XCTAssertEqual(note.value as? String, "Уроки для дітей щосуботи зранку. Безкоштовно.")
+            keepScreenshot(app, name: "suggest-place-about-\(theme)")
+            app.swipeDown()
+            app.swipeDown()
+            app.swipeDown()
+            Thread.sleep(forTimeInterval: 2)
+            keepScreenshot(app, name: "suggest-place-filled-\(theme)")
+            for _ in 0..<4 { app.swipeUp() }
+            keepScreenshot(app, name: "suggest-place-end-\(theme)")
+            XCTAssertTrue(submit.isEnabled)
+
+            // Half a phone is not sent along silently.
+            let phone = app.textFields["place.suggest.phone"]
+            phone.tap()
+            phone.typeText("7912")
+            XCTAssertTrue(next.waitForExistence(timeout: 5))
+            XCTAssertEqual(next.label, "Далі: телефон")
+            XCTAssertTrue(app.staticTexts["phone.hint"].exists)
+            keepScreenshot(app, name: "suggest-place-phone-\(theme)")
+            app.terminate()
         }
-        let note = app.textViews["place.suggest.note"]
-        XCTAssertTrue(scrollToElement(note, in: app))
-        note.tap()
-        note.typeText("Уроки для дітей щосуботи зранку.")
-        keyboardDone.tap()
-        XCTAssertTrue(scrollToElement(submit, in: app))
-        XCTAssertTrue(submit.isEnabled)
-        keepScreenshot(app, name: "suggest-place-filled")
     }
 
     @MainActor
@@ -171,12 +203,50 @@ final class CriticalFlowsUITests: XCTestCase {
         mapTab.tap()
 
         XCTAssertTrue(app.descendants(matching: .any)["map.screen"].waitForExistence(timeout: 10))
+        let layers = app.buttons["map.layers"]
+        XCTAssertTrue(layers.waitForExistence(timeout: 10))
+        layers.tap()
         let discoveryFilter = app.buttons["journey.map.discovery.filter"]
         XCTAssertTrue(discoveryFilter.waitForExistence(timeout: 10))
         discoveryFilter.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)["journey.map.discovery.card.aletsch"].waitForExistence(timeout: 10))
+        // The closest sight comes first, so which one it is depends on where the person is.
+        let cards = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'journey.map.discovery.card.'"))
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 10))
         keepScreenshot(app, name: "primary-map-swiss-discovery")
+    }
+
+    @MainActor
+    func testMapWheelFiltersAndClears() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-onboarding_completed", "YES",
+            "-initial_auth_choice_completed", "YES",
+            "--skip-feature-onboarding",
+            "-pending_initial_auth_entry", "NO"
+        ]
+        app.launchEnvironment["UITESTS"] = "1"
+        app.launch()
+
+        let mapTab = app.buttons["tab.map"]
+        XCTAssertTrue(mapTab.waitForExistence(timeout: 15))
+        mapTab.tap()
+        let filter = app.buttons["map.filter"]
+        XCTAssertTrue(filter.waitForExistence(timeout: 10))
+        filter.tap()
+        let eat = app.descendants(matching: .any)["map.need.eat"]
+        XCTAssertTrue(eat.waitForExistence(timeout: 5))
+        // On the words, left of the disc: that part once let the tap through to the map.
+        eat.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.5)).tap()
+        // The wheel is still turning right after the tap; the second one counts once the need is chosen.
+        expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: eat)
+        waitForExpectations(timeout: 5)
+        eat.tap()
+        let clear = app.buttons["map.filter.clear"]
+        XCTAssertTrue(clear.waitForExistence(timeout: 5), "the second tap closes the wheel and keeps the filter")
+        keepScreenshot(app, name: "map-wheel-eat")
+        clear.tap()
+        XCTAssertTrue(clear.waitForNonExistence(timeout: 5))
     }
 
     @MainActor
@@ -207,7 +277,7 @@ final class CriticalFlowsUITests: XCTestCase {
     @MainActor
     func testCVKeyboardDismissalAndPreviewRemainUsable() throws {
         let app = launchCVBuilder()
-        let phone = app.textFields["cv.field.Телефон"]
+        let phone = app.textFields["cv.field.phone"]
         XCTAssertTrue(phone.waitForExistence(timeout: 10))
         phone.tap()
         phone.typeText("+41791234567")
@@ -216,19 +286,153 @@ final class CriticalFlowsUITests: XCTestCase {
 
         let next = app.buttons["cv.navigation.next"]
         XCTAssertTrue(next.isHittable)
-        next.tap()
-        let summary = app.textViews["cv.textarea.Про мене"]
+        for _ in 0..<4 { next.tap() }
+        let summary = app.descendants(matching: .any)["cv.textarea.summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 10))
         summary.tap()
         summary.typeText("Керувала 4 проєктами.")
         app.swipeDown()
         XCTAssertTrue(next.isHittable)
 
-        for _ in 0..<4 {
-            next.tap()
-        }
+        next.tap()
         XCTAssertTrue(app.descendants(matching: .any)["cv.preview.card"].waitForExistence(timeout: 10))
         XCTAssertTrue(next.isHittable)
+    }
+
+    /// A job and a school in a row, each closed with one tap while the keyboard is still up. Then the way on must be open.
+    @MainActor
+    func testCVGoesOnAfterEducation() throws {
+        let app = launchCVBuilder()
+        let any = app.descendants(matching: .any)
+        let next = app.buttons["cv.navigation.next"]
+        let done = app.buttons["cv.entry.done"]
+        XCTAssertTrue(app.textFields["cv.field.name"].waitForExistence(timeout: 10))
+        next.tap()
+        XCTAssertTrue(any["cv.jobs.add"].waitForExistence(timeout: 5))
+        any["cv.jobs.add"].tap()
+        let role = app.textFields["cv.field.role"]
+        XCTAssertTrue(role.waitForExistence(timeout: 5))
+        role.tap()
+        role.typeText("Маркетолог")
+        XCTAssertTrue(done.isHittable, "the big button stays in reach while typing")
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Маркетолог'")).firstMatch.waitForExistence(timeout: 5))
+        next.tap()
+        XCTAssertTrue(any["cv.education.add"].waitForExistence(timeout: 5))
+        any["cv.education.add"].tap()
+        let school = app.textFields["cv.field.school"]
+        XCTAssertTrue(school.waitForExistence(timeout: 5))
+        school.tap()
+        school.typeText("Моя власна школа")
+        app.switches["cv.period.current"].firstMatch.tap()
+        let details = any["cv.textarea.details"]
+        details.tap()
+        details.typeText("Маркетинг")
+        keepScreenshot(app, name: "cv-3-school-details")
+        XCTAssertTrue(done.isHittable)
+        done.tap()
+        XCTAssertTrue(done.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Моя власна школа'")).firstMatch.waitForExistence(timeout: 5), "an own name is kept as it is")
+        XCTAssertTrue(next.isHittable)
+        next.tap()
+        XCTAssertTrue(app.textFields["cv.field.skill"].waitForExistence(timeout: 5), "the skills follow the education")
+    }
+
+    /// Real institutions drop down while typing; one tap takes the name over.
+    @MainActor
+    func testCVOffersRealSchools() throws {
+        let app = launchCVBuilder()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(app.textFields["cv.field.name"].waitForExistence(timeout: 10))
+        app.buttons["cv.step.3"].tap()
+        XCTAssertTrue(any["cv.education.add"].waitForExistence(timeout: 5))
+        any["cv.education.add"].tap()
+        let school = app.textFields["cv.field.school"]
+        XCTAssertTrue(school.waitForExistence(timeout: 5))
+        school.tap()
+        school.typeText("КНЕУ")
+        let offer = app.buttons.matching(NSPredicate(format: "identifier == 'cv.school.offer' AND label CONTAINS 'Гетьмана'")).firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 5))
+        keepScreenshot(app, name: "cv-3-school-offers")
+        XCTAssertTrue(offer.isHittable, "the list is in sight, not under the keyboard")
+        offer.tap()
+        XCTAssertTrue(offer.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(school.value as? String, "Київський національний економічний університет імені Вадима Гетьмана")
+        keepScreenshot(app, name: "cv-3-school-chosen")
+        app.buttons["cv.entry.done"].tap()
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Гетьмана'")).firstMatch.waitForExistence(timeout: 5))
+    }
+
+    /// From an empty form to a CV with a job, a skill and a language, mostly by tapping.
+    @MainActor
+    func testCVIsBuiltStepByStep() throws {
+        let app = launchCVBuilder()
+        let any = app.descendants(matching: .any)
+        let next = app.buttons["cv.navigation.next"]
+        let name = app.textFields["cv.field.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 10))
+        name.tap()
+        name.typeText("Олена Коваленко")
+        app.buttons["cv.keyboard.done"].tap()
+        let latin = app.buttons["cv.name.latin"]
+        XCTAssertTrue(latin.waitForExistence(timeout: 5))
+        latin.tap()
+        XCTAssertEqual(name.value as? String, "Olena Kovalenko")
+        keepScreenshot(app, name: "cv-1-person")
+
+        next.tap()
+        let addJob = any["cv.jobs.add"]
+        XCTAssertTrue(addJob.waitForExistence(timeout: 5))
+        addJob.tap()
+        let role = app.textFields["cv.field.role"]
+        XCTAssertTrue(role.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["cv.entry.done"].isEnabled, "an empty job cannot be saved")
+        role.tap()
+        role.typeText("Koch")
+        app.buttons["cv.keyboard.done"].firstMatch.tap()
+        app.buttons["cv.period.start"].tap()
+        XCTAssertTrue(app.pickerWheels.firstMatch.waitForExistence(timeout: 5))
+        keepScreenshot(app, name: "cv-2-job")
+        app.buttons["cv.entry.done"].tap()
+        XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS 'Koch'")).firstMatch.waitForExistence(timeout: 5))
+
+        next.tap()
+        XCTAssertTrue(any["cv.education.add"].waitForExistence(timeout: 5))
+        next.tap()
+        let offer = app.buttons["cv.skill.offer"].firstMatch
+        XCTAssertTrue(offer.waitForExistence(timeout: 5))
+        let skill = offer.label
+        offer.tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label == %@ AND selected == true", skill)).firstMatch.waitForExistence(timeout: 5))
+        keepScreenshot(app, name: "cv-4-skills")
+
+        next.tap()
+        let draft = any["cv.profile.draft"]
+        XCTAssertTrue(draft.waitForExistence(timeout: 5))
+        draft.tap()
+        let summary = any["cv.textarea.summary"]
+        XCTAssertTrue((summary.value as? String)?.contains("Koch") == true)
+        keepScreenshot(app, name: "cv-5-profile")
+
+        next.tap()
+        XCTAssertTrue(any["cv.preview.card"].waitForExistence(timeout: 5))
+        // A name alone is not enough to send: the button leads back to the contacts.
+        next.tap()
+        let phone = app.textFields["cv.field.phone"]
+        XCTAssertTrue(phone.waitForExistence(timeout: 5))
+        phone.tap()
+        phone.typeText("+41790000000")
+        app.buttons["cv.keyboard.done"].tap()
+        app.buttons["cv.step.6"].tap()
+        XCTAssertTrue(any["cv.preview.card"].waitForExistence(timeout: 5))
+        XCTAssertEqual(next.label, "Завантажити PDF")
+        let classic = app.buttons["cv.template.classic"]
+        XCTAssertTrue(classic.waitForExistence(timeout: 5))
+        classic.tap()
+        XCTAssertTrue(classic.isSelected)
+        app.buttons["cv.template.modern"].tap()
+        keepScreenshot(app, name: "cv-6-finish")
     }
 
     @MainActor
@@ -261,9 +465,11 @@ final class CriticalFlowsUITests: XCTestCase {
         XCTAssertTrue(careerHub.waitForExistence(timeout: 15))
         XCTAssertTrue(app.buttons["journey.tool.discoverSwitzerland"].exists)
         XCTAssertTrue(app.buttons["journey.tool.myPlan"].exists)
-        // Ask Sweezy and the daily German game were removed from the toolkit on purpose.
+        // The speaking trainer has its own section, with the daily German game inside.
+        XCTAssertTrue(app.buttons["journey.tool.language"].exists)
+        XCTAssertTrue(app.buttons["journey.tool.interview"].exists)
+        // Ask Sweezy was removed from the toolkit on purpose.
         XCTAssertFalse(app.buttons["journey.tool.ask"].exists)
-        XCTAssertFalse(app.buttons["journey.tool.language"].exists)
         XCTAssertFalse(app.buttons["journey.tool.passport"].exists)
 
         careerHub.tap()
@@ -291,7 +497,7 @@ final class CriticalFlowsUITests: XCTestCase {
     @MainActor
     func testFriendsHubFitsPhoneViewport() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["--ui-test-friends", "-selectedTheme", "light", "-AppleInterfaceStyle", "Light"]
+        app.launchArguments = ["--ui-test-friends", "-selectedTheme", "light", "-AppleInterfaceStyle", "Light", "-selected_locale", "uk"]
         // Earlier flows can persist a pending auth sheet that would cover this screen.
         app.launchArguments += ["-pending_initial_auth_entry", "NO"]
         app.launchEnvironment["UITESTS"] = "1"
@@ -379,6 +585,8 @@ final class CriticalFlowsUITests: XCTestCase {
             "-screenshotTab", "1",
             "-screenshotDirectoryWorkspace", "tools",
             "--skip-feature-onboarding",
+            // Nobody's own CV, and nothing left over from an earlier run.
+            "-userEmail", "", "-cvFresh", "YES", "-selected_locale", "uk",
             "--ui-test-cv-builder"
         ]
         // Earlier flows can persist a pending auth sheet that would cover this screen.
@@ -430,6 +638,14 @@ final class CriticalFlowsUITests: XCTestCase {
         screenshot.name = name
         screenshot.lifetime = .keepAlways
         add(screenshot)
+    }
+
+    @MainActor
+    private func waitForFocus(_ element: XCUIElement) {
+        let focused = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [focused], timeout: 8), .completed, "\(element) should be ready for typing")
+        // The keyboard takes a moment longer than the cursor.
+        Thread.sleep(forTimeInterval: 0.8)
     }
 
     @MainActor

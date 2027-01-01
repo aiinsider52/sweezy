@@ -17,36 +17,6 @@ enum Celebration {
     }
 }
 
-// MARK: - Tab transition
-
-private struct TabSlideModifier: ViewModifier {
-    let offset: CGFloat
-    let opacity: Double
-
-    func body(content: Content) -> some View {
-        content
-            .offset(x: offset)
-            .opacity(opacity)
-    }
-}
-
-extension AnyTransition {
-    /// The new tab slides in a short way from the side it lies on in the dock while the old one drifts out.
-    static func tabSlide(forward: Bool) -> AnyTransition {
-        let distance: CGFloat = 44
-        return .asymmetric(
-            insertion: .modifier(
-                active: TabSlideModifier(offset: forward ? distance : -distance, opacity: 0),
-                identity: TabSlideModifier(offset: 0, opacity: 1)
-            ),
-            removal: .modifier(
-                active: TabSlideModifier(offset: forward ? -distance * 0.6 : distance * 0.6, opacity: 0),
-                identity: TabSlideModifier(offset: 0, opacity: 1)
-            )
-        )
-    }
-}
-
 // MARK: - Progress ring
 
 /// Lime ring that fills as steps get done, with the count in the middle. Fills with a spring

@@ -80,11 +80,11 @@ private struct MomentCard: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundColor(JourneyVisual.accentText)
             }
-            Text(moment.title)
+            Text(moment.localizedTitle)
                 .font(.system(size: 17, weight: .semibold, design: .default))
                 .foregroundColor(Theme.Colors.textPrimary)
                 .lineLimit(2)
-            Text(moment.descriptionMd)
+            Text(moment.localizedText)
                 .font(.system(size: 13))
                 .foregroundColor(Theme.Colors.textSecondary)
                 .lineLimit(3)

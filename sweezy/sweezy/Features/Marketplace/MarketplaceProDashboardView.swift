@@ -16,6 +16,7 @@ struct MarketplaceProDashboardView: View {
     @State private var publicPage: BusinessPageTarget?
     @State private var editor: ProSheet?
     @State private var selectedConversation: ChatConversation?
+    @State private var showPlusPaywall = false
 
     init(
         dashboard: MarketplaceProDashboard?,
@@ -33,7 +34,7 @@ struct MarketplaceProDashboardView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground()
                 if model.isLoading && model.profile == nil {
                     ProgressView().tint(JourneyVisual.lime)
                 } else if model.profile == nil {
@@ -59,17 +60,18 @@ struct MarketplaceProDashboardView: View {
                             .navigationBarTitleDisplayMode(.inline)
                             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("common.close".localized) { editor = nil } } }
                     }
-                case .service: BusinessServiceEditor(model: model, listings: listings)
-                case .booking: BusinessBookingEditor(model: model)
+                case .service: BusinessServiceEditor(model: model, growth: growth, listings: listings)
+                case .booking: BusinessBookingEditor(model: model, bookings: model.bookings, day: nil)
                 case .client: BusinessClientEditor(model: model)
-                case .quickReply: BusinessQuickReplyEditor(model: model)
-                case .team: BusinessTeamEditor(model: model)
+                case .quickReply: BusinessQuickReplyEditor(model: model, growth: growth)
+                case .team: BusinessTeamEditor(model: model, growth: growth)
                 case .availability: BusinessAvailabilityEditor(model: model)
                 case .document: BusinessDocumentEditor(model: model)
                 }
             }
             .fullScreenCover(item: $selectedConversation) { ChatConversationView(conversation: $0).environmentObject(appContainer) }
             .sheet(isPresented: $showPlans) { BusinessPlansView(growth: growth) }
+            .fullScreenCover(isPresented: $showPlusPaywall) { SubscriptionView(source: .marketplace) }
             .fullScreenCover(item: $publicPage) { target in
                 BusinessPageView(businessID: target.id)
                     .environmentObject(appContainer)
@@ -103,7 +105,7 @@ struct MarketplaceProDashboardView: View {
                             )
                             BusinessMyClubsCard(memberships: growth.myClubs)
                         }
-                    case .offers: BusinessOffersPanel(growth: growth) { showPlans = true }
+                    case .offers: BusinessOffersPanel(growth: growth, profile: model.profile) { showPlans = true }
                     case .reviews:
                         if let profile = model.profile { BusinessReviewsPanel(growth: growth, profile: profile) }
                     case .club: BusinessClubPanel(growth: growth)
@@ -236,7 +238,7 @@ struct MarketplaceProDashboardView: View {
                 HStack(alignment: .top, spacing: 14) {
                     ProDateBadge(date: booking.startsAt)
                     VStack(alignment: .leading, spacing: 5) { Text(booking.customerName).font(.headline).foregroundStyle(JourneyVisual.primaryText); Text(booking.startsAt.formatted(Date.FormatStyle(date: .abbreviated, time: .shortened, locale: AppLanguage.current.locale))).foregroundStyle(JourneyVisual.secondaryText); if let location = booking.location, !location.isEmpty { Label(location, systemImage: "mappin").font(.caption).foregroundStyle(JourneyVisual.secondaryText) } }
-                    Spacer(); Menu { ForEach(["confirmed", "completed", "cancelled", "no_show"], id: \.self) { status in Button(status.capitalized) { Task { await model.changeBooking(booking, to: status) } } } } label: { ProStatusPill(status: booking.status) }.disabled(model.isReadOnly)
+                    Spacer(); Menu { ForEach(["confirmed", "completed", "cancelled", "no_show"], id: \.self) { status in Button(BusinessBooking.ownerStatus(status)) { Task { await model.changeBooking(booking, to: status) } } } } label: { ProStatusPill(status: booking.status) }.disabled(model.isReadOnly)
                 }.padding(16).proCard()
             }
         }
@@ -290,23 +292,31 @@ struct MarketplaceProDashboardView: View {
             proGroup("Послуги".localized, count: model.services.count, icon: "square.grid.2x2.fill", action: { editor = .service }) { ForEach(model.services.prefix(4)) { item in ProCompactRow(title: item.title, subtitle: "%@ хв · %@".localized(with: "\(item.durationMinutes)", "\(item.priceText)"), active: item.isActive) } }
             Button { editor = .availability } label: { proAction("Графік роботи".localized, "clock.fill", "%@ активних часових вікон".localized(with: "\(model.availability.count)")) }.buttonStyle(.plain)
             proGroup("Швидкі відповіді".localized, count: model.quickReplies.count, icon: "text.bubble.fill", action: { editor = .quickReply }) { ForEach(model.quickReplies.prefix(3)) { item in ProCompactRow(title: item.title, subtitle: item.body, active: item.isActive) } }
-            proGroup("Команда".localized, count: model.team.count, icon: "person.3.fill", action: { editor = .team }) { ForEach(model.team.prefix(3)) { item in ProCompactRow(title: item.displayName, subtitle: "\(item.role) · \(item.status)", active: item.status == "active") } }
-            VStack(alignment: .leading, spacing: 12) {
-                HStack { Label("Документи".localized, systemImage: "doc.text.fill").font(.headline).foregroundStyle(JourneyVisual.primaryText); Spacer(); Text("\(model.documents.count)").foregroundStyle(Theme.Colors.textPrimary); plusButton { editor = .document } }
-                Text("Пропозиції, підтвердження та рахунки зберігаються тут.".localized).font(.caption).foregroundStyle(JourneyVisual.secondaryText)
-                ForEach(model.documents.prefix(3)) { item in
-                    ProCompactRow(
-                        title: item.title,
-                        subtitle: "\(item.number) · CHF \(String(format: "%.2f", Double(item.totalCents) / 100))",
-                        active: item.status == "paid"
-                    )
-                }
-            }.padding(17).proCard()
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Просування".localized).font(.headline).foregroundStyle(JourneyVisual.primaryText)
-                ForEach(listings.filter { $0.status == .approved }) { listing in HStack { Text(listing.title).foregroundStyle(JourneyVisual.primaryText).lineLimit(1); Spacer(); Button(listing.isFeatured ? "Активне".localized : "Підняти".localized) { Task { await promote(listing) } }.font(.caption.bold()).foregroundStyle(.black).padding(.horizontal, 12).padding(.vertical, 8).background(JourneyVisual.lime, in: Capsule()).disabled(listing.isFeatured) } }
-            }.padding(17).proCard()
+            if Sales.isOpen || growth.tier >= .business { proGroup("Команда".localized, count: model.team.count, icon: "person.3.fill", action: { editor = .team }) { ForEach(model.team.prefix(3)) { item in ProCompactRow(title: item.displayName, subtitle: "\(item.role) · \(item.status)", active: item.status == "active") } } }
+            if Sales.isOpen || growth.tier >= .pro { documentsGroup }
+            if Sales.isOpen || SubscriptionManager.shared.isPremium { promotionGroup }
         }
+    }
+
+    private var documentsGroup: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack { Label("Документи".localized, systemImage: "doc.text.fill").font(.headline).foregroundStyle(JourneyVisual.primaryText); Spacer(); Text("\(model.documents.count)").foregroundStyle(Theme.Colors.textPrimary); plusButton { editor = .document } }
+            Text("Пропозиції, підтвердження та рахунки зберігаються тут.".localized).font(.caption).foregroundStyle(JourneyVisual.secondaryText)
+            ForEach(model.documents.prefix(3)) { item in
+                ProCompactRow(
+                    title: item.title,
+                    subtitle: "\(item.number) · CHF \(String(format: "%.2f", Double(item.totalCents) / 100))",
+                    active: item.status == "paid"
+                )
+            }
+        }.padding(17).proCard()
+    }
+
+    private var promotionGroup: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Просування".localized).font(.headline).foregroundStyle(JourneyVisual.primaryText)
+            ForEach(listings.filter { $0.status == .approved }) { listing in HStack { Text(listing.title).foregroundStyle(JourneyVisual.primaryText).lineLimit(1); Spacer(); Button(listing.isFeatured ? "Активне".localized : "Підняти".localized) { Task { await promote(listing) } }.font(.caption.bold()).foregroundStyle(.black).padding(.horizontal, 12).padding(.vertical, 8).background(JourneyVisual.lime, in: Capsule()).disabled(listing.isFeatured) } }
+        }.padding(17).proCard()
     }
 
     private func proGroup<Content: View>(_ title: String, count: Int, icon: String, action: @escaping () -> Void, @ViewBuilder content: () -> Content) -> some View {
@@ -319,14 +329,33 @@ struct MarketplaceProDashboardView: View {
     private var todayHeadline: String { (model.dashboard?.openLeads ?? 0) > 0 ? "Є клієнти, які чекають".localized : "Бізнес під контролем".localized }
     private var todayAdvice: String { (model.dashboard?.openLeads ?? 0) > 0 ? "Відповідай швидше — це напряму впливає на конверсію.".localized : "Нові заявки, записи й важливі дії з’являться тут.".localized }
     private var profileCompletion: Int { guard let p = model.profile else { return 0 }; return [!p.displayName.isEmpty, !p.description.isEmpty, !p.languages.isEmpty, !p.deliveryModes.isEmpty, p.phone != nil || p.email != nil, p.logoURL != nil].filter { $0 }.count * 100 / 6 }
-    private var profileStatus: String { switch model.profile?.status { case "approved": "business.status.approved_plan".localized(with: growth.tier.title); case "pending": "Профіль на перевірці".localized; case "rejected": "Потрібні зміни".localized; case "suspended": "Профіль призупинено".localized; default: "Чернетка профілю".localized } }
+    private var profileStatus: String { switch model.profile?.status { case "approved": (Sales.isOpen ? "business.status.approved_plan".localized(with: growth.tier.title) : "business.status.approved".localized); case "pending": "Профіль на перевірці".localized; case "rejected": "Потрібні зміни".localized; case "suspended": "Профіль призупинено".localized; default: "Чернетка профілю".localized } }
     private var profileStatusColor: Color { model.profile?.status == "approved" ? JourneyVisual.accentText : .orange }
     private var availableTabs: [ProTab] {
         guard workspace == nil else { return [.today, .leads, .calendar, .clients] }
-        return ProTab.allCases.filter { $0 != .club || model.profile?.businessKind == .club }
+        return ProTab.allCases.filter { tab in
+            switch tab {
+            case .club: return model.profile?.businessKind == .club
+            case .offers: return Sales.isOpen || growth.tier >= .pro
+            case .receptionist: return Sales.isOpen || growth.tier >= .business
+            default: return true
+            }
+        }
     }
     private func openConversation(_ lead: BusinessLead) async { guard let id = lead.conversationID else { return }; do { selectedConversation = try await ChatAPI.conversation(id: id) } catch { model.error = error.localizedDescription } }
-    private func promote(_ listing: ServiceListing) async { do { onPromoted(try await APIClient.promoteListing(id: listing.id)) } catch { model.error = error.localizedDescription } }
+    /// Promotion is a Plus feature: without it (or before the server confirms it) open the paywall,
+    /// which shows a Plus member why the server has not unlocked it yet.
+    private func promote(_ listing: ServiceListing) async {
+        guard SubscriptionManager.shared.isPremium else { showPlusPaywall = true; return }
+        do {
+            onPromoted(try await APIClient.promoteListing(id: listing.id))
+        } catch let error as NSError where error.code == 402 {
+            await SubscriptionManager.shared.refreshEntitlements()
+            showPlusPaywall = true
+        } catch {
+            model.error = error.localizedDescription
+        }
+    }
 }
 
 @MainActor final class BusinessProViewModel: ObservableObject {
@@ -352,16 +381,36 @@ struct MarketplaceProDashboardView: View {
         isLoading = true; defer { isLoading = false }
         do {
             let result = if let workspace { try await BusinessProAPI.workspaceDashboard(ownerID: workspace.ownerUserID) } else { try await BusinessProAPI.dashboard() }
-            dashboard = result; profile = result.profile; leads = result.leads; bookings = result.bookings; clients = result.clients; quickReplies = result.quickReplies
+            dashboard = result; profile = result.profile; leads = result.leads; bookings = result.bookings; quickReplies = result.quickReplies
+            // The dashboard brings only the last few customers. They must not push the full list off the screen while it loads.
+            if workspace != nil || clients.isEmpty { clients = result.clients }
             if workspace == nil {
-                async let servicesTask = BusinessProAPI.services(); async let availabilityTask = BusinessProAPI.availability(); async let settingsTask = BusinessProAPI.aiSettings(); async let teamTask = BusinessProAPI.team(); async let docsTask = BusinessProAPI.documents()
-                services = try await servicesTask; availability = try await availabilityTask; aiSettings = try await settingsTask; team = try await teamTask; documents = try await docsTask
+                async let servicesTask = BusinessProAPI.services(); async let availabilityTask = BusinessProAPI.availability(); async let settingsTask = BusinessProAPI.aiSettings(); async let teamTask = BusinessProAPI.team(); async let docsTask = BusinessProAPI.documents(); async let clientsTask = BusinessProAPI.clients()
+                services = try await servicesTask; availability = try await availabilityTask; aiSettings = try await settingsTask; team = try await teamTask; documents = try await docsTask; clients = try await clientsTask
             }
         } catch { if (error as NSError).code == 404 { profile = nil; dashboard = nil } else { self.error = error.localizedDescription } }
     }
     func saveProfile(_ payload: BusinessProfilePayload, submit: Bool) async -> Bool { do { profile = try await BusinessProAPI.saveProfile(payload); if submit { profile = try await BusinessProAPI.submitProfile() }; await load(); return true } catch { self.error = error.localizedDescription; return false } }
-    func saveAI() async { do { aiSettings = try await BusinessProAPI.saveAISettings(aiSettings) } catch { self.error = error.localizedDescription } }
+    @discardableResult func saveAI(_ settings: BusinessAISettings? = nil) async -> Bool {
+        do {
+            aiSettings = try await BusinessProAPI.saveAISettings(settings ?? aiSettings)
+            return true
+        } catch {
+            self.error = error.localizedDescription
+            return false
+        }
+    }
     func addService(_ payload: BusinessServicePayload) async -> Bool { do { services.insert(try await BusinessProAPI.createService(payload), at: 0); return true } catch { self.error = error.localizedDescription; return false } }
+    func updateService(id: String, _ changes: BusinessServiceChanges) async -> Bool {
+        do {
+            let updated = try await BusinessProAPI.updateService(id: id, payload: changes)
+            if let index = services.firstIndex(where: { $0.id == id }) { services[index] = updated }
+            return true
+        } catch {
+            self.error = error.localizedDescription
+            return false
+        }
+    }
     func addBooking(_ payload: BusinessBookingPayload) async -> Bool { do { bookings.append(try await BusinessProAPI.createBooking(payload)); await load(); return true } catch { self.error = error.localizedDescription; return false } }
     func addClient(_ payload: BusinessClientPayload) async -> Bool { do { clients.insert(try await BusinessProAPI.createClient(payload), at: 0); return true } catch { self.error = error.localizedDescription; return false } }
     func addQuickReply(_ payload: BusinessQuickReplyPayload) async -> Bool { do { quickReplies.append(try await BusinessProAPI.createQuickReply(payload)); return true } catch { self.error = error.localizedDescription; return false } }

@@ -1,8 +1,8 @@
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query, status
-from sqlalchemy import or_, select
+from sqlalchemy import select
 
 from ..dependencies import CurrentAdmin, DBSession
 from ..models.swiss_moment import SwissMoment
@@ -11,6 +11,8 @@ from ..schemas.swiss_moment import (
     SwissMomentResponse,
     SwissMomentUpdate,
 )
+from ..core.countries import normalize_country_code
+from ..services.moments import current_window, opens_within
 
 
 router = APIRouter()
@@ -53,9 +55,11 @@ def _matches_audience(filters: dict, *, canton: Optional[str], permit: Optional[
     return True
 
 
+@router.get("", response_model=list[SwissMomentResponse], include_in_schema=False)
 @router.get("/", response_model=list[SwissMomentResponse])
 def list_moments(
     db: DBSession,
+    country_code: str = Query("CH", min_length=2, max_length=2),
     canton: Optional[str] = Query(None, max_length=10),
     permit: Optional[str] = Query(None, max_length=10),
     tenure_months: Optional[int] = Query(None, ge=0),
@@ -63,23 +67,21 @@ def list_moments(
     life_events: Optional[str] = Query(None, description="Comma-separated"),
     horizon_days: int = Query(60, ge=1, le=365),
 ) -> list[SwissMomentResponse]:
-    now = datetime.utcnow()
-    horizon = now + timedelta(days=horizon_days)
-
-    stmt = (
-        select(SwissMoment)
-        .where(SwissMoment.is_active.is_(True))
-        .where(SwissMoment.starts_at <= horizon)
-        .where(or_(SwissMoment.ends_at >= now, SwissMoment.ends_at.is_(None)))
-        .order_by(SwissMoment.priority.desc(), SwissMoment.starts_at.asc())
-    )
-    rows = db.execute(stmt).scalars().all()
+    try:
+        country_code = normalize_country_code(country_code)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    now = datetime.now(timezone.utc)
+    rows = db.execute(
+        select(SwissMoment).where(SwissMoment.is_active.is_(True), SwissMoment.country_code == country_code)
+    ).scalars().all()
 
     events = [e.strip() for e in (life_events.split(",") if life_events else []) if e.strip()]
-    filtered = [
-        r for r in rows
-        if _matches_audience(
-            r.audience_filters or {},
+    windows = {row.id: opens_within(row, now, timedelta(days=horizon_days)) for row in rows}
+    shown = [
+        row for row in rows
+        if windows[row.id] and _matches_audience(
+            row.audience_filters or {},
             canton=canton,
             permit=permit,
             tenure_months=tenure_months,
@@ -87,7 +89,12 @@ def list_moments(
             life_events=events,
         )
     ]
-    return [SwissMomentResponse.model_validate(r) for r in filtered]
+    shown.sort(key=lambda row: (-row.priority, windows[row.id][0], row.key))
+    return [_response(row, windows[row.id]) for row in shown]
+
+
+def _response(moment: SwissMoment, window: tuple[datetime, datetime]) -> SwissMomentResponse:
+    return SwissMomentResponse.model_validate(moment).model_copy(update={"starts_at": window[0], "ends_at": window[1]})
 
 
 @router.get("/{moment_id}", response_model=SwissMomentResponse)
@@ -117,7 +124,7 @@ def _get_moment_for_audience(
         has_children=has_children, life_events=events,
     ):
         raise HTTPException(status_code=404, detail="Moment not found")
-    return SwissMomentResponse.model_validate(moment)
+    return _response(moment, current_window(moment, datetime.now(timezone.utc)))
 
 
 # ── Admin ───────────────────────────────────────────────────────────────────
@@ -137,6 +144,7 @@ def admin_create_moment(payload: SwissMomentCreate, _: CurrentAdmin, db: DBSessi
 
     moment = SwissMoment(
         key=payload.key,
+        country_code=payload.country_code,
         title=payload.title,
         description_md=payload.description_md,
         starts_at=payload.starts_at,

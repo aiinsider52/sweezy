@@ -3,22 +3,29 @@ import SwiftUI
 
 struct JourneyDirectoryView: View {
     @EnvironmentObject private var appContainer: AppContainer
+    @EnvironmentObject private var lockManager: AppLockManager
     let requestedSection: DovidnykRouteSection?
     let routeID: UUID
 
-    @StateObject private var germanGame = DailyGermanGameService()
     @State private var searchText = ""
+    /// What the lists show. It follows the typing a moment later, when the guides have been searched.
+    @State private var search = DirectorySearch()
+    @State private var searchIndex: (source: DirectorySearchSource, index: GuideSearchIndex)?
     @State private var selectedCategory: GuideCategory?
 
     @State private var selectedGuide: Guide?
     @State private var selectedChecklist: Checklist?
     @State private var selectedWorkspace: JourneyDirectoryWorkspace = .guides
     @State private var selectedTool: JourneyToolRoute?
-    @State private var selectedToolCategory: JourneyToolkitCategory = .all
     @State private var isSchedulingReminders = false
     @State private var reminderMessage: String?
     @State private var contentRevision = 0
+    @AppStorage(JourneyPlanProgress.versionKey) private var planProgressVersion = 0
     @State private var visibleGuideCount = 12
+    @State private var appliedRouteID: UUID?
+    @State private var scrollToPlansToken = 0
+    @State private var showFestiveClosures = false
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
     #if DEBUG
     @State private var didApplyUITestRoute = false
     #endif
@@ -26,7 +33,7 @@ struct JourneyDirectoryView: View {
     var body: some View {
         NavigationStack {
             ZStack {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground(garland: false)
 
                 ScrollViewReader { proxy in
                     ScrollView(showsIndicators: false) {
@@ -57,6 +64,13 @@ struct JourneyDirectoryView: View {
                         .padding(.horizontal, 20)
                         .padding(.bottom, 128)
                     }
+                    .onChange(of: scrollToPlansToken) { _, _ in
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                            withAnimation(.easeInOut(duration: 0.3)) {
+                                proxy.scrollTo("directory-plans", anchor: .top)
+                            }
+                        }
+                    }
                     #if DEBUG
                     .onAppear {
                         guard UserDefaults.standard.bool(forKey: "screenshotToolsNext") else { return }
@@ -75,6 +89,11 @@ struct JourneyDirectoryView: View {
             .navigationBarHidden(true)
             .navigationDestination(item: $selectedGuide) { guide in
                 GuideDetailView(guide: guide)
+                    .statusBarScrim()
+                    .interactiveSwipeBackEnabled()
+            }
+            .navigationDestination(isPresented: $showFestiveClosures) {
+                FestiveClosuresView(country: festiveCountry, canton: festiveCanton)
                     .statusBarScrim()
                     .interactiveSwipeBackEnabled()
             }
@@ -98,7 +117,7 @@ struct JourneyDirectoryView: View {
             }
             .task {
                 if appContainer.contentService.guides.isEmpty || appContainer.contentService.checklists.isEmpty {
-                    await appContainer.contentService.refreshContent()
+                    await appContainer.contentService.loadContentIfNeeded()
                 }
                 contentRevision &+= 1
                 #if DEBUG
@@ -118,6 +137,11 @@ struct JourneyDirectoryView: View {
                 if let raw = UserDefaults.standard.string(forKey: "screenshotDirectoryWorkspace"),
                    let workspace = JourneyDirectoryWorkspace(rawValue: raw) {
                     selectedWorkspace = workspace
+                }
+                if !didApplyUITestRoute, UserDefaults.standard.bool(forKey: "screenshotDiscovery") {
+                    didApplyUITestRoute = true
+                    selectedWorkspace = .tools
+                    DispatchQueue.main.async { selectedTool = .discoverSwitzerland }
                 }
                 if !didApplyUITestRoute,
                    ProcessInfo.processInfo.arguments.contains("--ui-test-cv-builder") {
@@ -148,17 +172,42 @@ struct JourneyDirectoryView: View {
         case .guides:
             guidesWorkspace
         case .tools:
-            toolsWorkspace
-        case .tasks:
-            tasksWorkspace
+            JourneyToolsPage(country: toolsCountry) { selectedTool = $0 }
         }
+    }
+
+    private var toolsCountry: ResidenceCountry {
+        #if DEBUG
+        // "-screenshotToolsCountry DE" shows another country's tools without an account there.
+        if let raw = UserDefaults.standard.string(forKey: "screenshotToolsCountry"), let country = ResidenceCountry(rawValue: raw) {
+            return country
+        }
+        #endif
+        return ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland
+    }
+
+    /// 1 December – 7 January, unless the festive look is off in Settings.
+    private var isFestive: Bool { festiveDecor && FestiveSeason.isSeasonNow }
+
+    private var festiveCountry: ResidenceCountry {
+        appContainer.userProfile?.country
+            ?? ResidenceCountry(rawValue: APIClient.countryCode)
+            ?? .switzerland
+    }
+
+    private var festiveCanton: Canton? {
+        festiveCountry == .switzerland ? appContainer.userProfile?.canton : nil
     }
 
     private var guidesWorkspace: some View {
         let guides = filteredGuides
-        let isSearching = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        let featured = isSearching ? nil : guides.first
-        let rest = featured == nil ? guides : Array(guides.dropFirst())
+        let plans = filteredPlans
+        let isSearching = !appliedQuery.isEmpty
+        // "Start with this" must not lead to a guide that says it has not been checked.
+        let checked = guides.filter { if case .verified = $0.freshness() { true } else { false } }
+        let covers = isSearching ? [] : Array((checked.count >= 2 ? checked : guides).prefix(4))
+        let inCovers = Set(covers.map(\.id))
+        let rest = guides.filter { !inCovers.contains($0.id) }
 
         return VStack(alignment: .leading, spacing: 18) {
             JourneySearchField(text: $searchText, prompt: "journey.directory.search_placeholder".localized)
@@ -166,17 +215,36 @@ struct JourneyDirectoryView: View {
             if guides.isEmpty, appContainer.contentService.isLoading, localeGuides.isEmpty {
                 SkeletonList(rows: 3)
             } else {
-                if let featured {
-                    JourneyGuideFeatureCard(guide: featured) { selectedGuide = featured }
-                        .transition(.opacity)
+                if !isSearching, selectedCategory == nil, isFestive {
+                    FestiveDirectorySection(country: festiveCountry, canton: festiveCanton) {
+                        showFestiveClosures = true
+                    }
+                    .padding(.top, 4)
+                    .padding(.bottom, 6)
+                }
+
+                if !isSearching, selectedCategory == nil, let active = activePlan {
+                    JourneyContinuePlanCard(checklist: active.checklist, nextStep: active.step, done: active.done) {
+                        selectedChecklist = active.checklist
+                    }
+                    .transition(.opacity)
+                }
+
+                if !covers.isEmpty {
+                    guideCovers(covers)
                 }
 
                 topicRail
 
-                if guides.isEmpty {
+                if !plans.isEmpty {
+                    plansSection(plans)
+                        .id("directory-plans")
+                }
+
+                if guides.isEmpty && plans.isEmpty {
                     MascotEmptyState(
-                        title: "journey.directory.no_guides.title".localized,
-                        subtitle: "journey.directory.no_guides.subtitle".localized,
+                        title: (isSearching ? "journey.directory.nothing_found.title" : "journey.directory.no_guides.title").localized,
+                        subtitle: (isSearching ? "journey.directory.nothing_found.subtitle" : "journey.directory.no_guides.subtitle").localized,
                         spot: .noResults
                     )
                 } else if !rest.isEmpty {
@@ -195,11 +263,16 @@ struct JourneyDirectoryView: View {
                         let shown = Array(rest.prefix(visibleGuideCount))
                         ForEach(Array(shown.enumerated()), id: \.element.id) { index, guide in
                             Button { selectedGuide = guide } label: {
-                                JourneyGuideCompactRow(guide: guide, imageName: guide.coverAsset)
+                                JourneyGuideCompactRow(
+                                    guide: guide,
+                                    imageName: guide.coverAsset,
+                                    hasPlan: planIDs.contains(guide.relatedChecklistId?.lowercased() ?? ""),
+                                    isRead: appContainer.userStats.isGuideRead(id: guide.id)
+                                )
                             }
                             .buttonStyle(ScaleButtonStyle(scaleAmount: 0.985, hapticStyle: .light))
                             if index < shown.count - 1 {
-                                Divider().padding(.leading, 72)
+                                Divider().padding(.leading, 80)
                             }
                         }
                     }
@@ -229,7 +302,87 @@ struct JourneyDirectoryView: View {
             }
         }
         .onChange(of: selectedCategory) { _, _ in visibleGuideCount = 12 }
-        .onChange(of: searchText) { _, _ in visibleGuideCount = 12 }
+        .onChange(of: appliedQuery) { _, _ in visibleGuideCount = 12 }
+        .task(id: DirectorySearchRequest(query: typedQuery, source: searchSource)) { await applySearch() }
+    }
+
+    private var typedQuery: String { searchText.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// An emptied field brings all guides back at once.
+    private var appliedQuery: String { typedQuery.isEmpty ? "" : search.query }
+
+    private var searchSource: DirectorySearchSource {
+        DirectorySearchSource(revision: contentRevision, language: appContainer.currentLocale.identifier)
+    }
+
+    /// Reading a hundred guides for each letter made the keyboard stick, so it happens aside, once the typing pauses.
+    private func applySearch() async {
+        let query = typedQuery, source = searchSource
+        guard !query.isEmpty else {
+            if !search.query.isEmpty { search = DirectorySearch() }
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(150))
+        guard !Task.isCancelled else { return }
+        let guides = localeGuides
+        let known = searchIndex?.source == source ? searchIndex?.index : nil
+        let (index, found) = await Task.detached(priority: .userInitiated) {
+            let index = known ?? GuideSearchIndex(guides)
+            return (index, index.ranks(matching: query))
+        }.value
+        guard !Task.isCancelled else { return }
+        searchIndex = (source, index)
+        let result = DirectorySearch(query: query, ranks: found)
+        if result != search { search = result }
+    }
+
+    /// The top guides as swipeable editorial covers; the next one peeks in from the edge.
+    private func guideCovers(_ guides: [Guide]) -> some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                ForEach(Array(guides.enumerated()), id: \.element.id) { index, guide in
+                    JourneyGuideFeatureCard(guide: guide, isFirst: index == 0) { selectedGuide = guide }
+                        .containerRelativeFrame(.horizontal) { width, _ in guides.count > 1 ? width - 28 : width }
+                }
+            }
+            .scrollTargetLayout()
+        }
+        .scrollTargetBehavior(.viewAligned)
+        .scrollClipDisabled()
+    }
+
+    /// Step-by-step plans: what used to be a separate checklist tab, now next to the guides it belongs to.
+    private func plansSection(_ plans: [Checklist]) -> some View {
+        let _ = planProgressVersion
+        return VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("journey.directory.plans.title".localized)
+                        .font(.system(size: 19, weight: .bold))
+                        .foregroundColor(JourneyVisual.primaryText)
+                    Text("\(plans.count)")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundColor(JourneyVisual.secondaryText)
+                    Spacer()
+                }
+                Text("journey.directory.plans.subtitle".localized)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundColor(JourneyVisual.secondaryText)
+            }
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(plans) { plan in
+                        JourneyPlanCard(checklist: plan, done: JourneyPlanProgress.completed(plan).count) {
+                            selectedChecklist = plan
+                        }
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.viewAligned)
+            .scrollClipDisabled()
+        }
     }
 
     private var topicRail: some View {
@@ -269,87 +422,6 @@ struct JourneyDirectoryView: View {
         }
     }
 
-    private var toolsWorkspace: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 0) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(JourneyToolkitCategory.availableCases(countryCode: APIClient.countryCode)) { category in
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.2)) {
-                                    selectedToolCategory = category
-                                }
-                            } label: {
-                                Label(category.title, systemImage: category.icon)
-                                    .font(.system(size: 13, weight: .semibold, design: .default))
-                                    .foregroundColor(selectedToolCategory == category ? .black : JourneyVisual.primaryText)
-                                    .padding(.horizontal, 14)
-                                    .frame(height: 38)
-                                    .background(selectedToolCategory == category ? JourneyVisual.lime : Theme.Colors.card)
-                                    .clipShape(Capsule())
-                                    .overlay(
-                                        Capsule().stroke(
-                                            selectedToolCategory == category ? JourneyVisual.lime : JourneyVisual.softBorder,
-                                            lineWidth: selectedToolCategory == category ? 1.4 : 1
-                                        )
-                                    )
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-                .contentMargins(.horizontal, 0, for: .scrollContent)
-            }
-
-            if selectedToolCategory == .all {
-                // Headline tools as a swipeable row of illustrated cards, everything else in one even grid.
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 12) {
-                        ForEach(JourneyToolRoute.featured(countryCode: APIClient.countryCode)) { route in
-                            JourneyToolHeroCard(route: route) {
-                                selectedTool = route
-                            }
-                        }
-                    }
-                    .scrollTargetLayout()
-                }
-                .scrollTargetBehavior(.viewAligned)
-                .scrollClipDisabled()
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("journey.directory.toolkit.current.title".localized)
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundColor(JourneyVisual.primaryText)
-                        .id("tools-next-actions")
-
-                    toolGrid(JourneyToolRoute.everyday)
-                }
-            } else {
-                toolGrid(selectedToolCategory.routes)
-            }
-        }
-    }
-
-    /// Plain (non-lazy) grid: ten tiles at most, and every tile stays in the accessibility tree.
-    private func toolGrid(_ routes: [JourneyToolRoute]) -> some View {
-        let available = routes.filter { $0.isAvailable(countryCode: APIClient.countryCode) }
-        let rows = stride(from: 0, to: available.count, by: 2).map { Array(available[$0..<min($0 + 2, available.count)]) }
-        return Grid(horizontalSpacing: 10, verticalSpacing: 10) {
-            ForEach(rows, id: \.first) { row in
-                GridRow {
-                    ForEach(row) { route in
-                        JourneyToolTile(route: route) {
-                            selectedTool = route
-                        }
-                    }
-                    if row.count == 1 {
-                        Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-                    }
-                }
-            }
-        }
-    }
-
     private var totalPlanTaskCount: Int {
         appContainer.firstWeekService.tasks.count
     }
@@ -368,17 +440,10 @@ struct JourneyDirectoryView: View {
         return "\(completedPlanTaskCount)/\(totalPlanTaskCount)"
     }
 
-    private var tasksWorkspace: some View {
-        JourneyChecklistWorkspace(checklists: localizedChecklists) { checklist in
-            selectedChecklist = checklist
-        }
-    }
-
     private var workspaceTitle: String {
         switch selectedWorkspace {
         case .guides: return "journey.directory.workspace_title.guides".localized
         case .tools: return "journey.directory.workspace_title.tools".localized
-        case .tasks: return "journey.directory.workspace_title.tasks".localized
         }
     }
 
@@ -400,10 +465,14 @@ struct JourneyDirectoryView: View {
         return Int((Double(completed) / Double(activationStages.count) * 100).rounded())
     }
 
+    /// Once per request: this page also appears again after a guide is closed or another tab was open.
     private func applyRequestedSection() {
+        guard appliedRouteID != routeID else { return }
+        appliedRouteID = routeID
         switch requestedSection {
         case .checklists:
-            selectedWorkspace = .tasks
+            selectedWorkspace = .guides
+            scrollToPlansToken &+= 1
         case .tools:
             selectedWorkspace = .tools
         case .guides, .none:
@@ -413,6 +482,7 @@ struct JourneyDirectoryView: View {
 
     private func scheduleTaskReminders() {
         isSchedulingReminders = true
+        PlanReminderPreference.isEnabled = true
         Task { @MainActor in
             let scheduled = await appContainer.firstWeekService.scheduleReminders(
                 using: appContainer.notificationService
@@ -432,6 +502,8 @@ struct JourneyDirectoryView: View {
         switch route {
         case .myPlan: MyPlanView()
         case .letters: LetterExplainerView()
+        case .officeVisit: OfficeVisitView(country: ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland)
+        case .usefulServices: UsefulServicesView(country: ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland)
         case .documents: DocumentReadinessView()
         case .ask: AskSweezyView()
         case .deadlines: DeadlineEngineView()
@@ -445,9 +517,14 @@ struct JourneyDirectoryView: View {
         case .cityHub: CityHubView(hub: CityHubData.zurich)
         case .experts: ExpertsDirectoryView()
         case .moments: JourneyMomentsView(profile: appContainer.userProfile)
-        case .language: DailyGermanGameView(service: germanGame)
+        case .language: TrainerHomeView()
+        case .interview: InterviewBriefView(level: .current(email: lockManager.userEmail))
         case .roadmap: MountainRoadmapView()
         case .discoverSwitzerland: SwissDiscoveryView()
+        case .holidays: HolidaysView()
+        case .glossary: GlossaryView()
+        case .taxes: TaxHelperView()
+        case .healthInsurance: HealthInsuranceView()
         }
     }
 
@@ -457,7 +534,12 @@ struct JourneyDirectoryView: View {
         }
         // dropFirst: @Published replays its current value on subscribe, which would loop renders.
         return service.$guides.dropFirst().map { _ in () }
-            .merge(with: service.$checklists.dropFirst().map { _ in () })
+            .merge(
+                with: service.$checklists.dropFirst().map { _ in () },
+                service.$templates.dropFirst().map { _ in () },
+                // A load that finds no guides changes no list, and the skeleton has to go all the same.
+                service.$isLoading.removeDuplicates().dropFirst().map { _ in () }
+            )
             .receive(on: DispatchQueue.main)
             .eraseToAnyPublisher()
     }
@@ -470,20 +552,23 @@ struct JourneyDirectoryView: View {
 
     private var headerSubtitle: String {
         switch selectedWorkspace {
-        case .guides: return "journey.directory.subtitle.guides".localized(with: localeGuides.count)
-        case .tools, .tasks: return selectedWorkspace == .tools ? "journey.directory.toolkit.hero.subtitle".localized : "journey.directory.subtitle.tasks".localized
+        case .guides: return "journey.directory.subtitle.guides_plans".localized(with: localeGuides.count, localizedChecklists.count)
+        case .tools: return "journey.directory.tools_subtitle".localized
         }
     }
 
     private var filteredGuides: [Guide] {
-        localeGuides
+        let isSearching = !appliedQuery.isEmpty
+        return localeGuides
             .filter { guide in
-                let matchesCategory = selectedCategory == nil || guide.category == selectedCategory
-                let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-                let matchesSearch = query.isEmpty || guide.searchRelevance(for: query) > 0
-                return matchesCategory && matchesSearch
+                (selectedCategory == nil || guide.category == selectedCategory)
+                    && (!isSearching || search.ranks[guide.id] != nil)
             }
-            .sorted { $0.priority > $1.priority }
+            .sorted { lhs, rhs in
+                // While searching, the guide whose title says it comes first.
+                let left = isSearching ? search.ranks[lhs.id] ?? 9 : 0, right = isSearching ? search.ranks[rhs.id] ?? 9 : 0
+                return left == right ? lhs.priority > rhs.priority : left < right
+            }
     }
 
     private var localizedChecklists: [Checklist] {
@@ -492,12 +577,69 @@ struct JourneyDirectoryView: View {
             .sorted { $0.priority > $1.priority }
     }
 
+    /// Plans under the same topic and search as the guides: the ones in progress first, finished ones last.
+    private var filteredPlans: [Checklist] {
+        let _ = planProgressVersion
+        let query = GuideSearchQuery(appliedQuery)
+        return localizedChecklists
+            .filter { plan in
+                let matchesCategory = selectedCategory == nil || plan.guideTopic == selectedCategory
+                let matchesSearch = query.isEmpty
+                    || query.rank(
+                        title: GuideSearchQuery.plain(plan.title),
+                        text: GuideSearchQuery.plain(([plan.title, plan.description] + plan.steps.map(\.title)).joined(separator: "\n"))
+                    ) != nil
+                return matchesCategory && matchesSearch
+            }
+            .map { plan -> (Checklist, Int) in (plan, JourneyPlanProgress.completed(plan).count) }
+            .sorted { lhs, rhs in
+                let rank: (Checklist, Int) -> Int = { plan, done in
+                    if done > 0 && done < plan.steps.count { return 0 }
+                    return done >= plan.steps.count && !plan.steps.isEmpty ? 2 : 1
+                }
+                return rank(lhs.0, lhs.1) < rank(rhs.0, rhs.1)
+            }
+            .map(\.0)
+    }
+
+    /// The plan started but not finished, with its next step.
+    private var activePlan: (checklist: Checklist, step: ChecklistStep, done: Int)? {
+        let _ = planProgressVersion
+        for plan in localizedChecklists {
+            let completed = JourneyPlanProgress.completed(plan)
+            guard !completed.isEmpty, completed.count < plan.steps.count,
+                  let step = JourneyPlanProgress.nextStep(in: plan, completed: completed) else { continue }
+            return (plan, step, completed.count)
+        }
+        return nil
+    }
+
+    private var planIDs: Set<String> {
+        Set(localizedChecklists.map { $0.id.uuidString.lowercased() })
+    }
+
+}
+
+private struct DirectorySearch: Equatable {
+    var query = ""
+    /// How well each guide answers, 0 being the best. Guides that do not answer are missing.
+    var ranks: [UUID: Int] = [:]
+}
+
+/// Which list of guides a search looks through.
+private struct DirectorySearchSource: Equatable {
+    let revision: Int
+    let language: String
+}
+
+private struct DirectorySearchRequest: Equatable {
+    let query: String
+    let source: DirectorySearchSource
 }
 
 private enum JourneyDirectoryWorkspace: String, CaseIterable, Identifiable {
     case guides
     case tools
-    case tasks
 
     var id: String { rawValue }
 
@@ -505,7 +647,6 @@ private enum JourneyDirectoryWorkspace: String, CaseIterable, Identifiable {
         switch self {
         case .guides: return "journey.directory.workspace.guides".localized
         case .tools: return "journey.directory.workspace.tools".localized
-        case .tasks: return "journey.directory.workspace.tasks".localized
         }
     }
 
@@ -513,58 +654,15 @@ private enum JourneyDirectoryWorkspace: String, CaseIterable, Identifiable {
         switch self {
         case .guides: return "book.closed"
         case .tools: return "wrench.and.screwdriver"
-        case .tasks: return "checklist.checked"
         }
     }
 }
 
-private enum JourneyToolkitCategory: String, CaseIterable, Identifiable {
-    case all
-    case career
-    case everyday
-    case switzerland
-    case community
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .all: return "journey.directory.toolkit.category.all".localized
-        case .career: return "journey.directory.toolkit.category.career".localized
-        case .everyday: return "journey.directory.toolkit.category.everyday".localized
-        case .switzerland: return "journey.directory.toolkit.category.switzerland".localized
-        case .community: return "journey.directory.toolkit.category.community".localized
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .all: return "square.grid.2x2"
-        case .career: return "briefcase.fill"
-        case .everyday: return "checklist.checked"
-        case .switzerland: return "mountain.2"
-        case .community: return "person.2.fill"
-        }
-    }
-
-    var routes: [JourneyToolRoute] {
-        switch self {
-        case .all: return JourneyToolRoute.everyday
-        case .career: return [.careerHub]
-        case .everyday: return [.myPlan, .documents, .deadlines, .appointments, .digest, .templates]
-        case .switzerland: return [.discoverSwitzerland, .cityHub, .roadmap]
-        case .community: return [.experts, .moments]
-        }
-    }
-
-    static func availableCases(countryCode: String) -> [JourneyToolkitCategory] {
-        countryCode == "CH" ? allCases : allCases.filter { $0 != .switzerland }
-    }
-}
-
-private enum JourneyToolRoute: String, Identifiable, CaseIterable {
+enum JourneyToolRoute: String, Identifiable, CaseIterable {
     case myPlan
     case letters
+    case officeVisit
+    case usefulServices
     case documents
     case ask
     case deadlines
@@ -577,50 +675,22 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
     case experts
     case moments
     case language
+    case interview
     case roadmap
     case discoverSwitzerland
+    case holidays
+    case glossary
+    case taxes
+    case healthInsurance
 
     var id: String { rawValue }
-
-    /// Headline tools shown as illustrated cards on "All".
-    static func featured(countryCode: String) -> [JourneyToolRoute] {
-        countryCode == "CH" ? [.letters, .careerHub, .discoverSwitzerland] : [.letters, .careerHub, .cv]
-    }
-
-    /// Everything else, once each. Ask Sweezy and the German word game live elsewhere now.
-    static let everyday: [JourneyToolRoute] = [.myPlan, .documents, .deadlines, .appointments, .templates, .digest, .experts, .cityHub, .moments, .roadmap]
-
-    var swatch: JourneyCategorySwatch {
-        switch self {
-        case .myPlan, .roadmap, .letters: return JourneyCategoryPalette.lime
-        case .documents, .cityHub: return JourneyCategoryPalette.sky
-        case .deadlines, .moments: return JourneyCategoryPalette.coral
-        case .appointments, .experts: return JourneyCategoryPalette.teal
-        case .digest, .cv, .careerHub: return JourneyCategoryPalette.sand
-        case .templates, .ask, .language: return JourneyCategoryPalette.lilac
-        case .discoverSwitzerland: return JourneyCategoryPalette.lime
-        }
-    }
-
-    /// Illustrated backdrop for the headline cards.
-    var heroImage: String {
-        switch self {
-        case .careerHub, .cv: return "story-jobs"
-        case .letters: return "journey-tool-documents"
-        case .discoverSwitzerland: return "swiss-discovery-aletsch"
-        default: return imageName
-        }
-    }
-
-    func isAvailable(countryCode: String) -> Bool {
-        if countryCode == "CH" { return true }
-        return ![.discoverSwitzerland, .cityHub, .moments, .roadmap].contains(self)
-    }
 
     var title: String {
         switch self {
         case .myPlan: return "journey.tool.my_plan.title".localized
         case .letters: return "letters.title".localized
+        case .officeVisit: return "office.title".localized
+        case .usefulServices: return "services.title".localized
         case .documents: return "journey.tool.documents.title".localized
         case .ask: return "journey.tool.ask.title".localized
         case .deadlines: return "journey.tool.deadlines.title".localized
@@ -632,9 +702,14 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .cityHub: return "journey.tool.city_hub.title".localized
         case .experts: return "journey.tool.experts.title".localized
         case .moments: return "journey.tool.moments.title".localized
-        case .language: return "journey.tool.language.title".localized
+        case .language: return "trainer.tool.speak.title".trainer
+        case .interview: return "trainer.tool.interview.title".trainer
         case .roadmap: return "journey.tool.roadmap.title".localized
         case .discoverSwitzerland: return "journey.tool.discover_switzerland.title".localized
+        case .holidays: return "holidays.title".localized
+        case .glossary: return "glossary.title".localized
+        case .taxes: return "tax.home.title".localized
+        case .healthInsurance: return "Krankenkasse"
         }
     }
 
@@ -642,6 +717,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         switch self {
         case .myPlan: return "journey.tool.my_plan.subtitle".localized
         case .letters: return "letters.tool_subtitle".localized
+        case .officeVisit: return "office.home.subtitle".localized
+        case .usefulServices: return "services.tool_subtitle".localized
         case .documents: return "journey.tool.documents.subtitle".localized
         case .ask: return "journey.tool.ask.subtitle".localized
         case .deadlines: return "journey.tool.deadlines.subtitle".localized
@@ -653,9 +730,14 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .cityHub: return "journey.tool.city_hub.subtitle".localized
         case .experts: return "journey.tool.experts.subtitle".localized
         case .moments: return "journey.tool.moments.subtitle".localized
-        case .language: return "journey.tool.language.subtitle".localized
+        case .language: return "trainer.tool.speak.note".trainer
+        case .interview: return "trainer.tool.interview.note".trainer
         case .roadmap: return "journey.tool.roadmap.subtitle".localized
         case .discoverSwitzerland: return "journey.tool.discover_switzerland.subtitle".localized
+        case .holidays: return "home.tool.holidays.subtitle".localized
+        case .glossary: return "glossary.tool_subtitle".localized
+        case .taxes: return "tax.home.subtitle".localized
+        case .healthInsurance: return "kk.home.subtitle".localized
         }
     }
 
@@ -663,6 +745,8 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         switch self {
         case .myPlan: return "checklist.checked"
         case .letters: return "envelope.open.badge.clock"
+        case .officeVisit: return "building.columns.fill"
+        case .usefulServices: return "star.circle.fill"
         case .documents: return "doc.text.fill"
         case .ask: return "sparkles"
         case .deadlines: return "calendar.badge.exclamationmark"
@@ -674,30 +758,14 @@ private enum JourneyToolRoute: String, Identifiable, CaseIterable {
         case .cityHub: return "building.2.fill"
         case .experts: return "person.2.fill"
         case .moments: return "calendar.badge.clock"
-        case .language: return "character.book.closed.fill"
+        case .language: return "mic.fill"
+        case .interview: return "person.wave.2.fill"
         case .roadmap: return "point.topleft.down.to.point.bottomright.curvepath"
         case .discoverSwitzerland: return "binoculars.fill"
-        }
-    }
-
-    var imageName: String {
-        switch self {
-        case .myPlan: return "journey-tool-my-plan"
-        case .letters: return "journey-tool-documents"
-        case .documents: return "journey-tool-documents"
-        case .ask: return "journey-tool-ask"
-        case .deadlines: return "journey-tool-deadlines"
-        case .appointments: return "cityhub-zurich-fraumuenster"
-        case .digest: return "cityhub-zurich-lake"
-        case .careerHub: return "journey-tool-jobs"
-        case .cv: return "journey-tool-cv"
-        case .templates: return "cityhub-zurich-landesmuseum"
-        case .cityHub: return "cityhub-zurich-lake"
-        case .experts: return "journey-market-consultant"
-        case .moments: return "swiss-moment-luzern"
-        case .language: return "swiss-moment-grindelwald"
-        case .roadmap: return "swiss-moment-grindelwald"
-        case .discoverSwitzerland: return "swiss-discovery-aletsch"
+        case .holidays: return "calendar"
+        case .glossary: return "character.book.closed.fill"
+        case .taxes: return "percent"
+        case .healthInsurance: return "cross.case.fill"
         }
     }
 }
@@ -877,88 +945,6 @@ private struct JourneyEditorialPlanCard: View {
         .buttonStyle(.plain)
         .accessibilityLabel("journey.directory.plan_hero.accessibility".localized(with: completedCount, totalCount, nextAction))
         .accessibilityIdentifier("journey.tool.myPlan")
-    }
-}
-
-/// Big illustrated tool card: artwork, title and subtitle on a soft dark fade, lime arrow.
-private struct JourneyToolHeroCard: View {
-    let route: JourneyToolRoute
-    let action: () -> Void
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
-        Button(action: action) {
-            ZStack(alignment: .bottomLeading) {
-                FocusedSceneImage(name: route.heroImage, focusY: 0.12)
-                    .allowsHitTesting(false)
-
-                LinearGradient(
-                    stops: [
-                        .init(color: .clear, location: 0.3),
-                        .init(color: .black.opacity(0.4), location: 0.62),
-                        .init(color: .black.opacity(0.82), location: 1)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-
-                VStack(alignment: .leading, spacing: 4) {
-                    Label(route.title, systemImage: route.icon)
-                        .font(.system(size: 17, weight: .bold))
-                        .foregroundColor(.white)
-                        .lineLimit(1)
-                    Text(route.subtitle)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(.white.opacity(0.86))
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .shadow(color: .black.opacity(0.3), radius: 6, y: 1)
-                .padding(14)
-            }
-            .frame(width: 250, height: 156)
-            .clipShape(shape)
-            .overlay(shape.stroke(Color.white.opacity(0.3), lineWidth: 1))
-            .contentShape(shape)
-            .shadow(color: JourneyVisual.black.opacity(0.1), radius: 14, y: 6)
-        }
-        .buttonStyle(CardPressStyle())
-        .accessibilityLabel("\(route.title). \(route.subtitle)")
-        .accessibilityIdentifier("journey.tool.\(route.rawValue)")
-    }
-}
-
-/// Even two-column tile: sticker icon, title, one-line purpose.
-private struct JourneyToolTile: View {
-    let route: JourneyToolRoute
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 10) {
-                JourneyCategoryIcon(symbol: route.icon, swatch: route.swatch, size: 36)
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(route.title)
-                        .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(JourneyVisual.primaryText)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.85)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text(route.subtitle)
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(JourneyVisual.secondaryText)
-                        .lineLimit(1)
-                }
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 108, alignment: .topLeading)
-            .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
-        }
-        .buttonStyle(CardPressStyle())
-        .accessibilityLabel("\(route.title). \(route.subtitle)")
-        .accessibilityIdentifier("journey.tool.\(route.rawValue)")
     }
 }
 

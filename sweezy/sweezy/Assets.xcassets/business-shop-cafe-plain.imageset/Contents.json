@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "business-shop-cafe-plain.heic",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

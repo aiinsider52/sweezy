@@ -105,8 +105,10 @@ struct MarketplaceView: View {
                 })
             }
             .sheet(isPresented: $showMyListings) {
+                // Services and goods share the page.
                 MyListingsView(onListingsChanged: {
                     Task { await vm.refresh() }
+                    Task { await itemsVM.refresh() }
                 })
             }
             .fullScreenCover(isPresented: $showMyBookings) {
@@ -749,12 +751,19 @@ struct MarketplaceView: View {
             },
             set: { newValue in
                 switch selectedMode {
-                case .services: vm.searchText = newValue
-                case .items: itemsVM.searchText = newValue
-                case .events: eventsVM.searchText = newValue
+                case .services: search(newValue, in: vm)
+                case .items: search(newValue, in: itemsVM)
+                case .events: search(newValue, in: eventsVM)
                 }
             }
         )
+    }
+
+    private func search<Item>(_ text: String, in model: MarketListModel<Item>) {
+        // The field also hands back the same text when it gets or loses the focus.
+        guard model.searchText != text else { return }
+        model.searchText = text
+        model.searchChanged()
     }
 
     private var searchPrompt: String {
@@ -783,18 +792,10 @@ struct MarketplaceView: View {
 
     private var activeCacheAgeText: String? {
         switch selectedMode {
-        case .services: return vm.cacheAgeText
-        case .items: return itemsVM.cacheAgeText
-        case .events: return eventsCacheAgeText
+        case .services: return vm.staleText
+        case .items: return itemsVM.staleText
+        case .events: return eventsVM.staleText
         }
-    }
-
-    private var eventsCacheAgeText: String? {
-        let ts = UserDefaults.standard.double(forKey: "events_cache_ts")
-        guard ts > 0 else { return nil }
-        let age = Date().timeIntervalSince1970 - ts
-        if age < 60 { return "marketplace.updated_just_now".localized }
-        return "marketplace.updated_minutes_ago".localized(with: Int(age / 60))
     }
 
     private func setActiveCanton(_ value: String?) {

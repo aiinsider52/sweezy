@@ -256,19 +256,20 @@ struct ContentSafetyPolicy: Equatable {
         guard !hiddenSlugs.contains(guide.contentSlug),
               !hiddenCategories.contains(guide.category.rawValue.lowercased()) else { return false }
 
-        let text = ([guide.title, guide.subtitle ?? "", guide.bodyMarkdown] + guide.tags)
+        var text = ([guide.title, guide.subtitle ?? "", guide.bodyMarkdown] + guide.tags)
             .joined(separator: " ")
             .lowercased()
-        let mentionsSPermit = text.contains("ausweis s") || text.contains("s permit") || text.contains("status s")
-        let travelAdvice = text.contains("travel") || text.contains("reisen") || text.contains("подорож")
-        let integrationDuty = (text.contains("integration") || text.contains("інтеграц")) &&
-            (text.contains("duty") || text.contains("obligation") || text.contains("pflicht") || text.contains("обов'яз"))
-        let taxDeadline = (text.contains("tax") || text.contains("steuer") || text.contains("подат")) &&
-            (text.contains("deadline") || text.contains("frist") || text.contains("термін"))
-        let firstWeekInsurance = (text.contains("insurance") || text.contains("versicherung") || text.contains("страхув")) &&
-            (text.contains("7 days") || text.contains("7 tagen") || text.contains("7 днів") || text.contains("first week"))
-
-        return !(mentionsSPermit && travelAdvice) && !integrationDuty && !taxDeadline && !firstWeekInsurance
+        // Bytes, not characters: this runs over every guide at launch, and comparing characters is some thirty times slower.
+        return text.withUTF8 { bytes in
+            func has(_ words: StaticString...) -> Bool {
+                words.contains { memmem(bytes.baseAddress, bytes.count, $0.utf8Start, $0.utf8CodeUnitCount) != nil }
+            }
+            if has("ausweis s", "s permit", "status s"), has("travel", "reisen", "подорож") { return false }
+            if has("integration", "інтеграц"), has("duty", "obligation", "pflicht", "обов'яз") { return false }
+            if has("tax", "steuer", "подат"), has("deadline", "frist", "термін") { return false }
+            if has("insurance", "versicherung", "страхув"), has("7 days", "7 tagen", "7 днів", "first week") { return false }
+            return true
+        }
     }
 
     func allows(_ place: Place) -> Bool {

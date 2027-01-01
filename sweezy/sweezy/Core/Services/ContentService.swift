@@ -14,18 +14,28 @@ protocol ContentServiceProtocol: ObservableObject {
     var guides: [Guide] { get }
     var checklists: [Checklist] { get }
     var places: [Place] { get }
+    var placesPublisher: AnyPublisher<[Place], Never> { get }
     var templates: [DocumentTemplate] { get }
     var benefitRules: [BenefitRule] { get }
     var news: [NewsItem] { get }
     var isLoading: Bool { get }
     var lastUpdated: Date? { get }
     
+    /// What is on the phone first, then the server. Whoever asks during a load waits for that load.
     func loadContent() async
     func refreshContent() async
+    /// For a screen that finds its list empty: asks again only when the server has not just answered.
+    func loadContentIfNeeded() async
+    /// Waits until what a link points at can be found, and for the server only when it is not on the phone.
+    func prepare(for link: DeepLink) async
     func searchGuides(query: String, category: GuideCategory?, canton: Canton?) -> [Guide]
     func searchPlaces(query: String, type: PlaceType?, canton: Canton?) -> [Place]
     func latestNews(limit: Int, language: String?) -> [NewsItem]
     func getGuide(by id: UUID) -> Guide?
+    /// Website slug of a guide loaded from the API (sweezy.world/uk/guide/<slug>), if known.
+    func guideSlug(for id: UUID) -> String?
+    /// Guide for a shared link: matches the guide UUID or its website slug.
+    func guide(matchingLink raw: String) -> Guide?
     func getChecklist(by id: UUID) -> Checklist?
     func getPlace(by id: UUID) -> Place?
     func getTemplate(by id: UUID) -> DocumentTemplate?
@@ -37,118 +47,377 @@ protocol ContentServiceProtocol: ObservableObject {
     func getBenefitRulesForLocale(_ locale: String) -> [BenefitRule]
     func loadLocalizedContent(for language: String) async
     func configureCountry(_ countryCode: String)
+    /// Places of another country than the profile's, for looking around on the map: the ones shipped
+    /// with the app at once, then the pages and tips from the server.
+    func places(inCountry code: String) -> AsyncStream<[Place]>
 }
 
 /// Content service implementation with local JSON and remote updates
 @MainActor
 class ContentService: ContentServiceProtocol {
     @Published var guides: [Guide] = [] {
-        didSet { GuideCovers.index(guides) }
+        didSet {
+            GuideCovers.index(guides)
+            guidesByLanguage.removeAll()
+        }
     }
-    @Published var checklists: [Checklist] = []
+    @Published var checklists: [Checklist] = [] {
+        didSet { checklistsByLanguage.removeAll() }
+    }
+    /// Sorted once per language: screens ask for these lists several times each time they are drawn.
+    private var guidesByLanguage: [String: [Guide]] = [:]
+    private var checklistsByLanguage: [String: [Checklist]] = [:]
     @Published var places: [Place] = []
+    var placesPublisher: AnyPublisher<[Place], Never> { $places.eraseToAnyPublisher() }
     @Published var templates: [DocumentTemplate] = []
     @Published var benefitRules: [BenefitRule] = []
     @Published var news: [NewsItem] = []
     @Published var isLoading: Bool = false
     @Published var lastUpdated: Date?
     
-    private let fileManager = FileManager.default
     private let bundle: Bundle
-    private let decoder = JSONDecoder()
-    private let encoder = JSONEncoder()
+    private let defaults: UserDefaults
+    private let remoteConfigService: RemoteConfigService
+    private let library: ContentLibrary
     // Preferred language for localized content; defaults to Ukrainian until user explicitly changes язык
     private var preferredLanguage: String = AppLanguage.current.rawValue
     private var countryCode: String = APIClient.countryCode
-    // Флаг: guides были успешно загружены з бекенду (Render). Если true — не перезаписываем их локальними JSON.
-    private var didLoadRemoteGuides: Bool = false
-    private let errorHandler: any ErrorHandlingServiceProtocol
-    private let remoteConfigService: RemoteConfigService
-    private var safetyPolicy = ContentSafetyPolicy()
+    private var scope: ContentScope { ContentScope(country: countryCode, language: preferredLanguage) }
+    /// Website slugs of API guides, keyed by guide id. Used for share links and universal links.
+    private(set) var guideSlugs: [UUID: String] = [:]
+    private var safetyPolicy: ContentSafetyPolicy
 
-    private func cacheName(_ filename: String) -> String {
-        let stem = filename.replacingOccurrences(of: ".json", with: "")
-        return "\(stem)-\(countryCode).json"
+    private struct Load {
+        let number: Int
+        let scope: ContentScope
+        /// Done when the content of the phone is on screen.
+        let local: Task<Void, Never>
+        let all: Task<Void, Never>
+    }
+    private var load: Load?
+    private var loadCount = 0
+    /// What the lists on screen were put together for, from the files on the phone.
+    private var shownScope: ContentScope?
+    private var shownPlacesCountry: String?
+    /// What the last finished load was for, and whether the server answered during it.
+    private var loadedScope: ContentScope?
+    private var didServerAnswer = false
+
+    private enum HiddenKey {
+        static let slugs = "content.hidden_slugs"
+        static let categories = "content.hidden_categories"
     }
 
-    func configureCountry(_ countryCode: String) {
-        let normalized = countryCode.uppercased()
-        guard normalized != self.countryCode else { return }
-        self.countryCode = normalized
-        didLoadRemoteGuides = false
-        guides = []
-        checklists = []
-        places = []
-        templates = []
-        benefitRules = []
-        news = []
-    }
-    
-    private var cacheDirectory: URL {
-        let urls = fileManager.urls(for: .cachesDirectory, in: .userDomainMask)
-        return urls[0].appendingPathComponent("SweezyContent")
-    }
-    
     init(
         bundle: Bundle = .main,
-        errorHandler: (any ErrorHandlingServiceProtocol)? = nil,
         remoteConfigService: RemoteConfigService? = nil,
+        cacheDirectory: URL? = nil,
+        defaults: UserDefaults = .standard,
         autoLoad: Bool = true
     ) {
         self.bundle = bundle
-        self.errorHandler = errorHandler ?? ErrorHandlingService()
+        self.defaults = defaults
         self.remoteConfigService = remoteConfigService ?? RemoteConfigService()
-        setupDecoder()
-        createCacheDirectoryIfNeeded()
+        library = ContentLibrary(
+            bundle: bundle,
+            folder: cacheDirectory
+                ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("SweezyContent")
+        )
+        safetyPolicy = ContentSafetyPolicy(
+            hiddenSlugs: defaults.stringArray(forKey: HiddenKey.slugs) ?? [],
+            hiddenCategories: defaults.stringArray(forKey: HiddenKey.categories) ?? []
+        )
         if autoLoad {
             Task { [weak self] in
                 await self?.loadContent()
             }
         }
     }
-    
-    private func setupDecoder() {
-        let formatter = DateFormatter()
-        formatter.locale = AppLanguage.current.locale
-        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ss'Z'"
-        formatter.timeZone = TimeZone(abbreviation: "UTC")
-        decoder.dateDecodingStrategy = .formatted(formatter)
-        encoder.dateEncodingStrategy = .formatted(formatter)
+
+    func configureCountry(_ countryCode: String) {
+        let normalized = countryCode.uppercased()
+        guard normalized != self.countryCode else { return }
+        self.countryCode = normalized
+        // The lists are emptied here, so a running load for the country of a moment ago has nothing to show any more.
+        load = nil
+        guides = []
+        guideSlugs = [:]
+        checklists = []
+        places = []
+        templates = []
+        benefitRules = []
+        news = []
+        shownScope = nil
+        shownPlacesCountry = nil
+        loadedScope = nil
     }
-    
-    private func createCacheDirectoryIfNeeded() {
-        try? fileManager.createDirectory(at: cacheDirectory, withIntermediateDirectories: true)
-    }
-    
+
+    // MARK: - Loading
+
     func loadContent() async {
-        isLoading = true
-        if let config = await remoteConfigService.getRemoteConfig() {
-            safetyPolicy = ContentSafetyPolicy(
-                hiddenSlugs: config.hiddenContentSlugs ?? [],
-                hiddenCategories: config.hiddenContentCategories ?? []
-            )
-        }
-        // Load content in parallel for better startup time
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { await self.loadGuides() }
-            group.addTask { await self.loadChecklists() }
-            group.addTask { await self.loadPlaces() }
-            group.addTask { await self.loadTemplates() }
-            group.addTask { await self.loadBenefitRules() }
-            group.addTask { await self.loadNews() }
-            await group.waitForAll()
-        }
-        enforceSafetyPolicy()
-        lastUpdated = Date()
-        isLoading = false
+        await currentLoad().all.value
     }
-    
+
     func refreshContent() async {
-        // Reload                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  base content, then re‑apply localization for the preferred language
         await loadContent()
-        await loadLocalizedContent(for: preferredLanguage)
     }
-    
+
+    func loadContentIfNeeded() async {
+        // Some countries have no checklists in some languages. An empty list alone is no reason to ask for
+        // the whole catalogue each time a screen opens.
+        if hasFreshAnswer { return }
+        await loadContent()
+    }
+
+    private var hasFreshAnswer: Bool {
+        guard load == nil, loadedScope == scope, didServerAnswer, let lastUpdated else { return false }
+        return Date().timeIntervalSince(lastUpdated) < 300
+    }
+
+    func loadLocalizedContent(for language: String) async {
+        preferredLanguage = normalizeLocale(language)
+        guard loadedScope != scope else { return }
+        await loadContent()
+    }
+
+    func prepare(for link: DeepLink) async {
+        guard !canOpen(link) else { return }
+        // After a start without a connection, or days later, the server may well know what the link points at.
+        if hasFreshAnswer { return }
+        let running = currentLoad()
+        await running.local.value
+        guard !canOpen(link) else { return }
+        await running.all.value
+    }
+
+    private func canOpen(_ link: DeepLink) -> Bool {
+        switch link {
+        case .guide(let id): return guide(matchingLink: id) != nil
+        case .checklist(let id): return checklists.contains { $0.id.uuidString.caseInsensitiveCompare(id) == .orderedSame }
+        case .template(let id): return templates.contains { $0.id.uuidString.caseInsensitiveCompare(id) == .orderedSame }
+        case .news: return !news.isEmpty
+        default: return true
+        }
+    }
+
+    /// The running load for the country and language of now, or a new one.
+    private func currentLoad() -> Load {
+        let scope = scope
+        if let load, load.scope == scope { return load }
+        loadCount += 1
+        let number = loadCount
+        // From here on the lists may be half replaced. Going back to the former language has to read them again.
+        if shownScope != scope { shownScope = nil }
+        if loadedScope != scope { loadedScope = nil }
+        // A refresh behind a full list is not worth a skeleton.
+        isLoading = shownScope != scope || guides.isEmpty
+        let local = Task { await showLocalContent(for: scope) }
+        let all = Task {
+            await local.value
+            var didAnswer = false
+            if scope == self.scope { didAnswer = await loadServerContent(for: scope) }
+            // Country or language changed on the way: a newer load has taken over.
+            guard load?.number == number else { return }
+            load = nil
+            loadedScope = scope
+            didServerAnswer = didAnswer
+            lastUpdated = Date()
+            isLoading = false
+        }
+        let new = Load(number: number, scope: scope, local: local, all: all)
+        load = new
+        return new
+    }
+
+    // MARK: What is on the phone
+
+    private func showLocalContent(for scope: ContentScope) async {
+        await withTaskGroup(of: Void.self) { group in
+            group.addTask { await self.showLocalPlaces(in: scope.country) }
+            group.addTask { await self.showLocalLists(for: scope) }
+        }
+        guard scope == self.scope else { return }
+        shownScope = scope
+        if !guides.isEmpty { isLoading = false }
+    }
+
+    private func showLocalPlaces(in country: String) async {
+        guard shownPlacesCountry != country || places.isEmpty else { return }
+        let local = await library.places(in: country, allowedBy: safetyPolicy)
+        guard country == countryCode else { return }
+        shownPlacesCountry = country
+        places = local
+    }
+
+    /// The short lists first: the guides are most of the reading.
+    private func showLocalLists(for scope: ContentScope) async {
+        let isNew = shownScope != scope
+        if isNew || checklists.isEmpty {
+            if let old = await library.oldChecklists(for: scope) {
+                JourneyPlanProgress.moveTicks(from: old.saved, to: old.completed, defaults: defaults)
+                await library.retire(old.saved, for: scope)
+            }
+            let list = await library.checklists(for: scope)
+            guard scope == self.scope else { return }
+            checklists = list
+        }
+        if isNew || templates.isEmpty {
+            let letters = await library.templates(for: scope), rules = await library.benefitRules(for: scope)
+            guard scope == self.scope else { return }
+            templates = letters
+            benefitRules = rules
+        }
+        if isNew || guides.isEmpty {
+            let policy = safetyPolicy
+            let slugs = await library.guideSlugs(for: scope)
+            let list = await library.guides(for: scope, allowedBy: policy)
+            guard scope == self.scope else { return }
+            guideSlugs = slugs
+            show(list, checkedWith: policy)
+        }
+        if isNew || news.isEmpty {
+            let list = await library.news(for: scope)
+            guard scope == self.scope else { return }
+            news = list
+        }
+    }
+
+    private func show(_ list: [Guide], checkedWith policy: ContentSafetyPolicy) {
+        // The server can send new rules while the list is being put together.
+        let list = policy == safetyPolicy ? list : list.filter(safetyPolicy.allows)
+        if list != guides { guides = list }
+    }
+
+    // MARK: What the server sends
+
+    /// An empty answer also stands for a server error. Either way the lists on screen stay.
+    /// - Returns: Whether the server could be reached.
+    private func loadServerContent(for scope: ContentScope) async -> Bool {
+        await withTaskGroup(of: Bool.self) { group in
+            group.addTask { await self.updateSafetyPolicy() }
+            group.addTask { await self.updateGuides(for: scope) }
+            group.addTask { await self.updateChecklists(for: scope) }
+            group.addTask { await self.updateTemplates(for: scope) }
+            group.addTask { await self.updateNews(for: scope) }
+            group.addTask { await self.updateCommunityPlaces(in: scope.country) }
+            group.addTask { await self.updateBusinessPlaces(in: scope.country) }
+            return await group.reduce(false) { $0 || $1 }
+        }
+    }
+
+    /// The list of hidden content. Kept on the phone, so nothing hidden shows up while the next start waits for the server.
+    private func updateSafetyPolicy() async -> Bool {
+        guard let config = try? await remoteConfigService.fetchRemoteConfig() else { return false }
+        let slugs = config.hiddenContentSlugs ?? [], categories = config.hiddenContentCategories ?? []
+        let policy = ContentSafetyPolicy(hiddenSlugs: slugs, hiddenCategories: categories)
+        guard policy != safetyPolicy else { return true }
+        safetyPolicy = policy
+        defaults.set(slugs, forKey: HiddenKey.slugs)
+        defaults.set(categories, forKey: HiddenKey.categories)
+        let allowedGuides = guides.filter(policy.allows)
+        if allowedGuides.count != guides.count { guides = allowedGuides }
+        // Publishing the same list again would make the map sort and compare every place once more.
+        let allowedPlaces = places.filter(policy.allows)
+        if allowedPlaces.count != places.count { places = allowedPlaces }
+        return true
+    }
+
+    private func updateGuides(for scope: ContentScope) async -> Bool {
+        guard let answer = try? await APIClient.fetchGuides(language: scope.language), !answer.isEmpty else { return false }
+        // A late answer must not replace the list of the language or country chosen in the meantime.
+        guard scope == self.scope else { return true }
+        let policy = safetyPolicy
+        let result = await library.adopt(answer, for: scope, allowedBy: policy)
+        guard scope == self.scope else { return true }
+        guideSlugs = result.slugs
+        show(result.guides, checkedWith: policy)
+        return true
+    }
+
+    private func updateChecklists(for scope: ContentScope) async -> Bool {
+        guard let answer = try? await APIClient.fetchChecklists(language: scope.language), !answer.isEmpty else { return false }
+        guard scope == self.scope else { return true }
+        let list = await library.adopt(answer, for: scope)
+        if scope == self.scope { checklists = list }
+        return true
+    }
+
+    private func updateTemplates(for scope: ContentScope) async -> Bool {
+        guard let answer = try? await APIClient.fetchTemplates(), !answer.isEmpty else { return false }
+        guard scope == self.scope else { return true }
+        let list = await library.adopt(answer, for: scope)
+        if scope == self.scope { templates = list }
+        return true
+    }
+
+    private func updateNews(for scope: ContentScope) async -> Bool {
+        guard let answer = try? await APIClient.fetchNews(limit: 50, language: scope.language), !answer.isEmpty else { return false }
+        guard scope == self.scope else { return true }
+        let list = await library.adopt(answer, for: scope)
+        if scope == self.scope { news = list }
+        return true
+    }
+
+    /// Places suggested by users and approved by a moderator.
+    private func updateCommunityPlaces(in country: String) async -> Bool {
+        guard let answer = try? await APIClient.fetchCommunityPlaces(country: country) else { return false }
+        let pages = answer.map(Place.init(community:))
+        await library.save(pages, as: .community, in: country)
+        replacePlaces(with: pages, in: country) { $0.isCommunitySuggested }
+        return true
+    }
+
+    /// Approved business pages with a location appear on the map next to official places.
+    private func updateBusinessPlaces(in country: String) async -> Bool {
+        var query = BusinessProAPI.DirectoryQuery()
+        query.withLocation = true
+        query.limit = 500
+        query.country = country
+        guard let answer = try? await BusinessProAPI.directory(query) else { return false }
+        let pages = answer.items.compactMap(Place.init(business:))
+        await library.save(pages, as: .business, in: country)
+        replacePlaces(with: pages, in: country) { $0.businessID != nil }
+        return true
+    }
+
+    private func replacePlaces(with pages: [Place], in country: String, where isReplaced: (Place) -> Bool) {
+        guard country == countryCode else { return }
+        let others = places.filter { !isReplaced($0) }
+        let known = Set(others.map(\.id))
+        let new = pages.filter { !known.contains($0.id) && safetyPolicy.allows($0) }
+        guard new != places.filter(isReplaced) else { return }
+        places = others + new
+    }
+
+    func resetContent() async {
+        await library.removeSavedAnswers()
+        await loadContent()
+    }
+
+    func places(inCountry code: String) -> AsyncStream<[Place]> {
+        let country = code.uppercased(), bundle = bundle, policy = safetyPolicy
+        return AsyncStream { continuation in
+            let work = Task { @MainActor in
+                let bundled = await Task.detached(priority: .userInitiated) { BundledPlaces.load(country: country, bundle: bundle) }.value
+                    .filter(policy.allows)
+                continuation.yield(bundled)
+                var query = BusinessProAPI.DirectoryQuery()
+                query.withLocation = true
+                query.limit = 500
+                query.country = country
+                async let community = try? APIClient.fetchCommunityPlaces(country: country)
+                async let businesses = try? BusinessProAPI.directory(query)
+                let found = (await community ?? []).map(Place.init(community:))
+                    + ((await businesses)?.items.compactMap(Place.init(business:)) ?? [])
+                let known = Set(bundled.map(\.id))
+                let new = found.filter { !known.contains($0.id) && policy.allows($0) }
+                if !new.isEmpty { continuation.yield(bundled + new) }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in work.cancel() }
+        }
+    }
+
     // MARK: - Search Methods
     
     func searchGuides(query: String, category: GuideCategory? = nil, canton: Canton? = nil) -> [Guide] {
@@ -209,6 +478,19 @@ class ContentService: ContentServiceProtocol {
     func getGuide(by id: UUID) -> Guide? {
         guides.first { $0.id == id }
     }
+
+    func guideSlug(for id: UUID) -> String? {
+        guideSlugs[id]
+    }
+
+    func guide(matchingLink raw: String) -> Guide? {
+        let key = raw.lowercased()
+        if let match = guides.first(where: { $0.id.uuidString.lowercased() == key }) { return match }
+        if let id = guideSlugs.first(where: { $0.value == key })?.key {
+            return guides.first { $0.id == id }
+        }
+        return guides.first { $0.contentSlug == key }
+    }
     
     func getChecklist(by id: UUID) -> Checklist? {
         checklists.first { $0.id == id }
@@ -230,493 +512,21 @@ class ContentService: ContentServiceProtocol {
         return Array(items.prefix(limit))
     }
     
-    // MARK: - Private Loading Methods
-    
-    private func loadGuides() async {
-        // Show the cached or bundled catalog right away; a cold backend can take a minute to answer.
-        if guides.isEmpty, let local = try? loadCountryCacheOrBundle("guides.json", type: [Guide].self) {
-            guides = local
-            if countryCode == "CH" { await loadAdditionalGuides() }
-            guides = guides.filter(safetyPolicy.allows)
-        }
-        do {
-            // 1) Пробуем забрать всі гайды з бекенду (публічний ендпоінт /api/v1/guides).
-            //    Якщо є access_token у Keychain — він буде доданий автоматично як Bearer.
-            do {
-                let remote = try await APIClient.fetchGuides(language: preferredLanguage)
-                if !remote.isEmpty {
-                    self.guides = remote.map { g in
-                        Guide(
-                            id: Guide.stableUUID(from: g.id),
-                            title: g.title,
-                            subtitle: g.description,
-                            summary: nil,
-                            bodyMarkdown: g.content ?? "",
-                            tags: [],
-                            category: GuideCategory(rawValue: g.category ?? "documents") ?? .documents,
-                            cantonCodes: g.subdivision_codes ?? [],
-                            links: [],
-                            priority: 0,
-                            isNew: false,
-                            estimatedReadingTime: 5,
-                            language: g.language ?? "uk",
-                            verifiedAt: Self.parseBackendDate(g.verified_at),
-                            source: g.source_url,
-                            sourceTitle: g.source_title,
-                            heroImage: g.image_url,
-                            relatedChecklistId: nil,
-                            relatedTemplateIds: [],
-                            relatedMarketplaceTags: []
-                        )
-                    }
-                    didLoadRemoteGuides = true
-                    try? saveToCache(self.guides, filename: cacheName("guides.json"))
-                } else {
-                    guides = try loadCountryCacheOrBundle("guides.json", type: [Guide].self) ?? []
-                }
-            } catch {
-                guides = try loadCountryCacheOrBundle("guides.json", type: [Guide].self) ?? []
-            }
-            if countryCode == "CH" { await loadAdditionalGuides() }
-        } catch {
-            AppLogger.content("Error loading guides: \(error)", isError: true)
-            guides = []
-        }
+    /// A template tagged `country:XX` is shown only in that country; untagged ones everywhere.
+    private func matchesCountry(_ template: DocumentTemplate) -> Bool {
+        let countryTags = template.tags.filter { $0.hasPrefix("country:") }
+        guard !countryTags.isEmpty else { return true }
+        return countryTags.contains("country:\(countryCode)")
     }
 
-    private func enforceSafetyPolicy() {
-        guides = guides.filter(safetyPolicy.allows)
-        places = places.filter(safetyPolicy.allows)
-    }
-    
-    private func loadChecklists() async {
-        if checklists.isEmpty, let local = try? loadCountryCacheOrBundle("checklists.json", type: [Checklist].self) {
-            checklists = local
-            if countryCode == "CH" { await loadAdditionalChecklists() }
-        }
-        do {
-            do {
-                let remote = try await APIClient.fetchChecklists(language: preferredLanguage)
-                if !remote.isEmpty {
-                    self.checklists = remote.map { c in
-                            let steps: [ChecklistStep] = c.items.enumerated().map { i, s in
-                                ChecklistStep(
-                                    title: s,
-                                    description: s,
-                                    estimatedTime: nil,
-                                    isOptional: false,
-                                    links: [],
-                                    requiredDocuments: [],
-                                    tips: [],
-                                    order: i
-                                )
-                            }
-                            return Checklist(
-                                id: Checklist.stableUUID(from: c.id),
-                                title: c.title,
-                                description: c.description ?? "",
-                                category: .integration,
-                                estimatedDuration: "—",
-                                difficulty: .medium,
-                                steps: steps,
-                                tags: [],
-                                cantonCodes: c.subdivision_codes ?? [],
-                                priority: 0,
-                                isNew: false,
-                                language: c.language ?? "uk",
-                                verifiedAt: Self.parseBackendDate(c.verified_at),
-                                source: c.source_url,
-                                sourceTitle: c.source_title,
-                                heroImage: nil
-                            )
-                    }
-                    try? saveToCache(self.checklists, filename: cacheName("checklists.json"))
-                } else {
-                    checklists = try loadCountryCacheOrBundle("checklists.json", type: [Checklist].self) ?? []
-                }
-            } catch {
-                checklists = try loadCountryCacheOrBundle("checklists.json", type: [Checklist].self) ?? []
-            }
-            if countryCode == "CH" { await loadAdditionalChecklists() }
-        } catch {
-            AppLogger.content("Error loading checklists: \(error)", isError: true)
-            checklists = []
-        }
-    }
-    
-    private func loadPlaces() async {
-        do {
-            places = try loadCountryCacheOrBundle("places.json", type: [Place].self) ?? []
-            if countryCode == "CH" { await loadAdditionalPlaces() }
-            loadUkrainianPlaces()
-            // Older installs keep a cached copy of places.json with shops and stations in it.
-            places.removeAll { Self.offTopicPlaceCategories.contains($0.category) }
-        } catch {
-            AppLogger.content("Error loading places: \(error)", isError: true)
-            places = []
-        }
-        await mergeCommunityPlaces()
-        await mergeBusinessPlaces()
-    }
-
-    /// Places suggested by users and approved by a moderator. Falls back to the last cached copy offline.
-    private func mergeCommunityPlaces() async {
-        let filename = cacheName("places_community.json")
-        var community: [Place] = []
-        if let remote = try? await APIClient.fetchCommunityPlaces(country: countryCode) {
-            community = remote.map(Place.init(community:))
-            try? saveToCache(community, filename: filename)
-        } else if let cached = try? loadFromCache(filename, type: [Place].self) {
-            community = cached
-        }
-        guard !community.isEmpty else { return }
-        let existingIDs = Set(places.map(\.id))
-        places.append(contentsOf: community.filter { !existingIDs.contains($0.id) })
-    }
-    
-    /// Approved business pages with a location appear on the map next to official places.
-    private func mergeBusinessPlaces() async {
-        let filename = cacheName("places_business.json")
-        var businesses: [Place] = []
-        var query = BusinessProAPI.DirectoryQuery()
-        query.withLocation = true
-        query.limit = 500
-        if let remote = try? await BusinessProAPI.directory(query) {
-            businesses = remote.items.compactMap(Place.init(business:))
-            try? saveToCache(businesses, filename: filename)
-        } else if let cached = try? loadFromCache(filename, type: [Place].self) {
-            businesses = cached
-        }
-        guard !businesses.isEmpty else { return }
-        let existingIDs = Set(places.map(\.id))
-        places.append(contentsOf: businesses.filter { !existingIDs.contains($0.id) })
-    }
-
-    private func loadTemplates() async {
-        do {
-            do {
-                let remote = try await APIClient.fetchTemplates()
-                if !remote.isEmpty {
-                    self.templates = remote.map { t in
-                            DocumentTemplate(
-                                id: UUID(uuidString: t.id) ?? UUID(),
-                                title: t.name,
-                                description: "",
-                                category: .government,
-                                templateType: .letter,
-                                content: t.content,
-                                placeholders: [],
-                                cantonCodes: t.subdivision_codes ?? [],
-                                language: t.language ?? "de"
-                            )
-                    }
-                    try? saveToCache(self.templates, filename: cacheName("templates.json"))
-                } else {
-                    templates = try loadCountryCacheOrBundle("templates.json", type: [DocumentTemplate].self) ?? []
-                }
-            } catch {
-                templates = try loadCountryCacheOrBundle("templates.json", type: [DocumentTemplate].self) ?? []
-            }
-            if countryCode == "CH" { await loadAdditionalTemplates() }
-        } catch {
-            AppLogger.content("Error loading templates: \(error)", isError: true)
-            templates = []
-        }
-    }
-    
-    private func loadBenefitRules() async {
-        do {
-            benefitRules = try loadCountryCacheOrBundle("benefit_rules.json", type: [BenefitRule].self) ?? []
-            if countryCode == "CH" { await loadAdditionalBenefitRules() }
-        } catch {
-            AppLogger.content("Error loading benefit rules: \(error)", isError: true)
-            benefitRules = []
-        }
-    }
-    
-    private func loadNews() async {
-        do {
-            do {
-                let remote = try await APIClient.fetchNews(limit: 50, language: preferredLanguage)
-                if !remote.isEmpty {
-                    self.news = remote.map { n in
-                            let parsedDate: Date = {
-                                let iso = ISO8601DateFormatter()
-                                if let d = iso.date(from: n.published_at) { return d }
-                                let f = DateFormatter()
-                                f.locale = AppLanguage.current.locale
-                                f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
-                                f.timeZone = TimeZone(abbreviation: "UTC")
-                                return f.date(from: n.published_at) ?? Date()
-                            }()
-                            return NewsItem(
-                                id: UUID(uuidString: n.id) ?? UUID(),
-                                title: n.title,
-                                summary: n.summary,
-                                url: n.url,
-                                content: n.content,
-                                source: n.source,
-                                language: n.language,
-                                publishedAt: parsedDate,
-                                tags: [],
-                                imageURL: n.image_url
-                            )
-                    }
-                    try? saveToCache(self.news, filename: cacheName("news.json"))
-                } else {
-                    news = try loadCountryCacheOrBundle("news.json", type: [NewsItem].self) ?? []
-                }
-            } catch {
-                news = try loadCountryCacheOrBundle("news.json", type: [NewsItem].self) ?? []
-            }
-            if countryCode == "CH" { await loadAdditionalNews() }
-        } catch {
-            AppLogger.content("Error loading news: \(error)", isError: true)
-            news = []
-        }
-    }
-
-    // MARK: - Cache Management
-    func clearCache() {
-        try? fileManager.removeItem(at: cacheDirectory)
-        createCacheDirectoryIfNeeded()
-    }
-    func resetContent() async {
-        clearCache()
-        await loadContent()
-    }
-
-    // MARK: - Additional seed loading (optional *_extra / *_ru / *_en / *_new files)
-    private func loadAdditionalGuides(language: String? = nil) async {
-        _ = language // reserved for future use
-        
-        // Load all language-specific guides to have comprehensive multilingual content
-        // Order matters: category-specific guides first, then comprehensive, then basic, then extras
-        let languageFiles = [
-            // Category-specific comprehensive guides (6+ per category, all languages)
-            "guides_documents_all.json",
-            "guides_housing_all.json",
-            "guides_work_finance_all.json",
-            "guides_health_insurance_all.json",
-            // Education & Integration - all three languages
-            "guides_education_integration_all.json",
-            "guides_education_integration_en.json",
-            "guides_education_integration_de.json",
-            // Legal & Emergency
-            "guides_legal_emergency_all.json",
-            // Transport & Banking
-            "guides_transport_banking_all.json",
-            // Comprehensive insider guides
-            "guides_comprehensive_uk.json",
-            "guides_comprehensive_en.json",
-            "guides_comprehensive_de.json",
-            // Basic guides
-            "guides_uk.json",
-            "guides_en.json", 
-            "guides_de.json",
-            // Extended/extra content
-            "guides_expanded_uk.json",
-            "guides_extra.json",
-            // Life in Switzerland section (for settled residents)
-            "guides_lifestyle_uk.json",
-            "guides_lifestyle_de.json",
-            "guides_lifestyle_en.json"
-        ]
-        
-        for filename in languageFiles {
-            if let extra = try? loadFromCache(filename, type: [Guide].self) {
-                // Avoid duplicates by checking ID
-                let existingIDs = Set(guides.map { $0.id })
-                let newGuides = extra.filter { !existingIDs.contains($0.id) }
-                guides.append(contentsOf: newGuides)
-                AppLogger.content("Loaded \(newGuides.count) cached guides from \(filename)")
-            } else if let bundled = try? loadFromBundle(filename, type: [Guide].self) {
-                let existingIDs = Set(guides.map { $0.id })
-                let newGuides = bundled.filter { !existingIDs.contains($0.id) }
-                guides.append(contentsOf: newGuides)
-                AppLogger.content("Loaded \(newGuides.count) guides from \(filename)")
-            }
-        }
-        
-        AppLogger.content("Total guides loaded: \(guides.count)")
-    }
-    private func loadAdditionalChecklists(language: String? = nil) async {
-        _ = language // reserved for future language-specific extras
-        for filename in ["checklists_extra.json"] {
-            if let extra = try? loadFromCache(filename, type: [Checklist].self) {
-                checklists.append(contentsOf: extra)
-            } else if let bundled = try? loadFromBundle(filename, type: [Checklist].self) {
-                checklists.append(contentsOf: bundled)
-            }
-        }
-    }
-    /// Everyday commerce and transit the user already finds in Apple Maps; the map is for help, papers and community.
-    private static let offTopicPlaceCategories: Set<PlaceCategory> = [
-        .supermarket, .trainStation, .busStop, .airport, .bank, .insuranceCompany
-    ]
-
-    /// Embassy and consulates, parishes, schools, hubs and Ukrainian kitchens for the selected country;
-    /// built by scripts/build_places_ukrainian.py. Replaces any same-id entry (the OSM embassy pin)
-    /// so the checked address and description win.
-    private func loadUkrainianPlaces() {
-        let filename = "places_ukrainian_\(countryCode.lowercased()).json"
-        guard let ukrainian = try? loadFromBundle(filename, type: [Place].self), !ukrainian.isEmpty else { return }
-        let ids = Set(ukrainian.map(\.id))
-        places.removeAll { ids.contains($0.id) }
-        places.append(contentsOf: ukrainian)
-    }
-
-    private func loadAdditionalPlaces() async {
-        // places_unverified.json is intentionally NOT loaded: entries without a source whose phones
-        // were placeholders or whose websites did not exist. Re-add an entry only after checking it.
-        let placeFiles = [
-            "places_extra.json",
-            // Real points from OpenStreetMap (RAV, migration offices, SEM centres, Red Cross,
-            // Caritas, HEKS, food aid, emergency hospitals); regenerate rather than hand-edit.
-            "places_osm_ch.json"
-        ]
-        
-        for filename in placeFiles {
-            if let extra = try? loadFromCache(filename, type: [Place].self) {
-                // Avoid duplicates by ID
-                let existingIDs = Set(places.map { $0.id })
-                let newPlaces = extra.filter { !existingIDs.contains($0.id) }
-                places.append(contentsOf: newPlaces)
-            } else if let bundled = try? loadFromBundle(filename, type: [Place].self) {
-                let existingIDs = Set(places.map { $0.id })
-                let newPlaces = bundled.filter { !existingIDs.contains($0.id) }
-                places.append(contentsOf: newPlaces)
-            }
-        }
-    }
-    private func loadAdditionalTemplates() async {
-        for filename in ["templates_extra.json", "templates_new.json", "templates_bilingual.json"] {
-            if let extra = try? loadFromCache(filename, type: [DocumentTemplate].self) {
-                // Avoid duplicates by ID
-                let existingIDs = Set(templates.map { $0.id })
-                let newTemplates = extra.filter { !existingIDs.contains($0.id) }
-                templates.append(contentsOf: newTemplates)
-            } else if let bundled = try? loadFromBundle(filename, type: [DocumentTemplate].self) {
-                let existingIDs = Set(templates.map { $0.id })
-                let newTemplates = bundled.filter { !existingIDs.contains($0.id) }
-                templates.append(contentsOf: newTemplates)
-            }
-        }
-    }
-    private func loadAdditionalNews() async {
-        if let extra = try? loadFromCache("news_extra.json", type: [NewsItem].self) {
-            news.append(contentsOf: extra)
-        } else if let bundled = try? loadFromBundle("news_extra.json", type: [NewsItem].self) {
-            news.append(contentsOf: bundled)
-        }
-    }
-    private func loadAdditionalBenefitRules() async {
-        for filename in ["benefit_rules_new.json"] {
-            if let extra = try? loadFromCache(filename, type: [BenefitRule].self) {
-                benefitRules.append(contentsOf: extra)
-            } else if let bundled = try? loadFromBundle(filename, type: [BenefitRule].self) {
-                benefitRules.append(contentsOf: bundled)
-            }
-        }
-    }
-    
-    // MARK: - File System Helpers
-
-    private func loadCacheOrBundle<T: Codable>(_ filename: String, type: T.Type) throws -> T? {
-        if let cached = try loadFromCache(filename, type: type) {
-            return cached
-        }
-        if let bundled = try loadFromBundle(filename, type: type) {
-            try? saveToCache(bundled, filename: filename)
-            return bundled
-        }
-        return nil
-    }
-
-    private func loadCountryCacheOrBundle<T: Codable>(_ filename: String, type: T.Type) throws -> T? {
-        if let cached = try loadFromCache(cacheName(filename), type: type) {
-            return cached
-        }
-        if countryCode != "CH" {
-            let stem = filename.replacingOccurrences(of: ".json", with: "")
-            return try loadFromBundle("\(stem)-\(countryCode).json", type: type)
-        }
-        return try loadCacheOrBundle(filename, type: type)
-    }
-    
-    private func loadFromCache<T: Codable>(_ filename: String, type: T.Type) throws -> T? {
-        let url = cacheDirectory.appendingPathComponent(filename)
-        guard fileManager.fileExists(atPath: url.path) else { return nil }
-        
-        let data = try Data(contentsOf: url)
-        return try decoder.decode(type, from: data)
-    }
-    
-    private func loadFromBundle<T: Codable>(_ filename: String, type: T.Type) throws -> T? {
-        let resourceName = filename.replacingOccurrences(of: ".json", with: "")
-        
-        // First: try root of bundle (where we just copied files)
-        if let url = bundle.url(forResource: resourceName, withExtension: "json") {
-            #if DEBUG
-            print("✅ Found \(filename) in bundle root")
-            #endif
-            do {
-                let data = try Data(contentsOf: url)
-                return try decoder.decode(type, from: data)
-            } catch let error as DecodingError {
-                errorHandler.handle(.decodingError(error))
-                throw error
-            } catch {
-                errorHandler.handle(.contentLoadFailed(filename))
-                throw error
-            }
-        }
-        
-        // Try subdirectories as fallback
-        let possiblePaths = [
-            "AppContent/seeds",
-            "Resources/AppContent/seeds",
-            "seeds"
-        ]
-        
-        for subdirectory in possiblePaths {
-            if let url = bundle.url(forResource: resourceName, withExtension: "json", subdirectory: subdirectory) {
-                #if DEBUG
-                print("✅ Found \(filename) in bundle at \(subdirectory)")
-                #endif
-                do {
-                    let data = try Data(contentsOf: url)
-                    return try decoder.decode(type, from: data)
-                } catch let error as DecodingError {
-                    errorHandler.handle(.decodingError(error))
-                    throw error
-                } catch {
-                    errorHandler.handle(.contentLoadFailed(filename))
-                    throw error
-                }
-            }
-        }
-        
-        #if DEBUG
-        print("⚠️ Could not find \(filename) in bundle (searched root + subdirectories)")
-        #endif
-        errorHandler.handle(.fileNotFound(filename))
-        return nil
-    }
-    
-    private func saveToCache<T: Codable>(_ object: T, filename: String) throws {
-        let url = cacheDirectory.appendingPathComponent(filename)
-        let data = try encoder.encode(object)
-        try data.write(to: url)
-    }
-    
     // MARK: - Multi-language Content Access
     
     /// Guides in exactly the requested language. There is deliberately no fallback to another
     /// language: a screen in German must never list Ukrainian or English articles.
     func getGuidesForLocale(_ locale: String) -> [Guide] {
         let language = normalizeLocale(locale)
-        return guides
+        if let sorted = guidesByLanguage[language] { return sorted }
+        let sorted = guides
             .filter { guide in
                 // Bundled guides without a language are the original Ukrainian set.
                 let lang = guide.language?.lowercased() ?? "uk"
@@ -726,33 +536,41 @@ class ContentService: ContentServiceProtocol {
                 if lhs.priority != rhs.priority { return lhs.priority > rhs.priority }
                 return lhs.lastUpdated > rhs.lastUpdated
             }
+        guidesByLanguage[language] = sorted
+        return sorted
     }
 
     /// Checklists in exactly the requested language (no cross-language fallback).
     func getChecklistsForLocale(_ locale: String) -> [Checklist] {
         let language = normalizeLocale(locale)
-        return checklists
+        if let sorted = checklistsByLanguage[language] { return sorted }
+        let sorted = checklists
             .filter { ($0.language ?? "uk") == language }
-            .sorted { $0.priority > $1.priority }
+            // The server sends its rows in no fixed order.
+            .sorted { $0.priority != $1.priority ? $0.priority > $1.priority : $0.title < $1.title }
+        checklistsByLanguage[language] = sorted
+        return sorted
     }
 
     /// Get templates for a specific locale with fallback
     func getTemplatesForLocale(_ locale: String) -> [DocumentTemplate] {
         let normalizedLocale = normalizeLocale(locale)
         
+        let countryTemplates = templates.filter(matchesCountry)
+
         // Templates already have language field, use it
-        let exactMatches = templates.filter { $0.language == normalizedLocale }
+        let exactMatches = countryTemplates.filter { $0.language == normalizedLocale }
         if !exactMatches.isEmpty {
             return exactMatches
         }
         
         // Fallback to Ukrainian or English
-        let fallbackMatches = templates.filter { $0.language == "uk" || $0.language == "en" }
+        let fallbackMatches = countryTemplates.filter { $0.language == "uk" || $0.language == "en" }
         if !fallbackMatches.isEmpty {
             return fallbackMatches
         }
         
-        return templates
+        return countryTemplates
     }
     
     /// Benefit rules in exactly the requested language (no cross-language fallback).
@@ -766,127 +584,5 @@ class ContentService: ContentServiceProtocol {
     /// Normalize locale code (e.g., "en_US" -> "en", "ru-RU" -> "ru")
     private func normalizeLocale(_ locale: String) -> String {
         AppLanguage(identifier: locale).rawValue
-    }
-
-    private static func parseBackendDate(_ raw: String?) -> Date? {
-        guard let raw else { return nil }
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: raw) { return date }
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: raw)
-    }
-    
-    /// Sort guides by priority and date
-    private func sortedByPriority(_ guides: [Guide]) -> [Guide] {
-        return guides.sorted { guide1, guide2 in
-            if guide1.priority != guide2.priority {
-                return guide1.priority > guide2.priority
-            }
-            return guide1.lastUpdated > guide2.lastUpdated
-        }
-    }
-
-    // MARK: - Localized content loader
-    func loadLocalizedContent(for language: String) async {
-        let lang = normalizeLocale(language)
-        preferredLanguage = lang
-        if countryCode != "CH" {
-            didLoadRemoteGuides = false
-            await loadContent()
-            return
-        }
-        
-        // Load ALL guides from all language files to have comprehensive multilingual content.
-        // This ensures users can access any guide in their preferred language, even when the
-        // backend is unavailable and we rely purely on bundled JSON.
-        if !didLoadRemoteGuides {
-            var allGuides: [Guide] = []
-            var seenIDs = Set<UUID>()
-            
-            // Priority order: requested language first, then Ukrainian, then other languages,
-            // then legacy/base files. Category‑specific *_all.json bundles contain guides for
-            // multiple languages and are always included.
-            let languageFiles = [
-                // 1) Language‑specific main files
-                "guides_\(lang).json",
-                "guides_uk.json",
-                "guides_en.json",
-                "guides_de.json",
-                
-                // 2) Category‑specific comprehensive guides (all languages in one file)
-                "guides_documents_all.json",
-                "guides_housing_all.json",
-                "guides_work_finance_all.json",
-                "guides_health_insurance_all.json",
-                "guides_education_integration_all.json",
-                "guides_education_integration_en.json",
-                "guides_education_integration_de.json",
-                "guides_legal_emergency_all.json",
-                "guides_transport_banking_all.json",
-                
-                // 3) Comprehensive insider guides per language
-                "guides_comprehensive_uk.json",
-                "guides_comprehensive_en.json",
-                "guides_comprehensive_de.json",
-                
-                // 4) Legacy/base content
-                "guides.json",
-                "guides_expanded_uk.json",
-                "guides_extra.json",
-                // Life in Switzerland section
-                "guides_lifestyle_uk.json",
-                "guides_lifestyle_de.json",
-                "guides_lifestyle_en.json"
-            ]
-            
-            for filename in languageFiles {
-                if let arr = try? self.loadFromCache(filename, type: [Guide].self) {
-                    for guide in arr where !seenIDs.contains(guide.id) {
-                        allGuides.append(guide)
-                        seenIDs.insert(guide.id)
-                    }
-                } else if let bundled = try? self.loadFromBundle(filename, type: [Guide].self) {
-                    for guide in bundled where !seenIDs.contains(guide.id) {
-                        allGuides.append(guide)
-                        seenIDs.insert(guide.id)
-                    }
-                }
-            }
-            
-            self.guides = allGuides
-        }
-        enforceSafetyPolicy()
-        self.preferredLanguage = lang
-
-        // Load locale-specific checklists
-        do {
-            if let arr = try self.loadFromCache("checklists_\(lang).json", type: [Checklist].self) {
-                self.checklists = arr
-            } else if let bundled = try self.loadFromBundle("checklists_\(lang).json", type: [Checklist].self) {
-                self.checklists = bundled
-            } else if let cachedFallback = try self.loadFromCache("checklists.json", type: [Checklist].self) {
-                self.checklists = cachedFallback
-            } else if let fallback = try self.loadFromBundle("checklists.json", type: [Checklist].self) {
-                // Fallback to base (Ukrainian) bundle content if locale-specific is missing
-                self.checklists = fallback
-            } else {
-                // Keep existing content as last resort
-                // (prevents empty UI if localized files are absent)
-            }
-        } catch {
-            // Keep existing content on error to avoid blank lists
-        }
-        await self.loadAdditionalChecklists(language: lang)
-
-        // Benefit rules (optional per language; missing file is not treated as error)
-        if let cached = try? self.loadFromCache("benefit_rules_\(lang).json", type: [BenefitRule].self) {
-            self.benefitRules = cached
-        } else if let bundled = try? self.loadFromBundle("benefit_rules_\(lang).json", type: [BenefitRule].self) {
-            self.benefitRules = bundled
-        } else {
-            // Keep existing benefitRules loaded from base files to avoid empty state and noisy errors
-        }
-        await self.loadAdditionalBenefitRules()
     }
 }

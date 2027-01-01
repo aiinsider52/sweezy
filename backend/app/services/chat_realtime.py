@@ -10,6 +10,7 @@ from fastapi import WebSocket
 from ..core.chat_metrics import CHAT_WEBSOCKET_CONNECTIONS
 from ..core.config import get_settings
 from ..core.logging import get_logger
+from .incidents import report_incident
 
 
 log = get_logger(module="chat_realtime")
@@ -24,26 +25,16 @@ class ChatRealtime:
         self._listener: asyncio.Task | None = None
         self._channel = get_settings().CHAT_REDIS_CHANNEL
 
+    @property
+    def connected(self) -> bool:
+        return self._pubsub is not None
+
     async def start(self) -> None:
-        redis_url = get_settings().REDIS_URL
-        if not redis_url:
+        """Redis is connected in the background: the server has to start and answer without it, too."""
+        if not get_settings().REDIS_URL:
             log.warning("chat_redis_disabled", reason="REDIS_URL is empty")
             return
-        try:
-            from redis.asyncio import Redis
-
-            self._redis = Redis.from_url(redis_url, encoding="utf-8", decode_responses=True)
-            await self._redis.ping()
-            self._pubsub = self._redis.pubsub()
-            await self._pubsub.subscribe(self._channel)
-            self._listener = asyncio.create_task(self._listen())
-            log.info("chat_redis_connected")
-        except Exception as exc:
-            self._redis = None
-            self._pubsub = None
-            log.error("chat_redis_connection_failed", error=str(exc))
-            if get_settings().APP_ENV.lower() == "production":
-                raise RuntimeError("Redis is unavailable; production chat cannot start") from exc
+        self._listener = asyncio.create_task(self._listen())
 
     async def stop(self) -> None:
         if self._listener:
@@ -52,10 +43,7 @@ class ChatRealtime:
                 await self._listener
             except asyncio.CancelledError:
                 pass
-        if self._pubsub:
-            await self._pubsub.close()
-        if self._redis:
-            await self._redis.close()
+        await self._reset_pubsub()
 
     async def connect(self, user_id: str, websocket: WebSocket) -> None:
         await websocket.accept()
@@ -75,7 +63,8 @@ class ChatRealtime:
 
     async def publish(self, user_id: str, event: dict[str, Any]) -> None:
         envelope = {"user_id": user_id, "event": event}
-        if self._redis:
+        # Only while this server also hears Redis. Otherwise the event would go out and never come back.
+        if self._redis and self.connected:
             try:
                 await self._redis.publish(self._channel, json.dumps(envelope, default=str))
                 return
@@ -102,6 +91,13 @@ class ChatRealtime:
                 raise
             except Exception as exc:
                 log.warning("chat_redis_listener_error", error=str(exc), backoff=backoff_seconds)
+                report_incident(
+                    source="chat_realtime",
+                    title="Redis is not reachable",
+                    severity="warning",
+                    message=type(exc).__name__,
+                    dedupe_key="redis_unreachable",
+                )
                 await self._reset_pubsub()
                 await asyncio.sleep(backoff_seconds)
                 backoff_seconds = min(backoff_seconds * 2, 30.0)
@@ -113,11 +109,14 @@ class ChatRealtime:
         from redis.asyncio import Redis
 
         if self._redis is None:
-            self._redis = Redis.from_url(redis_url, encoding="utf-8", decode_responses=True)
+            self._redis = Redis.from_url(
+                redis_url, encoding="utf-8", decode_responses=True, socket_connect_timeout=3, socket_timeout=10
+            )
         await self._redis.ping()
-        self._pubsub = self._redis.pubsub()
-        await self._pubsub.subscribe(self._channel)
-        log.info("chat_redis_resubscribed")
+        pubsub = self._redis.pubsub()
+        await pubsub.subscribe(self._channel)
+        self._pubsub = pubsub
+        log.info("chat_redis_connected")
 
     async def _reset_pubsub(self) -> None:
         if self._pubsub is not None:

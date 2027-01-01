@@ -335,6 +335,18 @@
             ],
             "title": "Email"
           },
+          "free_boost_used_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Boost Used At"
+          },
           "is_boosted": {
             "default": false,
             "title": "Is Boosted",
@@ -487,6 +499,35 @@
             ],
             "title": "Plan Expires At"
           },
+          "plan_offer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Offer"
+          },
+          "plan_source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Source"
+          },
+          "possible_duplicates": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Possible Duplicates",
+            "type": "array"
+          },
           "rejection_reason": {
             "anyOf": [
               {
@@ -627,6 +668,11 @@
               }
             ],
             "title": "Timezone"
+          },
+          "trial_used_before": {
+            "default": false,
+            "title": "Trial Used Before",
+            "type": "boolean"
           },
           "uid_number": {
             "anyOf": [
@@ -1763,6 +1809,28 @@
         "title": "AskSweezyResponse",
         "type": "object"
       },
+      "AttachmentsResponse": {
+        "description": "What the reader may attach in this conversation right now.",
+        "properties": {
+          "photo": {
+            "default": false,
+            "title": "Photo",
+            "type": "boolean"
+          },
+          "voice": {
+            "default": false,
+            "title": "Voice",
+            "type": "boolean"
+          },
+          "wait_for_reply": {
+            "default": false,
+            "title": "Wait For Reply",
+            "type": "boolean"
+          }
+        },
+        "title": "AttachmentsResponse",
+        "type": "object"
+      },
       "AttendanceResponse": {
         "properties": {
           "event_id": {
@@ -1974,6 +2042,74 @@
         "title": "AvailabilityRuleResponse",
         "type": "object"
       },
+      "BoardHealth": {
+        "properties": {
+          "board": {
+            "title": "Board",
+            "type": "string"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "count": {
+            "default": 0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "last_success_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Success At"
+          },
+          "status": {
+            "default": "pending",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "board"
+        ],
+        "title": "BoardHealth",
+        "type": "object"
+      },
       "Body_login_api_v1_auth_token_post": {
         "properties": {
           "client_id": {
@@ -2037,6 +2173,7 @@
         "properties": {
           "file": {
             "contentMediaType": "application/octet-stream",
+            "format": "binary",
             "title": "File",
             "type": "string"
           }
@@ -2045,6 +2182,39 @@
           "file"
         ],
         "title": "Body_upload_media_api_v1_media_upload_post",
+        "type": "object"
+      },
+      "BookingReschedule": {
+        "properties": {
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "starts_at"
+        ],
+        "title": "BookingReschedule",
+        "type": "object"
+      },
+      "BusinessAIReplies": {
+        "description": "Automatic answers of the AI receptionist in this calendar month.",
+        "properties": {
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "used",
+          "limit"
+        ],
+        "title": "BusinessAIReplies",
         "type": "object"
       },
       "BusinessAISettingsResponse": {
@@ -2872,6 +3042,30 @@
         "title": "BusinessClientUpdate",
         "type": "object"
       },
+      "BusinessClosedDaysUpdate": {
+        "properties": {
+          "closed": {
+            "default": true,
+            "title": "Closed",
+            "type": "boolean"
+          },
+          "days": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "maxItems": 93,
+            "minItems": 1,
+            "title": "Days",
+            "type": "array"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "title": "BusinessClosedDaysUpdate",
+        "type": "object"
+      },
       "BusinessDashboardResponse": {
         "properties": {
           "active_listings": {
@@ -3231,6 +3425,50 @@
         "title": "BusinessDocumentResponse",
         "type": "object"
       },
+      "BusinessFreeBoost": {
+        "properties": {
+          "contact_required": {
+            "title": "Contact Required",
+            "type": "boolean"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "available",
+              "needs_approval",
+              "used",
+              "unavailable"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "state",
+          "contact_required"
+        ],
+        "title": "BusinessFreeBoost",
+        "type": "object"
+      },
+      "BusinessFreeBoostClaim": {
+        "properties": {
+          "app_transaction": {
+            "maxLength": 100000,
+            "minLength": 10,
+            "title": "App Transaction",
+            "type": "string"
+          }
+        },
+        "required": [
+          "app_transaction"
+        ],
+        "title": "BusinessFreeBoostClaim",
+        "type": "object"
+      },
       "BusinessImpressum": {
         "properties": {
           "address": {
@@ -3301,6 +3539,82 @@
           }
         },
         "title": "BusinessImpressum",
+        "type": "object"
+      },
+      "BusinessLaunchItem": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "prices": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/BusinessLaunchPrice"
+            },
+            "title": "Prices",
+            "type": "object"
+          },
+          "product_id": {
+            "title": "Product Id",
+            "type": "string"
+          },
+          "redeem_url": {
+            "title": "Redeem Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "code",
+          "percent",
+          "ends_at",
+          "redeem_url",
+          "prices"
+        ],
+        "title": "BusinessLaunchItem",
+        "type": "object"
+      },
+      "BusinessLaunchOffer": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessLaunchItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "BusinessLaunchOffer",
+        "type": "object"
+      },
+      "BusinessLaunchPrice": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "title": "BusinessLaunchPrice",
         "type": "object"
       },
       "BusinessLeadCreate": {
@@ -3577,6 +3891,40 @@
             "title": "Id",
             "type": "string"
           },
+          "last_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message"
+          },
+          "last_message_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message At"
+          },
+          "last_message_mine": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message Mine"
+          },
           "next_action": {
             "anyOf": [
               {
@@ -3640,6 +3988,28 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "subject_price": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Price"
           },
           "updated_at": {
             "format": "date-time",
@@ -4003,6 +4373,30 @@
         "title": "BusinessOfferUpdate",
         "type": "object"
       },
+      "BusinessOpeningHours": {
+        "description": "One working interval of the week in the local time of the business; weekday 0 is Monday.",
+        "properties": {
+          "end_time": {
+            "title": "End Time",
+            "type": "string"
+          },
+          "start_time": {
+            "title": "Start Time",
+            "type": "string"
+          },
+          "weekday": {
+            "title": "Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weekday",
+          "start_time",
+          "end_time"
+        ],
+        "title": "BusinessOpeningHours",
+        "type": "object"
+      },
       "BusinessPlanLimits": {
         "properties": {
           "ai_receptionist": {
@@ -4048,6 +4442,24 @@
       },
       "BusinessPlanResponse": {
         "properties": {
+          "ai_replies": {
+            "$ref": "#/components/schemas/BusinessAIReplies"
+          },
+          "billing_period": {
+            "anyOf": [
+              {
+                "enum": [
+                  "month",
+                  "year"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Billing Period"
+          },
           "boost_until": {
             "anyOf": [
               {
@@ -4069,9 +4481,22 @@
             "title": "Effective Plan",
             "type": "string"
           },
+          "free_boost": {
+            "$ref": "#/components/schemas/BusinessFreeBoost"
+          },
           "is_boosted": {
             "title": "Is Boosted",
             "type": "boolean"
+          },
+          "launch_offer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BusinessLaunchOffer"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "limits": {
             "$ref": "#/components/schemas/BusinessPlanLimits"
@@ -4097,6 +4522,21 @@
             ],
             "title": "Plan Expires At"
           },
+          "plan_offer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "trial",
+                  "launch"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Offer"
+          },
           "plan_source": {
             "anyOf": [
               {
@@ -4115,6 +4555,11 @@
             "title": "Product Ids",
             "type": "array"
           },
+          "trial_used": {
+            "default": false,
+            "title": "Trial Used",
+            "type": "boolean"
+          },
           "usage": {
             "additionalProperties": {
               "type": "integer"
@@ -4132,7 +4577,9 @@
           "is_boosted",
           "limits",
           "usage",
-          "product_ids"
+          "product_ids",
+          "free_boost",
+          "ai_replies"
         ],
         "title": "BusinessPlanResponse",
         "type": "object"
@@ -5466,6 +5913,21 @@
             "title": "City",
             "type": "string"
           },
+          "closed_days": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "date",
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closed Days"
+          },
           "country_code": {
             "default": "CH",
             "title": "Country Code",
@@ -5545,6 +6007,20 @@
               }
             ],
             "title": "Longitude"
+          },
+          "opening_hours": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BusinessOpeningHours"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Hours"
           },
           "plan": {
             "default": "free",
@@ -6119,6 +6595,179 @@
         "title": "CaseUpdate",
         "type": "object"
       },
+      "CatalogException": {
+        "properties": {
+          "occupation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occupation"
+          },
+          "words": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "words"
+        ],
+        "title": "CatalogException",
+        "type": "object"
+      },
+      "CatalogOccupation": {
+        "properties": {
+          "de": {
+            "title": "De",
+            "type": "string"
+          },
+          "en": {
+            "title": "En",
+            "type": "string"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "icon": {
+            "title": "Icon",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "uk": {
+            "title": "Uk",
+            "type": "string"
+          },
+          "words": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "icon",
+          "group",
+          "uk",
+          "en",
+          "de",
+          "words"
+        ],
+        "title": "CatalogOccupation",
+        "type": "object"
+      },
+      "ChatMediaResponse": {
+        "properties": {
+          "caption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "kind": {
+            "enum": [
+              "photo",
+              "voice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "played_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Played At"
+          },
+          "removed": {
+            "default": false,
+            "title": "Removed",
+            "type": "boolean"
+          },
+          "tone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tone"
+          },
+          "waveform": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waveform"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "ChatMediaResponse",
+        "type": "object"
+      },
       "ChatMessageCreate": {
         "properties": {
           "body": {
@@ -6204,6 +6853,16 @@
             "title": "Kind",
             "type": "string"
           },
+          "media": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatMediaResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "read_at": {
             "anyOf": [
               {
@@ -6253,6 +6912,7 @@
               "harassment",
               "spam",
               "unsafe",
+              "sexual",
               "other"
             ],
             "title": "Reason",
@@ -6988,6 +7648,9 @@
             "title": "Archived",
             "type": "boolean"
           },
+          "attachments": {
+            "$ref": "#/components/schemas/AttachmentsResponse"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -7011,6 +7674,16 @@
               }
             ],
             "title": "Job Id"
+          },
+          "last_media": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastMediaResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "last_message_at": {
             "anyOf": [
@@ -7859,6 +8532,39 @@
             "title": "Candidate Id",
             "type": "string"
           },
+          "candidate_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidate Name"
+          },
+          "candidate_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Candidate Phone"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel"
+          },
           "company": {
             "anyOf": [
               {
@@ -7869,6 +8575,17 @@
               }
             ],
             "title": "Company"
+          },
+          "contact_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contact Email"
           },
           "cover_letter": {
             "anyOf": [
@@ -7896,6 +8613,11 @@
               }
             ],
             "title": "Employer Notes"
+          },
+          "has_resume": {
+            "default": false,
+            "title": "Has Resume",
+            "type": "boolean"
           },
           "id": {
             "title": "Id",
@@ -8200,6 +8922,70 @@
         "title": "EmployerJobCreate",
         "type": "object"
       },
+      "EmployerNoticeOut": {
+        "description": "An employer who has not been told about an application. Nothing about the candidate.",
+        "properties": {
+          "application_id": {
+            "title": "Application Id",
+            "type": "string"
+          },
+          "applied_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Applied At"
+          },
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "company": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "job_title": {
+            "title": "Job Title",
+            "type": "string"
+          },
+          "last_attempt_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Attempt At"
+          }
+        },
+        "required": [
+          "application_id",
+          "job_id",
+          "job_title",
+          "attempts"
+        ],
+        "title": "EmployerNoticeOut",
+        "type": "object"
+      },
       "EmployerProfileOut": {
         "properties": {
           "canton": {
@@ -8473,7 +9259,8 @@
           "telegram",
           "whatsapp",
           "email",
-          "phone"
+          "phone",
+          "website"
         ],
         "title": "EventContactType",
         "type": "string"
@@ -8718,6 +9505,28 @@
             "title": "Id",
             "type": "string"
           },
+          "image_credit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Credit"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
           "is_free": {
             "title": "Is Free",
             "type": "boolean"
@@ -8725,6 +9534,11 @@
           "is_private": {
             "default": false,
             "title": "Is Private",
+            "type": "boolean"
+          },
+          "is_promoted": {
+            "default": false,
+            "title": "Is Promoted",
             "type": "boolean"
           },
           "is_verified": {
@@ -8758,6 +9572,18 @@
               }
             ],
             "title": "Price Info"
+          },
+          "promoted_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promoted Until"
           },
           "rejection_reason": {
             "anyOf": [
@@ -8811,6 +9637,17 @@
           "view_count": {
             "title": "View Count",
             "type": "integer"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
           }
         },
         "required": [
@@ -8945,6 +9782,28 @@
             "title": "Id",
             "type": "string"
           },
+          "image_credit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Credit"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
           "is_free": {
             "title": "Is Free",
             "type": "boolean"
@@ -8952,6 +9811,11 @@
           "is_private": {
             "default": false,
             "title": "Is Private",
+            "type": "boolean"
+          },
+          "is_promoted": {
+            "default": false,
+            "title": "Is Promoted",
             "type": "boolean"
           },
           "is_verified": {
@@ -8985,6 +9849,18 @@
               }
             ],
             "title": "Price Info"
+          },
+          "promoted_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promoted Until"
           },
           "rejection_reason": {
             "anyOf": [
@@ -9038,6 +9914,17 @@
           "view_count": {
             "title": "View Count",
             "type": "integer"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
           }
         },
         "required": [
@@ -9185,6 +10072,21 @@
           }
         },
         "title": "EventListingUpdate",
+        "type": "object"
+      },
+      "EventPromotionRequest": {
+        "properties": {
+          "days": {
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "title": "EventPromotionRequest",
         "type": "object"
       },
       "EventReportCreate": {
@@ -10115,6 +11017,12 @@
       },
       "InterviewTurnRequest": {
         "properties": {
+          "country": {
+            "default": "CH",
+            "pattern": "^(CH|DE|AT)$",
+            "title": "Country",
+            "type": "string"
+          },
           "cv_summary": {
             "default": "",
             "maxLength": 1500,
@@ -10471,6 +11379,34 @@
             ],
             "title": "Applied At"
           },
+          "apply_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "in_app",
+                  "email",
+                  "form",
+                  "website"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Kind"
+          },
+          "channel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel"
+          },
           "company": {
             "anyOf": [
               {
@@ -10485,7 +11421,6 @@
           "cover_letter": {
             "anyOf": [
               {
-                "maxLength": 20000,
                 "type": "string"
               },
               {
@@ -10499,15 +11434,58 @@
             "title": "Created At",
             "type": "string"
           },
+          "employer_notified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employer Notified At"
+          },
+          "employer_opened_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Employer Opened At"
+          },
+          "has_resume": {
+            "default": false,
+            "title": "Has Resume",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "string"
           },
           "job_id": {
-            "maxLength": 255,
-            "minLength": 1,
             "title": "Job Id",
             "type": "string"
+          },
+          "job_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "active",
+                  "expired",
+                  "closed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Status"
           },
           "job_title": {
             "title": "Job Title",
@@ -10543,7 +11521,6 @@
           "notes": {
             "anyOf": [
               {
-                "maxLength": 2000,
                 "type": "string"
               },
               {
@@ -10590,6 +11567,23 @@
       },
       "JobApplicationUpsert": {
         "properties": {
+          "channel": {
+            "anyOf": [
+              {
+                "enum": [
+                  "email",
+                  "form",
+                  "website",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel"
+          },
           "cover_letter": {
             "anyOf": [
               {
@@ -10679,6 +11673,18 @@
             ],
             "title": "Company"
           },
+          "country": {
+            "anyOf": [
+              {
+                "maxLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
           "description": {
             "anyOf": [
               {
@@ -10726,6 +11732,81 @@
           "text"
         ],
         "title": "JobApplyResponse",
+        "type": "object"
+      },
+      "JobAttribution": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "style": {
+            "enum": [
+              "badge",
+              "text"
+            ],
+            "title": "Style",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "url",
+          "style"
+        ],
+        "title": "JobAttribution",
+        "type": "object"
+      },
+      "JobCatalogOut": {
+        "description": "The word lists the app shares with the server. A word matches at the beginning of a word;\n\"it$\" ends there too, \"*reinig\" may start inside a word. The exceptions are checked first.",
+        "properties": {
+          "consent_version": {
+            "title": "Consent Version",
+            "type": "string"
+          },
+          "exceptions": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogException"
+            },
+            "title": "Exceptions",
+            "type": "array"
+          },
+          "in_app_countries": {
+            "items": {
+              "type": "string"
+            },
+            "title": "In App Countries",
+            "type": "array"
+          },
+          "occupation_scored": {
+            "title": "Occupation Scored",
+            "type": "boolean"
+          },
+          "occupations": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogOccupation"
+            },
+            "title": "Occupations",
+            "type": "array"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "occupations",
+          "exceptions",
+          "occupation_scored",
+          "in_app_countries",
+          "consent_version"
+        ],
+        "title": "JobCatalogOut",
         "type": "object"
       },
       "JobFavoriteIn": {
@@ -10899,6 +11980,61 @@
       },
       "JobItem": {
         "properties": {
+          "apply_documents": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Documents"
+          },
+          "apply_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Email"
+          },
+          "apply_kind": {
+            "default": "website",
+            "enum": [
+              "in_app",
+              "email",
+              "form",
+              "website"
+            ],
+            "title": "Apply Kind",
+            "type": "string"
+          },
+          "apply_open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Open"
+          },
+          "attribution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobAttribution"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "can_message": {
             "default": false,
             "title": "Can Message",
@@ -10991,6 +12127,36 @@
             "title": "Freshness",
             "type": "string"
           },
+          "german_level": {
+            "anyOf": [
+              {
+                "enum": [
+                  "none",
+                  "a1",
+                  "a2",
+                  "b1",
+                  "b2",
+                  "c1",
+                  "c2"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "German Level"
+          },
+          "german_level_stated": {
+            "default": false,
+            "title": "German Level Stated",
+            "type": "boolean"
+          },
+          "has_full_text": {
+            "default": false,
+            "title": "Has Full Text",
+            "type": "boolean"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -11050,6 +12216,17 @@
             "title": "No Experience Required",
             "type": "boolean"
           },
+          "occupation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Occupation"
+          },
           "permit_requirements": {
             "items": {
               "type": "string"
@@ -11073,6 +12250,13 @@
             "default": false,
             "title": "Recognition Required",
             "type": "boolean"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/JobRequirement"
+            },
+            "title": "Requirements",
+            "type": "array"
           },
           "salary": {
             "anyOf": [
@@ -11221,6 +12405,20 @@
             "title": "Missing",
             "type": "array"
           },
+          "missing_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Codes",
+            "type": "array"
+          },
+          "reason_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reason Codes",
+            "type": "array"
+          },
           "reasons": {
             "items": {
               "type": "string"
@@ -11258,6 +12456,13 @@
               }
             ],
             "title": "Canton"
+          },
+          "client": {
+            "default": 1,
+            "maximum": 99.0,
+            "minimum": 1.0,
+            "title": "Client",
+            "type": "integer"
           },
           "country": {
             "default": "CH",
@@ -11372,6 +12577,24 @@
         "title": "JobMatchResponse",
         "type": "object"
       },
+      "JobOutsideLink": {
+        "properties": {
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url"
+        ],
+        "title": "JobOutsideLink",
+        "type": "object"
+      },
       "JobReportCreate": {
         "properties": {
           "details": {
@@ -11452,6 +12675,70 @@
         "title": "JobReportOut",
         "type": "object"
       },
+      "JobRequirement": {
+        "description": "Something the vacancy asks for. The words are looked for in the CV, on the phone.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "de": {
+            "title": "De",
+            "type": "string"
+          },
+          "en": {
+            "title": "En",
+            "type": "string"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "kind": {
+            "enum": [
+              "document",
+              "skill",
+              "experience",
+              "prepare"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "uk": {
+            "title": "Uk",
+            "type": "string"
+          },
+          "wish": {
+            "default": false,
+            "title": "Wish",
+            "type": "boolean"
+          },
+          "words": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "kind",
+          "uk",
+          "en",
+          "de",
+          "words"
+        ],
+        "title": "JobRequirement",
+        "type": "object"
+      },
       "JobSearchEventOut": {
         "properties": {
           "canton": {
@@ -11521,6 +12808,13 @@
               "$ref": "#/components/schemas/JobItem"
             },
             "title": "Items",
+            "type": "array"
+          },
+          "outside_links": {
+            "items": {
+              "$ref": "#/components/schemas/JobOutsideLink"
+            },
+            "title": "Outside Links",
             "type": "array"
           },
           "page": {
@@ -11628,6 +12922,50 @@
           "advice"
         ],
         "title": "KitGap",
+        "type": "object"
+      },
+      "LastMediaResponse": {
+        "properties": {
+          "caption": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Caption"
+          },
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "kind": {
+            "enum": [
+              "photo",
+              "voice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "removed": {
+            "default": false,
+            "title": "Removed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "LastMediaResponse",
         "type": "object"
       },
       "LetterExplainRequest": {
@@ -13490,9 +14828,34 @@
       },
       "ProviderHealth": {
         "properties": {
+          "boards": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/BoardHealth"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boards"
+          },
           "configured": {
             "title": "Configured",
             "type": "boolean"
+          },
+          "consecutive_failures": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consecutive Failures"
           },
           "last_item_count": {
             "default": 0,
@@ -13525,6 +14888,28 @@
           "provider": {
             "title": "Provider",
             "type": "string"
+          },
+          "requests_cap": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requests Cap"
+          },
+          "requests_used": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requests Used"
           },
           "status": {
             "title": "Status",
@@ -14146,10 +15531,19 @@
             "title": "Environment",
             "type": "string"
           },
+          "platform": {
+            "default": "ios",
+            "enum": [
+              "ios",
+              "android"
+            ],
+            "title": "Platform",
+            "type": "string"
+          },
           "token": {
             "maxLength": 200,
-            "minLength": 32,
-            "pattern": "^[A-Fa-f0-9]+$",
+            "minLength": 16,
+            "pattern": "^[A-Za-z0-9_-]+$",
             "title": "Token",
             "type": "string"
           }
@@ -16260,6 +17654,12 @@
           "audience_filters": {
             "$ref": "#/components/schemas/AudienceFilters"
           },
+          "country_code": {
+            "default": "CH",
+            "pattern": "^(CH|DE|AT)$",
+            "title": "Country Code",
+            "type": "string"
+          },
           "cta_kind": {
             "$ref": "#/components/schemas/MomentCtaKind",
             "default": "link"
@@ -16324,6 +17724,12 @@
         "properties": {
           "audience_filters": {
             "$ref": "#/components/schemas/AudienceFilters"
+          },
+          "country_code": {
+            "default": "CH",
+            "pattern": "^(CH|DE|AT)$",
+            "title": "Country Code",
+            "type": "string"
           },
           "created_at": {
             "format": "date-time",
@@ -16413,6 +17819,18 @@
                 "type": "null"
               }
             ]
+          },
+          "country_code": {
+            "anyOf": [
+              {
+                "pattern": "^(CH|DE|AT)$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country Code"
           },
           "cta_kind": {
             "anyOf": [
@@ -17001,6 +18419,628 @@
           "email"
         ],
         "title": "TokenPair",
+        "type": "object"
+      },
+      "TrainerCorrection": {
+        "properties": {
+          "better": {
+            "title": "Better",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "grammar",
+              "word",
+              "order",
+              "polite",
+              "language"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "better",
+          "why",
+          "kind"
+        ],
+        "title": "TrainerCorrection",
+        "type": "object"
+      },
+      "TrainerJob": {
+        "properties": {
+          "company": {
+            "anyOf": [
+              {
+                "maxLength": 250,
+                "minLength": 0,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Company"
+          },
+          "description": {
+            "default": "",
+            "maxLength": 8000,
+            "minLength": 0,
+            "title": "Description",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 300,
+            "minLength": 2,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "TrainerJob",
+        "type": "object"
+      },
+      "TrainerMessage": {
+        "properties": {
+          "content": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "partner",
+              "learner"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "TrainerMessage",
+        "type": "object"
+      },
+      "TrainerPractisePoint": {
+        "properties": {
+          "example": {
+            "title": "Example",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "example",
+          "why"
+        ],
+        "title": "TrainerPractisePoint",
+        "type": "object"
+      },
+      "TrainerQuota": {
+        "properties": {
+          "is_plus": {
+            "title": "Is Plus",
+            "type": "boolean"
+          },
+          "left": {
+            "title": "Left",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "period": {
+            "enum": [
+              "week",
+              "day"
+            ],
+            "title": "Period",
+            "type": "string"
+          },
+          "plus_daily": {
+            "title": "Plus Daily",
+            "type": "integer"
+          },
+          "resets_at": {
+            "format": "date-time",
+            "title": "Resets At",
+            "type": "string"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "is_plus",
+          "period",
+          "limit",
+          "used",
+          "left",
+          "resets_at",
+          "plus_daily"
+        ],
+        "title": "TrainerQuota",
+        "type": "object"
+      },
+      "TrainerStatus": {
+        "properties": {
+          "quota": {
+            "$ref": "#/components/schemas/TrainerQuota"
+          },
+          "turns_total": {
+            "default": 10,
+            "title": "Turns Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "quota"
+        ],
+        "title": "TrainerStatus",
+        "type": "object"
+      },
+      "TrainerSummaryRequest": {
+        "properties": {
+          "country": {
+            "default": "CH",
+            "enum": [
+              "CH",
+              "DE",
+              "AT"
+            ],
+            "title": "Country",
+            "type": "string"
+          },
+          "cv_summary": {
+            "default": "",
+            "maxLength": 1500,
+            "minLength": 0,
+            "title": "Cv Summary",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/TrainerMessage"
+            },
+            "maxItems": 21,
+            "minItems": 2,
+            "title": "History",
+            "type": "array"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrainerJob"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "language": {
+            "default": "uk",
+            "enum": [
+              "uk",
+              "en",
+              "de"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "scene": {
+            "enum": [
+              "doctor",
+              "landlord",
+              "office",
+              "work",
+              "shop",
+              "school",
+              "phone",
+              "interview"
+            ],
+            "title": "Scene",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "spoken_language": {
+            "default": "de",
+            "enum": [
+              "de",
+              "fr",
+              "it",
+              "en",
+              "uk"
+            ],
+            "title": "Spoken Language",
+            "type": "string"
+          },
+          "uncertain": {
+            "items": {
+              "maxLength": 100,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Uncertain",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session_id",
+          "scene",
+          "level",
+          "history"
+        ],
+        "title": "TrainerSummaryRequest",
+        "type": "object"
+      },
+      "TrainerSummaryResponse": {
+        "properties": {
+          "interview_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interview Score"
+          },
+          "practise": {
+            "items": {
+              "$ref": "#/components/schemas/TrainerPractisePoint"
+            },
+            "title": "Practise",
+            "type": "array"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/TrainerTask"
+            },
+            "title": "Tasks",
+            "type": "array"
+          },
+          "went_well": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Went Well",
+            "type": "array"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/TrainerWord"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "required": [
+          "went_well",
+          "practise",
+          "words",
+          "tasks",
+          "interview_score"
+        ],
+        "title": "TrainerSummaryResponse",
+        "type": "object"
+      },
+      "TrainerTask": {
+        "properties": {
+          "accepted": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Accepted",
+            "type": "array"
+          },
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "german": {
+            "title": "German",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "quiz",
+              "gap",
+              "order",
+              "speak"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "de",
+              "fr",
+              "it",
+              "en",
+              "uk"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "prompt": {
+            "title": "Prompt",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "language",
+          "prompt",
+          "german",
+          "answer",
+          "options",
+          "accepted"
+        ],
+        "title": "TrainerTask",
+        "type": "object"
+      },
+      "TrainerTurnRequest": {
+        "properties": {
+          "country": {
+            "default": "CH",
+            "enum": [
+              "CH",
+              "DE",
+              "AT"
+            ],
+            "title": "Country",
+            "type": "string"
+          },
+          "cv_summary": {
+            "default": "",
+            "maxLength": 1500,
+            "minLength": 0,
+            "title": "Cv Summary",
+            "type": "string"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/TrainerMessage"
+            },
+            "maxItems": 21,
+            "minItems": 2,
+            "title": "History",
+            "type": "array"
+          },
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrainerJob"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "language": {
+            "default": "uk",
+            "enum": [
+              "uk",
+              "en",
+              "de"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "A1",
+              "A2",
+              "B1",
+              "B2"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "scene": {
+            "enum": [
+              "doctor",
+              "landlord",
+              "office",
+              "work",
+              "shop",
+              "school",
+              "phone",
+              "interview"
+            ],
+            "title": "Scene",
+            "type": "string"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "spoken_language": {
+            "default": "de",
+            "enum": [
+              "de",
+              "fr",
+              "it",
+              "en",
+              "uk"
+            ],
+            "title": "Spoken Language",
+            "type": "string"
+          },
+          "uncertain": {
+            "items": {
+              "maxLength": 100,
+              "minLength": 0,
+              "type": "string"
+            },
+            "maxItems": 200,
+            "title": "Uncertain",
+            "type": "array"
+          }
+        },
+        "required": [
+          "session_id",
+          "scene",
+          "level",
+          "history"
+        ],
+        "title": "TrainerTurnRequest",
+        "type": "object"
+      },
+      "TrainerTurnResponse": {
+        "properties": {
+          "correction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrainerCorrection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "hints": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hints",
+            "type": "array"
+          },
+          "notice": {
+            "enum": [
+              "none",
+              "advice",
+              "emergency"
+            ],
+            "title": "Notice",
+            "type": "string"
+          },
+          "quota": {
+            "$ref": "#/components/schemas/TrainerQuota"
+          },
+          "reply": {
+            "title": "Reply",
+            "type": "string"
+          },
+          "reply_translation": {
+            "title": "Reply Translation",
+            "type": "string"
+          },
+          "tip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tip"
+          },
+          "turn": {
+            "title": "Turn",
+            "type": "integer"
+          },
+          "turns_total": {
+            "default": 10,
+            "title": "Turns Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reply",
+          "reply_translation",
+          "correction",
+          "tip",
+          "hints",
+          "notice",
+          "done",
+          "turn",
+          "quota"
+        ],
+        "title": "TrainerTurnResponse",
+        "type": "object"
+      },
+      "TrainerWord": {
+        "properties": {
+          "example": {
+            "title": "Example",
+            "type": "string"
+          },
+          "german": {
+            "title": "German",
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "de",
+              "fr",
+              "it",
+              "en",
+              "uk"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "meaning": {
+            "title": "Meaning",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "german",
+          "meaning",
+          "example"
+        ],
+        "title": "TrainerWord",
         "type": "object"
       },
       "TripCandidate": {
@@ -18496,6 +20536,66 @@
         ]
       }
     },
+    "/api/v1/admin/chat/messages/{message_id}/media/{variant}": {
+      "get": {
+        "description": "Only what was reported, not private chats. Also after a removal, while the bytes are kept.",
+        "operationId": "read_reported_media_api_v1_admin_chat_messages__message_id__media__variant__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "title": "Message Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "variant",
+            "required": true,
+            "schema": {
+              "enum": [
+                "thumb",
+                "full",
+                "audio"
+              ],
+              "title": "Variant",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "audio/mp4": {},
+              "image/jpeg": {}
+            },
+            "description": "The file"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Reported Media",
+        "tags": [
+          "admin",
+          "chat"
+        ]
+      }
+    },
     "/api/v1/admin/chat/reports": {
       "get": {
         "operationId": "admin_chat_reports_api_v1_admin_chat_reports_get",
@@ -18756,6 +20856,29 @@
               ],
               "title": "Status"
             }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -18879,6 +21002,111 @@
           }
         ],
         "summary": "Admin Approve Event",
+        "tags": [
+          "admin",
+          "events"
+        ]
+      }
+    },
+    "/api/v1/admin/events/{event_id}/promote": {
+      "delete": {
+        "operationId": "admin_stop_event_promotion_api_v1_admin_events__event_id__promote_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventListingDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Stop Event Promotion",
+        "tags": [
+          "admin",
+          "events"
+        ]
+      },
+      "patch": {
+        "description": "Feature an approved event for `days` days, stacking on a running promotion.",
+        "operationId": "admin_promote_event_api_v1_admin_events__event_id__promote_patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "event_id",
+            "required": true,
+            "schema": {
+              "title": "Event Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EventPromotionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventListingDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Promote Event",
         "tags": [
           "admin",
           "events"
@@ -19704,6 +21932,37 @@
         ]
       }
     },
+    "/api/v1/admin/jobs/notices": {
+      "get": {
+        "description": "Applications whose employer has not been reached by e-mail yet.",
+        "operationId": "open_employer_notices_api_v1_admin_jobs_notices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EmployerNoticeOut"
+                  },
+                  "title": "Response Open Employer Notices Api V1 Admin Jobs Notices Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Open Employer Notices",
+        "tags": [
+          "admin-jobs"
+        ]
+      }
+    },
     "/api/v1/admin/jobs/pending": {
       "get": {
         "operationId": "pending_jobs_api_v1_admin_jobs_pending_get",
@@ -19865,6 +22124,7 @@
     },
     "/api/v1/admin/jobs/sync": {
       "post": {
+        "description": "Not async on purpose: a sync takes minutes and must not stop the server loop.",
         "operationId": "sync_catalog_api_v1_admin_jobs_sync_post",
         "parameters": [
           {
@@ -20041,6 +22301,29 @@
                 }
               ],
               "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 500,
+              "maximum": 1000,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
             }
           }
         ],
@@ -22206,6 +24489,20 @@
     "/api/v1/ai/cv-improve": {
       "post": {
         "operationId": "cv_improve_api_v1_ai_cv_improve_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "country_code",
+            "required": false,
+            "schema": {
+              "default": "CH",
+              "maxLength": 2,
+              "minLength": 2,
+              "title": "Country Code",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -22252,6 +24549,20 @@
     "/api/v1/ai/cv-translate": {
       "post": {
         "operationId": "cv_translate_api_v1_ai_cv_translate_post",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "country_code",
+            "required": false,
+            "schema": {
+              "default": "CH",
+              "maxLength": 2,
+              "minLength": 2,
+              "title": "Country Code",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -22431,6 +24742,127 @@
         "summary": "Letter Explain",
         "tags": [
           "ai"
+        ]
+      }
+    },
+    "/api/v1/ai/trainer": {
+      "get": {
+        "operationId": "trainer_status_api_v1_ai_trainer_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainerStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Trainer Status",
+        "tags": [
+          "ai",
+          "trainer"
+        ]
+      }
+    },
+    "/api/v1/ai/trainer/summary": {
+      "post": {
+        "operationId": "trainer_summary_api_v1_ai_trainer_summary_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainerSummaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainerSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Trainer Summary",
+        "tags": [
+          "ai",
+          "trainer"
+        ]
+      }
+    },
+    "/api/v1/ai/trainer/turn": {
+      "post": {
+        "operationId": "trainer_turn_api_v1_ai_trainer_turn_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainerTurnRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainerTurnResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Trainer Turn",
+        "tags": [
+          "ai",
+          "trainer"
         ]
       }
     },
@@ -23705,6 +26137,111 @@
         ]
       }
     },
+    "/api/v1/business/bookings/{booking_id}/reschedule": {
+      "post": {
+        "description": "For the customer. The business is told and confirms the new time again.",
+        "operationId": "reschedule_my_booking_api_v1_business_bookings__booking_id__reschedule_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "booking_id",
+            "required": true,
+            "schema": {
+              "title": "Booking Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingReschedule"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerBookingResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reschedule My Booking",
+        "tags": [
+          "business"
+        ]
+      }
+    },
+    "/api/v1/business/boost/free": {
+      "post": {
+        "description": "Three days on top, once per business and Apple Account.",
+        "operationId": "claim_free_boost_api_v1_business_boost_free_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessFreeBoostClaim"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BusinessPlanResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Claim Free Boost",
+        "tags": [
+          "business"
+        ]
+      }
+    },
     "/api/v1/business/clients": {
       "get": {
         "operationId": "list_clients_api_v1_business_clients_get",
@@ -23831,6 +26368,87 @@
           }
         ],
         "summary": "Update Client",
+        "tags": [
+          "business"
+        ]
+      }
+    },
+    "/api/v1/business/closed-days": {
+      "get": {
+        "operationId": "list_closed_days_api_v1_business_closed_days_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "title": "Response List Closed Days Api V1 Business Closed Days Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Closed Days",
+        "tags": [
+          "business"
+        ]
+      },
+      "put": {
+        "description": "Closes or reopens the given days. Bookings already made on them stay: the owner decides about each.",
+        "operationId": "update_closed_days_api_v1_business_closed_days_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BusinessClosedDaysUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "format": "date",
+                    "type": "string"
+                  },
+                  "title": "Response Update Closed Days Api V1 Business Closed Days Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Closed Days",
         "tags": [
           "business"
         ]
@@ -24133,6 +26751,91 @@
           }
         ],
         "summary": "Create Document",
+        "tags": [
+          "business"
+        ]
+      }
+    },
+    "/api/v1/business/free-slots": {
+      "get": {
+        "description": "The nearest free times to offer a customer, a few per day, whether or not the page is published yet.",
+        "operationId": "next_free_slots_api_v1_business_free_slots_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "service_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 36,
+                  "minLength": 36,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Service Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 3,
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "per_day",
+            "required": false,
+            "schema": {
+              "default": 2,
+              "maximum": 6,
+              "minimum": 1,
+              "title": "Per Day",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PublicBookingSlot"
+                  },
+                  "title": "Response Next Free Slots Api V1 Business Free Slots Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Next Free Slots",
         "tags": [
           "business"
         ]
@@ -26678,6 +29381,157 @@
         ]
       }
     },
+    "/api/v1/chat/conversations/{conversation_id}/media": {
+      "delete": {
+        "description": "For an upload that was cancelled on the phone and may have arrived anyway. 404: not here (yet).",
+        "operationId": "cancel_media_api_v1_chat_conversations__conversation_id__media_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "client_message_id",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 8,
+              "pattern": "^[A-Za-z0-9-]+$",
+              "title": "Client Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cancel Media",
+        "tags": [
+          "chat"
+        ]
+      },
+      "post": {
+        "operationId": "send_media_api_v1_chat_conversations__conversation_id__media_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "caption": {
+                    "maxLength": 1000,
+                    "type": "string"
+                  },
+                  "client_message_id": {
+                    "maxLength": 64,
+                    "minLength": 8,
+                    "pattern": "^[A-Za-z0-9-]+$",
+                    "type": "string"
+                  },
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "photo",
+                      "voice"
+                    ],
+                    "type": "string"
+                  },
+                  "waveform": {
+                    "pattern": "^[0-9a-f]{48}$",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "client_message_id",
+                  "kind",
+                  "file"
+                ],
+                "title": "ChatMediaUploadForm",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessageResponse"
+                }
+              }
+            },
+            "description": "This message had already arrived"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatMessageResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Send Media",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
     "/api/v1/chat/conversations/{conversation_id}/messages": {
       "get": {
         "operationId": "list_messages_api_v1_chat_conversations__conversation_id__messages_get",
@@ -26918,6 +29772,139 @@
           }
         ],
         "summary": "Review Deal",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/messages/{message_id}/media": {
+      "delete": {
+        "operationId": "delete_media_api_v1_chat_messages__message_id__media_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Media",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/messages/{message_id}/media/{variant}": {
+      "get": {
+        "operationId": "read_media_api_v1_chat_messages__message_id__media__variant__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "title": "Message Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "variant",
+            "required": true,
+            "schema": {
+              "title": "Variant",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "audio/mp4": {},
+              "image/jpeg": {}
+            },
+            "description": "The file"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Read Media",
+        "tags": [
+          "chat"
+        ]
+      }
+    },
+    "/api/v1/chat/messages/{message_id}/played": {
+      "post": {
+        "operationId": "mark_played_api_v1_chat_messages__message_id__played_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mark Played",
         "tags": [
           "chat"
         ]
@@ -27859,6 +30846,25 @@
             }
           },
           {
+            "description": "Every word has to occur.",
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Every word has to occur.",
+              "title": "Search"
+            }
+          },
+          {
             "in": "query",
             "name": "page",
             "required": false,
@@ -27888,6 +30894,30 @@
             "schema": {
               "default": true,
               "title": "Upcoming Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Only events marked as free.",
+            "in": "query",
+            "name": "free_only",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only events marked as free.",
+              "title": "Free Only",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Put currently promoted upcoming events ahead of the regular order.",
+            "in": "query",
+            "name": "promoted_first",
+            "required": false,
+            "schema": {
+              "default": true,
+              "description": "Put currently promoted upcoming events ahead of the regular order.",
+              "title": "Promoted First",
               "type": "boolean"
             }
           }
@@ -30363,6 +33393,7 @@
         ]
       },
       "put": {
+        "description": "Only the fields that are in the body are written: a new status must not erase the letter.",
         "operationId": "upsert_application_api_v1_jobs_applications__job_id__put",
         "parameters": [
           {
@@ -30418,6 +33449,28 @@
         ]
       }
     },
+    "/api/v1/jobs/catalog": {
+      "get": {
+        "description": "Professions with their words, so that the app understands a search like the server does.",
+        "operationId": "job_catalog_api_v1_jobs_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobCatalogOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Job Catalog",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
     "/api/v1/jobs/employer/applications": {
       "get": {
         "operationId": "list_employer_applications_api_v1_jobs_employer_applications_get",
@@ -30449,6 +33502,52 @@
       }
     },
     "/api/v1/jobs/employer/applications/{application_id}": {
+      "get": {
+        "description": "Opening one application. The candidate sees that it was opened, so the list does not count.",
+        "operationId": "get_employer_application_api_v1_jobs_employer_applications__application_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmployerApplicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Employer Application",
+        "tags": [
+          "jobs"
+        ]
+      },
       "put": {
         "operationId": "update_employer_application_api_v1_jobs_employer_applications__application_id__put",
         "parameters": [
@@ -30500,6 +33599,49 @@
           }
         ],
         "summary": "Update Employer Application",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/employer/applications/{application_id}/resume": {
+      "get": {
+        "operationId": "get_employer_application_resume_api_v1_jobs_employer_applications__application_id__resume_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/pdf": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Employer Application Resume",
         "tags": [
           "jobs"
         ]
@@ -30925,6 +34067,24 @@
     "/api/v1/jobs/match": {
       "post": {
         "operationId": "match_api_v1_jobs_match_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "accept-language",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accept-Language"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -30970,6 +34130,7 @@
     },
     "/api/v1/jobs/search": {
       "get": {
+        "description": "Open to guests: the terms of the sources ask for a list that everybody can see.",
         "operationId": "search_api_v1_jobs_search_get",
         "parameters": [
           {
@@ -31104,10 +34265,145 @@
           },
           {
             "in": "query",
+            "name": "place",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Place"
+            }
+          },
+          {
+            "in": "query",
+            "name": "occupation",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 24,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Occupation"
+            }
+          },
+          {
+            "in": "query",
+            "name": "german_max",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(none|a1|a2|b1|b2|c1|c2)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "German Max"
+            }
+          },
+          {
+            "in": "query",
+            "name": "workload",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(full|part|mini)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Workload"
+            }
+          },
+          {
+            "in": "query",
+            "name": "apply_kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(in_app|email|form|website)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Apply Kind"
+            }
+          },
+          {
+            "in": "query",
+            "name": "posted_within",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 60,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Posted Within"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(relevance|newest)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sort"
+            }
+          },
+          {
+            "description": "2 or more: the app shows source labels to everybody",
+            "in": "query",
+            "name": "client",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "description": "2 or more: the app shows source labels to everybody",
+              "maximum": 99,
+              "minimum": 1,
+              "title": "Client",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
             "name": "page",
             "required": false,
             "schema": {
               "default": 1,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Page",
               "type": "integer"
@@ -31226,6 +34522,101 @@
           }
         ],
         "summary": "Get Job",
+        "tags": [
+          "jobs"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/apply": {
+      "post": {
+        "description": "Send the CV to an employer in Sweezy. The body is read here and not by the framework, so that\na huge upload is stopped at the limit and never kept.",
+        "operationId": "apply_inside_api_v1_jobs__job_id__apply_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "candidate_name": {
+                    "maxLength": 150,
+                    "minLength": 2,
+                    "type": "string"
+                  },
+                  "candidate_phone": {
+                    "maxLength": 40,
+                    "type": "string"
+                  },
+                  "consent": {
+                    "type": "boolean"
+                  },
+                  "consent_version": {
+                    "maxLength": 20,
+                    "type": "string"
+                  },
+                  "contact_email": {
+                    "format": "email",
+                    "maxLength": 254,
+                    "type": "string"
+                  },
+                  "cover_letter": {
+                    "maxLength": 6000,
+                    "type": "string"
+                  },
+                  "resume": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "resume",
+                  "candidate_name",
+                  "contact_email",
+                  "consent"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobApplicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Apply Inside",
         "tags": [
           "jobs"
         ]
@@ -31534,6 +34925,25 @@
                 }
               ],
               "title": "Listing Type"
+            }
+          },
+          {
+            "description": "Every word has to occur.",
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 80,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Every word has to occur.",
+              "title": "Search"
             }
           },
           {
@@ -32280,6 +35690,18 @@
       "get": {
         "operationId": "list_moments_api_v1_moments__get",
         "parameters": [
+          {
+            "in": "query",
+            "name": "country_code",
+            "required": false,
+            "schema": {
+              "default": "CH",
+              "maxLength": 2,
+              "minLength": 2,
+              "title": "Country Code",
+              "type": "string"
+            }
+          },
           {
             "in": "query",
             "name": "canton",

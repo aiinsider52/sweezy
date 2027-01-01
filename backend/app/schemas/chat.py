@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from .chat_media import AttachmentsResponse, ChatMediaResponse, LastMediaResponse
 
 
 class ConversationCreate(BaseModel):
@@ -37,6 +40,7 @@ class ChatMessageResponse(BaseModel):
     read_at: datetime | None = None
     edited_at: datetime | None = None
     deleted_at: datetime | None = None
+    media: ChatMediaResponse | None = None
 
 
 class ConversationResponse(BaseModel):
@@ -61,6 +65,8 @@ class ConversationResponse(BaseModel):
     muted: bool
     archived: bool
     created_at: datetime
+    attachments: AttachmentsResponse = Field(default_factory=AttachmentsResponse)
+    last_media: LastMediaResponse | None = None
 
 
 class ConversationPage(BaseModel):
@@ -83,7 +89,7 @@ class ReadReceiptCreate(BaseModel):
 
 
 class ChatReportCreate(BaseModel):
-    reason: Literal["fraud", "harassment", "spam", "unsafe", "other"]
+    reason: Literal["fraud", "harassment", "spam", "unsafe", "sexual", "other"]
     details: str | None = Field(default=None, max_length=500)
 
 
@@ -93,8 +99,18 @@ class ChatReviewCreate(BaseModel):
 
 
 class PushDeviceCreate(BaseModel):
-    token: str = Field(min_length=32, max_length=200, pattern=r"^[A-Fa-f0-9]+$")
+    token: str = Field(min_length=16, max_length=200, pattern=r"^[A-Za-z0-9_-]+$")
     environment: Literal["sandbox", "production"] = "production"
+    platform: Literal["ios", "android"] = "ios"
+
+    @model_validator(mode="after")
+    def check_apple_token(self) -> "PushDeviceCreate":
+        """Apple's tokens are hexadecimal and compared in lower case; Firebase installation IDs are case-sensitive."""
+        if self.platform == "ios":
+            if not re.fullmatch(r"[A-Fa-f0-9]{32,}", self.token):
+                raise ValueError("Apple push tokens are hexadecimal")
+            self.token = self.token.lower()
+        return self
 
 
 class PushDeviceResponse(BaseModel):

@@ -23,16 +23,16 @@ struct MomentDetailView: View {
             .padding(Theme.Spacing.md)
         }
         .background(Color.clear)
-        .navigationTitle(moment.title)
+        .navigationTitle(moment.localizedTitle)
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $navigateToTaxHub) {
-            TaxSeasonHubView()
+            TaxHelperView()
         }
         .navigationDestination(isPresented: $navigateToKKHelper) {
-            KKSwitchingHelperView()
+            HealthInsuranceView()
         }
         .navigationDestination(isPresented: $navigateToDeadlines) {
-            DeadlineTrackerView()
+            DeadlineEngineView()
         }
         .journeyScreen(.zurich, darkness: 0.68)
     }
@@ -46,13 +46,13 @@ struct MomentDetailView: View {
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundColor(JourneyVisual.accentText)
             }
-            Text(moment.title)
+            Text(moment.localizedTitle)
                 .font(.system(size: 28, weight: .bold, design: .default))
         }
     }
 
     private var description: some View {
-        Text(moment.descriptionMd)
+        Text(moment.localizedText)
             .font(.system(size: 16))
             .foregroundColor(Theme.Colors.textPrimary)
             .lineSpacing(4)

@@ -1,0 +1,780 @@
+{
+ "professions": [
+  {
+   "id": "care",
+   "words": [
+    "догляд",
+    "доглядальни",
+    "медсестр",
+    "медбрат",
+    "медичн",
+    "санітар",
+    "фельдшер",
+    "лікар",
+    "pflege",
+    "krankenpfleg",
+    "krankenschwester",
+    "arzt",
+    "ärzt",
+    "care",
+    "caregiver",
+    "nurse",
+    "doctor"
+   ],
+   "skills": [
+    {
+     "uk": "Догляд за літніми людьми",
+     "de": "Betreuung älterer Menschen",
+     "en": "Elderly care"
+    },
+    {
+     "uk": "Догляд за хворими",
+     "de": "Krankenpflege",
+     "en": "Patient care"
+    },
+    {
+     "uk": "Перша допомога",
+     "de": "Erste Hilfe",
+     "en": "First aid"
+    },
+    {
+     "uk": "Ведення документації догляду",
+     "de": "Pflegedokumentation",
+     "en": "Care records"
+    },
+    {
+     "uk": "Контроль прийому ліків",
+     "de": "Medikamentenkontrolle",
+     "en": "Medication monitoring"
+    },
+    {
+     "uk": "Гігієнічні стандарти",
+     "de": "Hygienestandards",
+     "en": "Hygiene standards"
+    },
+    {
+     "uk": "Емпатія",
+     "de": "Einfühlungsvermögen",
+     "en": "Empathy"
+    }
+   ]
+  },
+  {
+   "id": "kitchen",
+   "words": [
+    "кухар",
+    "шеф",
+    "пекар",
+    "кондитер",
+    "офіціант",
+    "бариста",
+    "бармен",
+    "ресторан",
+    "кухн",
+    "koch",
+    "köch",
+    "küche",
+    "bäcker",
+    "konditor",
+    "kellner",
+    "servicemit",
+    "barista",
+    "barkeeper",
+    "gastro",
+    "cook",
+    "chef",
+    "waiter",
+    "waitress",
+    "baker",
+    "bartender",
+    "kitchen"
+   ],
+   "skills": [
+    {
+     "uk": "Обслуговування гостей",
+     "de": "Gästebetreuung",
+     "en": "Guest service"
+    },
+    {
+     "uk": "Приготування страв",
+     "de": "Zubereitung von Speisen",
+     "en": "Food preparation"
+    },
+    {
+     "uk": "Гігієна харчування HACCP",
+     "de": "Lebensmittelhygiene (HACCP)",
+     "en": "Food hygiene (HACCP)"
+    },
+    {
+     "uk": "Робота з касою",
+     "de": "Kassenführung",
+     "en": "Cash handling"
+    },
+    {
+     "uk": "Приготування кави",
+     "de": "Kaffeezubereitung",
+     "en": "Coffee making"
+    },
+    {
+     "uk": "Робота в пікові години",
+     "de": "Arbeiten bei Hochbetrieb",
+     "en": "Working in peak hours"
+    },
+    {
+     "uk": "Контроль запасів",
+     "de": "Warenkontrolle",
+     "en": "Stock control"
+    }
+   ]
+  },
+  {
+   "id": "cleaning",
+   "words": [
+    "прибиран",
+    "прибиральни",
+    "клінінг",
+    "покоїв",
+    "хаускіп",
+    "reinig",
+    "raumpfleg",
+    "zimmermäd",
+    "housekeep",
+    "clean",
+    "maid"
+   ],
+   "skills": [
+    {
+     "uk": "Прибирання приміщень",
+     "de": "Unterhaltsreinigung",
+     "en": "Room cleaning"
+    },
+    {
+     "uk": "Прибирання номерів",
+     "de": "Zimmerreinigung",
+     "en": "Hotel room cleaning"
+    },
+    {
+     "uk": "Генеральне прибирання",
+     "de": "Grundreinigung",
+     "en": "Deep cleaning"
+    },
+    {
+     "uk": "Миття вікон",
+     "de": "Fensterreinigung",
+     "en": "Window cleaning"
+    },
+    {
+     "uk": "Робота з мийними засобами",
+     "de": "Umgang mit Reinigungsmitteln",
+     "en": "Handling cleaning products"
+    },
+    {
+     "uk": "Прання та прасування",
+     "de": "Waschen und Bügeln",
+     "en": "Laundry and ironing"
+    },
+    {
+     "uk": "Увага до деталей",
+     "de": "Sorgfältige Arbeitsweise",
+     "en": "Attention to detail"
+    }
+   ]
+  },
+  {
+   "id": "building",
+   "words": [
+    "будів",
+    "маляр",
+    "електрик",
+    "сантехн",
+    "зварюв",
+    "столяр",
+    "плиточн",
+    "муляр",
+    "монтажни",
+    "слюсар",
+    "механік",
+    "bau",
+    "maler",
+    "elektrik",
+    "sanitär",
+    "schweiss",
+    "schweiß",
+    "schreiner",
+    "tischler",
+    "maurer",
+    "monteur",
+    "mechanik",
+    "construct",
+    "builder",
+    "painter",
+    "electric",
+    "plumb",
+    "weld",
+    "carpent",
+    "mechanic"
+   ],
+   "skills": [
+    {
+     "uk": "Читання креслень",
+     "de": "Lesen von Bauplänen",
+     "en": "Reading drawings"
+    },
+    {
+     "uk": "Робота з електроінструментом",
+     "de": "Umgang mit Elektrowerkzeugen",
+     "en": "Power tools"
+    },
+    {
+     "uk": "Внутрішнє оздоблення",
+     "de": "Innenausbau",
+     "en": "Interior finishing"
+    },
+    {
+     "uk": "Фарбування та штукатурення",
+     "de": "Maler- und Gipserarbeiten",
+     "en": "Painting and plastering"
+    },
+    {
+     "uk": "Монтаж конструкцій",
+     "de": "Montagearbeiten",
+     "en": "Assembly work"
+    },
+    {
+     "uk": "Безпека праці",
+     "de": "Arbeitssicherheit",
+     "en": "Work safety"
+    },
+    {
+     "uk": "Фізична витривалість",
+     "de": "Körperliche Belastbarkeit",
+     "en": "Physical stamina"
+    }
+   ]
+  },
+  {
+   "id": "logistics",
+   "words": [
+    "склад",
+    "комірни",
+    "водій",
+    "водит",
+    "курєр",
+    "логіст",
+    "вантаж",
+    "пакуваль",
+    "lager",
+    "fahrer",
+    "kurier",
+    "logistik",
+    "chauffeur",
+    "kommission",
+    "driver",
+    "courier",
+    "warehouse",
+    "logistic",
+    "packer"
+   ],
+   "skills": [
+    {
+     "uk": "Комплектування замовлень",
+     "de": "Kommissionierung",
+     "en": "Order picking"
+    },
+    {
+     "uk": "Робота зі сканером",
+     "de": "Arbeiten mit Scannern",
+     "en": "Barcode scanners"
+    },
+    {
+     "uk": "Керування навантажувачем",
+     "de": "Staplerfahren",
+     "en": "Forklift driving"
+    },
+    {
+     "uk": "Пакування та відправлення",
+     "de": "Verpackung und Versand",
+     "en": "Packing and shipping"
+    },
+    {
+     "uk": "Інвентаризація",
+     "de": "Inventur",
+     "en": "Stocktaking"
+    },
+    {
+     "uk": "Планування маршрутів",
+     "de": "Tourenplanung",
+     "en": "Route planning"
+    },
+    {
+     "uk": "Водійське посвідчення B",
+     "de": "Führerschein Kategorie B",
+     "en": "Driving licence, category B"
+    }
+   ]
+  },
+  {
+   "id": "sales",
+   "words": [
+    "продав",
+    "продаж",
+    "касир",
+    "консультант",
+    "мерчанд",
+    "verkäuf",
+    "verkauf",
+    "kassier",
+    "detailhandel",
+    "einzelhandel",
+    "berater",
+    "sales",
+    "shop",
+    "cashier",
+    "retail"
+   ],
+   "skills": [
+    {
+     "uk": "Консультування клієнтів",
+     "de": "Kundenberatung",
+     "en": "Customer advice"
+    },
+    {
+     "uk": "Робота з касою",
+     "de": "Kassenführung",
+     "en": "Cash handling"
+    },
+    {
+     "uk": "Викладка товару",
+     "de": "Warenpräsentation",
+     "en": "Merchandising"
+    },
+    {
+     "uk": "Активні продажі",
+     "de": "Aktiver Verkauf",
+     "en": "Active selling"
+    },
+    {
+     "uk": "Робота зі скаргами",
+     "de": "Reklamationsbearbeitung",
+     "en": "Handling complaints"
+    },
+    {
+     "uk": "Ведення переговорів",
+     "de": "Verhandlungsführung",
+     "en": "Negotiation"
+    },
+    {
+     "uk": "Робота з CRM",
+     "de": "CRM-Systeme",
+     "en": "CRM systems"
+    }
+   ]
+  },
+  {
+   "id": "office",
+   "words": [
+    "адміністратор",
+    "асистент",
+    "секретар",
+    "бухгалтер",
+    "рекрутер",
+    "hr",
+    "економіст",
+    "фінанс",
+    "юрист",
+    "офіс",
+    "büro",
+    "sekretär",
+    "assisten",
+    "buchhalt",
+    "sachbearbeit",
+    "personal",
+    "finanz",
+    "jurist",
+    "office",
+    "accountant",
+    "secretar",
+    "recruiter",
+    "lawyer",
+    "finance"
+   ],
+   "skills": [
+    {
+     "uk": "Організація зустрічей",
+     "de": "Terminkoordination",
+     "en": "Scheduling"
+    },
+    {
+     "uk": "Ділове листування",
+     "de": "Geschäftskorrespondenz",
+     "en": "Business correspondence"
+    },
+    {
+     "uk": "Бухгалтерський облік",
+     "de": "Buchhaltung",
+     "en": "Bookkeeping"
+    },
+    {
+     "uk": "Microsoft Excel",
+     "de": "Microsoft Excel",
+     "en": "Microsoft Excel"
+    },
+    {
+     "uk": "Підготовка документів",
+     "de": "Dokumentenerstellung",
+     "en": "Document preparation"
+    },
+    {
+     "uk": "Звітність",
+     "de": "Berichtswesen",
+     "en": "Reporting"
+    },
+    {
+     "uk": "Захист даних",
+     "de": "Datenschutz",
+     "en": "Data protection"
+    }
+   ]
+  },
+  {
+   "id": "it",
+   "words": [
+    "розробни",
+    "програміст",
+    "тестувальни",
+    "девопс",
+    "аналітик",
+    "qa",
+    "it",
+    "іт",
+    "entwickl",
+    "programmier",
+    "informatik",
+    "software",
+    "developer",
+    "engineer",
+    "devops",
+    "tester",
+    "data",
+    "frontend",
+    "backend",
+    "fullstack",
+    "ios",
+    "android"
+   ],
+   "skills": [
+    {
+     "uk": "Git",
+     "de": "Git",
+     "en": "Git"
+    },
+    {
+     "uk": "SQL",
+     "de": "SQL",
+     "en": "SQL"
+    },
+    {
+     "uk": "Python",
+     "de": "Python",
+     "en": "Python"
+    },
+    {
+     "uk": "JavaScript",
+     "de": "JavaScript",
+     "en": "JavaScript"
+    },
+    {
+     "uk": "REST API",
+     "de": "REST APIs",
+     "en": "REST APIs"
+    },
+    {
+     "uk": "Автоматизоване тестування",
+     "de": "Testautomatisierung",
+     "en": "Test automation"
+    },
+    {
+     "uk": "Scrum",
+     "de": "Scrum",
+     "en": "Scrum"
+    }
+   ]
+  },
+  {
+   "id": "marketing",
+   "words": [
+    "маркет",
+    "smm",
+    "контент",
+    "копірайт",
+    "реклам",
+    "pr",
+    "marketing",
+    "content",
+    "werbung",
+    "social",
+    "copywriter",
+    "brand"
+   ],
+   "skills": [
+    {
+     "uk": "Соціальні мережі",
+     "de": "Social Media",
+     "en": "Social media"
+    },
+    {
+     "uk": "Створення контенту",
+     "de": "Content-Erstellung",
+     "en": "Content creation"
+    },
+    {
+     "uk": "Google Ads",
+     "de": "Google Ads",
+     "en": "Google Ads"
+    },
+    {
+     "uk": "Вебаналітика",
+     "de": "Webanalyse",
+     "en": "Web analytics"
+    },
+    {
+     "uk": "SEO",
+     "de": "SEO",
+     "en": "SEO"
+    },
+    {
+     "uk": "Email-маркетинг",
+     "de": "E-Mail-Marketing",
+     "en": "Email marketing"
+    },
+    {
+     "uk": "Планування кампаній",
+     "de": "Kampagnenplanung",
+     "en": "Campaign planning"
+    }
+   ]
+  },
+  {
+   "id": "design",
+   "words": [
+    "дизайн",
+    "ілюстратор",
+    "архітектор",
+    "фотограф",
+    "відеограф",
+    "монтажер",
+    "design",
+    "gestalt",
+    "grafik",
+    "illustrat",
+    "architekt",
+    "fotograf",
+    "ux",
+    "ui",
+    "photograph",
+    "architect",
+    "videograph"
+   ],
+   "skills": [
+    {
+     "uk": "Figma",
+     "de": "Figma",
+     "en": "Figma"
+    },
+    {
+     "uk": "Adobe Photoshop",
+     "de": "Adobe Photoshop",
+     "en": "Adobe Photoshop"
+    },
+    {
+     "uk": "Adobe Illustrator",
+     "de": "Adobe Illustrator",
+     "en": "Adobe Illustrator"
+    },
+    {
+     "uk": "Прототипування",
+     "de": "Prototyping",
+     "en": "Prototyping"
+    },
+    {
+     "uk": "Дослідження користувачів",
+     "de": "Nutzerforschung",
+     "en": "User research"
+    },
+    {
+     "uk": "Типографіка",
+     "de": "Typografie",
+     "en": "Typography"
+    },
+    {
+     "uk": "Фірмовий стиль",
+     "de": "Corporate Design",
+     "en": "Brand identity"
+    }
+   ]
+  },
+  {
+   "id": "teaching",
+   "words": [
+    "вчител",
+    "викладач",
+    "вихователь",
+    "няня",
+    "педагог",
+    "репетитор",
+    "психолог",
+    "тренер",
+    "lehr",
+    "erzieh",
+    "betreuer",
+    "nanny",
+    "pädagog",
+    "psycholog",
+    "trainer",
+    "teacher",
+    "tutor",
+    "coach",
+    "childcare"
+   ],
+   "skills": [
+    {
+     "uk": "Планування занять",
+     "de": "Unterrichtsplanung",
+     "en": "Lesson planning"
+    },
+    {
+     "uk": "Робота з дітьми",
+     "de": "Arbeit mit Kindern",
+     "en": "Working with children"
+    },
+    {
+     "uk": "Індивідуальний підхід",
+     "de": "Individuelle Förderung",
+     "en": "Individual support"
+    },
+    {
+     "uk": "Спілкування з батьками",
+     "de": "Elternarbeit",
+     "en": "Working with parents"
+    },
+    {
+     "uk": "Організація дозвілля",
+     "de": "Freizeitgestaltung",
+     "en": "Leisure activities"
+    },
+    {
+     "uk": "Онлайн-навчання",
+     "de": "Online-Unterricht",
+     "en": "Online teaching"
+    },
+    {
+     "uk": "Терплячість",
+     "de": "Geduld",
+     "en": "Patience"
+    }
+   ]
+  },
+  {
+   "id": "beauty",
+   "words": [
+    "манікюр",
+    "педикюр",
+    "перукар",
+    "косметолог",
+    "візажист",
+    "масаж",
+    "барбер",
+    "бров",
+    "nail",
+    "friseur",
+    "coiffeu",
+    "kosmetik",
+    "visagist",
+    "massage",
+    "hairdress",
+    "barber",
+    "beaut",
+    "makeup"
+   ],
+   "skills": [
+    {
+     "uk": "Манікюр і педикюр",
+     "de": "Maniküre und Pediküre",
+     "en": "Manicure and pedicure"
+    },
+    {
+     "uk": "Стрижка та укладання",
+     "de": "Haarschnitt und Styling",
+     "en": "Cutting and styling"
+    },
+    {
+     "uk": "Фарбування волосся",
+     "de": "Haare färben",
+     "en": "Hair colouring"
+    },
+    {
+     "uk": "Догляд за обличчям",
+     "de": "Gesichtspflege",
+     "en": "Facial care"
+    },
+    {
+     "uk": "Консультування клієнтів",
+     "de": "Kundenberatung",
+     "en": "Customer advice"
+    },
+    {
+     "uk": "Стерилізація інструментів",
+     "de": "Sterilisation der Instrumente",
+     "en": "Sterilising tools"
+    },
+    {
+     "uk": "Ведення запису клієнтів",
+     "de": "Terminverwaltung",
+     "en": "Managing bookings"
+    }
+   ]
+  }
+ ],
+ "common": [
+  {
+   "uk": "Робота в команді",
+   "de": "Teamfähigkeit",
+   "en": "Teamwork"
+  },
+  {
+   "uk": "Надійність",
+   "de": "Zuverlässigkeit",
+   "en": "Reliability"
+  },
+  {
+   "uk": "Організованість",
+   "de": "Organisationstalent",
+   "en": "Organisation"
+  },
+  {
+   "uk": "Спілкування з клієнтами",
+   "de": "Kundenkontakt",
+   "en": "Customer contact"
+  },
+  {
+   "uk": "Microsoft Office",
+   "de": "Microsoft Office",
+   "en": "Microsoft Office"
+  },
+  {
+   "uk": "Швидке навчання",
+   "de": "Schnelle Auffassungsgabe",
+   "en": "Quick learner"
+  },
+  {
+   "uk": "Стресостійкість",
+   "de": "Belastbarkeit",
+   "en": "Working under pressure"
+  },
+  {
+   "uk": "Гнучкий графік",
+   "de": "Zeitliche Flexibilität",
+   "en": "Flexible hours"
+  }
+ ]
+}

@@ -36,6 +36,18 @@ struct Place: Codable, Identifiable, Hashable {
     let source: String? // URL or authority reference
     /// Who the place is mainly for; "ukrainian" marks embassy, parishes and community hubs.
     let audience: String?
+    /// Days off the place announced itself; the usual weekly hours do not apply then.
+    var closedPeriods: [ClosedPeriod]? = nil
+    /// Paid promotion of a business page. Always shown with the "Ad" label.
+    var isSponsored: Bool = false
+    /// The owner's own picture, for business pages.
+    var photoURL: String? = nil
+
+    struct ClosedPeriod: Codable, Hashable {
+        /// First and last closed day, "2026-12-24".
+        let from: String
+        let to: String
+    }
 
     var isForUkrainians: Bool { audience == "ukrainian" }
 
@@ -94,7 +106,8 @@ struct Place: Codable, Identifiable, Hashable {
         case id, name, type, category, description, descriptions, address, coordinate, canton,
              countryCode, subdivisionCode,
              phoneNumber, email, website, openingHours, languages, services,
-             isAccessible, rating, reviewCount, lastUpdated, verifiedAt, source, audience
+             isAccessible, rating, reviewCount, lastUpdated, verifiedAt, source, audience,
+             closedPeriods, isSponsored, photoURL
     }
     
     init(from decoder: Decoder) throws {
@@ -130,6 +143,9 @@ struct Place: Codable, Identifiable, Hashable {
         self.verifiedAt = try? c.decode(Date.self, forKey: .verifiedAt)
         self.source = try? c.decode(String.self, forKey: .source)
         self.audience = try? c.decode(String.self, forKey: .audience)
+        self.closedPeriods = try? c.decode([ClosedPeriod].self, forKey: .closedPeriods)
+        self.isSponsored = (try? c.decode(Bool.self, forKey: .isSponsored)) ?? false
+        self.photoURL = try? c.decode(String.self, forKey: .photoURL)
     }
     
     /// Calculate distance from user location
@@ -141,33 +157,9 @@ struct Place: Codable, Identifiable, Hashable {
         return userLocation.distance(from: placeLocation)
     }
     
-    /// Check if place is currently open
+    /// Open right now; a public holiday or unknown hours count as "not known to be open".
     func isOpen(at date: Date = Date()) -> Bool {
-        let calendar = Calendar.current
-        let weekday = calendar.component(.weekday, from: date)
-        let hour = calendar.component(.hour, from: date)
-        let minute = calendar.component(.minute, from: date)
-        let currentMinutes = hour * 60 + minute
-        
-        for hours in openingHours {
-            if hours.weekday == weekday {
-                if hours.isClosed {
-                    return false
-                }
-                let openMinutes = hours.openTime.hour * 60 + hours.openTime.minute
-                let closeMinutes = hours.closeTime.hour * 60 + hours.closeTime.minute
-                
-                if closeMinutes > openMinutes {
-                    // Same day
-                    return currentMinutes >= openMinutes && currentMinutes <= closeMinutes
-                } else {
-                    // Crosses midnight
-                    return currentMinutes >= openMinutes || currentMinutes <= closeMinutes
-                }
-            }
-        }
-        
-        return false // No opening hours defined for this day
+        openState(at: date, holiday: holidayName(on:)).isOpen
     }
     
     /// Get formatted address string
@@ -371,6 +363,12 @@ enum PlaceCategory: String, CaseIterable, Codable, Hashable {
     case youthCenter = "youth_center"
     case restaurant = "restaurant"                  // Ukrainian kitchen, a taste of home
     case groceryStore = "grocery_store"             // shops that stock Ukrainian products
+    case foodShop = "food_shop"                     // Eastern European groceries, not a Ukrainian shop
+    case cafe = "cafe"
+
+    // Free time
+    case museum = "museum"
+    case nature = "nature"                          // parks, animal parks, botanical gardens
     
     var localizedName: String {
         switch self {
@@ -417,6 +415,10 @@ enum PlaceCategory: String, CaseIterable, Codable, Hashable {
         case .youthCenter: return "place.category.youth_center".localized
         case .restaurant: return "place.category.restaurant".localized
         case .groceryStore: return "place.category.grocery_store".localized
+        case .foodShop: return "place.category.food_shop".localized
+        case .cafe: return "place.category.cafe".localized
+        case .museum: return "place.category.museum".localized
+        case .nature: return "place.category.nature".localized
         }
     }
 }

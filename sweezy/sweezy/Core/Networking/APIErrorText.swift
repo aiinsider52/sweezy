@@ -17,7 +17,7 @@ enum APIErrorText {
     }
 
     static func message(status: Int, data: Data?) -> String {
-        if let code = code(from: data) {
+        if let code = code(from: data), Sales.isOpen || !["plus_required", "business_plan_required"].contains(code.lowercased()) {
             let key = "api.error.code.\(code.lowercased())"
             let text = key.localized
             if text != key { return text }
@@ -30,7 +30,7 @@ enum APIErrorText {
         switch status {
         case 400, 422: key = "api.error.invalid"
         case 401: key = "api.error.unauthorized"
-        case 402: key = "api.error.payment_required"
+        case 402: key = Sales.isOpen ? "api.error.payment_required" : "api.error.limit"
         case 403: key = "api.error.forbidden"
         case 404: key = "api.error.not_found"
         case 409: key = "api.error.conflict"

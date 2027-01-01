@@ -1,12 +1,24 @@
 from __future__ import annotations
 
+from datetime import date
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
-from ..models.business import BusinessClubMember, BusinessOffer, BusinessProfile, BusinessReview, BusinessService
+from ..models.business import (
+    BusinessAvailabilityRule,
+    BusinessClosedDay,
+    BusinessClubMember,
+    BusinessOffer,
+    BusinessProfile,
+    BusinessReview,
+    BusinessService,
+)
 from ..schemas.business import (
     BusinessImpressum,
     BusinessOfferResponse,
+    BusinessOpeningHours,
     BusinessReviewResponse,
     BusinessServiceResponse,
     BusinessSummary,
@@ -34,7 +46,13 @@ def top_offer_labels(db: Session, business_user_ids: list[str]) -> dict[str, str
     return labels
 
 
-def summarize(profile: BusinessProfile, *, top_offer_label: str | None = None) -> BusinessSummary:
+def summarize(
+    profile: BusinessProfile,
+    *,
+    top_offer_label: str | None = None,
+    opening_hours: list[BusinessOpeningHours] | None = None,
+    closed_days: list[date] | None = None,
+) -> BusinessSummary:
     return BusinessSummary(
         user_id=profile.user_id,
         kind=profile.kind,
@@ -55,35 +73,77 @@ def summarize(profile: BusinessProfile, *, top_offer_label: str | None = None) -
         plan=effective_plan(profile),
         is_sponsored=is_boosted(profile),
         top_offer_label=top_offer_label,
+        opening_hours=opening_hours,
+        closed_days=closed_days,
     )
+
+
+def _local_today(profile: BusinessProfile) -> date:
+    try:
+        zone = ZoneInfo(profile.timezone)
+    except (ZoneInfoNotFoundError, ValueError, OSError):
+        # The owner types it freely, and one bad name must not take the whole directory down.
+        zone = ZoneInfo("Europe/Zurich")
+    return now_utc().astimezone(zone).date()
+
+
+def summarize_all(db: Session, profiles: list[BusinessProfile]) -> list[BusinessSummary]:
+    """Cards for the directory and the map, with offer, weekly hours and coming days off."""
+    if not profiles:
+        return []
+    today = {profile.user_id: _local_today(profile) for profile in profiles}
+    ids = list(today)
+    hours: dict[str, list[BusinessOpeningHours]] = {user_id: [] for user_id in ids}
+    for rule in db.execute(
+        select(BusinessAvailabilityRule)
+        .where(BusinessAvailabilityRule.business_user_id.in_(ids), BusinessAvailabilityRule.is_active.is_(True))
+        .order_by(BusinessAvailabilityRule.weekday, BusinessAvailabilityRule.start_time)
+    ).scalars():
+        hours[rule.business_user_id].append(BusinessOpeningHours.model_validate(rule))
+    closed: dict[str, list[date]] = {user_id: [] for user_id in ids}
+    for row in db.execute(
+        select(BusinessClosedDay)
+        .where(BusinessClosedDay.business_user_id.in_(ids), BusinessClosedDay.day >= min(today.values()))
+        .order_by(BusinessClosedDay.day)
+    ).scalars():
+        if row.day >= today[row.business_user_id]:
+            closed[row.business_user_id].append(row.day)
+    labels = top_offer_labels(db, ids)
+    return [
+        summarize(
+            profile,
+            top_offer_label=labels.get(profile.user_id),
+            opening_hours=hours[profile.user_id],
+            closed_days=closed[profile.user_id],
+        )
+        for profile in profiles
+    ]
 
 
 def club_links(db: Session, profile: BusinessProfile) -> tuple[list[BusinessSummary], list[BusinessSummary]]:
     """Returns (clubs this business belongs to, approved members when the profile is a club)."""
-    clubs: list[BusinessSummary] = []
-    memberships = db.execute(
-        select(BusinessClubMember).where(
+    clubs = db.scalars(
+        select(BusinessProfile)
+        .join(BusinessClubMember, BusinessClubMember.club_user_id == BusinessProfile.user_id)
+        .where(
             BusinessClubMember.member_user_id == profile.user_id,
             BusinessClubMember.status == "approved",
+            BusinessProfile.status == "approved",
         )
-    ).scalars().all()
-    for membership in memberships:
-        club = db.get(BusinessProfile, membership.club_user_id)
-        if club and club.status == "approved":
-            clubs.append(summarize(club))
-    members: list[BusinessSummary] = []
-    if profile.kind == "club":
-        rows = db.execute(
-            select(BusinessClubMember).where(
-                BusinessClubMember.club_user_id == profile.user_id,
-                BusinessClubMember.status == "approved",
-            ).order_by(BusinessClubMember.created_at.asc())
-        ).scalars().all()
-        for row in rows:
-            member = db.get(BusinessProfile, row.member_user_id)
-            if member and member.status == "approved":
-                members.append(summarize(member))
-    return clubs, members
+        .order_by(BusinessClubMember.created_at)
+    ).all()
+    members = db.scalars(
+        select(BusinessProfile)
+        .join(BusinessClubMember, BusinessClubMember.member_user_id == BusinessProfile.user_id)
+        .where(
+            BusinessClubMember.club_user_id == profile.user_id,
+            BusinessClubMember.status == "approved",
+            BusinessProfile.status == "approved",
+        )
+        .order_by(BusinessClubMember.created_at)
+        .limit(500)
+    ).all() if profile.kind == "club" else []
+    return [summarize(club) for club in clubs], [summarize(member) for member in members]
 
 
 def public_profile_response(db: Session, profile: BusinessProfile) -> PublicBusinessProfileResponse:

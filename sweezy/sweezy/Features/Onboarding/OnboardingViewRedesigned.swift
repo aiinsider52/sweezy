@@ -336,7 +336,13 @@ struct OnboardingViewRedesigned: View {
             profile.residenceStatusCode = selectedResidenceStatusCode
             profile.canton = selectedCanton
             profile.permitType = selectedPermitType
-            profile.arrivalDate = resolvedArrivalDate
+            // The question is about the month only; a day chosen in the profile stays.
+            if let arrival = resolvedArrivalDate, let known = profile.arrivalDate,
+               Calendar.current.isDate(known, equalTo: arrival, toGranularity: .month) {
+                profile.arrivalDate = known
+            } else {
+                profile.arrivalDate = resolvedArrivalDate
+            }
         }
         
         if !skippedFamilyStep {
@@ -1154,7 +1160,7 @@ private struct OnboardingV2PageView: View {
             return [
                 ("checkmark.circle.fill", "onboarding.page1.feature1".localized),
                 ("building.columns.fill", "onboarding.page1.feature2".localized),
-                ("person.2.fill", "onboarding.page1.feature3".localized)
+                ("bag.fill", "onboarding.page1.feature3".localized)
             ]
         }
         return [

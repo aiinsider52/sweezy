@@ -12,8 +12,8 @@ struct BusinessAvatar: View {
             RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
                 .fill(category.swatch.fill)
             if let url = logoURL.flatMap(APIClient.resolveMediaURL) {
-                CachedAsyncImage(url: url) { monogram }
-                    .clipShape(RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+                CachedAsyncImage(url: url, size: .thumbnail) { monogram }
+                    .cropped(to: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
             } else {
                 monogram
             }

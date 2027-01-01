@@ -89,7 +89,7 @@ enum LevelStatus: Codable {
 }
 
 // MARK: - User Progress
-struct RoadmapProgress: Codable {
+struct RoadmapProgress: Codable, Equatable {
     var currentLevel: Int
     var levelProgress: [Int: Double] // levelId: progress 0.0-1.0
     var completedLevels: Set<Int>
@@ -108,26 +108,54 @@ struct RoadmapProgress: Codable {
         )
     }
     
+    /// Share of a level that opens the next one.
+    static let opensNext = 0.8
+
+    func isFinished(_ levelId: Int) -> Bool {
+        completedLevels.contains(levelId) || skippedLevels.contains(levelId)
+    }
+
     func status(for levelId: Int, isPremium: Bool) -> LevelStatus {
-        if completedLevels.contains(levelId) || skippedLevels.contains(levelId) {
-            return .completed
-        }
-        if levelId == currentLevel {
-            return .inProgress
-        }
-        if levelId < currentLevel {
-            return .completed
-        }
-        // Check if previous level is 80% complete or premium can skip
-        let previousProgress = levelProgress[levelId - 1] ?? 0
-        if previousProgress >= 0.8 || (isPremium && levelId <= currentLevel + 2) {
-            return .available
-        }
+        if isFinished(levelId) { return .completed }
+        if levelId == currentLevel { return .inProgress }
+        // A level that was open once stays open, also when something before it was taken back.
+        if levelId < currentLevel || unlockedAt[levelId] != nil { return .available }
+        if progress(for: levelId - 1) >= Self.opensNext || (isPremium && levelId <= currentLevel + 2) { return .available }
         return .locked
     }
     
     func progress(for levelId: Int) -> Double {
-        levelProgress[levelId] ?? 0.0
+        isFinished(levelId) ? 1 : (levelProgress[levelId] ?? 0)
+    }
+
+    mutating func open(_ levelId: Int, of count: Int) {
+        guard levelId <= count else { return }
+        if unlockedAt[levelId] == nil { unlockedAt[levelId] = Date() }
+        currentLevel = max(currentLevel, levelId)
+    }
+
+    /// Takes the share of tasks done. A finished level keeps its place: it may have been set by the first
+    /// questions of the app, with no single tick inside.
+    mutating func record(_ share: Double, for levelId: Int, of count: Int) {
+        guard !isFinished(levelId) else { return }
+        // Version 2.5 could reach this share by reading guides alone. What it opened stays open.
+        if progress(for: levelId) >= Self.opensNext, unlockedAt[levelId + 1] == nil, levelId < count { unlockedAt[levelId + 1] = Date() }
+        levelProgress[levelId] = min(1, max(0, share))
+        if share >= 1 {
+            completedLevels.insert(levelId)
+            completedAt[levelId] = Date()
+        }
+        if share >= Self.opensNext { open(levelId + 1, of: count) }
+    }
+
+    /// A tick taken back. A level that was finished by its last tick is open again.
+    mutating func takeBack(_ share: Double, for levelId: Int, wasDone: Bool) {
+        if wasDone { completedLevels.remove(levelId); completedAt[levelId] = nil }
+        guard !isFinished(levelId) else { return }
+        levelProgress[levelId] = min(1, max(0, share))
+        if share < Self.opensNext, currentLevel == levelId + 1, !isFinished(currentLevel), progress(for: currentLevel) == 0 {
+            currentLevel = levelId
+        }
     }
 }
 

@@ -271,7 +271,7 @@ struct ProfessionalNetworkView: View {
 
     private var networkContent: some View {
         ZStack {
-            JourneyAmbientBackground()
+            JourneyPageBackground(garland: false)
             ScrollView(showsIndicators: false) {
                 LazyVStack(spacing: 0) {
                     if section == .discover {
@@ -1215,7 +1215,13 @@ struct ProfessionalNetworkView: View {
                             .clipShape(Circle())
                             .overlay(Circle().stroke(JourneyVisual.softBorder))
                     }
+                    // Gives way first when large text needs the room.
+                    FestiveCityPicture(name: CityArtwork.name("people"))
+                        .frame(maxHeight: 280)
+                        .cropped(to: RoundedRectangle(cornerRadius: 24, style: .continuous))
+                        .accessibilityHidden(true)
                     Spacer(minLength: 12)
+                        .layoutPriority(-1)
                     Text("SWISS NETWORK")
                         .font(.caption.bold())
                         .tracking(2)
@@ -1299,21 +1305,7 @@ private struct NetworkSpotlightPhoto: View {
                     .scaledToFill()
             } else if let raw = profile.avatarURL,
                       let url = APIClient.resolveMediaURL(raw) {
-                AsyncImage(url: url) { phase in
-                    switch phase {
-                    case .success(let image):
-                        image.resizable().scaledToFill()
-                    case .failure:
-                        fallback
-                    case .empty:
-                        ZStack {
-                            fallback
-                            ProgressView().tint(JourneyVisual.lime)
-                        }
-                    @unknown default:
-                        fallback
-                    }
-                }
+                CachedAsyncImage(url: url) { fallback }
             } else {
                 fallback
             }
@@ -1404,11 +1396,11 @@ private struct NetworkAvatar: View {
     var body: some View {
         Group {
             if let raw = profile.avatarURL, let url = URL(string: raw) {
-                AsyncImage(url: url) { image in image.resizable().scaledToFill() } placeholder: { fallback }
+                CachedAsyncImage(url: url, size: .thumbnail) { fallback }
             } else { fallback }
         }
         .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.32, style: .continuous))
+        .cropped(to: RoundedRectangle(cornerRadius: size * 0.32, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: size * 0.32).stroke(JourneyVisual.lime.opacity(0.45)))
     }
 

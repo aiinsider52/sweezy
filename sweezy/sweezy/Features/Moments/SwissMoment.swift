@@ -170,3 +170,17 @@ enum AnyCodableValue: Codable, Hashable {
         return nil
     }
 }
+
+extension SwissMoment {
+    /// The server writes these in English only: known dates are shown in the language of the app.
+    var localizedTitle: String { translation("title") ?? title }
+
+    /// Without Markdown signs, because the text is shown as it is.
+    var localizedText: String { translation("text") ?? descriptionMd.replacingOccurrences(of: "**", with: "") }
+
+    private func translation(_ part: String) -> String? {
+        let name = "moment.\(key).\(part)"
+        let text = name.localized
+        return text == name ? nil : text
+    }
+}

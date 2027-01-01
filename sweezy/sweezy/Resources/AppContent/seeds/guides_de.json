@@ -364,44 +364,6 @@
     "verifiedAt": "2026-07-15T00:00:00Z"
   },
   {
-    "id": "22222222-2222-2222-2222-222222222001",
-    "title": "Status S: Erhalt und Verlängerung",
-    "subtitle": "Ausweis S und seine Gültigkeit",
-    "language": "de",
-    "bodyMarkdown": "# Status S\n\nDer vorübergehende Schutzstatus erlaubt Ihnen, in der Schweiz zu leben und zu arbeiten. Der Ausweis S wird von den kantonalen Behörden ausgestellt.\n\n## Verlängerung\nDie Gültigkeitsdauer wird automatisch durch Bundesentscheid verlängert. Prüfen Sie Kantonsnachrichten und Briefe vom Migrationsamt.",
-    "tags": [
-      "documents",
-      "permit",
-      "status-s",
-      "lang:de"
-    ],
-    "category": "documents",
-    "cantonCodes": [],
-    "links": [
-      {
-        "id": "2222-1",
-        "title": "SEM (Staatssekretariat für Migration)",
-        "url": "https://www.sem.admin.ch/",
-        "type": "website"
-      },
-      {
-        "id": "official-source-22222222-2222-2222-2222-",
-        "title": "ch.ch — Foreign nationals in Switzerland",
-        "url": "https://www.ch.ch/en/foreign-nationals-in-switzerland/",
-        "type": "website",
-        "description": "Official Swiss source used to verify this material"
-      }
-    ],
-    "priority": 9,
-    "isNew": false,
-    "estimatedReadingTime": 5,
-    "lastUpdated": "2023-10-14T10:00:00Z",
-    "createdAt": "2023-10-14T10:00:00Z",
-    "source": "https://www.ch.ch/en/foreign-nationals-in-switzerland/",
-    "sourceTitle": "ch.ch — Foreign nationals in Switzerland",
-    "verifiedAt": "2026-07-15T00:00:00Z"
-  },
-  {
     "id": "33333333-3333-3333-3333-333333333001",
     "title": "Grundversicherung (Krankenversicherung)",
     "subtitle": "Was sie deckt und wie man wählt",

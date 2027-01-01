@@ -4,9 +4,7 @@ import hashlib
 import io
 import json
 import re
-import time
 from datetime import date, datetime
-from urllib.parse import urlparse, urljoin
 
 from fastapi import APIRouter, HTTPException, Query, status
 from fastapi.responses import StreamingResponse
@@ -19,7 +17,6 @@ from ..models.audit_log import AuditLog
 from ..models.news import News
 from ..schemas import GuideCreate, TemplateCreate, ChecklistCreate
 from ..core.config import get_settings
-from ..routers.media import UPLOAD_DIR
 from ..models.rss_feed import RSSFeed
 from ..models.brave_news_query import BraveNewsQuery
 from ..services.rss_importer import RSSImporter
@@ -33,8 +30,6 @@ from ..services.audit import log_audit
 from ..models.moderation import ModerationAction, ModerationCase
 from ..services.moderation import notify_user, utcnow
 from datetime import timedelta, timezone
-import feedparser
-import httpx
 
 
 router = APIRouter()
@@ -121,7 +116,7 @@ def approve_profile(kind: str, user_id: str, payload: ProfileModerationDecision,
         case.resolved_at = utcnow()
         case.assigned_to = admin.get("sub")
         db.add(ModerationAction(case_id=case.id, subject_user_id=user_id, moderator_id=admin.get("sub"), action="approve", comment=payload.reason or "Profile approved"))
-        notify_user(db, user_id=user_id, case_id=case.id, kind="profile_approved", title="Profile approved", body="Your profile is now visible in Sweezy.", event_key=f"moderation:profile:approved:{case.id}:{profile.updated_at}")
+        notify_user(db, user_id=user_id, case_id=case.id, kind="profile_approved", event_key=f"moderation:profile:approved:{case.id}:{profile.updated_at}")
     db.add(profile)
     db.commit()
     db.refresh(profile)
@@ -146,7 +141,7 @@ def reject_profile(kind: str, user_id: str, payload: ProfileModerationDecision, 
         case.resolved_at = utcnow()
         case.assigned_to = admin.get("sub")
         db.add(ModerationAction(case_id=case.id, subject_user_id=user_id, moderator_id=admin.get("sub"), action="reject", comment=reason))
-        notify_user(db, user_id=user_id, case_id=case.id, kind="profile_rejected", title="Profile needs changes", body=reason, event_key=f"moderation:profile:rejected:{case.id}:{profile.updated_at}")
+        notify_user(db, user_id=user_id, case_id=case.id, kind="profile_rejected", body=reason, event_key=f"moderation:profile:rejected:{case.id}:{profile.updated_at}")
     db.add(profile)
     db.commit()
     db.refresh(profile)
@@ -502,6 +497,7 @@ def import_guides(payload: Dict[str, Any], db: DBSession, _: CurrentAdmin) -> Di
                 description = data.description
                 content = data.content
                 category = data.category
+                language = data.language
                 image_url = getattr(data, "image_url", None)
                 is_published = data.is_published
                 version = data.version
@@ -518,6 +514,7 @@ def import_guides(payload: Dict[str, Any], db: DBSession, _: CurrentAdmin) -> Di
                 description = raw.get("subtitle") or raw.get("description")
                 content = raw.get("bodyMarkdown") or raw.get("content")
                 category = (raw.get("category") or "documents")
+                language = str(raw.get("language") or "uk")
                 image_url = raw.get("heroImage") or raw.get("image_url")
                 is_published = bool(raw.get("is_published", True))
                 version = int(raw.get("version", 1))
@@ -528,6 +525,7 @@ def import_guides(payload: Dict[str, Any], db: DBSession, _: CurrentAdmin) -> Di
                 description=description,
                 content=content,
                 category=category,
+                language=language,
                 image_url=image_url,
                 is_published=is_published,
                 version=version,
@@ -835,162 +833,6 @@ def import_news_rss(payload: Dict[str, Any], db: DBSession, _: CurrentAdmin) -> 
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    # Fetch feed with proper headers (some hosts block default user agents)
-    client = httpx.Client(timeout=10, follow_redirects=True, headers={
-        "User-Agent": "SweezyRSS/1.0 (+https://sweezy-api.onrender.com)"
-    })
-    try:
-        resp = client.get(feed_url)
-        text = resp.text if resp.status_code < 400 else ""
-    except Exception:
-        text = ""
-    parsed = feedparser.parse(text or feed_url)
-    # If no entries, try to discover <link rel="alternate" type="application/rss+xml|atom+xml">
-    if not getattr(parsed, "entries", None):
-        try:
-            html = text or ""
-            if not html:
-                html = client.get(feed_url).text
-            import re as _re
-            m = _re.search(r'<link[^>]+type="application/(?:rss|atom)\+xml"[^>]+href="([^"]+)"', html, flags=_re.I)
-            if m:
-                feed_href = m.group(1)
-                feed_abs = urljoin(feed_url, feed_href)
-                text2 = client.get(feed_abs).text
-                parsed = feedparser.parse(text2)
-        except Exception:
-            pass
-    created = updated = skipped = 0
-    src = parsed.feed.get("title") or (urlparse(feed_url).hostname or "RSS")
-
-    # If still no entries — treat the URL as single article page and import via OpenGraph
-    if not getattr(parsed, "entries", None):
-        try:
-            html = text or client.get(feed_url).text
-            import re as _re
-            def meta(prop=None, name=None):
-                if prop:
-                    m = _re.search(rf'<meta[^>]+property=["\']{_re.escape(prop)}["\'][^>]*content=["\']([^"\']+)["\']', html, flags=_re.I)
-                    if m:
-                        return m.group(1)
-                if name:
-                    m = _re.search(rf'<meta[^>]+name=["\']{_re.escape(name)}["\'][^>]*content=["\']([^"\']+)["\']', html, flags=_re.I)
-                    if m:
-                        return m.group(1)
-                return None
-            title = meta(prop="og:title") or meta(name="title")
-            if not title:
-                mtitle = _re.search(r'<title[^>]*>(.*?)</title>', html, flags=_re.I|_re.S)
-                title = (mtitle.group(1).strip() if mtitle else "Untitled")
-            desc = meta(prop="og:description") or meta(name="description") or ""
-            img = meta(prop="og:image") or meta(name="image")
-            pub = meta(prop="article:published_time") or meta(name="article:published_time")
-            pub_dt = datetime.utcnow()
-            try:
-                # try ISO-8601 (trim timezone if necessary)
-                p = pub.replace("Z","").split("+")[0] if pub else ""
-                if p:
-                    pub_dt = datetime.fromisoformat(p)
-            except Exception:
-                pass
-            image_url = None
-            if img:
-                image_url = img
-                if download_images:
-                    try:
-                        r = client.get(urljoin(feed_url, img))
-                        if r.status_code == 200:
-                            name = f"{__import__('uuid').uuid4()}.jpg"
-                            (UPLOAD_DIR / name).write_bytes(r.content)
-                            image_url = f"/media/{name}"
-                    except Exception:
-                        pass
-            data = {
-                "title": title.strip(),
-                "summary": desc.strip(),
-                "content": None,
-                "url": feed_url,
-                "source": src,
-                "language": language,
-                "status": status,
-                "published_at": pub_dt,
-                "image_url": image_url,
-            }
-            existing = db.query(News).filter(News.url == feed_url).first()
-            from ..services.news_service import NewsService as _NS
-            if existing:
-                _NS.update(db, existing, **data)
-                updated += 1
-            else:
-                _NS.create(db, **data)
-                created += 1
-        except Exception:
-            skipped += 1
-            client.close()
-            return {"created": created, "updated": updated, "skipped": skipped}
-
-    for entry in getattr(parsed, "entries", [])[:max_items]:
-        try:
-            url = entry.get("link")
-            if not url:
-                skipped += 1
-                continue
-            existing = db.query(News).filter(News.url == url).first()
-            title = (entry.get("title") or "Untitled").strip()
-            summary = entry.get("summary") or entry.get("description") or ""
-            # published
-            pub_dt = datetime.utcnow()
-            if entry.get("published_parsed"):
-                pub_dt = datetime.fromtimestamp(time.mktime(entry.published_parsed))
-            # image
-            image_url = None
-            media = entry.get("media_content") or entry.get("enclosures") or []
-            if isinstance(media, list) and media:
-                m0 = media[0]
-                if isinstance(m0, dict):
-                    image_url = m0.get("url")
-            if not image_url and isinstance(summary, str):
-                import re as _re
-                m = _re.search(r'<img[^>]+src="([^"]+)"', summary)
-                if m:
-                    image_url = m.group(1)
-            # optionally download image
-            if download_images and image_url:
-                try:
-                    r = client.get(image_url)
-                    if r.status_code == 200:
-                        ext = ".jpg"
-                        name = f"{__import__('uuid').uuid4()}{ext}"
-                        (UPLOAD_DIR / name).write_bytes(r.content)
-                        image_url = f"/media/{name}"
-                except Exception:
-                    pass
-
-            data = {
-                "title": title,
-                "summary": summary,
-                "content": None,
-                "url": url,
-                "source": src,
-                "language": language,
-                "status": status,
-                "published_at": pub_dt,
-                "image_url": image_url,
-            }
-            if existing:
-                from ..services.news_service import NewsService as _NS
-                _NS.update(db, existing, **data)
-                updated += 1
-            else:
-                from ..services.news_service import NewsService as _NS
-                _NS.create(db, **data)
-                created += 1
-        except Exception:
-            skipped += 1
-            continue
-    client.close()
-    return {"created": created, "updated": updated, "skipped": skipped}
-
 
 @router.post("/import/news")
 def import_news(payload: Dict[str, Any], db: DBSession, _: CurrentAdmin) -> Dict[str, Any]:
@@ -1230,6 +1072,7 @@ def import_checklists(payload: Dict[str, Any], db: DBSession, _: CurrentAdmin) -
                 title = data.title
                 description = data.description
                 items_list = data.items
+                language = data.language
                 is_published = data.is_published
             except Exception:
                 title = raw.get("title") or "Checklist"
@@ -1239,8 +1082,9 @@ def import_checklists(payload: Dict[str, Any], db: DBSession, _: CurrentAdmin) -
                     items_list = [str(step.get("title") or step.get("description") or "Step") for step in raw.get("steps", [])]
                 else:
                     items_list = raw.get("items") or []
+                language = str(raw.get("language") or "uk")
                 is_published = bool(raw.get("is_published", True))
-            obj = Checklist(title=title, description=description, items=items_list, is_published=is_published)
+            obj = Checklist(title=title, description=description, items=items_list, language=language, is_published=is_published)
             db.add(obj)
             created += 1
         except Exception:

@@ -3,8 +3,10 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 from backend.app.core.config import Settings
+from backend.app.main import app
 from backend.app.services.media_storage import (
     LocalMediaStorage,
     MediaStorageError,
@@ -62,3 +64,40 @@ def test_partial_object_storage_configuration_is_invalid() -> None:
     settings = _settings(MEDIA_S3_BUCKET="private-media")
     with pytest.raises(RuntimeError, match="configured together"):
         settings.assert_valid()
+
+
+class _Body:
+    def __init__(self, content: bytes) -> None:
+        self.rest, self.largest, self.closed = content, 0, False
+
+    def read(self, size: int) -> bytes:
+        self.largest = max(self.largest, size)
+        piece, self.rest = self.rest[:size], self.rest[size:]
+        return piece
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def test_a_picture_goes_through_the_server_in_small_pieces(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    picture = bytes(range(256)) * 1000
+    body = _Body(picture)
+
+    class Client:
+        def get_object(self, **_: str) -> dict:
+            return {"Body": body, "ContentLength": len(picture)}
+
+    monkeypatch.setattr(S3MediaStorage, "_client", lambda self: Client())
+    local = LocalMediaStorage(tmp_path)
+    local.put("b" * 32 + ".jpg", picture, "image/jpeg")
+    for storage in (S3MediaStorage(_settings()), local):
+        monkeypatch.setattr("backend.app.routers.media.get_media_storage", lambda settings, storage=storage: storage)
+        answer = TestClient(app).get(f"/media/{'b' * 32}.jpg")
+        assert answer.status_code == 200
+        assert answer.content == picture
+        assert answer.headers["content-length"] == str(len(picture))
+        assert answer.headers["content-type"] == "image/jpeg"
+        assert "immutable" in answer.headers["cache-control"]
+    assert body.largest <= 64 * 1024
+    assert body.closed
+    assert TestClient(app).get(f"/media/{'c' * 32}.jpg").status_code == 404

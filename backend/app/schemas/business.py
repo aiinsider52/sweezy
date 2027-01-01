@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -235,6 +235,11 @@ class AvailabilityRuleResponse(AvailabilityRuleCreate):
     id: str
 
 
+class BusinessClosedDaysUpdate(BaseModel):
+    days: list[date] = Field(min_length=1, max_length=93)
+    closed: bool = True
+
+
 class BusinessLeadCreate(BaseModel):
     conversation_id: str | None = Field(default=None, min_length=36, max_length=36)
     customer_user_id: str | None = Field(default=None, min_length=36, max_length=36)
@@ -271,6 +276,12 @@ class BusinessLeadResponse(BusinessLeadCreate):
     business_user_id: str
     created_at: datetime
     updated_at: datetime
+    # What the owner needs to answer without opening the chat; filled from the conversation and the service.
+    subject: str | None = None
+    subject_price: str | None = None
+    last_message: str | None = None
+    last_message_at: datetime | None = None
+    last_message_mine: bool | None = None
 
 
 class BusinessClientCreate(BaseModel):
@@ -402,6 +413,16 @@ class BusinessDocumentResponse(BusinessDocumentCreate):
     updated_at: datetime
 
 
+class BusinessOpeningHours(BaseModel):
+    """One working interval of the week in the local time of the business; weekday 0 is Monday."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    weekday: int
+    start_time: str
+    end_time: str
+
+
 class BusinessSummary(BaseModel):
     """Compact business card used by the directory, map, offers feed and club lists."""
 
@@ -426,6 +447,9 @@ class BusinessSummary(BaseModel):
     plan: BusinessPlan = "free"
     is_sponsored: bool = False
     top_offer_label: str | None = None
+    # Sent by the directory and the map only; null is "not sent", an empty list "none entered".
+    opening_hours: list[BusinessOpeningHours] | None = None
+    closed_days: list[date] | None = None
 
 
 class BusinessDirectoryResponse(BaseModel):
@@ -572,6 +596,41 @@ class BusinessPlanLimits(BaseModel):
     team_members: int
 
 
+class BusinessFreeBoost(BaseModel):
+    days: int
+    # For this page only: a claim by an earlier account of the same business shows up after the tap.
+    state: Literal["available", "needs_approval", "used", "unavailable"]
+    # The page has neither a UID nor a phone number yet. One of them is needed before the claim.
+    contact_required: bool
+
+
+class BusinessLaunchPrice(BaseModel):
+    # Text, so that no rounding error can appear.
+    amount: str
+    currency: str
+
+
+class BusinessLaunchItem(BaseModel):
+    product_id: str
+    code: str
+    percent: int
+    ends_at: datetime
+    redeem_url: str
+    # App Store storefront (CHE, DEU, UKR ...) -> price of the first month or year.
+    prices: dict[str, BusinessLaunchPrice]
+
+
+class BusinessLaunchOffer(BaseModel):
+    items: list[BusinessLaunchItem]
+
+
+class BusinessAIReplies(BaseModel):
+    """Automatic answers of the AI receptionist in this calendar month."""
+
+    used: int
+    limit: int
+
+
 class BusinessPlanResponse(BaseModel):
     plan: BusinessPlan
     effective_plan: BusinessPlan
@@ -582,10 +641,21 @@ class BusinessPlanResponse(BaseModel):
     limits: BusinessPlanLimits
     usage: dict[str, int]
     product_ids: list[str]
+    plan_offer: Literal["trial", "launch"] | None = None
+    billing_period: Literal["month", "year"] | None = None
+    # This business had its free trial, on this page or on an earlier one.
+    trial_used: bool = False
+    free_boost: BusinessFreeBoost
+    launch_offer: BusinessLaunchOffer | None = None
+    ai_replies: BusinessAIReplies
 
 
 class BusinessAppleTransaction(BaseModel):
     signed_transaction: str = Field(min_length=10, max_length=100_000)
+
+
+class BusinessFreeBoostClaim(BaseModel):
+    app_transaction: str = Field(min_length=10, max_length=100_000)
 
 
 class ClubMemberResponse(BaseModel):
@@ -617,6 +687,17 @@ class PublicBookingCreate(BaseModel):
     service_id: str = Field(min_length=36, max_length=36)
     starts_at: datetime
     notes: str = Field(default="", max_length=2000)
+
+    @field_validator("starts_at")
+    @classmethod
+    def timezone_required(cls, value: datetime) -> datetime:
+        if value.tzinfo is None:
+            raise ValueError("starts_at must include timezone")
+        return value
+
+
+class BookingReschedule(BaseModel):
+    starts_at: datetime
 
     @field_validator("starts_at")
     @classmethod
@@ -687,6 +768,13 @@ class AdminBusinessProfileResponse(BusinessProfileResponse):
     clients_count: int = 0
     documents_count: int = 0
     team_members_count: int = 0
+    plan_source: str | None = None
+    plan_offer: str | None = None
+    free_boost_used_at: datetime | None = None
+    # The free trial was already used by this business on another page or account.
+    trial_used_before: bool = False
+    # Names of other pages with the same UID or phone.
+    possible_duplicates: list[str] = Field(default_factory=list)
 
 
 class AdminBusinessReview(BaseModel):

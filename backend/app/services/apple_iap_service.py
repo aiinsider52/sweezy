@@ -10,6 +10,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from appstoreserverlibrary.models.Environment import Environment
+from appstoreserverlibrary.models.NotificationTypeV2 import NotificationTypeV2
 from appstoreserverlibrary.models.OfferDiscountType import OfferDiscountType
 from appstoreserverlibrary.models.Status import Status
 from appstoreserverlibrary.signed_data_verifier import SignedDataVerifier, VerificationException
@@ -69,9 +70,9 @@ def _decode_unverified_payload(signed_payload: str) -> dict[str, Any]:
         raise AppleIAPError("Malformed Apple signed payload") from exc
 
 
-def _payload_environment(signed_payload: str) -> Environment:
+def _payload_environment(signed_payload: str, *, field: str = "environment") -> Environment:
     payload = _decode_unverified_payload(signed_payload)
-    raw = payload.get("environment")
+    raw = payload.get(field)
     if raw is None and isinstance(payload.get("data"), dict):
         raw = payload["data"].get("environment")
     if raw == Environment.PRODUCTION.value:
@@ -124,6 +125,22 @@ def verify_signed_transaction(signed_transaction: str):
         raise AppleIAPError("Apple transaction verification failed") from exc
 
 
+def is_configured() -> bool:
+    settings = get_settings()
+    return bool(
+        settings.APPLE_IAP_ENABLED and settings.APPLE_IAP_APP_APPLE_ID and settings.APPLE_IAP_ROOT_CERTIFICATES_BASE64
+    )
+
+
+def verify_app_transaction(signed_app_transaction: str):
+    """The proof of the App Store download. Apple calls the environment `receiptType` here."""
+    try:
+        environment = _payload_environment(signed_app_transaction, field="receiptType")
+        return _verifier(environment).verify_and_decode_app_transaction(signed_app_transaction)
+    except VerificationException as exc:
+        raise AppleIAPError("Apple app transaction verification failed") from exc
+
+
 def verify_notification(signed_payload: str):
     try:
         environment = _payload_environment(signed_payload)
@@ -140,6 +157,10 @@ def _validate_transaction(decoded: Any) -> None:
         raise AppleIAPError("Unknown Apple subscription product")
     if not decoded.originalTransactionId or not decoded.transactionId:
         raise AppleIAPError("Apple transaction identifiers are missing")
+
+
+def account_is_active(db: Session, user_id: str) -> bool:
+    return db.query(User.id).filter(User.id == user_id, User.is_active.is_(True)).first() is not None
 
 
 def _resolve_notification_user(db: Session, decoded: Any) -> User | None:
@@ -188,7 +209,9 @@ def apply_verified_transaction(
 ) -> Subscription:
     _validate_transaction(decoded)
     account_token = _normalized_uuid(decoded.appAccountToken)
-    if account_token and account_token != str(uuid.UUID(user.id)):
+    # Apple keeps the token of the account that bought. Once that account is deleted, the subscription
+    # goes to the one the buyer uses now, but never away from an account that still exists.
+    if account_token and account_token != str(uuid.UUID(user.id)) and account_is_active(db, account_token):
         raise AppleIAPConflict("Apple purchase belongs to another Sweezy account")
 
     existing = (
@@ -200,7 +223,9 @@ def apply_verified_transaction(
         .one_or_none()
     )
     if existing and existing.user_id != user.id:
-        raise AppleIAPConflict("Apple purchase is already linked to another Sweezy account")
+        if account_is_active(db, existing.user_id):
+            raise AppleIAPConflict("Apple purchase is already linked to another Sweezy account")
+        existing.user_id = user.id
 
     row = existing or Subscription(
         user_id=user.id,
@@ -274,9 +299,13 @@ def process_notification(db: Session, signed_payload: str) -> tuple[str, str | N
     except VerificationException as exc:
         raise AppleIAPError("Apple notification transaction verification failed") from exc
 
-    if user and decoded and is_business:
+    if decoded and is_business:
+        refund_reversed = event_type == NotificationTypeV2.REFUND_REVERSED.value
         try:
-            business_plans.apply_business_transaction(db, user, decoded)
+            if user:
+                business_plans.apply_business_transaction(db, user, decoded, renewal, refund_reversed=refund_reversed)
+            else:
+                business_plans.note_refund_without_account(db, decoded, refund_reversed=refund_reversed)
         except business_plans.BusinessPurchaseError as exc:
             raise AppleIAPError(str(exc)) from exc
     elif user and decoded:

@@ -3,11 +3,14 @@ from .job import (
     Job,
     JobAlert,
     JobApplication,
+    JobApplicationFile,
     JobEmployerProfile,
     JobFavorite,
+    JobLiveSearch,
     JobProviderState,
     JobReport,
     JobSearchEvent,
+    JobSourceBudget,
 )
 from .checklist import Checklist
 from .template import Template
@@ -35,18 +38,23 @@ from .chat import (
     NotificationOutbox,
     PushDevice,
 )
+from .chat_media import ChatMedia, ChatMediaFile
 from .discovery_review import DiscoveryReview, DiscoveryReviewReport
 from .place_suggestion import PlaceSuggestion
 from .media_upload import MediaUpload
 from .notification import MarketplaceFollow, MarketplaceWatch, NotificationPreference
 from .incident import Incident
 from .moderation import ModerationAction, ModerationCase, ModerationNotification, UserSanction
+from .trainer import TrainerSession
 from .business import (
+    BusinessAIUsage,
     BusinessAvailabilityRule,
     BusinessBooking,
     BusinessClient,
+    BusinessClosedDay,
     BusinessClubMember,
     BusinessDocument,
+    BusinessFreeClaim,
     BusinessLead,
     BusinessOffer,
     BusinessProfile,
@@ -82,10 +90,13 @@ __all__ = [
     "SocialProfileVisit",
     "SocialSwipe",
     "JobFavorite",
+    "JobLiveSearch",
     "JobSearchEvent",
+    "JobSourceBudget",
     "Job",
     "JobAlert",
     "JobApplication",
+    "JobApplicationFile",
     "JobEmployerProfile",
     "JobProviderState",
     "JobReport",
@@ -103,6 +114,8 @@ __all__ = [
     "ChatConversation",
     "ChatMessage",
     "ChatMessageReport",
+    "ChatMedia",
+    "ChatMediaFile",
     "ChatParticipant",
     "MarketplaceReview",
     "NotificationOutbox",
@@ -118,9 +131,13 @@ __all__ = [
     "ModerationCase",
     "ModerationNotification",
     "UserSanction",
+    "TrainerSession",
     "BusinessProfile",
     "BusinessService",
+    "BusinessAIUsage",
     "BusinessAvailabilityRule",
+    "BusinessFreeClaim",
+    "BusinessClosedDay",
     "BusinessLead",
     "BusinessClient",
     "BusinessBooking",

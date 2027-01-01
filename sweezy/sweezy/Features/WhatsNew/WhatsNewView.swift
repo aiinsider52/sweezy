@@ -10,91 +10,78 @@ import SwiftUI
 struct WhatsNewView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("lastSeenVersion") private var lastSeenVersion = ""
-    
+
     private let currentVersion = Bundle.main.appVersion
     private let features = WhatsNewFeature.currentVersionFeatures
-    
+
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: Theme.Spacing.xl) {
-                    // Header
-                    headerSection
-                    
-                    // Features list
-                    VStack(spacing: Theme.Spacing.lg) {
-                        ForEach(features) { feature in
-                            WhatsNewFeatureRow(feature: feature)
-                        }
-                    }
-                    .padding(.horizontal, Theme.Spacing.lg)
-                    
-                    // Continue button
-                    Button(action: {
-                        lastSeenVersion = currentVersion
-                        dismiss()
-                    }) {
-                        Text("common.continue".localized)
-                            .font(Theme.Typography.headline)
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding()
-                            .background(
-                                RoundedRectangle(cornerRadius: Theme.CornerRadius.md, style: .continuous)
-                                    .fill(Theme.Colors.gradientPrimaryAdaptive)
-                            )
-                    }
-                    .padding(.horizontal, Theme.Spacing.lg)
-                    .padding(.top, Theme.Spacing.md)
-                }
-                .padding(.vertical, Theme.Spacing.xl)
-            }
-            .background(Color.clear)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button(action: {
-                        lastSeenVersion = currentVersion
-                        dismiss()
-                    }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(Theme.Colors.textTertiary)
+        ZStack {
+            JourneyPageBackground()
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 30) {
+                    header
+                    VStack(alignment: .leading, spacing: 26) {
+                        ForEach(features) { WhatsNewFeatureRow(feature: $0) }
                     }
                 }
+                .padding(.horizontal, 24)
+                .padding(.top, 52)
+                .padding(.bottom, 24)
             }
         }
-        .journeyScreen(.lake, darkness: 0.64)
+        .overlay(alignment: .topTrailing) {
+            Button(action: close) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundColor(JourneyVisual.primaryText)
+                    .frame(width: 44, height: 44)
+                    .background(Theme.Colors.card, in: Circle())
+                    .overlay(Circle().stroke(JourneyVisual.softBorder))
+            }
+            .accessibilityLabel("common.close".localized)
+            .padding(.trailing, 16)
+            .padding(.top, 14)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            AuthPrimaryButton(title: "common.continue".localized, identifier: "whatsnew.continue", action: close)
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
+                .padding(.bottom, 8)
+                .background(JourneyVisual.pageBackground.opacity(0.96).ignoresSafeArea(edges: .bottom))
+        }
     }
-    
-    private var headerSection: some View {
-        VStack(spacing: Theme.Spacing.md) {
-            // App icon
-            Image(systemName: "sparkles")
-                .font(.system(size: 60))
-                .foregroundStyle(
-                    Theme.Colors.gradientPrimaryAdaptive
-                )
-            
-            // Title
-            Text("whats_new.title".localized)
-                .font(Theme.Typography.largeTitle)
-                .fontWeight(.bold)
-                .foregroundColor(Theme.Colors.textPrimary)
-            
-            // Version
-            Text("whats_new.version".localized(with: currentVersion))
-                .font(Theme.Typography.subheadline)
-                .foregroundColor(Theme.Colors.textSecondary)
-            
-            // Subtitle
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("whats_new.title".localized)
+                    .font(.system(size: 40, weight: .black))
+                    .tracking(-1.4)
+                    .foregroundColor(JourneyVisual.primaryText)
+                Text("whats_new.version".localized(with: currentVersion))
+                    .font(.system(size: 40, weight: .black))
+                    .tracking(-1.4)
+                    .foregroundColor(JourneyVisual.black)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 2)
+                    .background(JourneyVisual.lime, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .padding(.leading, -6)
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             Text("whats_new.subtitle".localized)
-                .font(Theme.Typography.body)
-                .foregroundColor(Theme.Colors.textSecondary)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, Theme.Spacing.xl)
+                .font(.system(size: 17))
+                .foregroundColor(JourneyVisual.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.bottom, Theme.Spacing.lg)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func close() {
+        lastSeenVersion = currentVersion
+        dismiss()
     }
 }
 
@@ -102,122 +89,39 @@ struct WhatsNewView: View {
 
 struct WhatsNewFeatureRow: View {
     let feature: WhatsNewFeature
-    
+
     var body: some View {
-        HStack(alignment: .top, spacing: Theme.Spacing.md) {
-            // Icon
-            ZStack {
-                Circle()
-                    .fill(feature.iconColor.opacity(0.15))
-                    .frame(width: 50, height: 50)
-                
-                Image(systemName: feature.icon)
-                    .font(.system(size: 24))
-                    .foregroundColor(feature.iconColor)
-            }
-            
-            // Content
+        HStack(alignment: .top, spacing: 16) {
+            JourneyCategoryIcon(symbol: feature.icon, swatch: feature.swatch, size: 46)
             VStack(alignment: .leading, spacing: 4) {
                 Text(feature.title)
-                    .font(Theme.Typography.headline)
-                    .foregroundColor(Theme.Colors.textPrimary)
-                
+                    .font(.system(size: 18, weight: .heavy))
+                    .foregroundColor(JourneyVisual.primaryText)
                 Text(feature.description)
-                    .font(Theme.Typography.subheadline)
-                    .foregroundColor(Theme.Colors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .font(.system(size: 15))
+                    .foregroundColor(JourneyVisual.secondaryText)
             }
-            
-            Spacer(minLength: 0)
+            .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(Theme.Spacing.md)
-        .journeyCard(cornerRadius: Theme.CornerRadius.md)
+        .accessibilityElement(children: .combine)
     }
 }
 
 // MARK: - Feature Model
 
 struct WhatsNewFeature: Identifiable {
-    let id = UUID()
+    let id: Int
     let icon: String
-    let iconColor: Color
-    let title: String
-    let description: String
-    
+    let swatch: JourneyCategorySwatch
+    var title: String { "whats_new.feature\(id).title".localized }
+    var description: String { "whats_new.feature\(id).description".localized }
+
     // Current release highlights
-    static let currentVersionFeatures: [WhatsNewFeature] = [
-        WhatsNewFeature(
-            icon: "storefront.fill",
-            iconColor: Theme.Colors.primary,
-            title: "whats_new.feature1.title".localized,
-            description: "whats_new.feature1.description".localized
-        ),
-        WhatsNewFeature(
-            icon: "photo.on.rectangle.angled",
-            iconColor: Theme.Colors.accentTurquoise,
-            title: "whats_new.feature2.title".localized,
-            description: "whats_new.feature2.description".localized
-        ),
-        WhatsNewFeature(
-            icon: "checkmark.shield.fill",
-            iconColor: Theme.Colors.warning,
-            title: "whats_new.feature3.title".localized,
-            description: "whats_new.feature3.description".localized
-        ),
-        WhatsNewFeature(
-            icon: "tray.full.fill",
-            iconColor: Theme.Colors.info,
-            title: "whats_new.feature4.title".localized,
-            description: "whats_new.feature4.description".localized
-        ),
-        WhatsNewFeature(
-            icon: "wrench.and.screwdriver.fill",
-            iconColor: Theme.Colors.success,
-            title: "whats_new.feature5.title".localized,
-            description: "whats_new.feature5.description".localized
-        )
+    static let currentVersionFeatures = [
+        WhatsNewFeature(id: 1, icon: "wifi.slash", swatch: JourneyCategoryPalette.lime),
+        WhatsNewFeature(id: 2, icon: "calendar.badge.clock", swatch: JourneyCategoryPalette.sky),
+        WhatsNewFeature(id: 3, icon: "person.text.rectangle.fill", swatch: JourneyCategoryPalette.sand),
+        WhatsNewFeature(id: 4, icon: "briefcase.fill", swatch: JourneyCategoryPalette.coral),
+        WhatsNewFeature(id: 5, icon: "bolt.fill", swatch: JourneyCategoryPalette.teal)
     ]
 }
-
-// MARK: - Helper Extension
-// Note: appVersion extension is defined globally (see AnalyticsService.swift)
-
-// MARK: - View Modifier
-
-struct WhatsNewModifier: ViewModifier {
-    @AppStorage("lastSeenVersion") private var lastSeenVersion = ""
-    @State private var showWhatsNew = false
-    
-    private let currentVersion = Bundle.main.appVersion
-    
-    func body(content: Content) -> some View {
-        content
-            .sheet(isPresented: $showWhatsNew) {
-                WhatsNewView()
-            }
-            .onAppear {
-                checkIfShouldShow()
-            }
-    }
-    
-    private func checkIfShouldShow() {
-        // Show if version changed or first launch
-        if lastSeenVersion.isEmpty || lastSeenVersion != currentVersion {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                showWhatsNew = true
-            }
-        }
-    }
-}
-
-extension View {
-    func showWhatsNewIfNeeded() -> some View {
-        self.modifier(WhatsNewModifier())
-    }
-}
-
-#Preview {
-    WhatsNewView()
-}
-
-

@@ -34,7 +34,8 @@ struct AppointmentsView: View {
 
             appointmentsListSection
         }
-        .background(JourneyVisual.pageBackground.ignoresSafeArea())
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .background(JourneyPageBackground())
         .navigationTitle("appointments.title".localized)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

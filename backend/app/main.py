@@ -3,7 +3,6 @@ from __future__ import annotations
 import asyncio
 from contextlib import asynccontextmanager
 import contextlib
-from typing import List
 import subprocess
 from pathlib import Path
 import os
@@ -40,6 +39,7 @@ from .routers.live import router as live_router
 from .routers.translations import router as translations_router
 from .routers.subscriptions import router as subscriptions_router
 from .routers.telemetry import router as telemetry_router
+from .routers.trainer import router as trainer_router
 from .routers.legal import router as legal_router
 from .routers.country_context import router as country_context_router
 from .routers.marketplace import router as marketplace_router
@@ -53,6 +53,8 @@ from .routers.experts import admin_router as experts_admin_router
 from .routers.chat import router as chat_router
 from .routers.chat import admin_router as chat_admin_router
 from .routers.chat import devices_router
+from .routers.chat_media import router as chat_media_router
+from .routers.chat_media import admin_router as chat_media_admin_router
 from .routers.discovery import router as discovery_router
 from .routers.discovery import admin_router as discovery_admin_router
 from .routers.place_suggestions import router as place_suggestions_router
@@ -90,43 +92,29 @@ except Exception:
 
 
 async def _background_tick() -> None:
-    from .core.database import SessionLocal
-    from .models.rss_feed import RSSFeed
-    from .services.rss_importer import RSSImporter
-    from .services.brave_search_importer import BraveSearchImporter
+    from .services import content_import
+    from .services.analytics_retention import remove_old_analytics
 
     interval = int(os.getenv("FEED_IMPORT_INTERVAL_SEC", "900"))
     brave_interval = int(os.getenv("BRAVE_REFRESH_INTERVAL_SEC", str(settings.BRAVE_REFRESH_INTERVAL_SEC)))
     last_run = 0.0
     last_brave_run = 0.0
+    last_cleanup = 0.0
     while True:
         await asyncio.sleep(60)
         now = _time.monotonic()
-        if now - last_run < interval:
-            pass
-        else:
-            last_run = now
-            try:
-                with SessionLocal() as db:
-                    feeds: List[RSSFeed] = db.query(RSSFeed).filter(RSSFeed.enabled == True).all()  # noqa: E712
-                    for f in feeds:
-                        try:
-                            RSSImporter.import_feed_record(db, f)
-                        except Exception:
-                            continue
-            except Exception:
-                # never break background loop
-                pass
-
-        if not settings.BRAVE_API_KEY or now - last_brave_run < brave_interval:
-            continue
-
-        last_brave_run = now
         try:
-            with SessionLocal() as db:
-                BraveSearchImporter.import_enabled_queries(db)
-        except Exception:
-            pass
+            if now - last_run >= interval:
+                last_run = now
+                await asyncio.to_thread(content_import.import_feeds)
+            if settings.BRAVE_API_KEY and now - last_brave_run >= brave_interval:
+                last_brave_run = now
+                await asyncio.to_thread(content_import.import_searches)
+            if now - last_cleanup >= 24 * 60 * 60:
+                last_cleanup = now
+                await asyncio.to_thread(remove_old_analytics)
+        except Exception as exc:
+            log.error("background_tick_failed", error=str(exc))
 
 
 @asynccontextmanager
@@ -139,6 +127,10 @@ async def lifespan(app: FastAPI):
     if not migrations_ok:
         # Fail fast: running with an unmigrated DB will cause random 500s in production.
         raise RuntimeError("Database migrations failed (see logs for details)")
+
+    from .services.business_launch import settings_problems
+    for problem in settings_problems():
+        log.error("business_offer_setting_invalid", problem=problem)
 
     # Seed default admin + optional demo user (idempotent)
     from .core.database import SessionLocal
@@ -196,6 +188,19 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         log.warning("seed_content_failed", error=str(exc))
 
+    def _seed_public_events() -> int:
+        from .services.events_seed import seed_public_events
+
+        with SessionLocal() as db:
+            return seed_public_events(db)
+
+    try:
+        added = await asyncio.to_thread(_seed_public_events)
+        if added:
+            log.info("seed_public_events_ok", changed=added)
+    except Exception as exc:
+        log.warning("seed_public_events_failed", error=str(exc))
+
     def _repair_listing_authors() -> dict:
         from .services.marketplace_author_repair import repair_orphan_listing_authors
 
@@ -209,12 +214,30 @@ async def lifespan(app: FastAPI):
     except Exception as exc:
         log.warning("repair_listing_authors_failed", error=str(exc))
 
+    from .services import chat_media_photo
+    from .services.chat_media import chat_media_worker
     from .services.chat_realtime import chat_realtime
     from .services.push_notifications import notification_worker
     from .services.jobs_aggregator import jobs_sync_worker
+    from .services.content_import import stopping as import_stopping
 
+    import_stopping.clear()
+
+    def _open_missing_cases() -> None:
+        from .services.moderation import backfill_legacy_cases
+
+        try:
+            with SessionLocal() as db:
+                opened = backfill_legacy_cases(db)
+            if opened:
+                log.info("moderation_cases_opened", opened=opened)
+        except Exception as exc:
+            log.warning("moderation_backfill_failed", error=str(exc))
+
+    chat_media_photo.protect_memory()
     if settings.CHAT_ENABLED:
         await chat_realtime.start()
+    cases_task = asyncio.create_task(asyncio.to_thread(_open_missing_cases))
     task = asyncio.create_task(_background_tick())
     jobs_task = asyncio.create_task(jobs_sync_worker())
     push_task = (
@@ -222,13 +245,23 @@ async def lifespan(app: FastAPI):
         if settings.CHAT_ENABLED and settings.PUSH_NOTIFICATIONS_ENABLED
         else None
     )
+    # The self-test runs even while media is switched off, so that the log answers before the switch is used.
+    media_tasks = (
+        [asyncio.create_task(asyncio.to_thread(chat_media_photo.self_test)), asyncio.create_task(chat_media_worker())]
+        if settings.CHAT_ENABLED
+        else []
+    )
     try:
         yield
     finally:
+        import_stopping.set()
+        cases_task.cancel()
         task.cancel()
         jobs_task.cancel()
         if push_task:
             push_task.cancel()
+        for media_task in media_tasks:
+            media_task.cancel()
         # Suppress task cancellation on shutdown to avoid noisy tracebacks
         with contextlib.suppress(asyncio.CancelledError):
             await task
@@ -237,6 +270,9 @@ async def lifespan(app: FastAPI):
         if push_task:
             with contextlib.suppress(asyncio.CancelledError):
                 await push_task
+        for media_task in media_tasks:
+            with contextlib.suppress(asyncio.CancelledError):
+                await media_task
         if settings.CHAT_ENABLED:
             await chat_realtime.stop()
 
@@ -293,9 +329,9 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
             response = await call_next(request)
             return response
         except Exception as exc:
-            from .services.incidents import record_incident
+            from .services.incidents import report_incident
 
-            record_incident(
+            report_incident(
                 source="http",
                 title="Unhandled server exception",
                 severity="critical",
@@ -326,9 +362,9 @@ class RequestIDMiddleware(BaseHTTPMiddleware):
                 client_ip=client_host,
             )
             if response is not None and status_code >= 500:
-                from .services.incidents import record_incident
+                from .services.incidents import report_incident
 
-                record_incident(
+                report_incident(
                     source="http",
                     title=f"HTTP {status_code} response",
                     severity="error",
@@ -471,6 +507,7 @@ app.include_router(media_router, prefix=f"{API_PREFIX}/media", tags=["media"])
 app.include_router(news_router, prefix=f"{API_PREFIX}/news", tags=["news"])
 app.include_router(ai_router, prefix=f"{API_PREFIX}/ai", tags=["ai"])
 app.include_router(career_ai_router, prefix=f"{API_PREFIX}/ai", tags=["ai", "career"])
+app.include_router(trainer_router, prefix=f"{API_PREFIX}/ai/trainer", tags=["ai", "trainer"])
 app.include_router(jobs_router, prefix=f"{API_PREFIX}/jobs", tags=["jobs"])
 app.include_router(jobs_admin_router, prefix=f"{API_PREFIX}/admin/jobs", tags=["admin-jobs"])
 app.include_router(live_router, prefix=f"{API_PREFIX}/live", tags=["live"])
@@ -488,6 +525,8 @@ app.include_router(experts_router, prefix=f"{API_PREFIX}/experts", tags=["expert
 app.include_router(experts_admin_router, prefix=f"{API_PREFIX}/admin", tags=["admin", "experts"])
 app.include_router(chat_router, prefix=f"{API_PREFIX}/chat", tags=["chat"])
 app.include_router(chat_admin_router, prefix=f"{API_PREFIX}/admin", tags=["admin", "chat"])
+app.include_router(chat_media_router, prefix=f"{API_PREFIX}/chat", tags=["chat"])
+app.include_router(chat_media_admin_router, prefix=f"{API_PREFIX}/admin", tags=["admin", "chat"])
 app.include_router(devices_router, prefix=f"{API_PREFIX}/devices", tags=["devices"])
 app.include_router(notifications_router, prefix=f"{API_PREFIX}/notifications", tags=["notifications"])
 app.include_router(discovery_router, prefix=f"{API_PREFIX}/discovery", tags=["discovery"])

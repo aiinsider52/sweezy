@@ -54,10 +54,6 @@ enum EventCategory: String, Codable, CaseIterable, Identifiable {
     var color: Color { swatch.ink }
 }
 
-enum EventListingStatus: String, Codable {
-    case pending, approved, rejected
-}
-
 struct EventListing: Codable, Identifiable, Equatable {
     let id: String
     let title: String
@@ -78,7 +74,7 @@ struct EventListing: Codable, Identifiable, Equatable {
     let contactType: ContactType
     let contactValue: String?
     let organizerName: String
-    let status: EventListingStatus
+    let status: ListingStatus
     let rejectionReason: String?
     let viewCount: Int
     let isVerified: Bool
@@ -86,9 +82,24 @@ struct EventListing: Codable, Identifiable, Equatable {
     let lastModeratedAt: Date?
     let createdAt: Date?
     let updatedAt: Date?
+    /// Paid "Recommended" slot; the server lists promoted upcoming events first.
+    let isPromoted: Bool
+    /// Cover photo of a curated event (https only) and its author/license line.
+    let imageURL: URL?
+    let imageCredit: String?
+    let authorID: String?
+
+    /// Only read: a copy kept on the phone has it as `contact_value`.
+    private enum PublicLinkKeys: String, CodingKey {
+        case websiteURL = "website_url"
+    }
 
     private enum CodingKeys: String, CodingKey {
         case id, title, description, category, canton, city, address, status
+        case isPromoted = "is_promoted"
+        case imageURL = "image_url"
+        case imageCredit = "image_credit"
+        case authorID = "author_id"
         case countryCode = "country_code"
         case subdivisionCode = "subdivision_code"
         case currencyCode = "currency_code"
@@ -127,13 +138,23 @@ struct EventListing: Codable, Identifiable, Equatable {
         isPrivate = (try? c.decode(Bool.self, forKey: .isPrivate)) ?? false
         priceInfo = try? c.decode(String.self, forKey: .priceInfo)
         contactType = (try? c.decode(ContactType.self, forKey: .contactType)) ?? .telegram
-        contactValue = try? c.decode(String.self, forKey: .contactValue)
+        // Public lists hide personal contacts; curated events still carry their official page.
+        contactValue = (try? c.decode(String.self, forKey: .contactValue))
+            ?? (try? decoder.container(keyedBy: PublicLinkKeys.self).decode(String.self, forKey: .websiteURL))
         organizerName = (try? c.decode(String.self, forKey: .organizerName)) ?? "—"
-        status = (try? c.decode(EventListingStatus.self, forKey: .status)) ?? .pending
+        status = (try? c.decode(ListingStatus.self, forKey: .status)) ?? .pending
         rejectionReason = try? c.decode(String.self, forKey: .rejectionReason)
         viewCount = (try? c.decode(Int.self, forKey: .viewCount)) ?? 0
         isVerified = (try? c.decode(Bool.self, forKey: .isVerified)) ?? false
+        isPromoted = (try? c.decode(Bool.self, forKey: .isPromoted)) ?? false
         reportCount = (try? c.decode(Int.self, forKey: .reportCount)) ?? 0
+        if let raw = try? c.decode(String.self, forKey: .imageURL), raw.lowercased().hasPrefix("https://") {
+            imageURL = URL(string: raw)
+        } else {
+            imageURL = nil
+        }
+        imageCredit = (try? c.decode(String.self, forKey: .imageCredit)).flatMap { $0.isEmpty ? nil : $0 }
+        authorID = try? c.decode(String.self, forKey: .authorID)
 
         if let raw = try? c.decode(String.self, forKey: .startsAt) {
             startsAt = Self.parseDate(raw)
@@ -165,15 +186,48 @@ struct EventListing: Codable, Identifiable, Equatable {
     }
 
     private static func parseDate(_ raw: String) -> Date? {
-        let iso = ISO8601DateFormatter()
-        iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let d = iso.date(from: raw) { return d }
-        iso.formatOptions = [.withInternetDateTime]
-        return iso.date(from: raw)
+        if let date = ServerDate.parse(raw) { return date }
+        // Some servers send UTC without a zone ("2026-11-19T09:00:00"); read it as UTC.
+        let hasZone = raw.hasSuffix("Z") || raw.range(of: #"[+-]\d{2}:?\d{2}$"#, options: .regularExpression) != nil
+        guard !hasZone else { return nil }
+        return ServerDate.parse(raw + "Z")
     }
 }
 
 extension EventListing {
+    /// Runs over more than one calendar day (a Christmas market, a festival).
+    var isMultiDay: Bool {
+        guard let start = startsAt, let end = endsAt else { return false }
+        return !Calendar.current.isDate(start, inSameDayAs: end)
+    }
+
+    /// Last day of a multi-day event that has already opened and is still on.
+    func runningUntil(now: Date = Date()) -> Date? {
+        guard isMultiDay, let start = startsAt, let end = endsAt, start <= now, end >= now else { return nil }
+        return end
+    }
+
+    /// Date for the calendar leaf: today while a market runs, otherwise the first day.
+    func leafDate(now: Date = Date()) -> Date? {
+        runningUntil(now: now) == nil ? startsAt : now
+    }
+
+    /// "On now · until 23 Dec" or "19 Nov – 23 Dec" for multi-day events, nil for one-day ones.
+    func multiDaySchedule(locale: Locale, now: Date = Date()) -> String? {
+        guard isMultiDay, let start = startsAt, let end = endsAt else { return nil }
+        let short = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(locale)
+        if runningUntil(now: now) != nil {
+            return "journey.event.running_until".localized(with: end.formatted(short))
+        }
+        return "\(start.formatted(short)) – \(end.formatted(short))"
+    }
+
+    /// The last day is behind us.
+    func isOver(now: Date = Date()) -> Bool {
+        guard let last = endsAt ?? startsAt else { return false }
+        return last < now
+    }
+
     var freshnessDate: Date? { lastModeratedAt ?? updatedAt ?? createdAt }
 
     var freshnessText: String {
@@ -222,9 +276,11 @@ struct EventListingCreate: Codable {
     }
 }
 
-struct EventListingUpdate: Codable {
+/// Changes to an event. What is nil is not sent and stays as it is.
+struct EventListingUpdate: Encodable, Equatable {
     var title: String?
     var description: String?
+    /// Empty removes the text, and so do an empty address and price.
     var venueName: String?
     var address: String?
     var startsAt: Date?
@@ -241,6 +297,20 @@ struct EventListingUpdate: Codable {
         case isFree = "is_free"
         case isPrivate = "is_private"
         case priceInfo = "price_info"
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(title, forKey: .title)
+        try container.encodeIfPresent(description, forKey: .description)
+        try container.encodeIfPresent(startsAt, forKey: .startsAt)
+        try container.encodeIfPresent(endsAt, forKey: .endsAt)
+        try container.encodeIfPresent(isFree, forKey: .isFree)
+        try container.encodeIfPresent(isPrivate, forKey: .isPrivate)
+        for (key, text) in [(CodingKeys.venueName, venueName), (.address, address), (.priceInfo, priceInfo)] {
+            guard let text else { continue }
+            if text.isEmpty { try container.encodeNil(forKey: key) } else { try container.encode(text, forKey: key) }
+        }
     }
 }
 

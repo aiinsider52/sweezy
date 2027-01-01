@@ -1,6 +1,4 @@
-import PhotosUI
 import SwiftUI
-import UIKit
 
 struct CreateListingView: View {
     var listingType: ListingType = .service
@@ -17,7 +15,7 @@ struct CreateListingView: View {
     @State private var priceInfo = ""
     @State private var priceText = ""
     @State private var isFreeItem = false
-    @State private var condition: ItemCondition = .used
+    @State private var condition: ItemCondition? = .used
     @State private var negotiable = false
     @State private var contactType: ContactType = .telegram
     @State private var contactValue = ""
@@ -28,15 +26,15 @@ struct CreateListingView: View {
     @State private var showMyListings = false
     @State private var showCantonPicker = false
     @State private var errorMessage: String?
-    @State private var selectedPhotoItems: [PhotosPickerItem] = []
-    @State private var selectedImages: [SelectedListingImage] = []
+    @State private var showPlusPaywall = false
+    @State private var photos: [ListingPhoto] = []
+    @State private var draftStore: PostingDraftStore<ListingForm>?
+    @State private var isContinued = false
 
     @State private var suggestedCategory: ServiceCategory?
     @State private var categorySuggestionVisible = false
 
     @FocusState private var focusedField: FormField?
-
-    private let maxImages = 6
 
     private enum FormField: Hashable {
         case title, description, price, contact, author
@@ -55,12 +53,12 @@ struct CreateListingView: View {
     private var country: ResidenceCountry { ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland }
 
     private var hasTitle: Bool { !title.trimmingCharacters(in: .whitespaces).isEmpty }
-    private var hasDescription: Bool { description.trimmingCharacters(in: .whitespaces).count >= 20 }
+    private var hasDescription: Bool { (description.nilIfBlank?.count ?? 0) >= ListingDraft.shortestAbout }
     private var hasAbout: Bool { hasTitle && hasDescription }
     private var hasPrice: Bool { !isItem || isFreeItem || parsedPrice != nil }
-    private var hasContact: Bool {
-        !contactValue.trimmingCharacters(in: .whitespaces).isEmpty && !authorName.trimmingCharacters(in: .whitespaces).isEmpty
-    }
+    /// The contact in a form that opens for everybody.
+    private var contact: String? { ContactLink.tidy(contactValue, type: contactType, country: APIClient.countryCode) }
+    private var hasContact: Bool { contact != nil && !authorName.trimmingCharacters(in: .whitespaces).isEmpty }
     private var hasCategory: Bool { isItem ? itemCategory != nil : category != nil }
 
     /// Steps that gate publishing; a service price stays optional, so it is not one of them.
@@ -76,7 +74,7 @@ struct CreateListingView: View {
         if !hasDescription { missing.append(descriptionLabel) }
         if !hasCategory { missing.append("marketplace.field.category".localized) }
         if !hasPrice { missing.append("marketplace.field.price".localized) }
-        if contactValue.trimmingCharacters(in: .whitespaces).isEmpty { missing.append("marketplace.field.contact".localized) }
+        if contact == nil { missing.append("marketplace.field.contact".localized) }
         if authorName.trimmingCharacters(in: .whitespaces).isEmpty { missing.append("marketplace.field.author".localized) }
         return "marketplace.create.missing".localized(with: missing.joined(separator: ", ").lowercased())
     }
@@ -103,44 +101,61 @@ struct CreateListingView: View {
     var body: some View {
         NavigationStack {
             ZStack(alignment: .bottom) {
-                JourneyVisual.pageBackground.ignoresSafeArea()
+                JourneyPageBackground(isCalm: true)
 
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 20) {
                         header
-                        previewCard
-                        section("marketplace.field.photos".localized, done: !selectedImages.isEmpty, optional: true, boxed: false) {
-                            photosContent
+                        if isContinued {
+                            PostingDraftNote {
+                                focusedField = nil
+                                draftStore?.remove()
+                                withAnimation(.easeOut(duration: 0.2)) {
+                                    fill(ListingForm(), photos: [])
+                                    isContinued = false
+                                }
+                            }
                         }
-                        section((isItem ? "marketplace.step.about_item" : "marketplace.step.about").localized, done: hasAbout) {
+                        previewCard
+                        PostingSection("marketplace.field.photos".localized, done: !photos.isEmpty, optional: true, boxed: false) {
+                            ListingPhotosRow(photos: $photos)
+                        }
+                        PostingSection((isItem ? "marketplace.step.about_item" : "marketplace.step.about").localized, done: hasAbout) {
                             aboutContent
                         }
-                        section("marketplace.field.category".localized, done: hasCategory, boxed: false) {
+                        PostingSection("marketplace.field.category".localized, done: hasCategory, boxed: false) {
                             categoryChips
                         }
-                        section("marketplace.field.price".localized, done: isItem ? hasPrice : !priceInfo.isEmpty, optional: !isItem) {
-                            if isItem { itemPriceContent } else { servicePriceField }
+                        PostingSection("marketplace.field.price".localized, done: isItem ? hasPrice : !priceInfo.isEmpty, optional: !isItem) {
+                            if isItem {
+                                ItemPriceRows(
+                                    currency: currencyCode, isFree: $isFreeItem, amount: $priceText, negotiable: $negotiable,
+                                    condition: $condition, focused: $focusedField, field: .price
+                                )
+                            } else {
+                                ServicePriceRow(text: $priceInfo, focused: $focusedField, field: .price)
+                            }
                         }
-                        section("marketplace.create.where_contact".localized, done: hasContact) {
+                        PostingSection("marketplace.create.where_contact".localized, done: hasContact) {
                             contactContent
                         }
                     }
                     .padding(.horizontal, 16)
                     .padding(.top, 8)
-                    .padding(.bottom, 128)
+                    .padding(.bottom, 28)
                 }
                 .scrollDismissesKeyboard(.interactively)
-
-                publishBar
+                .clearsTheClock()
+                // Part of the safe area, so the field being typed in stops above the bar, not behind it.
+                .safeAreaInset(edge: .bottom, spacing: PostingBarBackground.fade) { publishBar }
             }
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(isPresented: $showSuccess) { successSheet }
-            .sheet(isPresented: $showMyListings) { MyListingsView() }
+            // However the thank-you sheet goes away, the form goes with it: the listing is sent already.
+            .sheet(isPresented: $showSuccess, onDismiss: { dismiss() }) { successSheet }
+            .sheet(isPresented: $showMyListings) { MyListingsView(onCreate: { showMyListings = false }) }
+            .fullScreenCover(isPresented: $showPlusPaywall) { SubscriptionView(source: .marketplace) }
             .sheet(isPresented: $showCantonPicker) {
                 CantonPickerSheet(selectedCanton: $canton, country: country)
-            }
-            .onChange(of: selectedPhotoItems.map(\.itemIdentifier)) { _, _ in
-                Task { await appendSelectedPhotos(from: selectedPhotoItems) }
             }
             .alert("marketplace.error_title".localized, isPresented: .init(
                 get: { errorMessage != nil },
@@ -151,6 +166,51 @@ struct CreateListingView: View {
                 Text(errorMessage ?? "")
             }
         }
+        .onAppear(perform: restoreDraft)
+        .keepsDraft(form, photos: photos, in: draftStore)
+        .onChange(of: focusedField) { old, _ in
+            if old == .contact, let contact { contactValue = contact }
+        }
+    }
+
+    // MARK: - Draft
+
+    private var form: ListingForm {
+        ListingForm(
+            photos: photos.map { ListingForm.Photo(id: $0.id, path: $0.path) },
+            title: title, about: description, category: category, itemCategory: itemCategory, region: canton,
+            priceInfo: priceInfo, amount: priceText, isFree: isFreeItem, condition: condition, negotiable: negotiable,
+            contactType: contactType, contactValue: contactValue, authorName: authorName
+        )
+    }
+
+    private func fill(_ form: ListingForm, photos: [ListingPhoto]) {
+        self.photos = photos
+        title = form.title
+        description = form.about
+        category = form.category
+        itemCategory = form.itemCategory
+        canton = form.region
+        priceInfo = form.priceInfo
+        priceText = form.amount
+        isFreeItem = form.isFree
+        condition = form.condition
+        negotiable = form.negotiable
+        contactType = form.contactType
+        contactValue = form.contactValue
+        authorName = form.authorName
+    }
+
+    /// Runs again when a sheet over the form closes, so only the first time counts.
+    private func restoreDraft() {
+        guard draftStore == nil else { return }
+        let store = PostingDraftStore<ListingForm>(kind: listingType.rawValue)
+        draftStore = store
+        guard let (saved, isSameCountry) = store.read() else { return }
+        var form = saved
+        if !isSameCountry { form.region = APIClient.subdivisionCode }
+        fill(form, photos: form.photos.compactMap { store.photo(id: $0.id, path: $0.path) })
+        isContinued = true
     }
 
     // MARK: - Header & preview
@@ -158,14 +218,14 @@ struct CreateListingView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                circleButton("xmark", label: "common.cancel".localized) { dismiss() }
+                PostingCircleButton("xmark", label: "common.cancel".localized) { dismiss() }
                 Spacer(minLength: 8)
                 Text((isItem ? "marketplace.create_item_title" : "marketplace.create_title").localized)
                     .font(.system(size: 17, weight: .bold))
                     .foregroundColor(JourneyVisual.primaryText)
                     .lineLimit(1)
                 Spacer(minLength: 8)
-                circleButton("list.bullet", label: "marketplace.my_listings".localized) { showMyListings = true }
+                PostingCircleButton("list.bullet", label: "marketplace.my_listings".localized) { showMyListings = true }
             }
 
             HStack(spacing: 4) {
@@ -186,22 +246,10 @@ struct CreateListingView: View {
         .padding(.top, 6)
     }
 
-    private func circleButton(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: icon)
-                .font(.system(size: 14, weight: .bold))
-                .foregroundColor(JourneyVisual.primaryText)
-                .frame(width: 38, height: 38)
-                .background(Theme.Colors.card, in: Circle())
-                .overlay(Circle().stroke(JourneyVisual.softBorder))
-        }
-        .accessibilityLabel(label)
-    }
-
     /// How the listing will look in the feed, updated while the form is filled.
     private var previewCard: some View {
         VStack(alignment: .leading, spacing: 8) {
-            sectionLabel("marketplace.create.preview".localized)
+            PostingLabel("marketplace.create.preview".localized)
             HStack(spacing: 12) {
                 previewThumb
                 VStack(alignment: .leading, spacing: 5) {
@@ -233,15 +281,15 @@ struct CreateListingView: View {
             .shadow(color: .black.opacity(colorScheme == .dark ? 0 : 0.05), radius: 12, y: 4)
         }
         .animation(.easeOut(duration: 0.2), value: title)
-        .animation(.easeOut(duration: 0.2), value: selectedImages.count)
+        .animation(.easeOut(duration: 0.2), value: photos)
     }
 
     @ViewBuilder
     private var previewThumb: some View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         ZStack {
-            if let first = selectedImages.first {
-                Image(uiImage: first.image).resizable().scaledToFill()
+            if let image = photos.first?.picked?.image {
+                Image(uiImage: image).resizable().scaledToFill()
             } else if let cat = previewCategory {
                 cat.swatch.fill
                 Image(systemName: cat.icon)
@@ -255,137 +303,7 @@ struct CreateListingView: View {
             }
         }
         .frame(width: 72, height: 72)
-        .clipShape(shape)
-    }
-
-    // MARK: - Sections
-
-    private func sectionLabel(_ text: String) -> some View {
-        Text(text.uppercased())
-            .font(.system(size: 11, weight: .bold))
-            .tracking(0.8)
-            .foregroundColor(JourneyVisual.secondaryText)
-    }
-
-    private func section<Content: View>(
-        _ title: String, done: Bool, optional: Bool = false, boxed: Bool = true,
-        @ViewBuilder content: () -> Content
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                sectionLabel(title)
-                if optional {
-                    Text("· " + "marketplace.optional".localized)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(JourneyVisual.secondaryText.opacity(0.8))
-                }
-                Spacer(minLength: 0)
-                if done {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 15))
-                        .foregroundStyle(.black, JourneyVisual.lime)
-                        .transition(.scale.combined(with: .opacity))
-                }
-            }
-            .animation(.spring(response: 0.3, dampingFraction: 0.7), value: done)
-            .padding(.horizontal, 4)
-
-            if boxed {
-                VStack(alignment: .leading, spacing: 0) { content() }
-                    .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(JourneyVisual.softBorder))
-            } else {
-                content()
-            }
-        }
-    }
-
-    private var rowDivider: some View {
-        Rectangle().fill(JourneyVisual.softBorder).frame(height: 1).padding(.leading, 14)
-    }
-
-    // MARK: - Photos
-
-    private var addPhotoTile: some View {
-        VStack(spacing: 4) {
-            Image(systemName: "camera.fill").font(.system(size: 18, weight: .semibold))
-            Text(selectedImages.isEmpty ? "marketplace.create.add_photo".localized : "\(selectedImages.count)/\(maxImages)")
-                .font(.system(size: 11, weight: .bold))
-        }
-        .foregroundColor(JourneyVisual.accentText)
-        .frame(width: 76, height: 76)
-        .background(JourneyVisual.lime.opacity(0.22), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .stroke(JourneyVisual.accentStrong.opacity(0.4), style: StrokeStyle(lineWidth: 1.2, dash: [5, 4]))
-        )
-    }
-
-    private var photosContent: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                if selectedImages.count < maxImages {
-                    PhotosPicker(
-                        selection: $selectedPhotoItems,
-                        maxSelectionCount: maxImages - selectedImages.count,
-                        matching: .images
-                    ) {
-                        addPhotoTile
-                    }
-                    .buttonStyle(.plain)
-                }
-                if selectedImages.isEmpty {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("marketplace.photos_placeholder".localized(with: maxImages))
-                            .font(.system(size: 14, weight: .semibold))
-                            .foregroundColor(JourneyVisual.primaryText)
-                        Text("marketplace.photos_hint".localized)
-                            .font(.system(size: 12))
-                            .foregroundColor(JourneyVisual.secondaryText)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(width: 250, alignment: .leading)
-                    .padding(.leading, 4)
-                }
-                ForEach(Array(selectedImages.enumerated()), id: \.element.id) { index, image in
-                    photoThumbnail(image, isCover: index == 0)
-                }
-            }
-            .padding(.horizontal, 1)
-        }
-        .scrollClipDisabled()
-    }
-
-    private func photoThumbnail(_ image: SelectedListingImage, isCover: Bool) -> some View {
-        ZStack(alignment: .topTrailing) {
-            Image(uiImage: image.image)
-                .resizable()
-                .scaledToFill()
-                .frame(width: 76, height: 76)
-                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .overlay(alignment: .bottomLeading) {
-                    if isCover {
-                        Text("marketplace.photo_cover".localized)
-                            .font(.system(size: 8, weight: .black))
-                            .foregroundColor(.black)
-                            .padding(.horizontal, 6)
-                            .frame(height: 16)
-                            .background(JourneyVisual.lime, in: Capsule())
-                            .padding(5)
-                    }
-                }
-
-            Button {
-                removeSelectedImage(image)
-            } label: {
-                Image(systemName: "xmark.circle.fill")
-                    .font(.system(size: 20))
-                    .symbolRenderingMode(.hierarchical)
-                    .foregroundStyle(.white, Color.black.opacity(0.55))
-                    .padding(3)
-            }
-            .accessibilityLabel("marketplace.photo_remove".localized)
-        }
+        .cropped(to: shape)
     }
 
     // MARK: - About
@@ -409,43 +327,17 @@ struct CreateListingView: View {
             .padding(.horizontal, 14)
             .frame(height: 50)
 
-            rowDivider
+            PostingDivider()
 
-            ZStack(alignment: .topLeading) {
-                if description.isEmpty {
-                    Text((isItem ? "marketplace.field.item_description_placeholder" : "marketplace.field.description_placeholder").localized)
-                        .font(.system(size: 15))
-                        .foregroundColor(JourneyVisual.secondaryText.opacity(0.7))
-                        .padding(.horizontal, 14)
-                        .padding(.top, 12)
-                        .allowsHitTesting(false)
-                }
-                TextEditor(text: $description)
-                    .focused($focusedField, equals: .description)
-                    .font(.system(size: 15))
-                    .frame(minHeight: 96, maxHeight: 170)
-                    .scrollContentBackground(.hidden)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .onChange(of: description) { _, newValue in
-                        if newValue.count > 1000 { description = String(newValue.prefix(1000)) }
-                    }
-            }
-
-            if !description.isEmpty {
-                HStack {
-                    if !hasDescription {
-                        Label("marketplace.field.description_min".localized, systemImage: "exclamationmark.circle")
-                            .foregroundColor(Theme.Colors.warning)
-                    }
-                    Spacer()
-                    Text("\(description.count)/1000")
-                        .foregroundColor(description.count > 950 ? Theme.Colors.error : JourneyVisual.secondaryText)
-                }
-                .font(.system(size: 11, weight: .medium))
-                .padding(.horizontal, 14)
-                .padding(.bottom, 10)
-            }
+            PostingAboutEditor(
+                prompt: (isItem ? "marketplace.field.item_description_placeholder" : "marketplace.field.description_placeholder").localized,
+                text: $description,
+                shortest: ListingDraft.shortestAbout,
+                limit: ListingDraft.Limit.about,
+                focused: $focusedField,
+                field: .description,
+                identifier: "marketplace.create.about"
+            )
         }
     }
 
@@ -460,14 +352,14 @@ struct CreateListingView: View {
             FlowLayout(spacing: 8) {
                 if isItem {
                     ForEach(ItemCategory.allCases) { cat in
-                        categoryChip(title: cat.displayName, icon: cat.icon, swatch: cat.swatch, selected: itemCategory == cat, suggested: false) {
+                        PostingCategoryChip(title: cat.displayName, icon: cat.icon, swatch: cat.swatch, selected: itemCategory == cat, suggested: false) {
                             itemCategory = cat
                             if cat == .free { isFreeItem = true }
                         }
                     }
                 } else {
                     ForEach(ServiceCategory.allCases) { cat in
-                        categoryChip(
+                        PostingCategoryChip(
                             title: cat.displayName, icon: cat.icon, swatch: cat.swatch, selected: category == cat,
                             suggested: suggestedCategory == cat && categorySuggestionVisible && category != cat
                         ) {
@@ -481,151 +373,17 @@ struct CreateListingView: View {
         .animation(.spring(response: 0.4, dampingFraction: 0.75), value: categorySuggestionVisible)
     }
 
-    private func categoryChip(
-        title: String, icon: String, swatch: JourneyCategorySwatch, selected: Bool, suggested: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { action() }
-        } label: {
-            HStack(spacing: 6) {
-                Image(systemName: icon)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(selected ? .black : swatch.ink)
-                    .frame(width: 16)
-                Text(title)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(selected ? .black : JourneyVisual.primaryText)
-                    .lineLimit(1)
-            }
-            .padding(.leading, 11)
-            .padding(.trailing, 13)
-            .frame(height: 36)
-            .background(selected ? JourneyVisual.lime : Theme.Colors.card, in: Capsule())
-            .overlay(
-                Capsule().stroke(
-                    suggested ? JourneyVisual.accentStrong.opacity(0.7) : (selected ? Color.clear : JourneyVisual.softBorder),
-                    style: StrokeStyle(lineWidth: suggested ? 1.5 : 1, dash: suggested ? [4, 3] : [])
-                )
-            )
-        }
-        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.96, hapticStyle: .light))
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    // MARK: - Price
-
-    private var itemPriceContent: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            segmentTrack {
-                segment("marketplace.create.sell".localized, icon: "banknote", selected: !isFreeItem) { isFreeItem = false }
-                segment("marketplace.field.give_away".localized, icon: "gift.fill", selected: isFreeItem) { isFreeItem = true }
-            }
-            .padding(10)
-
-            if !isFreeItem {
-                rowDivider
-                HStack(spacing: 10) {
-                    Text(currencyCode)
-                        .font(.system(size: 14, weight: .black))
-                        .foregroundColor(JourneyVisual.accentText)
-                    TextField("marketplace.field.item_price_placeholder".localized, text: $priceText)
-                        .focused($focusedField, equals: .price)
-                        .font(.system(size: 20, weight: .bold))
-                        .keyboardType(.numberPad)
-                        .onChange(of: priceText) { _, newValue in
-                            let digits = newValue.filter(\.isNumber)
-                            if digits != newValue { priceText = digits }
-                            if digits.count > 7 { priceText = String(digits.prefix(7)) }
-                        }
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.2)) { negotiable.toggle() }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: negotiable ? "checkmark" : "arrow.left.arrow.right")
-                                .font(.system(size: 10, weight: .bold))
-                            Text("marketplace.price.negotiable".localized)
-                                .font(.system(size: 13, weight: .semibold))
-                        }
-                        .foregroundColor(negotiable ? .black : JourneyVisual.primaryText)
-                        .padding(.horizontal, 11)
-                        .frame(height: 30)
-                        .background(negotiable ? JourneyVisual.lime : JourneyVisual.softSurface, in: Capsule())
-                        .overlay(Capsule().stroke(negotiable ? Color.clear : JourneyVisual.softBorder))
-                    }
-                    .buttonStyle(ScaleButtonStyle(scaleAmount: 0.95, hapticStyle: .light))
-                    .accessibilityLabel("marketplace.field.negotiable".localized)
-                    .accessibilityAddTraits(negotiable ? .isSelected : [])
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 54)
-            }
-
-            rowDivider
-            HStack(spacing: 10) {
-                Text("marketplace.field.condition".localized)
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(JourneyVisual.secondaryText)
-                segmentTrack {
-                    ForEach(ItemCondition.allCases) { cond in
-                        segment(cond.displayName, icon: nil, selected: condition == cond) { condition = cond }
-                    }
-                }
-            }
-            .padding(.leading, 14)
-            .padding(.trailing, 10)
-            .padding(.vertical, 10)
-        }
-    }
-
-    private var servicePriceField: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "banknote")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(JourneyVisual.accentStrong)
-                .frame(width: 20)
-            TextField("marketplace.field.price_placeholder".localized, text: $priceInfo)
-                .focused($focusedField, equals: .price)
-                .font(.system(size: 16, weight: .medium))
-        }
-        .padding(.horizontal, 14)
-        .frame(height: 50)
-    }
-
     // MARK: - Location & contact
 
     private var contactContent: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Button {
-                showCantonPicker = true
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "mappin.and.ellipse")
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(JourneyVisual.accentStrong)
-                        .frame(width: 20)
-                    Text(CountryCatalog.subdivisionName(country: country, code: canton))
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundColor(JourneyVisual.primaryText)
-                    Spacer()
-                    Text(country.subdivisionTitle)
-                        .font(.system(size: 13))
-                        .foregroundColor(JourneyVisual.secondaryText)
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundColor(JourneyVisual.secondaryText)
-                }
-                .padding(.horizontal, 14)
-                .frame(height: 50)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
+            PostingRegionRow(icon: "mappin.and.ellipse", country: country, code: canton) { showCantonPicker = true }
 
-            rowDivider
+            PostingDivider()
 
-            segmentTrack {
-                ForEach(ContactType.allCases) { type in
-                    segment(type.displayName, icon: type.icon, selected: contactType == type) { contactType = type }
+            PostingSegmentTrack {
+                ForEach(ContactType.userSelectable) { type in
+                    PostingSegment(type.displayName, icon: type.icon, selected: contactType == type) { contactType = type }
                 }
             }
             .padding(10)
@@ -645,7 +403,9 @@ struct CreateListingView: View {
             .padding(.horizontal, 14)
             .frame(height: 50)
 
-            rowDivider
+            if contact == nil, !contactValue.trimmed.isEmpty, focusedField != .contact { ContactHint(type: contactType) }
+
+            PostingDivider()
 
             HStack(spacing: 10) {
                 Text(authorName.isEmpty ? "?" : String(authorName.prefix(1)).uppercased())
@@ -682,7 +442,7 @@ struct CreateListingView: View {
                 HStack(spacing: 10) {
                     if isSubmitting {
                         ProgressView().tint(.black)
-                        Text(selectedImages.isEmpty ? "marketplace.submit".localized : "marketplace.photos_uploading".localized)
+                        Text(photos.isEmpty ? "marketplace.submit".localized : "marketplace.photos_uploading".localized)
                     } else {
                         Text("marketplace.submit".localized)
                         Image(systemName: "arrow.right")
@@ -702,16 +462,7 @@ struct CreateListingView: View {
         .padding(.horizontal, 16)
         .padding(.top, 10)
         .padding(.bottom, 8)
-        .background(alignment: .top) {
-            VStack(spacing: 0) {
-                LinearGradient(colors: [JourneyVisual.pageBackground.opacity(0), JourneyVisual.pageBackground], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 24)
-                    .offset(y: -24)
-                    .padding(.bottom, -24)
-                JourneyVisual.pageBackground
-            }
-            .ignoresSafeArea(edges: .bottom)
-        }
+        .background(alignment: .top) { PostingBarBackground() }
         .animation(.easeOut(duration: 0.2), value: isValid)
     }
 
@@ -735,16 +486,14 @@ struct CreateListingView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 32)
             Spacer()
-            Button {
-                showSuccess = false
-                dismiss()
-            } label: {
+            Button { showSuccess = false } label: {
                 Text("common.ok".localized)
                     .font(.headline)
                     .foregroundColor(.black)
                     .frame(maxWidth: .infinity)
                     .frame(height: 54)
                     .background(JourneyVisual.lime, in: Capsule())
+                    .festiveSnow(cornerRadius: 27)
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 28)
@@ -755,32 +504,6 @@ struct CreateListingView: View {
     }
 
     // MARK: - Shared Components
-
-    /// Pill segments on a soft track, iOS segmented-control style.
-    private func segmentTrack<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        HStack(spacing: 2) { content() }
-            .padding(3)
-            .background(JourneyVisual.softSurface, in: Capsule())
-    }
-
-    private func segment(_ title: String, icon: String?, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button {
-            withAnimation(.easeInOut(duration: 0.2)) { action() }
-        } label: {
-            HStack(spacing: 5) {
-                if let icon { Image(systemName: icon).font(.system(size: 11, weight: .bold)) }
-                Text(title).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.75)
-            }
-            .foregroundColor(selected ? .black : JourneyVisual.primaryText)
-            .padding(.horizontal, 6)
-            .frame(maxWidth: .infinity)
-            .frame(height: 32)
-            .background(selected ? JourneyVisual.lime : Color.clear, in: Capsule())
-            .contentShape(Capsule())
-        }
-        .buttonStyle(ScaleButtonStyle(scaleAmount: 0.97, hapticStyle: .light))
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
 
     private func suggestedCategoryBadge(_ cat: ServiceCategory) -> some View {
         Button {
@@ -845,7 +568,7 @@ struct CreateListingView: View {
     // MARK: - Submit
 
     private func submit() async {
-        guard isValid else { return }
+        guard isValid, !isSubmitting else { return }
         isSubmitting = true
 
         let payload = ServiceListingCreate(
@@ -854,6 +577,8 @@ struct CreateListingView: View {
             description: description.trimmingCharacters(in: .whitespaces),
             category: (isItem ? itemCategory?.rawValue : category?.rawValue) ?? ServiceCategory.other.rawValue,
             canton: canton,
+            // The server goes by this one, not by `canton`.
+            subdivisionCode: canton,
             priceInfo: listingType == .service && !priceInfo.isEmpty ? priceInfo : nil,
             priceChf: listingType == .item && !isFreeItem ? parsedPrice : nil,
             priceMinor: listingType == .item && !isFreeItem ? parsedPrice.map { $0 * 100 } : nil,
@@ -861,15 +586,18 @@ struct CreateListingView: View {
             condition: listingType == .item ? condition : nil,
             negotiable: listingType == .item && !isFreeItem && negotiable,
             contactType: contactType,
-            contactValue: contactValue.trimmingCharacters(in: .whitespaces),
+            contactValue: contact ?? contactValue.trimmingCharacters(in: .whitespaces),
             authorName: authorName.trimmingCharacters(in: .whitespaces),
             imageURLs: []
         )
 
         do {
             var payloadWithImages = payload
-            payloadWithImages.imageURLs = try await uploadSelectedImages()
-            _ = try await APIClient.createListing(payloadWithImages)
+            try await ListingPhoto.upload($photos)
+            payloadWithImages.imageURLs = photos.compactMap(\.path)
+            let key = draftStore?.requestKey(for: payloadWithImages, form: form, photos: photos)
+            _ = try await APIClient.createListing(payloadWithImages, key: key ?? UUID().uuidString)
+            draftStore?.close()
             EventBus.shared.emit(GamEvent(
                 type: .marketplaceContribution,
                 metadata: [
@@ -882,6 +610,10 @@ struct CreateListingView: View {
         } catch {
             if (error as NSError).code == 401 {
                 errorMessage = "auth.session_expired".localized
+            } else if (error as NSError).code == 402 {
+                // Free accounts keep 3 live listings; Plus raises it to 20.
+                await SubscriptionManager.shared.refreshEntitlements()
+                showPlusPaywall = true
             } else {
                 errorMessage = error.localizedDescription
             }
@@ -889,69 +621,11 @@ struct CreateListingView: View {
 
         isSubmitting = false
     }
-
-    private func appendSelectedPhotos(from items: [PhotosPickerItem]) async {
-        guard !items.isEmpty else { return }
-        let remainingSlots = maxImages - selectedImages.count
-        guard remainingSlots > 0 else {
-            selectedPhotoItems = []
-            return
-        }
-
-        var appended: [SelectedListingImage] = []
-        for item in items.prefix(remainingSlots) {
-            guard let data = try? await item.loadTransferable(type: Data.self),
-                  let prepared = prepareSelectedImage(from: data) else { continue }
-            appended.append(prepared)
-        }
-
-        if !appended.isEmpty {
-            selectedImages.append(contentsOf: appended)
-        }
-        selectedPhotoItems = []
-    }
-
-    private func prepareSelectedImage(from data: Data) -> SelectedListingImage? {
-        guard let original = UIImage(data: data) else { return nil }
-        let maxDimension: CGFloat = 1800
-        let largestSide = max(original.size.width, original.size.height)
-        let scale = largestSide > maxDimension ? maxDimension / largestSide : 1
-        let targetSize = CGSize(
-            width: max(1, original.size.width * scale),
-            height: max(1, original.size.height * scale)
-        )
-
-        let renderer = UIGraphicsImageRenderer(size: targetSize)
-        let rendered = renderer.image { _ in
-            original.draw(in: CGRect(origin: .zero, size: targetSize))
-        }
-
-        guard let jpegData = rendered.jpegData(compressionQuality: 0.82) else { return nil }
-        return SelectedListingImage(
-            image: rendered,
-            data: jpegData,
-            filename: "listing-\(UUID().uuidString).jpg"
-        )
-    }
-
-    private func removeSelectedImage(_ image: SelectedListingImage) {
-        selectedImages.removeAll { $0.id == image.id }
-    }
-
-    private func uploadSelectedImages() async throws -> [String] {
-        guard !selectedImages.isEmpty else { return [] }
-        var urls: [String] = []
-        for image in selectedImages {
-            let uploadedURL = try await APIClient.uploadMarketplaceImage(data: image.data, filename: image.filename)
-            urls.append(uploadedURL)
-        }
-        return urls
-    }
 }
 
 // MARK: - Canton Picker Sheet
 
-private struct CantonPickerSheet: View {
+struct CantonPickerSheet: View {
     @Binding var selectedCanton: String
     let country: ResidenceCountry
     @Environment(\.dismiss) private var dismiss
@@ -1045,11 +719,4 @@ private struct CantonPickerSheet: View {
         }
         .buttonStyle(.plain)
     }
-}
-
-private struct SelectedListingImage: Identifiable {
-    let id = UUID()
-    let image: UIImage
-    let data: Data
-    let filename: String
 }

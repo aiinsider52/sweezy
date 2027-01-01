@@ -74,15 +74,15 @@ struct MainAppContent: View {
     @EnvironmentObject private var sessionManager: SessionManager
     @Environment(\.scenePhase) private var scenePhase
     
-    #if DEBUG
-    @StateObject private var cityTestGerman = DailyGermanGameService()
-    #endif
-
     @State private var showGlobalReset: Bool = false
     @State private var resetToken: String? = nil
     @State private var showPostOnboardingAuthEntry: Bool = false
     @State private var deepLinkedConversation: ChatConversation?
     @State private var pendingAuthenticatedDeepLink: DeepLink?
+    /// The sign-in is open because of that link, not because of the first start.
+    @State private var asksToSignInForLink = false
+    /// A link that came while the app was locked. Its page would open above the lock.
+    @State private var lockedLink: DeepLink?
     
     var body: some View {
         ZStack {
@@ -96,12 +96,18 @@ struct MainAppContent: View {
                 SwissTripPlannerView()
             } else if isSuggestPlaceUITest {
                 SuggestPlaceView()
+            } else if let chatUITest {
+                chatUITest
+            } else if let jobsUITest {
+                jobsUITest
             } else if let businessScreen = businessUITestScreen {
                 BusinessUITestHost(screen: businessScreen)
             } else if isCareerHubUITest || isJobsGateUITest {
                 JobsView()
             } else if isCareerToolsUITest {
                 JourneyDirectoryView(requestedSection: .tools, routeID: UUID())
+            } else if isPublicProfileUITest {
+                publicProfileSample
             } else if isFriendsUITest {
                 FriendNetworkView()
             } else if let createListingType = createListingUITestType {
@@ -124,7 +130,8 @@ struct MainAppContent: View {
                         // Guest users can access all public (non-account-based) content from the main app.
                         VStack(spacing: 0) {
                             OfflineBanner()
-                            MainTabView()
+                            ChatPlayerBar { handleDeepLink(.chat(id: $0)) }
+                            AppModeShell()
                         }
                     } else {
                         OnboardingViewRedesigned()
@@ -163,7 +170,10 @@ struct MainAppContent: View {
                 showsCloseButton: false,
                 onComplete: {
                     appContainer.markInitialAuthChoiceCompleted()
+                    asksToSignInForLink = false
                     showPostOnboardingAuthEntry = false
+                    // This also runs a moment before the session is there. Only somebody who stays a guest drops the link.
+                    Task { if !sessionManager.isAuthenticated { pendingAuthenticatedDeepLink = nil } }
                 }
             )
             .environment(\.locale, appContainer.currentLocale)
@@ -188,6 +198,15 @@ struct MainAppContent: View {
                 await refreshRetentionLoopsOnActive()
             }
         }
+        // The plan and its reminders belong to the account. The stores reload in the same turn, so the task comes after them.
+        .onReceive(NotificationCenter.default.publisher(for: .accountScopeDidChange).receive(on: DispatchQueue.main)) { _ in
+            Task { await refreshRetentionLoopsOnActive() }
+        }
+        .onChange(of: shouldShowLockOverlay) { _, isLocked in
+            guard !isLocked, let link = lockedLink else { return }
+            lockedLink = nil
+            handleDeepLink(link)
+        }
         .onChange(of: appContainer.shouldPresentInitialAuthEntry) { _, _ in
             updatePostOnboardingAuthPresentation()
         }
@@ -201,11 +220,14 @@ struct MainAppContent: View {
             updatePostOnboardingAuthPresentation()
             Task {
                 if authenticated {
-                    await startAccountServicesIfNeeded()
+                    // The link goes first: on a slow network the services take long. The sign-in needs a moment to leave
+                    // the screen, or iOS drops the page that follows it.
                     if let pendingLink = pendingAuthenticatedDeepLink {
                         pendingAuthenticatedDeepLink = nil
+                        try? await Task.sleep(for: .milliseconds(800))
                         handleDeepLink(pendingLink)
                     }
+                    await startAccountServicesIfNeeded()
                 } else {
                     appContainer.chatStore.stop()
                 }
@@ -260,11 +282,15 @@ struct MainAppContent: View {
             Group {
                 switch page {
                 case "event": CreateEventView()
+                case "myevents": MyEventsView(sample: EventListing.samples())
+                case "noevents": MyEventsView(sample: [])
+                case "mylistings": MyListingsView(sample: ServiceListing.samples())
+                case "nolistings": MyListingsView(sample: [])
                 case "templates": TemplatesView()
                 case "checklists": ChecklistsView()
                 case "roadmap": MountainRoadmapView()
                 case "appointments": AppointmentsView()
-                case "language": DailyGermanGameView(service: cityTestGerman)
+                case "language": TrainerHomeView()
                 default: CreateListingView()
                 }
             }
@@ -301,13 +327,33 @@ struct MainAppContent: View {
         #endif
     }
 
+    private var chatUITest: AnyView? {
+        #if DEBUG
+        ChatUITestHost.requested.map { AnyView(ChatUITestHost(screen: $0)) }
+            ?? TrainerUITestHost.requested.map { AnyView(TrainerUITestHost(screen: $0)) }
+        #else
+        nil
+        #endif
+    }
+
+    private var jobsUITest: AnyView? {
+        #if DEBUG
+        JobsUITestHost.requested.map { AnyView(JobsUITestHost(screen: $0)) }
+        #else
+        nil
+        #endif
+    }
+
     private var businessUITestScreen: BusinessUITestHost.Screen? {
         #if DEBUG
         let environment = ProcessInfo.processInfo.environment
         let arguments = ProcessInfo.processInfo.arguments
         guard environment["UITESTS"] == "1" else { return nil }
         if arguments.contains("--ui-test-business-onboarding") { return .onboarding }
+        if arguments.contains("--ui-test-business-registration") { return .registration }
         if arguments.contains("--ui-test-business-plans") { return .plans }
+        if arguments.contains("--ui-test-business-service") { return .service }
+        if arguments.contains("--ui-test-business-form"), let name = environment["UITEST_FORM"] { return .form(name) }
         if arguments.contains("--ui-test-business-dashboard") { return .dashboard }
         if arguments.contains("--ui-test-business-page"), let id = environment["UITEST_BUSINESS_ID"] { return .page(id) }
         return nil
@@ -381,6 +427,22 @@ struct MainAppContent: View {
         #endif
     }
 
+    private var isPublicProfileUITest: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.environment["UITESTS"] == "1" &&
+            ProcessInfo.processInfo.arguments.contains("--ui-test-public-profile")
+        #else
+        false
+        #endif
+    }
+
+    @ViewBuilder
+    private var publicProfileSample: some View {
+        #if DEBUG
+        PublicProfileView(sample: .sample())
+        #endif
+    }
+
     private var isFriendsUITest: Bool {
         #if DEBUG
         ProcessInfo.processInfo.arguments.contains("--preview-friends-people") ||
@@ -445,6 +507,7 @@ struct MainAppContent: View {
             if AnalyticsConsentStore.isGranted {
                 appContainer.performanceMonitor.start()
             }
+            Task { await PushRelease.retry() }
             Task {
                 await refreshRetentionLoopsOnActive()
                 await startAccountServicesIfNeeded()
@@ -456,30 +519,53 @@ struct MainAppContent: View {
     }
     
     private func handleDeepLink(_ link: DeepLink) {
+        guard !shouldShowLockOverlay else {
+            lockedLink = link
+            return
+        }
         switch link {
         case .passwordReset(let token):
             resetToken = token
             showGlobalReset = true
+        case _ where link.needsAccount && !sessionManager.isAuthenticated:
+            pendingAuthenticatedDeepLink = link
+            asksToSignInForLink = true
+            showPostOnboardingAuthEntry = true
         case .chat(let id):
-            guard sessionManager.isAuthenticated else {
-                pendingAuthenticatedDeepLink = link
-                showPostOnboardingAuthEntry = true
-                return
-            }
             Task {
                 await appContainer.chatStore.start()
-                deepLinkedConversation = await appContainer.chatStore.conversation(id: id)
+                guard let conversation = await appContainer.chatStore.conversation(id: id) else {
+                    // Without internet, or when the talk is gone, the list is the closest page.
+                    deepLinkedConversation = nil
+                    DeepLinkService.shared.waiting = .chats
+                    return
+                }
+                // An open chat changes in its place. Above any other page it needs a place of its own.
+                let surroundings = PageOnTop.Surroundings(
+                    appContainer: appContainer, themeManager: themeManager, lockManager: lockManager, sessionManager: sessionManager
+                )
+                let isOnTop = deepLinkedConversation == nil
+                    && PageOnTop.show("chat \(id)", fullScreen: true, in: surroundings) { ChatConversationView(conversation: conversation) }
+                if !isOnTop { deepLinkedConversation = conversation }
             }
         default:
-            NotificationCenter.default.post(name: .openDeepLinkDestination, object: link)
+            Task {
+                // An open chat lies above everything else, and iOS shows no page behind it. What was typed stays in the store.
+                if deepLinkedConversation != nil {
+                    deepLinkedConversation = nil
+                    try? await Task.sleep(for: .milliseconds(500))
+                }
+                DeepLinkService.shared.waiting = link
+            }
         }
     }
 
     private func startAccountServicesIfNeeded() async {
         guard sessionManager.isAuthenticated else { return }
         await SubscriptionManager.shared.load()
-        // Starts the business transaction listener so interrupted boosts/plans get credited.
-        _ = BusinessStoreManager.shared
+        // Starts the business transaction listener so interrupted boosts/plans get credited, and looks once
+        // for plans that were bought with a code in the App Store. Says nothing when there is nothing.
+        Task { await BusinessStoreManager.shared.checkAtStart() }
         await appContainer.chatStore.start()
         if NotificationPreference.isEnabled {
             await SweezyAppDelegate.registerForChatPush()
@@ -492,8 +578,7 @@ struct MainAppContent: View {
             return
         }
         showPostOnboardingAuthEntry =
-            appContainer.shouldPresentInitialAuthEntry &&
-            !lockManager.isRegistered &&
+            (asksToSignInForLink || (appContainer.shouldPresentInitialAuthEntry && !lockManager.isRegistered)) &&
             !sessionManager.isAuthenticated
     }
 
@@ -518,6 +603,8 @@ struct MainAppContent: View {
         await cancelReengagementNotifications(using: notificationService)
 
         guard notificationService.isAuthorized else { return }
+        // Steps ticked off just now must not be in tomorrow's reminder.
+        _ = await appContainer.firstWeekService.scheduleReminders(using: notificationService)
 
         for day in await configuredReengagementDays() {
             _ = await notificationService.scheduleReengageReminder(afterDays: day)

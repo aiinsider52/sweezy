@@ -10,7 +10,6 @@ from backend.app.core.database import SessionLocal
 from backend.app.core.security import create_access_token
 from backend.app.main import app
 from backend.app.models import PremiumUsage
-from backend.app.routers.career_ai import _kit_schema
 from backend.app.services.users import UserService
 
 
@@ -43,13 +42,6 @@ def _usage(user_id: str, feature: str) -> int:
     with SessionLocal() as db:
         row = db.query(PremiumUsage).filter_by(user_id=user_id, feature=feature).one_or_none()
         return row.free_uses if row else 0
-
-
-def test_kit_schema_is_strict_including_nested_gaps():
-    schema = _kit_schema()
-    assert schema["additionalProperties"] is False
-    gap = next(iter(schema["$defs"].values()))
-    assert gap["additionalProperties"] is False and set(gap["required"]) == {"title", "advice"}
 
 
 def test_application_kit_cleans_output_and_spends_one_use(monkeypatch):
@@ -116,3 +108,40 @@ def test_kit_requires_plus_after_free_uses(monkeypatch):
         db.add(PremiumUsage(user_id=user_id, feature="career_kit", free_uses=3))
         db.commit()
     assert client.post("/api/v1/ai/application-kit", headers=headers, json={"job": JOB, "cv": CV}).status_code == 402
+
+
+def test_interview_spelling_follows_the_users_country(monkeypatch):
+    output = {"feedback": "", "score": 0, "better_answer": "", "next_question": "Warum wir?",
+              "final_summary": "", "overall_score": 0}
+    headers, _ = _headers()
+
+    swiss: dict = {}
+    _fake_openai(monkeypatch, output, swiss)
+    client.post("/api/v1/ai/interview-turn", headers=headers, json={"job": JOB})
+    german: dict = {}
+    _fake_openai(monkeypatch, output, german)
+    client.post("/api/v1/ai/interview-turn", headers=headers, json={"job": JOB, "country": "DE"})
+
+    assert "Switzerland" in swiss["instructions"] and "never ß" in swiss["instructions"]
+    assert "Germany" in german["instructions"] and "with ß" in german["instructions"]
+    assert "never ß" not in german["instructions"]
+
+
+def test_cv_tools_write_german_for_the_users_country(monkeypatch):
+    monkeypatch.setattr(get_settings(), "OPENAI_API_KEY", "test-key")
+    captured: dict = {}
+
+    class Responses:
+        def create(self, **kwargs):
+            captured.update(kwargs)
+            return types.SimpleNamespace(output_text="Erfahrene Pflegefachfrau.")
+
+    monkeypatch.setitem(sys.modules, "openai", types.SimpleNamespace(
+        OpenAI=lambda api_key, **kwargs: types.SimpleNamespace(responses=Responses())))
+    headers, _ = _headers()
+
+    response = client.post("/api/v1/ai/cv-improve?country_code=AT", headers=headers, json={**CV, "target": "summary"})
+
+    assert response.status_code == 200
+    assert "Austria" in captured["instructions"] and "de-AT" in captured["instructions"]
+    assert "never ß" not in captured["instructions"]

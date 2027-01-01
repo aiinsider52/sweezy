@@ -22,7 +22,7 @@
       {"id": "email", "label": "Email", "type": "email", "isRequired": true, "order": 13}
     ],
     "requiredFields": ["date", "kantonOrgan", "fullName", "year", "birthDate", "address", "postalCode", "city", "permitType", "familySize", "monthlyIncome", "phoneNumber", "email"],
-    "tags": ["insurance", "subsidy", "lang:ru"],
+    "tags": ["insurance", "subsidy", "lang:ru", "country:CH"],
     "cantonCodes": [],
     "language": "ru",
     "isOfficial": false,
@@ -52,7 +52,7 @@
       {"id": "email", "label": "Email", "type": "email", "isRequired": true, "order": 13}
     ],
     "requiredFields": ["date", "kantonOrgan", "fullName", "year", "birthDate", "address", "postalCode", "city", "permitType", "familySize", "monthlyIncome", "phoneNumber", "email"],
-    "tags": ["insurance", "subsidy", "lang:en"],
+    "tags": ["insurance", "subsidy", "lang:en", "country:CH"],
     "cantonCodes": [],
     "language": "en",
     "isOfficial": false,
@@ -79,7 +79,7 @@
       {"id": "email", "label": "Email", "type": "email", "isRequired": true, "order": 10}
     ],
     "requiredFields": ["date","fullName","birthDate","permitType","address","postalCode","city","moveInDate","phoneNumber","email"],
-    "tags": ["documents","registration","lang:ru"],
+    "tags": ["documents","registration","lang:ru","country:CH"],
     "cantonCodes": [],
     "language": "ru",
     "isOfficial": false,
@@ -106,7 +106,7 @@
       {"id": "email", "label": "Email", "type": "email", "isRequired": true, "order": 10}
     ],
     "requiredFields": ["date","fullName","birthDate","permitType","address","postalCode","city","moveInDate","phoneNumber","email"],
-    "tags": ["documents","registration","lang:en"],
+    "tags": ["documents","registration","lang:en","country:CH"],
     "cantonCodes": [],
     "language": "en",
     "isOfficial": false,
@@ -130,7 +130,7 @@
       {"id":"email","label":"Email","type":"email","isRequired":false,"order":7}
     ],
     "requiredFields": ["familySize","canton","permitType","fullName"],
-    "tags": ["insurance","subsidy","group:premium_subsidy_letter","lang:de"],
+    "tags": ["insurance","subsidy","group:premium_subsidy_letter","lang:de","country:CH"],
     "cantonCodes": [],
     "language": "de",
     "isOfficial": false,

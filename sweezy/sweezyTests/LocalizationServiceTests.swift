@@ -12,14 +12,18 @@ import XCTest
 final class LocalizationServiceTests: XCTestCase {
     
     var localizationService: LocalizationService!
+    private var saved: [String: Any?] = [:]
     
     override func setUp() {
         super.setUp()
+        saved = Dictionary(uniqueKeysWithValues: ["selected_locale", "AppleLanguages"].map { ($0, UserDefaults.standard.object(forKey: $0)) })
         localizationService = LocalizationService()
     }
     
     override func tearDown() {
         localizationService = nil
+        // The language belongs to the app the tests run in.
+        saved.forEach { UserDefaults.standard.set($1, forKey: $0) }
         super.tearDown()
     }
     
@@ -88,5 +92,20 @@ final class LocalizationServiceTests: XCTestCase {
         let localizedOK = localizationService.localizedString(for: "common.ok")
         // Note: exact value depends on Localizable.strings content
         XCTAssertFalse(localizedOK.isEmpty)
+    }
+
+    /// Plan tasks are saved as text, in whichever language was on at the time.
+    func testSavedTextIsShownInTheLanguageOfNow() {
+        let key = "Реєстрація у громаді"
+        localizationService.setLocale(Locale(identifier: "de"))
+        let german = key.localized
+        XCTAssertNotEqual(german, key)
+        XCTAssertEqual(german.localizationKey.localized, german)
+        XCTAssertEqual(key.localizationKey.localized, german)
+
+        localizationService.setLocale(Locale(identifier: "uk"))
+        XCTAssertEqual(german.localizationKey.localized, key)
+        XCTAssertEqual(key.localizationKey, key)
+        XCTAssertEqual("Мій власний крок".localizationKey, "Мій власний крок")
     }
 }

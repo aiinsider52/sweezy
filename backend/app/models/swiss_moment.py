@@ -21,6 +21,7 @@ class SwissMoment(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid4()))
     key: Mapped[str] = mapped_column(String(64), nullable=False, unique=True, index=True)
+    country_code: Mapped[str] = mapped_column(String(2), nullable=False, default="CH", server_default="CH")
     title: Mapped[str] = mapped_column(String(160), nullable=False)
     description_md: Mapped[str] = mapped_column(Text, nullable=False, default="")
 

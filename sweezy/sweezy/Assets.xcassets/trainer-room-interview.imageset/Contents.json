@@ -1,0 +1,18 @@
+{
+  "images": [
+    {
+      "idiom": "iphone",
+      "filename": "trainer-room-interview-tall.heic",
+      "scale": "3x"
+    },
+    {
+      "idiom": "ipad",
+      "filename": "trainer-room-interview.heic",
+      "scale": "2x"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

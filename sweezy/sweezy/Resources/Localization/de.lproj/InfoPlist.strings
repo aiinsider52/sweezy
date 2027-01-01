@@ -1,3 +1,9 @@
 /* Localized Info.plist permission strings */
-"NSCalendarsFullAccessUsageDescription" = "Sweezy fügt ausgewählte Termine erst nach Ihrer Bestätigung zum Kalender hinzu.";
-"NSLocationWhenInUseUsageDescription" = "Sweezy nutzt Ihren ungefähren Standort, um nahegelegene Dienste und Kartenorte anzuzeigen, wenn Sie danach fragen.";
+"NSCalendarsFullAccessUsageDescription" = "Sweezy fügt ausgewählte Termine erst nach deiner Bestätigung zum Kalender hinzu.";
+"NSLocationWhenInUseUsageDescription" = "Sweezy nutzt deinen ungefähren Standort, um nahegelegene Dienste und Kartenorte anzuzeigen, wenn du danach fragst.";
+"NSCameraUsageDescription" = "Sweezy nutzt die Kamera, um einen Brief zu scannen oder ein Foto für einen Chat zu machen. Das Foto eines Briefs bleibt auf diesem Gerät, ein Chat-Foto geht nur an die Person, mit der du schreibst.";
+"NSFaceIDUsageDescription" = "Sweezy nutzt Face ID, um die App zu entsperren, wenn du diese Sperre in den Einstellungen einschaltest.";
+"NSPhotoLibraryUsageDescription" = "Sweezy nutzt nur die Fotos, die du auswählst: für einen Chat, einen Brief zum Erklären, deinen Lebenslauf, dein Inserat oder deine Business-Seite.";
+"NSPhotoLibraryAddUsageDescription" = "Sweezy sichert ein Foto aus einem Chat in deiner Mediathek, wenn du das möchtest.";
+"NSMicrophoneUsageDescription" = "Sweezy hört dir im Sprachtrainer zu: Das Handy macht aus deiner Stimme Text, die Aufnahme wird nicht gespeichert. Im Chat geht eine Sprachnachricht erst an die andere Person, wenn du sie sendest.";
+"NSSpeechRecognitionUsageDescription" = "Sweezy erkennt deine Sprache auf dem Handy, um im Sprachtrainer Gesagtes als Text zu zeigen.";

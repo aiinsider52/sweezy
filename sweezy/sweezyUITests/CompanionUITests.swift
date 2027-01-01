@@ -40,12 +40,6 @@ final class CompanionUITests: XCTestCase {
         ask.tap()
         XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 10))
         keep(app, "companion-ask")
-
-        app.openPeople()
-        let signIn = app.buttons["friends.accessGate.signIn"]
-        reveal(signIn, in: app)
-        keep(app, "companion-people")
-        XCTAssertTrue(signIn.isHittable)
     }
 
     @MainActor
@@ -71,26 +65,6 @@ final class CompanionUITests: XCTestCase {
     }
 
     @MainActor
-    func testPeopleSearchEmptyStateAndFilters() throws {
-        let app = launch()
-        app.openPeople()
-        let demo = app.buttons["friends.accessGate.demo"]
-        reveal(demo, in: app)
-        keep(app, "social-welcome-v2")
-        demo.tap()
-        let search = app.textFields["friends.search.query"]
-        reveal(search, in: app)
-        keep(app, "social-search-v2")
-        search.tap()
-        search.typeText("zzzznomatch\n")
-        let filters = app.buttons["friends.search.changeFilters"]
-        reveal(filters, in: app)
-        keep(app, "social-empty-v2")
-        filters.tap()
-        XCTAssertTrue(app.switches.firstMatch.waitForExistence(timeout: 5) || app.buttons["Застосувати"].exists)
-    }
-
-    @MainActor
     func testIllustratedCityMainTabs() throws {
         let app = launch()
         keep(app, "city-home")
@@ -98,7 +72,7 @@ final class CompanionUITests: XCTestCase {
             let button = app.buttons[tab]
             XCTAssertTrue(button.waitForExistence(timeout: 5))
             button.tap()
-            let screen = tab == "tab.people" ? app.staticTexts["friends.accessGate.title"] : app.descendants(matching: .any)[tab.replacingOccurrences(of: "tab.", with: "") + ".screen"]
+            let screen = app.descendants(matching: .any)[tab.replacingOccurrences(of: "tab.", with: "") + ".screen"]
             XCTAssertTrue(screen.waitForExistence(timeout: 10))
             // Tab transitions render asynchronously after the accessibility selection changes.
             let settled = expectation(description: "Tab transition finished")
@@ -121,10 +95,10 @@ final class CompanionUITests: XCTestCase {
         app.terminate()
 
         let guest = launch()
-        guest.openPeople()
-        let signIn = guest.buttons["friends.accessGate.signIn"]
-        reveal(signIn, in: guest)
-        signIn.tap()
+        guest.buttons["tab.settings"].tap()
+        let profile = guest.buttons["settings.profile"]
+        reveal(profile, in: guest)
+        profile.tap()
         let register = guest.buttons["auth.entry.createAccount"]
         reveal(register, in: guest)
         keep(guest, "city-auth")
@@ -185,11 +159,290 @@ final class CompanionUITests: XCTestCase {
         }
     }
 
+    /// Sample events in every state; one is opened for changes. Nothing is saved and nothing is sent.
+    @MainActor
+    func testMyEventsAndEditing() throws {
+        for theme in ["light", "dark"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["--ui-test-city-form", "--skip-feature-onboarding", "-pending_initial_auth_entry", "NO",
+                "-selectedTheme", theme, "-AppleInterfaceStyle", theme == "dark" ? "Dark" : "Light", "-selected_locale", "uk"]
+            app.launchEnvironment["UITESTS"] = "1"
+            app.launchEnvironment["CITY_TEST_PAGE"] = "myevents"
+            app.launch()
+            let edit = app.buttons.matching(NSPredicate(format: "label == 'Редагувати'")).firstMatch
+            XCTAssertTrue(edit.waitForExistence(timeout: 20))
+            keep(app, "my-events-" + theme)
+            app.swipeUp()
+            keep(app, "my-events-middle-" + theme)
+            app.swipeUp()
+            app.swipeUp()
+            keep(app, "my-events-end-" + theme)
+            for _ in 0..<4 { app.swipeDown() }
+
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Відхилені'")).firstMatch.tap()
+            let fix = app.buttons["Виправити"]
+            XCTAssertTrue(fix.waitForExistence(timeout: 5))
+            keep(app, "my-events-rejected-" + theme)
+            fix.tap()
+
+            let save = app.buttons["events.edit.save"]
+            XCTAssertTrue(save.waitForExistence(timeout: 10))
+            XCTAssertFalse(save.isEnabled, "nothing was changed yet")
+            keep(app, "event-edit-" + theme)
+            guard theme == "light" else {
+                app.swipeUp()
+                keep(app, "event-edit-body-" + theme)
+                app.terminate()
+                continue
+            }
+
+            let title = app.descendants(matching: .any)["events.create.title"]
+            title.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+            app.typeText(" від трьох років")
+            Thread.sleep(forTimeInterval: 0.8)
+            keep(app, "event-edit-typing")
+            XCTAssertTrue(save.isEnabled)
+            XCTAssertEqual(save.label, "Зберегти й надіслати знову")
+            XCTAssertTrue(app.staticTexts["Змінено: назва"].exists)
+
+            app.swipeDown()
+            app.swipeDown()
+            // The page below the form has a close button of its own.
+            try XCTUnwrap(app.buttons.matching(NSPredicate(format: "label == 'Закрити'")).allElementsBoundByIndex.last { $0.isHittable }).tap()
+            let stay = app.alerts.buttons["Продовжити"]
+            XCTAssertTrue(stay.waitForExistence(timeout: 5), "closing asks first")
+            keep(app, "event-edit-discard")
+            stay.tap()
+            app.swipeUp()
+            keep(app, "event-edit-body")
+            app.swipeUp()
+            keep(app, "event-edit-end")
+            for _ in 0..<3 { app.swipeDown() }
+            app.buttons["events.edit.undo"].tap()
+            XCTAssertTrue(save.waitForExistence(timeout: 5))
+            XCTAssertFalse(save.isEnabled, "undo leaves nothing to save")
+            app.terminate()
+        }
+    }
+
+    /// Without events the page invites to create the first one.
+    @MainActor
+    func testMyEventsWithoutEvents() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-city-form", "--skip-feature-onboarding", "-pending_initial_auth_entry", "NO",
+            "-selectedTheme", "light", "-AppleInterfaceStyle", "Light", "-selected_locale", "uk"]
+        app.launchEnvironment["UITESTS"] = "1"
+        app.launchEnvironment["CITY_TEST_PAGE"] = "noevents"
+        app.launch()
+        let first = app.buttons["Створити подію"]
+        XCTAssertTrue(first.waitForExistence(timeout: 20))
+        keep(app, "my-events-empty")
+    }
+
+    /// Sample listings in every state; two are opened for changes. Nothing is saved and nothing is sent.
+    @MainActor
+    func testMyListingsAndEditing() throws {
+        for theme in ["light", "dark"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["--ui-test-city-form", "--skip-feature-onboarding", "-pending_initial_auth_entry", "NO",
+                "-selectedTheme", theme, "-AppleInterfaceStyle", theme == "dark" ? "Dark" : "Light", "-selected_locale", "uk"]
+            app.launchEnvironment["UITESTS"] = "1"
+            app.launchEnvironment["CITY_TEST_PAGE"] = "mylistings"
+            app.launch()
+            // By label: the identifier of the test page covers the ones on the page.
+            let edits = app.buttons.matching(NSPredicate(format: "label == 'Редагувати'"))
+            XCTAssertTrue(edits.firstMatch.waitForExistence(timeout: 20))
+            keep(app, "my-listings-" + theme)
+            app.swipeUp()
+            keep(app, "my-listings-middle-" + theme)
+            app.swipeUp()
+            app.swipeUp()
+            keep(app, "my-listings-end-" + theme)
+            for _ in 0..<4 { app.swipeDown() }
+
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Відхилені'")).firstMatch.tap()
+            let fix = app.buttons["Виправити"]
+            XCTAssertTrue(fix.waitForExistence(timeout: 5))
+            keep(app, "my-listings-rejected-" + theme)
+            fix.tap()
+            let save = app.buttons["listings.edit.save"]
+            XCTAssertTrue(save.waitForExistence(timeout: 10))
+            XCTAssertFalse(save.isEnabled, "nothing was changed yet")
+            XCTAssertTrue(app.staticTexts["Оголошення відхилено"].exists)
+            keep(app, "listing-edit-rejected-" + theme)
+            guard theme == "light" else {
+                app.swipeUp()
+                keep(app, "listing-edit-body-" + theme)
+                app.terminate()
+                continue
+            }
+            app.swipeDown(velocity: .fast)
+            XCTAssertTrue(save.waitForNonExistence(timeout: 5), "without changes the form closes with a swipe")
+
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Усі'")).firstMatch.tap()
+            app.swipeUp()
+            // The sofa: goods with photos and an amount.
+            try XCTUnwrap(edits.allElementsBoundByIndex.last { $0.isHittable }).tap()
+            XCTAssertTrue(save.waitForExistence(timeout: 10))
+            keep(app, "listing-edit-light")
+            let cover = app.buttons["Зробити обкладинкою"]
+            for _ in 0..<3 where !cover.isHittable { app.swipeUp() }
+            cover.tap()
+            XCTAssertTrue(app.staticTexts["Змінено: фото"].waitForExistence(timeout: 5))
+            keep(app, "listing-edit-cover")
+
+            let price = app.textFields["listings.price"]
+            for _ in 0..<4 where !price.isHittable { app.swipeUp() }
+            price.tap()
+            XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+            app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 3))
+            XCTAssertEqual(save.label, "Далі: ціна")
+            app.typeText("150")
+            Thread.sleep(forTimeInterval: 0.8)
+            keep(app, "listing-edit-typing")
+            XCTAssertEqual(save.label, "Зберегти зміни")
+            XCTAssertLessThanOrEqual(price.frame.maxY, save.frame.minY)
+            XCTAssertTrue(app.staticTexts["Змінено: фото, ціна"].exists)
+
+            for _ in 0..<4 { app.swipeDown() }
+            keep(app, "listing-edit-changed")
+            // The page below the form has a close button of its own.
+            try XCTUnwrap(app.buttons.matching(NSPredicate(format: "label == 'Закрити'")).allElementsBoundByIndex.last { $0.isHittable }).tap()
+            let stay = app.alerts.buttons["Продовжити"]
+            XCTAssertTrue(stay.waitForExistence(timeout: 5), "closing asks first")
+            stay.tap()
+            app.buttons["listings.edit.undo"].tap()
+            XCTAssertTrue(save.waitForExistence(timeout: 5))
+            XCTAssertFalse(save.isEnabled, "undo leaves nothing to save")
+            for _ in 0..<3 { app.swipeUp() }
+            keep(app, "listing-edit-end")
+            app.terminate()
+        }
+    }
+
+    /// Without listings the page invites to create the first one, and asks what it is.
+    @MainActor
+    func testMyListingsWithoutListings() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-city-form", "--skip-feature-onboarding", "-pending_initial_auth_entry", "NO",
+            "-selectedTheme", "light", "-AppleInterfaceStyle", "Light", "-selected_locale", "uk"]
+        app.launchEnvironment["UITESTS"] = "1"
+        app.launchEnvironment["CITY_TEST_PAGE"] = "nolistings"
+        app.launch()
+        let first = app.buttons["Створити оголошення"]
+        XCTAssertTrue(first.waitForExistence(timeout: 20))
+        keep(app, "my-listings-empty")
+        first.tap()
+        let item = app.buttons["Продати товар"]
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Запропонувати послугу"].exists)
+        keep(app, "my-listings-what")
+        item.tap()
+        XCTAssertTrue(app.buttons["marketplace.create.submit"].waitForExistence(timeout: 10))
+        keep(app, "listing-form-item")
+    }
+
+    /// What is being typed stays above the bar with the button. Nothing is sent.
+    @MainActor
+    func testListingFieldStaysAboveTheButton() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-city-form", "--skip-feature-onboarding", "-pending_initial_auth_entry", "NO",
+            "-selectedTheme", "light", "-AppleInterfaceStyle", "Light", "-selected_locale", "uk"]
+        app.launchEnvironment["UITESTS"] = "1"
+        app.launchEnvironment["CITY_TEST_PAGE"] = "listing"
+        app.launch()
+        let submit = app.buttons["Опублікувати"]
+        XCTAssertTrue(submit.waitForExistence(timeout: 20))
+        for _ in 0..<4 { app.swipeUp() }
+        keep(app, "listing-form-end")
+        let fields = app.textFields.allElementsBoundByIndex.filter { $0.isHittable }
+        let last = try XCTUnwrap(fields.last)
+        XCTAssertLessThanOrEqual(last.frame.maxY, submit.frame.minY)
+        last.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5))
+        app.typeText("A")
+        Thread.sleep(forTimeInterval: 0.8)
+        keep(app, "listing-form-typing")
+        XCTAssertLessThanOrEqual(last.frame.maxY, submit.frame.minY)
+    }
+
+    /// The button at the bottom leads through what is missing and becomes "publish". Nothing is sent.
+    @MainActor
+    func testCreateEventLeadsToPublish() throws {
+        for theme in ["light", "dark"] {
+            let app = XCUIApplication()
+            app.launchArguments = ["--ui-test-city-form", "--skip-feature-onboarding", "-pending_initial_auth_entry", "NO",
+                "-selectedTheme", theme, "-AppleInterfaceStyle", theme == "dark" ? "Dark" : "Light", "-selected_locale", "uk"]
+            app.launchEnvironment["UITESTS"] = "1"
+            app.launchEnvironment["CITY_TEST_PAGE"] = "event"
+            app.launch()
+            // By label: the identifier of the test page covers the ones in the bar.
+            let next = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Далі: '")).firstMatch
+            let publish = app.buttons["Опублікувати подію"]
+            XCTAssertTrue(next.waitForExistence(timeout: 20))
+            keep(app, "event-form-empty-" + theme)
+            if theme == "dark" {
+                app.swipeUp()
+                keep(app, "event-form-empty-body-" + theme)
+                app.terminate()
+                continue
+            }
+            for (text, name) in [("Мовний клуб у Вінтертурі", "title"), ("Winterthur", "city"),
+                                 ("Говоримо німецькою за кавою, приходь з друзями.", "about"),
+                                 ("@klub", "contact"), ("Олена", "organizer")] {
+                next.tap()
+                XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "nothing to type into for " + name)
+                app.typeText(text)
+                // Long enough for the page to bring the field out from under the bar.
+                Thread.sleep(forTimeInterval: 0.8)
+                keep(app, "event-form-" + name)
+            }
+            XCTAssertTrue(publish.waitForExistence(timeout: 5))
+            XCTAssertTrue(publish.isEnabled)
+            keep(app, "event-form-ready")
+            app.terminate()
+        }
+    }
+
+    /// The version without sales: no price, no way to buy, and a plain word instead of the paywall.
+    @MainActor
+    func testNothingIsForSale() throws {
+        for (theme, locale, more) in [("light", "uk", [String]()), ("dark", "de", []), ("light", "en", ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-screenshotPaywall", "YES", "-selectedTheme", theme, "-AppleInterfaceStyle", theme == "dark" ? "Dark" : "Light",
+                "-selected_locale", locale, "-pending_initial_auth_entry", "NO"] + more
+            app.launchEnvironment["UITESTS"] = "1"
+            app.launch()
+            XCTAssertTrue(app.buttons["limit.close"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.buttons["limit.close"].isHittable)
+            XCTAssertTrue(app.staticTexts["limit.title"].exists)
+            for id in ["subscription.purchase", "subscription.restore", "subscription.close"] { XCTAssertFalse(app.buttons[id].exists, id) }
+            keep(app, "no-sale-limit-\(locale)")
+            app.terminate()
+        }
+        let app = XCUIApplication()
+        app.launchArguments = ["-onboarding_completed", "YES", "-initial_auth_choice_completed", "YES", "--skip-feature-onboarding", "-selected_locale", "uk", "-pending_initial_auth_entry", "NO"]
+        app.launchEnvironment["UITESTS"] = "1"
+        app.launch()
+        XCTAssertTrue(app.buttons["home.myPlan"].waitForExistence(timeout: 20))
+        for _ in 0..<8 { app.swipeUp(velocity: .fast) }
+        XCTAssertFalse(app.buttons["home.plusCard"].exists)
+        keep(app, "no-sale-home-end")
+        app.terminate()
+        app.launchArguments = ["--ui-test-discovery", "-selected_locale", "uk", "-pending_initial_auth_entry", "NO"]
+        app.launch()
+        XCTAssertTrue(app.buttons["swiss.discovery.back"].waitForExistence(timeout: 20))
+        XCTAssertTrue(app.buttons["swiss.discovery.hidden"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["PLUS"].exists)
+        keep(app, "no-sale-discovery")
+    }
+
     @MainActor
     func testPaywallFitsViewportAndKeepsLegalReachable() throws {
         for (name, theme, large) in [("light", "light", false), ("dark", "dark", false), ("large", "light", true)] {
             let app = XCUIApplication()
-            app.launchArguments = ["-screenshotPaywall", "YES", "-selectedTheme", theme,
+            app.launchArguments = ["-screenshotPaywall", "YES", "--sales-open", "-selectedTheme", theme,
                 "-AppleInterfaceStyle", theme == "dark" ? "Dark" : "Light", "-selected_locale", "uk"]
             if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
             // Earlier flows can persist a pending auth sheet that would cover this screen.

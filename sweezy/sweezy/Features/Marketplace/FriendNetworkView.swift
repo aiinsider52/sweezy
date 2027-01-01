@@ -29,6 +29,8 @@ import UIKit
   @Published var swipeDeckMeta: SocialSwipeDeck?
   @Published var swipeBusy = false
   @Published var swipeNeedsPlus = false
+  /// The last friend request hit the free weekly limit (HTTP 402): show the paywall, not an error.
+  @Published var requestNeedsPlus = false
   @Published var lastPassedProfile: SocialProfile?
   var incoming: [FriendConnection] {
     connections.filter { $0.direction == "incoming" && $0.status == "pending" }
@@ -144,9 +146,15 @@ import UIKit
       let c = try await FriendsAPI.connect(
         p.id, message: message.isEmpty ? nil : message, eventID: eventID)
       connections.insert(c, at: 0)
+      requestNeedsPlus = false
       return true
     } catch {
-      self.error = error.localizedDescription
+      if (error as NSError).code == 402 {
+        requestNeedsPlus = true
+        await SubscriptionManager.shared.refreshEntitlements()
+      } else {
+        self.error = error.localizedDescription
+      }
       return false
     }
   }
@@ -474,7 +482,7 @@ private struct FriendSwipeCard: View {
       // which pushed the location, match score, bio and interests out of view.
       Color.clear
         .overlay { profileImage }
-        .clipped()
+        .cropped()
       LinearGradient(
         colors: [.black.opacity(0.04), .clear, .black.opacity(0.15), .black.opacity(0.98)],
         startPoint: .top, endPoint: .bottom)
@@ -644,7 +652,7 @@ private struct FriendMatchCelebration: View {
 
   var body: some View {
     ZStack {
-      JourneyVisual.pageBackground.ignoresSafeArea()
+      JourneyPageBackground()
       ScrollView {
       VStack(spacing: 18) {
         // The two avatars slide together, then the spark pops between them.
@@ -801,7 +809,7 @@ struct FriendNetworkView: View {
   private var friendsContent: some View {
     GeometryReader { geometry in
       ZStack(alignment: .top) {
-        JourneyVisual.pageBackground.ignoresSafeArea()
+        JourneyPageBackground()
         // Header stays pinned: tabs keep one position on every tab and content never scrolls under the status bar.
         VStack(spacing: 0) {
         peopleTopBar
@@ -880,7 +888,7 @@ struct FriendNetworkView: View {
   private var accessGate: some View {
     GeometryReader { geometry in
       ZStack {
-        JourneyVisual.pageBackground.ignoresSafeArea()
+        JourneyPageBackground()
         ScrollView(showsIndicators: false) {
           VStack(alignment: .leading, spacing: 18) {
             if showsDismissButton {
@@ -1708,7 +1716,7 @@ struct FriendNetworkView: View {
     .background(Theme.Colors.card)
     .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
     .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).stroke(JourneyVisual.softBorder))
-    .shadow(color: .black.opacity(0.06), radius: 18, y: 8)
+    .stillShadow(RoundedRectangle(cornerRadius: 28, style: .continuous), color: .black.opacity(0.06), radius: 18, y: 8)
   }
   private func launchStep(_ number: Int, _ title: String, _ subtitle: String) -> some View {
     HStack(spacing: 12) {
@@ -1873,7 +1881,7 @@ private struct FriendCard: View {
     if let previewImageName {
       Image(previewImageName).resizable().scaledToFill()
     } else if let raw = profile.avatarURL, let url = APIClient.resolveMediaURL(raw) {
-      CachedAsyncImage(url: url) { initialsAvatar }
+      CachedAsyncImage(url: url, size: .thumbnail) { initialsAvatar }
     } else {
       initialsAvatar
     }
@@ -1900,7 +1908,9 @@ private struct FriendProfileDetail: View {
   @ObservedObject var vm: FriendNetworkViewModel
   @Binding var conversation: ChatConversation?
   @State var message = ""
-  @State private var scrollOffset: CGFloat = 0
+  /// The photo has scrolled away. A flag, not the offset: the offset would redraw the page on every frame.
+  @State private var isCollapsed = false
+  @State private var showPlusPaywall = false
   private var isDemo: Bool { profile.id.hasPrefix("preview-") }
   private var sharedSet: Set<SocialInterest> { Set(profile.sharedInterests) }
   private var orderedInterests: [SocialInterest] {
@@ -1909,7 +1919,7 @@ private struct FriendProfileDetail: View {
 
   var body: some View {
     ZStack(alignment: .top) {
-      JourneyVisual.pageBackground.ignoresSafeArea()
+      JourneyPageBackground()
       ScrollView(showsIndicators: false) {
         VStack(spacing: 0) {
           hero
@@ -1919,14 +1929,15 @@ private struct FriendProfileDetail: View {
       }
       .ignoresSafeArea(edges: .top)
       .scrollDismissesKeyboard(.interactively)
-      .onScrollGeometryChange(for: CGFloat.self) { geometry in
-        geometry.contentOffset.y + geometry.contentInsets.top
-      } action: { _, offset in
-        scrollOffset = offset
+      .onScrollGeometryChange(for: Bool.self) { geometry in
+        geometry.contentOffset.y + geometry.contentInsets.top > 330
+      } action: { _, collapsed in
+        isCollapsed = collapsed
       }
       topBar
     }
     .safeAreaInset(edge: .bottom, spacing: 0) { actionBar }
+    .fullScreenCover(isPresented: $showPlusPaywall) { SubscriptionView(source: .people) }
   }
 
   private var hero: some View {
@@ -1946,7 +1957,7 @@ private struct FriendProfileDetail: View {
       Image(profile.id.replacingOccurrences(of: "preview-", with: "friend-preview-"))
         .resizable().scaledToFill()
     } else if let raw = profile.avatarURL, let url = APIClient.resolveMediaURL(raw) {
-      CachedAsyncImage(url: url) { initialsArt }
+      CachedAsyncImage(url: url, size: .cover) { initialsArt }
     } else {
       initialsArt
     }
@@ -2122,7 +2133,7 @@ private struct FriendProfileDetail: View {
   }
 
   private var topBar: some View {
-    let collapsed = scrollOffset > 330
+    let collapsed = isCollapsed
     return HStack(spacing: 10) {
       Button { dismiss() } label: { glassIcon("xmark") }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.94, hapticStyle: .light))
@@ -2196,7 +2207,13 @@ private struct FriendProfileDetail: View {
           .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
           .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(JourneyVisual.softBorder))
         primaryButton("Запропонувати дружбу".localized, icon: "hand.wave.fill") {
-          Task { if await vm.connect(profile, message: message) { dismiss() } }
+          Task {
+            if await vm.connect(profile, message: message) {
+              dismiss()
+            } else if vm.requestNeedsPlus {
+              showPlusPaywall = true
+            }
+          }
         }
       } else {
         Label(
@@ -2223,6 +2240,7 @@ private struct FriendProfileDetail: View {
         .foregroundColor(.black)
         .frame(maxWidth: .infinity).frame(height: 52)
         .background(JourneyVisual.lime, in: Capsule())
+        .festiveSnow(cornerRadius: 26)
         .shadow(color: JourneyVisual.lime.opacity(0.4), radius: 14, y: 6)
     }
     .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
@@ -2476,7 +2494,7 @@ private struct FriendProfileEditor: View {
 
   var body: some View {
     ZStack {
-      JourneyVisual.pageBackground.ignoresSafeArea()
+      JourneyPageBackground()
       VStack(spacing: 0) {
         topBar
         ScrollView(showsIndicators: false) {
@@ -2883,7 +2901,7 @@ private struct FriendProfileEditor: View {
           if let photo {
             Image(uiImage: photo).resizable().scaledToFill()
               .frame(maxWidth: .infinity).frame(height: 320)
-              .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+              .cropped(to: RoundedRectangle(cornerRadius: 28, style: .continuous))
           } else {
             VStack(spacing: 12) {
               Image(systemName: "camera.fill")
@@ -2971,7 +2989,7 @@ private struct FriendProfileEditor: View {
           }
         }
         .frame(maxWidth: .infinity).frame(height: 420)
-        .clipped()
+        .cropped()
         LinearGradient(colors: [.clear, .black.opacity(0.85)], startPoint: .center, endPoint: .bottom)
         VStack(alignment: .leading, spacing: 8) {
           HStack(alignment: .firstTextBaseline, spacing: 8) {
@@ -3092,7 +3110,7 @@ private struct FriendProfileEditor: View {
       if let photo, d.avatarURL.isEmpty {
         uploading = true
         defer { uploading = false }
-        if let data = photo.jpegData(compressionQuality: 0.82) {
+        if let data = photo.businessResized(maxSide: 1800).jpegData(compressionQuality: 0.82) {
           d.avatarURL = try await APIClient.uploadMarketplaceImage(
             data: data, filename: "social-\(UUID().uuidString).jpg")
         }

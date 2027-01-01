@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
+import toast from "react-hot-toast"
 
 type EventItem = {
   id: string
@@ -22,9 +23,17 @@ type EventItem = {
   rejection_reason?: string | null
   view_count: number
   created_at?: string | null
+  promoted_until?: string | null
+  is_promoted?: boolean
 }
 
 type StatusFilter = "pending" | "approved" | "rejected" | "all"
+
+const PROMOTION_DAYS = [7, 14, 30] as const
+
+const formatDate = (value?: string | null) => value
+  ? new Intl.DateTimeFormat("de-CH", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
+  : "—"
 
 export default function EventsModerationList() {
   const [status, setStatus] = useState<StatusFilter>("all")
@@ -102,6 +111,24 @@ export default function EventsModerationList() {
     }
   }
 
+  async function setPromotion(id: string, days: number | null) {
+    if (days === null && !window.confirm("Stop this promotion now? Remaining paid days are not kept.")) return
+    setBusyId(id)
+    try {
+      const res = await fetch(`/api/admin/events/${id}/promote`, days === null
+        ? { method: "DELETE" }
+        : { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ days }) })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(typeof body.detail === "string" ? body.detail : "Promotion update failed")
+      setItems(current => current.map(item => item.id === id ? { ...item, ...body } : item))
+      toast.success(days === null ? "Promotion stopped" : `Promoted until ${formatDate(body.promoted_until)}`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Promotion update failed")
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   async function remove(id: string, title: string) {
     const confirmed = window.confirm(`Delete event "${title}"? This cannot be undone.`)
     if (!confirmed) return
@@ -159,6 +186,11 @@ export default function EventsModerationList() {
                     <h3 className="text-lg font-semibold">{item.title}</h3>
                     <span className="rounded-full bg-white/10 px-2 py-1 text-xs uppercase">{item.status}</span>
                     <span className="rounded-full bg-white/10 px-2 py-1 text-xs">{item.category}</span>
+                    {item.is_promoted && (
+                      <span className="rounded-full bg-amber-400/20 px-2 py-1 text-xs text-amber-200">
+                        Promoted until {formatDate(item.promoted_until)}
+                      </span>
+                    )}
                   </div>
                   <div className="text-sm opacity-75">
                     {item.organizer_name} • {item.city}, {item.canton} • {item.starts_at ?? "n/a"}
@@ -190,6 +222,33 @@ export default function EventsModerationList() {
                   </button>
                 </div>
               </div>
+
+              {(item.status === "approved" || item.is_promoted) && (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-xs uppercase tracking-wide opacity-60">
+                    {item.status !== "approved" ? "Promotion" : item.is_promoted ? "Extend promotion" : "Promote"}
+                  </span>
+                  {item.status === "approved" && PROMOTION_DAYS.map(days => (
+                    <button
+                      key={days}
+                      disabled={busyId === item.id}
+                      onClick={() => setPromotion(item.id, days)}
+                      className="rounded-lg bg-amber-400/15 px-3 py-1.5 text-amber-200 disabled:opacity-50"
+                    >
+                      +{days} days
+                    </button>
+                  ))}
+                  {item.is_promoted && (
+                    <button
+                      disabled={busyId === item.id}
+                      onClick={() => setPromotion(item.id, null)}
+                      className="rounded-lg bg-white/10 px-3 py-1.5 text-white/85 disabled:opacity-50"
+                    >
+                      Stop promotion
+                    </button>
+                  )}
+                </div>
+              )}
 
               <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                 <InfoBlock label="Venue" value={item.venue_name || item.address || "Not specified"} />

@@ -3,12 +3,12 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import func, or_, select
 
 from ..dependencies import CurrentAdmin, CurrentUser, DBSession
-from ..models.chat import ChatMessage, ChatMessageReport
+from ..models.chat import ChatConversation, ChatMessage, ChatMessageReport
 from ..models.discovery_review import DiscoveryReview, DiscoveryReviewReport
 from ..models.event_listing import EventListing, EventReport
 from ..models.job import Job, JobReport
@@ -17,7 +17,9 @@ from ..models.moderation import ModerationAction, ModerationCase, ModerationNoti
 from ..models.network import ProfessionalProfile, ProfessionalProfileReport
 from ..models.social import SocialProfile, SocialProfileReport
 from ..models.user import User
-from ..services.moderation import backfill_legacy_cases, notify_user, serialize_case, utcnow
+from ..services import chat_media
+from ..services.chat_realtime import chat_realtime
+from ..services.moderation import notify_user, serialize_case, serialize_cases, utcnow
 
 
 router = APIRouter()
@@ -41,7 +43,7 @@ class CaseUpdate(BaseModel):
     priority: Literal["low", "normal", "high", "critical"] | None = None
 
 
-def _hide_source(db: DBSession, case: ModerationCase) -> None:
+def _hide_source(db: DBSession, case: ModerationCase, bg: BackgroundTasks) -> None:
     if case.source_type == "social_profile":
         profile = db.get(SocialProfile, case.source_id)
         if profile: profile.is_visible = False
@@ -56,7 +58,13 @@ def _hide_source(db: DBSession, case: ModerationCase) -> None:
         if event: event.status = "rejected"; event.rejection_reason = "Hidden after safety review"
     elif case.source_type == "chat_message":
         message = db.get(ChatMessage, case.source_id)
-        if message: message.deleted_at = utcnow(); message.body = ""
+        if message:
+            words = chat_media.remove(db, message)
+            if words:
+                conversation = db.get(ChatConversation, message.conversation_id)
+                for user_id in (conversation.buyer_id, conversation.seller_id):
+                    bg.add_task(chat_realtime.publish, user_id, chat_media.removed_event(message, words))
+            message.deleted_at = utcnow(); message.body = ""
     elif case.source_type == "job":
         job = db.get(Job, case.source_id)
         if job: job.status = "hidden"; job.moderation_notes = "Hidden after safety review"
@@ -100,7 +108,6 @@ def cases(
     search: str | None = Query(default=None, max_length=120),
     limit: int = Query(default=100, ge=1, le=500),
 ):
-    backfill_legacy_cases(db)
     query = select(ModerationCase)
     if status: query = query.where(ModerationCase.status == status)
     if source_type: query = query.where(ModerationCase.source_type == source_type)
@@ -113,12 +120,11 @@ def cases(
         )
     order = {"critical": 0, "high": 1, "normal": 2, "low": 3}
     rows = db.scalars(query.order_by(ModerationCase.created_at.desc()).limit(limit)).all()
-    return [serialize_case(db, row) for row in sorted(rows, key=lambda row: order.get(row.priority, 2))]
+    return serialize_cases(db, sorted(rows, key=lambda row: order.get(row.priority, 2)))
 
 
 @admin_router.get("/reports-safety/stats")
 def stats(db: DBSession, _: CurrentAdmin):
-    backfill_legacy_cases(db)
     return {
         "open": db.scalar(select(func.count()).select_from(ModerationCase).where(ModerationCase.status == "open")) or 0,
         "reviewing": db.scalar(select(func.count()).select_from(ModerationCase).where(ModerationCase.status == "reviewing")) or 0,
@@ -141,7 +147,7 @@ def update_case(case_id: str, payload: CaseUpdate, db: DBSession, admin: Current
 
 
 @admin_router.post("/reports-safety/{case_id}/decision")
-def decide(case_id: str, payload: ModerationDecision, db: DBSession, admin: CurrentAdmin):
+def decide(case_id: str, payload: ModerationDecision, bg: BackgroundTasks, db: DBSession, admin: CurrentAdmin):
     case = _case_or_404(db, case_id)
     if case.status in {"resolved", "dismissed"}:
         raise HTTPException(status_code=409, detail="Case already closed")
@@ -170,7 +176,7 @@ def decide(case_id: str, payload: ModerationDecision, db: DBSession, admin: Curr
         sanction = UserSanction(user_id=user.id, case_id=case.id, action="warn", strike_points=1, reason=payload.comment, created_by=admin.get("sub"))
         user.safety_strike_count += 1
     elif payload.action == "hide":
-        _hide_source(db, case)
+        _hide_source(db, case, bg)
         if user:
             sanction = UserSanction(user_id=user.id, case_id=case.id, action="hide", strike_points=1, reason=payload.comment, created_by=admin.get("sub"))
             user.safety_strike_count += 1
@@ -191,10 +197,9 @@ def decide(case_id: str, payload: ModerationDecision, db: DBSession, admin: Curr
     _sync_legacy_report(db, case, case.status)
     db.add(ModerationAction(case_id=case.id, subject_user_id=case.subject_user_id, moderator_id=admin.get("sub"), action=payload.action, comment=payload.comment, metadata_json={"suspension_days": payload.suspension_days}))
     if user and payload.action != "dismiss":
-        titles = {"approve": "Profile approved", "reject": "Profile needs changes", "dismiss": "Report review completed", "warn": "Account warning", "hide": "Content hidden", "suspend": "Account temporarily suspended", "ban": "Account blocked"}
-        notify_user(db, user_id=user.id, case_id=case.id, kind=payload.action, title=titles[payload.action], body=payload.comment, event_key=f"moderation:decision:{case.id}")
+        notify_user(db, user_id=user.id, case_id=case.id, kind=payload.action, body=payload.comment, event_key=f"moderation:decision:{case.id}")
     if case.reporter_id:
-        notify_user(db, user_id=case.reporter_id, case_id=case.id, kind="report_result", title="Report reviewed", body="Thank you. Moderation completed review of your report.", event_key=f"moderation:reporter:{case.id}")
+        notify_user(db, user_id=case.reporter_id, case_id=case.id, kind="report_result", event_key=f"moderation:reporter:{case.id}")
     db.commit(); db.refresh(case)
     return serialize_case(db, case)
 
@@ -205,7 +210,7 @@ def user_history(user_id: str, db: DBSession, _: CurrentAdmin):
     if not user: raise HTTPException(status_code=404, detail="User not found")
     cases = db.scalars(select(ModerationCase).where(ModerationCase.subject_user_id == user_id).order_by(ModerationCase.created_at.desc())).all()
     sanctions = db.scalars(select(UserSanction).where(UserSanction.user_id == user_id).order_by(UserSanction.created_at.desc())).all()
-    return {"user": {"id": user.id, "email": user.email, "safety_status": user.safety_status, "strike_count": user.safety_strike_count, "suspended_until": user.safety_suspended_until}, "cases": [serialize_case(db, row) for row in cases], "sanctions": [{"id": row.id, "action": row.action, "status": row.status, "reason": row.reason, "strike_points": row.strike_points, "expires_at": row.expires_at, "created_at": row.created_at} for row in sanctions]}
+    return {"user": {"id": user.id, "email": user.email, "safety_status": user.safety_status, "strike_count": user.safety_strike_count, "suspended_until": user.safety_suspended_until}, "cases": serialize_cases(db, list(cases)), "sanctions": [{"id": row.id, "action": row.action, "status": row.status, "reason": row.reason, "strike_points": row.strike_points, "expires_at": row.expires_at, "created_at": row.created_at} for row in sanctions]}
 
 
 @admin_router.post("/reports-safety/sanctions/{sanction_id}/revoke")
@@ -227,7 +232,7 @@ def revoke(sanction_id: str, payload: ModerationDecision, db: DBSession, admin: 
             user.safety_status = "active"; user.safety_suspended_until = None
     if sanction.case_id:
         db.add(ModerationAction(case_id=sanction.case_id, subject_user_id=sanction.user_id, moderator_id=admin.get("sub"), action="revoke", comment=payload.comment, metadata_json={"sanction_id": sanction.id}))
-    notify_user(db, user_id=sanction.user_id, case_id=sanction.case_id, kind="sanction_revoked", title="Account restriction removed", body=payload.comment, event_key=f"moderation:revoke:{sanction.id}")
+    notify_user(db, user_id=sanction.user_id, case_id=sanction.case_id, kind="sanction_revoked", body=payload.comment, event_key=f"moderation:revoke:{sanction.id}")
     db.commit()
     return {"ok": True}
 

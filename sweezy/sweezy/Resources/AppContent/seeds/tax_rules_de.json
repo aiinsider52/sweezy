@@ -1,0 +1,112 @@
+{
+  "country": "DE",
+  "taxYear": 2026,
+  "filingYear": 2027,
+  "checkedOn": "2026-12-23",
+  "validUntil": "2027-12-31",
+  "deadlines": {
+    "filingByLaw": {
+      "date": "2027-07-31",
+      "year": 2026,
+      "source": "https://finanzamt-bw.fv-bwl.de/,Lde/9361700",
+      "note": "Seven months after the end of the year, § 149 (2) AO. The tax offices of Baden-Württemberg publish 31.07.2027 for 2026."
+    },
+    "filing": {
+      "date": "2027-08-02",
+      "year": 2026,
+      "source": "https://www.gesetze-im-internet.de/ao_1977/__108.html",
+      "note": "31 July 2027 is a Saturday, so the period ends on the next working day, § 108 (3) AO."
+    },
+    "withAdvisor": {
+      "date": "2028-02-29",
+      "year": 2026,
+      "source": "https://finanzamt-bw.fv-bwl.de/,Lde/9361700",
+      "note": "Return prepared by a tax adviser or a Lohnsteuerhilfeverein, § 149 (3) AO."
+    },
+    "voluntary": {
+      "date": "2030-12-31",
+      "year": 2026,
+      "source": "https://www.finanzamt.nrw.de/steuerinfos/weitere-themen/steuererklaerung/abgabepflichten-und-fristen",
+      "note": "Four years after the end of the year, §§ 169 (2) and 170 (1) AO. The page gives the example 2022 -> 31.12.2026."
+    },
+    "dataReady": {
+      "date": "2027-02-28",
+      "year": 2026,
+      "source": "https://www.gesetze-im-internet.de/ao_1977/__93c.html",
+      "note": "Employers, insurers and benefit offices report last year's data by the last day of February."
+    }
+  },
+  "amounts": {
+    "sideIncome": {
+      "value": 410,
+      "year": 2026,
+      "source": "https://www.gesetze-im-internet.de/estg/__46.html"
+    },
+    "basicAllowance": {
+      "value": 12348,
+      "year": 2026,
+      "source": "https://www.gesetze-im-internet.de/estg/__32a.html"
+    },
+    "marginalMonthly": {
+      "value": 603,
+      "year": 2026,
+      "source": "https://www.bundesregierung.de/breg-de/bundesregierung/bundeskanzleramt/mindestlohn-steigt-2391010"
+    },
+    "marginalTaxPercent": {
+      "value": 2,
+      "year": 2026,
+      "source": "https://www.gesetze-im-internet.de/estg/__40a.html"
+    },
+    "workLumpSum": {
+      "value": 1230,
+      "year": 2026,
+      "source": "https://www.gesetze-im-internet.de/estg/__9a.html"
+    },
+    "commutePerKm": {
+      "value": 0.38,
+      "year": 2026,
+      "source": "https://www.gesetze-im-internet.de/estg/__9.html"
+    },
+    "lateFeeMonthly": {
+      "value": 25,
+      "year": 2026,
+      "source": "https://www.gesetze-im-internet.de/ao_1977/__152.html"
+    },
+    "registrationDays": {
+      "value": 10,
+      "year": 2021,
+      "source": "https://download.elster.de/download/dokumente/Flyer_Elster_Registrierung_15-10-21.pdf"
+    }
+  },
+  "rules": {
+    "secondJob": "https://www.gesetze-im-internet.de/estg/__46.html",
+    "taxClass": "https://www.gesetze-im-internet.de/estg/__46.html",
+    "wageReplacement": "https://www.arbeitsagentur.de/arbeitslos-arbeit-finden/arbeitslosengeld/finanzielle-hilfen/kurzarbeitergeld-arbeitnehmer",
+    "otherIncome": "https://www.gesetze-im-internet.de/estg/__46.html",
+    "selfEmployed": "https://www.gesetze-im-internet.de/estdv_1955/__56.html",
+    "electronicOnly": "https://www.gesetze-im-internet.de/estg/__25.html",
+    "incomeBeforeMove": "https://www.gesetze-im-internet.de/estg/__32b.html",
+    "marginal": "https://www.gesetze-im-internet.de/estg/__40.html",
+    "severalMarginal": "https://www.gesetze-im-internet.de/sgb_4/__8.html",
+    "abroad": "https://www.gesetze-im-internet.de/estg/__1.html",
+    "benefits": "https://www.gesetze-im-internet.de/estg/__3.html",
+    "spouseBenefits": "https://www.gesetze-im-internet.de/estdv_1955/__56.html",
+    "partYear": "https://www.gesetze-im-internet.de/estg/__39b.html",
+    "familyAbroad": "https://www.gesetze-im-internet.de/estg/__26.html",
+    "taxClassAbroad": "https://www.gesetze-im-internet.de/estg/__38b.html",
+    "familySupport": "https://www.gesetze-im-internet.de/estg/__33a.html",
+    "extension": "https://www.gesetze-im-internet.de/ao_1977/__109.html",
+    "work": "https://www.gesetze-im-internet.de/estg/__9.html",
+    "officeAsks": "https://www.gesetze-im-internet.de/ao_1977/__149.html",
+    "advisorScope": "https://www.gesetze-im-internet.de/stberg/__4.html",
+    "childcare": "https://www.gesetze-im-internet.de/estg/__10.html",
+    "housing": "https://www.gesetze-im-internet.de/estg/__35a.html",
+    "housingStatement": "https://www.bundesfinanzhof.de/de/presse/pressemeldungen/detail/steuerermaessigung-fuer-die-inanspruchnahme-haushaltnaher-dienstleistungen-durch-mieter"
+  },
+  "links": {
+    "online": "https://www.elster.de/eportal/start",
+    "office": "https://www.bzst.de/DE/Service/Behoerdenwegweiser/Finanzamtsuche/GemFa/finanzamtsuche_node.html",
+    "taxID": "https://www.bzst.de/DE/Privatpersonen/SteuerlicheIdentifikationsnummer/steuerlicheidentifikationsnummer_node.html",
+    "overview": "https://www.finanzamt.nrw.de/steuerinfos/weitere-themen/steuererklaerung/abgabepflichten-und-fristen"
+  }
+}

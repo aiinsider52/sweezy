@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+from datetime import date
 from functools import lru_cache
 from typing import List, Optional
 
 import json
 import re
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,6 +27,11 @@ class Settings(BaseSettings):
         default="postgresql+psycopg2://postgres:postgres@localhost:5432/sweeezy",
         description="SQLAlchemy database URL",
     )
+    # Used with PostgreSQL only. During a deploy two servers run side by side, so keep twice the sum below the
+    # connection limit of the database.
+    DB_POOL_SIZE: int = Field(default=10, ge=1, le=50)
+    DB_MAX_OVERFLOW: int = Field(default=10, ge=0, le=50)
+    DB_POOL_TIMEOUT_SECONDS: int = Field(default=10, ge=1, le=60)
 
     # Security
     JWT_SECRET_KEY: str = Field(default="change-me-in-production")
@@ -33,7 +39,8 @@ class Settings(BaseSettings):
     JWT_ISSUER: str = Field(default="sweezy-api")
     JWT_AUDIENCE: str = Field(default="sweezy-clients")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = Field(default=60 * 24, alias="JWT_EXPIRE_MINUTES")
-    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=7)
+    # Every refresh gives a new pair, so this is how long somebody may stay away without signing in again.
+    REFRESH_TOKEN_EXPIRE_DAYS: int = Field(default=90)
 
     # Private media storage. S3-compatible settings support AWS S3 and Cloudflare R2.
     MEDIA_MAX_UPLOAD_BYTES: int = Field(default=8 * 1024 * 1024, ge=1, le=25 * 1024 * 1024)
@@ -49,17 +56,27 @@ class Settings(BaseSettings):
     # Keep false by default; Render must opt in explicitly and logs a warning.
     MEDIA_ALLOW_EPHEMERAL_FALLBACK: bool = False
     TELEMETRY_MAX_BATCH_SIZE: int = Field(default=50)
+    # Deletes older statistics for good every day. Empty keeps everything: the owner decides.
+    ANALYTICS_RETENTION_DAYS: int | None = Field(default=None, ge=366)
 
     # Marketplace chat realtime and push notifications
     CHAT_ENABLED: bool = Field(default=True)
     REDIS_URL: str | None = Field(default=None)
+    # Photos and voice messages in the chat. Off: nothing can be sent or loaded, texts go on.
+    CHAT_MEDIA_ENABLED: bool = Field(default=False)
+    CHAT_MEDIA_MAX_TOTAL_MB: int = Field(default=400, ge=50, le=20_000)
     CHAT_REDIS_CHANNEL: str = Field(default="sweezy:chat:events")
     PUSH_NOTIFICATIONS_ENABLED: bool = Field(default=False)
     APNS_KEY_ID: str | None = Field(default=None)
     APNS_TEAM_ID: str | None = Field(default=None)
     APNS_PRIVATE_KEY: str | None = Field(default=None)
     APNS_BUNDLE_ID: str | None = Field(default=None)
+    FCM_SERVICE_ACCOUNT_JSON: str | None = Field(
+        default=None, description="Google service account key (JSON) that sends pushes to Android phones"
+    )
     PUSH_SHOW_MESSAGE_PREVIEW: bool = Field(default=False)
+    # The people search is switched off in the app, so nothing may invite users back to it.
+    PEOPLE_SEARCH_ENABLED: bool = Field(default=False)
     CHAT_OUTBOX_RETENTION_DAYS: int = Field(default=30, ge=7, le=365)
     PUSH_REVOKED_RETENTION_DAYS: int = Field(default=30, ge=7, le=365)
 
@@ -100,7 +117,24 @@ class Settings(BaseSettings):
     APPLE_IAP_ALLOW_SANDBOX: bool = True
     APPLE_IAP_PRODUCT_IDS: str = "sweezy_plus_monthly,sweezy_plus_yearly"
     # Business placement products: auto-renewable plans (*_pro_*, *_max_*) and consumable boosts (*boost*).
-    APPLE_IAP_BUSINESS_PRODUCT_IDS: str = "sweezy_business_pro_monthly,sweezy_business_max_monthly,sweezy_business_boost_7d"
+    # The plan and its length come from the id: _pro_ or _max_, _monthly or _yearly.
+    APPLE_IAP_BUSINESS_PRODUCT_IDS: str = (
+        "sweezy_business_pro_monthly,sweezy_business_max_monthly,"
+        "sweezy_business_pro_yearly,sweezy_business_max_yearly,sweezy_business_boost_7d"
+    )
+    # Launch price of the business plans (App Store offer codes). Turn on once the codes work.
+    BUSINESS_LAUNCH_OFFER_ENABLED: bool = False
+    # STARTS_ON is the day sales open. The monthly price is shown up to and including MONTHLY_ENDS_ON, the yearly
+    # one for YEARLY_DAYS whole days with the first day counted. All days are days in Zurich. An offer that would be
+    # shown for more than two months stays hidden: Swiss price rules (PBV Art. 16) allow no more.
+    BUSINESS_LAUNCH_STARTS_ON: date = date(2027, 1, 1)
+    BUSINESS_LAUNCH_MONTHLY_ENDS_ON: date = date(2027, 2, 28)
+    BUSINESS_LAUNCH_YEARLY_DAYS: int = Field(default=30, ge=1, le=366)
+    # Secret for the marks that keep the free boost "once per business", at least 32 bytes. Without it the free
+    # boost is unavailable. Never change it later, or everybody can claim again.
+    FREE_CLAIM_HASH_KEY: str | None = None
+    # Automatic answers of the AI receptionist per business and calendar month. Each one costs money.
+    BUSINESS_AI_REPLIES_PER_MONTH: int = Field(default=300, ge=0)
 
     # Incident management / Telegram operations channel
     INCIDENTS_ENABLED: bool = True
@@ -131,10 +165,26 @@ class Settings(BaseSettings):
     OPENAI_MODEL: str = Field(default="gpt-5.4-mini")
     ASK_SWEEZY_MAX_SOURCES: int = Field(default=8, ge=1, le=12)
 
+    # Speaking trainer. Off until backend/scripts/trainer_eval.py has shown that the model corrects well enough.
+    TRAINER_ENABLED: bool = Field(default=False)
+    OPENAI_TRAINER_MODEL: str = Field(default="gpt-6-luna")
+    TRAINER_FREE_WEEKLY: int = Field(default=2, ge=0, le=50)
+    TRAINER_PLUS_DAILY: int = Field(default=3, ge=0, le=50)
+
     # Social auth
     GOOGLE_CLIENT_IDS: str | None = Field(default=None, description="Comma-separated Google OAuth client IDs")
     APPLE_CLIENT_IDS: str | None = Field(default=None, description="Comma-separated Apple Sign-In audience values")
 
+
+    @field_validator(
+        "BUSINESS_LAUNCH_STARTS_ON", "BUSINESS_LAUNCH_MONTHLY_ENDS_ON", "BUSINESS_LAUNCH_YEARLY_DAYS",
+        "ANALYTICS_RETENTION_DAYS", mode="before",
+    )
+    @classmethod
+    def blank_setting_means_default(cls, value, info):
+        if isinstance(value, str) and not value.strip():
+            return cls.model_fields[info.field_name].default
+        return value
 
     def parsed_cors_origins(self) -> List[str]:
         raw = self.CORS_ORIGINS
@@ -214,6 +264,11 @@ class Settings(BaseSettings):
                         raise ValueError("APNs key must use P-256")
                 except Exception as exc:
                     raise RuntimeError("APNS_PRIVATE_KEY must contain a valid Apple AuthKey .p8 key") from exc
+            if self.FCM_SERVICE_ACCOUNT_JSON:
+                try:
+                    self.parsed_fcm_service_account()
+                except ValueError as exc:
+                    raise RuntimeError("FCM_SERVICE_ACCOUNT_JSON must be a Google service account key") from exc
             if self.APPLE_IAP_ENABLED:
                 if not self.APPLE_IAP_BUNDLE_ID or not re.fullmatch(r"[A-Za-z0-9.-]+", self.APPLE_IAP_BUNDLE_ID):
                     raise RuntimeError("APPLE_IAP_BUNDLE_ID is invalid")
@@ -223,6 +278,20 @@ class Settings(BaseSettings):
                     raise RuntimeError("APPLE_IAP_ROOT_CERTIFICATES_BASE64 is required when Apple IAP is enabled")
                 if not self.parsed_apple_iap_product_ids():
                     raise RuntimeError("APPLE_IAP_PRODUCT_IDS must contain at least one product")
+
+    def parsed_fcm_service_account(self) -> dict[str, str] | None:
+        """The key as Google hands it out. ValueError never repeats the key itself."""
+        raw = (self.FCM_SERVICE_ACCOUNT_JSON or "").strip()
+        if not raw:
+            return None
+        try:
+            key = json.loads(raw)
+        except json.JSONDecodeError:
+            raise ValueError("not JSON") from None
+        fields = ("project_id", "client_email", "private_key")
+        if not isinstance(key, dict) or not all(isinstance(key.get(name), str) and key[name] for name in fields):
+            raise ValueError("incomplete key")
+        return {name: key[name] for name in fields}
 
     def parsed_google_client_ids(self) -> List[str]:
         raw = (self.GOOGLE_CLIENT_IDS or "").strip()

@@ -117,6 +117,7 @@ enum CareerAPI {
         let language: String
         let history: [InterviewMessage]
         let total_questions: Int
+        let country: String
     }
 
     static func applicationKit(job: APIClient.JobItem, cv: CVResume, letterLanguage: String) async throws -> Kit {
@@ -132,7 +133,8 @@ enum CareerAPI {
     ) async throws -> InterviewTurn {
         try await post("ai/interview-turn", context: "interview-turn", body: InterviewRequest(
             job: Job(job), cv_summary: String(cvSummary.prefix(1500)), interview_language: interviewLanguage,
-            language: AppLanguage.current.rawValue, history: history, total_questions: totalQuestions
+            language: AppLanguage.current.rawValue, history: history, total_questions: totalQuestions,
+            country: APIClient.countryCode
         ))
     }
 

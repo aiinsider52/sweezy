@@ -10,6 +10,11 @@ struct LetterExplainerView: View {
     @EnvironmentObject private var lockManager: AppLockManager
     @EnvironmentObject private var sessionManager: SessionManager
     @StateObject private var store = LetterStore.shared
+    @ObservedObject private var scans = LetterScanStore.shared
+    @ObservedObject private var network = GlobalNetworkMonitor.shared
+    @StateObject private var consent = AIConsent()
+    @ObservedObject private var subscription = SubscriptionManager.shared
+    @AppStorage(FestiveSeason.decorKey) private var festiveDecor = true
 
     private enum Phase: Equatable {
         case idle
@@ -19,6 +24,7 @@ struct LetterExplainerView: View {
 
     @State private var phase: Phase = .idle
     @State private var preview: UIImage?
+    @State private var asksToDiscard = false
     @State private var showScanner = false
     @State private var photoItems: [PhotosPickerItem] = []
     @State private var openedLetter: SavedLetter?
@@ -30,14 +36,19 @@ struct LetterExplainerView: View {
 
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 22) {
                     if phase == .idle {
+                        if let scan = scans.scan { scannedCard(scan).journeyEntrance(delay: 0) }
                         hero.journeyEntrance(delay: 0.02)
                         howItWorks.journeyEntrance(delay: 0.08)
                         actions.journeyEntrance(delay: 0.12)
                         if let errorMessage { errorBanner(errorMessage) }
+                        if festiveDecor && FestiveSeason.isSeasonNow {
+                            FestiveLetterHint(country: letterCountry, canton: letterCanton)
+                                .journeyEntrance(delay: 0.14)
+                        }
                         privacyNote.journeyEntrance(delay: 0.16)
                         if !store.letters.isEmpty { archive.journeyEntrance(delay: 0.2) }
                     } else {
@@ -45,7 +56,7 @@ struct LetterExplainerView: View {
                             .transition(.opacity.combined(with: .scale(scale: 0.96)))
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, Editorial.pagePadding)
                 .padding(.top, 8)
                 .padding(.bottom, 128)
             }
@@ -69,14 +80,19 @@ struct LetterExplainerView: View {
                     }
                 }
                 photoItems = []
-                if !pages.isEmpty { process(pages) }
+                // A page left out without a word would change what the letter says.
+                if pages.count == items.count { process(pages) } else { errorMessage = "chat.photo.unreadable".localized }
             }
         }
         .navigationDestination(item: $openedLetter) { letter in
             LetterResultView(letterID: letter.id)
+                .environmentObject(appContainer)
+                .environmentObject(lockManager)
+                .environmentObject(sessionManager)
                 .statusBarScrim()
         }
         .fullScreenCover(isPresented: $showPaywall) { SubscriptionView(source: .letters) }
+        .aiConsentQuestion(consent)
         .task { openDebugPreviewIfRequested() }
         .sheet(isPresented: $showAuth) {
             AuthEntryView(showsCloseButton: true) { showAuth = false }
@@ -86,67 +102,120 @@ struct LetterExplainerView: View {
         }
     }
 
+    private var letterCountry: ResidenceCountry {
+        appContainer.userProfile?.country
+            ?? ResidenceCountry(rawValue: APIClient.countryCode)
+            ?? .switzerland
+    }
+
+    private var letterCanton: Canton? {
+        letterCountry == .switzerland ? appContainer.userProfile?.canton : nil
+    }
+
     // MARK: Intro
 
     private var hero: some View {
-        ZStack(alignment: .bottomLeading) {
-            Image("journey-tool-documents")
-                .resizable()
-                .scaledToFill()
-                .frame(height: 250)
-                .frame(maxWidth: .infinity)
-                .clipped()
-            LinearGradient(colors: [.black.opacity(0.05), .black.opacity(0.45), .black.opacity(0.82)], startPoint: .top, endPoint: .bottom)
-            VStack(alignment: .leading, spacing: 6) {
-                Text("letters.title".localized)
-                    .font(.system(size: 34, weight: .heavy))
-                    .foregroundColor(.white)
-                Text("letters.subtitle".localized)
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(.white.opacity(0.86))
-                    .fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 0) {
+            Color.clear
+                .frame(height: 168)
+                .overlay {
+                    FestiveCityPicture(name: "journey-tool-documents")
+                }
+                .cropped(to: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                .accessibilityHidden(true)
+            EditorialKicker(text: "letters.badge.ai".localized)
+                .padding(.top, 18)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("letters.headline.line1".localized.uppercased())
+                LimeMark(text: "letters.headline.line2".localized.uppercased())
             }
-            .padding(20)
+            .font(Editorial.display(32))
+            .tracking(-0.8)
+            .foregroundColor(JourneyVisual.primaryText)
+            .minimumScaleFactor(0.7)
+            .lineLimit(1)
+            .padding(.top, 6)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
+            Text("letters.subtitle".localized)
+                .font(.system(size: 15, weight: .medium))
+                .foregroundColor(JourneyVisual.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
         }
-        .frame(height: 250)
-        .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
-        .overlay(alignment: .topTrailing) {
-            Label("letters.badge.ai".localized, systemImage: "sparkles")
-                .font(.system(size: 12, weight: .bold))
-                .foregroundColor(.black)
-                .padding(.horizontal, 11)
-                .frame(height: 28)
-                .background(JourneyVisual.lime, in: Capsule())
-                .padding(14)
+    }
+
+    private func scannedCard(_ scan: PendingLetterScan) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Label("letters.scanned.text".localized, systemImage: "doc.text.viewfinder")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(JourneyVisual.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(network.isOnline
+                 ? "letters.scanned.date".localized(with: scan.readAt.formatted(.dateTime.day().month(.wide).hour().minute().locale(AppLanguage.current.locale)))
+                 : "letters.scanned.offline".localized)
+                .font(.system(size: 14, weight: .medium))
+                .foregroundColor(JourneyVisual.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            Button { start(explainScan) } label: {
+                Text("letters.scanned.explain".localized)
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundColor(.black)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 50)
+                    .background(JourneyVisual.lime, in: Capsule())
+            }
+            .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
+            .disabled(!network.isOnline)
+            .opacity(network.isOnline ? 1 : 0.45)
+            .accessibilityIdentifier("letters.explainScanned")
+            Button(role: .destructive) { asksToDiscard = true } label: {
+                Text("letters.scanned.discard".localized)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(JourneyVisual.secondaryText)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("letters.discardScanned")
+            .confirmationDialog("letters.scanned.discard.question".localized, isPresented: $asksToDiscard, titleVisibility: .visible) {
+                Button("common.delete".localized, role: .destructive) { scans.remove(scan.id) }
+                Button("common.cancel".localized, role: .cancel) {}
+            }
         }
+        .padding(16)
+        .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(JourneyVisual.softBorder))
     }
 
     private var howItWorks: some View {
-        HStack(spacing: 10) {
-            step(icon: "camera.viewfinder", text: "letters.how.scan".localized)
-            step(icon: "text.magnifyingglass", text: "letters.how.explain".localized)
-            step(icon: "bell.badge", text: "letters.how.remind".localized)
+        VStack(spacing: 0) {
+            step(1, icon: "camera.viewfinder", text: "letters.how.scan".localized)
+            step(2, icon: "text.magnifyingglass", text: "letters.how.explain".localized)
+            step(3, icon: "bell.badge", text: "letters.how.remind".localized, last: true)
         }
     }
 
-    private func step(icon: String, text: String) -> some View {
-        VStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(.system(size: 18, weight: .semibold))
-                .foregroundColor(JourneyVisual.accentStrong)
-                .frame(width: 44, height: 44)
-                .background(JourneyVisual.lime.opacity(0.22), in: Circle())
-            Text(text)
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundColor(JourneyVisual.primaryText)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-                .minimumScaleFactor(0.85)
+    private func step(_ number: Int, icon: String, text: String, last: Bool = false) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 14) {
+                Text("\(number)")
+                    .font(.system(size: 15, weight: .black))
+                    .foregroundColor(.black)
+                    .frame(width: 32, height: 32)
+                    .background(JourneyVisual.lime, in: Circle())
+                Text(text)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(JourneyVisual.primaryText)
+                Spacer(minLength: 8)
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(JourneyVisual.secondaryText)
+            }
+            .padding(.vertical, 13)
+            if !last { Divider() }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 14)
-        .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(JourneyVisual.softBorder))
+        .accessibilityElement(children: .combine)
     }
 
     private var actions: some View {
@@ -155,11 +224,11 @@ struct LetterExplainerView: View {
                 Button { start { showScanner = true } } label: {
                     Label("letters.scan".localized, systemImage: "doc.viewfinder.fill")
                         .font(.system(size: 17, weight: .bold))
-                        .foregroundColor(.black)
+                        .foregroundColor(Theme.Colors.card)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 58)
-                        .background(JourneyVisual.lime, in: Capsule())
-                        .shadow(color: JourneyVisual.lime.opacity(0.4), radius: 16, y: 6)
+                        .frame(height: 56)
+                        .background(JourneyVisual.primaryText, in: Capsule())
+                        .festiveSnow(cornerRadius: 28)
                 }
                 .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .medium))
                 .accessibilityIdentifier("letters.scan")
@@ -181,18 +250,23 @@ struct LetterExplainerView: View {
     private func pickLabel(prominent: Bool) -> some View {
         Label("letters.pick".localized, systemImage: "photo.on.rectangle")
             .font(.system(size: 16, weight: .semibold))
-            .foregroundColor(prominent ? .black : JourneyVisual.primaryText)
+            .foregroundColor(prominent ? Theme.Colors.card : JourneyVisual.primaryText)
             .frame(maxWidth: .infinity)
             .frame(height: 54)
-            .background(prominent ? JourneyVisual.lime : Theme.Colors.card, in: Capsule())
+            .background(prominent ? JourneyVisual.primaryText : Color.clear, in: Capsule())
+            .festiveSnow(cornerRadius: 27, when: prominent)
             .overlay(Capsule().stroke(prominent ? Color.clear : JourneyVisual.softBorder))
     }
 
     private var privacyNote: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "lock.shield.fill")
-                .foregroundColor(JourneyVisual.accentStrong)
-            Text("letters.privacy".localized)
+            Image(systemName: "lock.fill")
+                .font(.system(size: 12, weight: .bold))
+                .foregroundColor(JourneyVisual.secondaryText)
+            // The free-letter note only matters before Plus.
+            Text(subscription.isPremium
+                 ? "letters.privacy".localized
+                 : "letters.privacy".localized + " " + (Sales.isOpen ? "letters.free_note" : "letters.free_note.only").localized)
                 .font(.system(size: 12, weight: .medium))
                 .foregroundColor(JourneyVisual.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
@@ -214,10 +288,7 @@ struct LetterExplainerView: View {
 
     private var archive: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("letters.archive".localized.uppercased())
-                .font(.system(size: 11, weight: .bold))
-                .tracking(0.8)
-                .foregroundColor(JourneyVisual.secondaryText)
+            EditorialSectionHeader(title: "letters.archive".localized)
             ForEach(store.letters) { letter in
                 Button { openedLetter = letter } label: { LetterArchiveRow(letter: letter) }
                     .buttonStyle(ScaleButtonStyle(scaleAmount: 0.98, hapticStyle: .light))
@@ -254,25 +325,63 @@ struct LetterExplainerView: View {
         action()
     }
 
+    /// Reads the text on the phone. Nothing is sent here.
     private func process(_ pages: [UIImage]) {
         errorMessage = nil
+        let account = AccountScopedStorage.currentAccountKey()
         preview = pages.first
         phase = .reading
         Task { @MainActor in
             do {
                 let reading = try await LetterReader.read(pages)
-                phase = .explaining
-                let explanation = try await APIClient.explainLetter(text: reading.text)
-                let letter = SavedLetter(id: UUID(), createdAt: Date(), explanation: explanation, payment: reading.payment, deadlineAdded: false)
+                guard account == AccountScopedStorage.currentAccountKey() else {
+                    phase = .idle
+                    return
+                }
+                scans.keep(PendingLetterScan(text: reading.text, payment: reading.payment, pageCount: pages.count))
+                // Without internet the letter waits in its card until the person asks for the explanation.
+                guard network.isOnline else {
+                    phase = .idle
+                    return
+                }
+                // The camera or the photo picker may still be closing, and a question on top of it would get lost.
+                if !consent.isGiven { try await Task.sleep(for: .milliseconds(400)) }
+                explainScan()
+            } catch {
+                phase = .idle
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func explainScan() {
+        guard let scan = scans.scan else { return }
+        phase = .idle
+        consent.beforeSending { send(scan) }
+    }
+
+    private func send(_ scan: PendingLetterScan) {
+        phase = .explaining
+        let account = AccountScopedStorage.currentAccountKey()
+        Task { @MainActor in
+            do {
+                let explanation = try await APIClient.explainLetter(text: scan.text)
+                // Somebody else may have signed in while the answer was on its way.
+                guard account == AccountScopedStorage.currentAccountKey() else {
+                    phase = .idle
+                    return
+                }
+                let letter = SavedLetter(id: UUID(), createdAt: Date(), explanation: explanation, payment: scan.payment, deadlineAdded: false)
                 store.add(letter)
                 Task { await SubscriptionManager.shared.refreshEntitlements() }
                 appContainer.telemetry.track(.letterExplained, source: "letters", meta: [
                     "category": explanation.category,
                     "has_deadline": String(explanation.deadline != nil),
-                    "has_payment": String(reading.payment != nil || explanation.amount != nil),
-                    "pages": String(pages.count),
+                    "has_payment": String(scan.payment != nil || explanation.amount != nil),
+                    "pages": String(scan.pageCount),
                 ])
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
+                scans.remove(scan.id)
                 phase = .idle
                 openedLetter = letter
             } catch {
@@ -294,22 +403,31 @@ struct LetterResultView: View {
     let letterID: UUID
 
     @EnvironmentObject private var appContainer: AppContainer
+    @EnvironmentObject private var lockManager: AppLockManager
+    @EnvironmentObject private var sessionManager: SessionManager
+    @Environment(\.openURL) private var openURL
     @StateObject private var store = LetterStore.shared
     @State private var copied: String?
     @State private var specialistCategory: ServiceCategory?
     @State private var replyExpanded = false
+    @State private var help: LetterHelp?
 
     private var letter: SavedLetter? { store.letters.first { $0.id == letterID } }
 
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
             if let letter {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 14) {
+                        let isLegal = LetterHelp.isLegal(letter.explanation)
                         header(letter).journeyEntrance(delay: 0.02)
+                        if isLegal {
+                            if let date = letter.explanation.deadlineDate { deadlineCard(letter, date: date).journeyEntrance(delay: 0.05) }
+                            helpSection(letter.explanation).journeyEntrance(delay: 0.06)
+                        }
                         summary(letter.explanation).journeyEntrance(delay: 0.08)
-                        if let date = letter.explanation.deadlineDate {
+                        if !isLegal, let date = letter.explanation.deadlineDate {
                             deadlineCard(letter, date: date).journeyEntrance(delay: 0.14)
                         }
                         if letter.payment != nil || letter.explanation.amount != nil {
@@ -318,6 +436,7 @@ struct LetterResultView: View {
                         if !letter.explanation.steps.isEmpty {
                             stepsCard(letter.explanation.steps).journeyEntrance(delay: 0.26)
                         }
+                        if !isLegal { helpSection(letter.explanation).journeyEntrance(delay: 0.28) }
                         quickActions(letter.explanation).journeyEntrance(delay: 0.3)
                         if let reply = letter.explanation.replyLetter {
                             replyCard(reply).journeyEntrance(delay: 0.34)
@@ -353,6 +472,50 @@ struct LetterResultView: View {
         .sheet(item: $specialistCategory) { category in
             MarketplaceView(initialCategory: category)
         }
+        .navigationDestination(item: $help) { page($0) }
+    }
+
+    // MARK: What helps now
+
+    private var country: ResidenceCountry {
+        appContainer.userProfile?.country ?? ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland
+    }
+
+    /// The ready letter is German, and an office in Geneva would not take it.
+    private var timeLetter: DocumentTemplate? {
+        if country == .switzerland, appContainer.userProfile?.canton.writesInGerman == false { return nil }
+        return LetterHelp.timeLetter(country).template(in: appContainer.contentService.templates)
+    }
+
+    @ViewBuilder
+    private func helpSection(_ explanation: LetterExplanation) -> some View {
+        let cards = LetterHelp.cards(for: explanation, country: country, hasTimeLetter: timeLetter != nil)
+        if !cards.isEmpty {
+            LetterHelpSection(cards: cards) { card in
+                if case .advice(let country) = card { openURL(LetterHelp.adviceURL(country)) } else { help = card }
+            }
+            .padding(.vertical, 6)
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ help: LetterHelp) -> some View {
+        Group {
+            switch help {
+            case .advice: EmptyView()
+            case .office(let id): if let office = LetterHelp.office(id) { OfficeDetailView(office: office) }
+            case .status: DocumentReadinessView()
+            case .taxHelper: TaxHelperView()
+            case .moreTime:
+                if let timeLetter { TemplateDetailView(template: timeLetter, initialValues: PaperworkLetter.commonValues(for: appContainer.userProfile)) }
+            case .insurance: HealthInsuranceView()
+            // Only the kind of place goes to the trainer, never a word of the letter.
+            case .practise(let scene): TrainerBriefView(topic: TrainerTopic(scene: scene, level: .current(email: lockManager.userEmail)))
+            }
+        }
+        .environmentObject(appContainer)
+        .environmentObject(lockManager)
+        .environmentObject(sessionManager)
     }
 
     private func header(_ letter: SavedLetter) -> some View {
@@ -459,6 +622,13 @@ struct LetterResultView: View {
                 Text(date.formatted(date: .long, time: .omitted))
                     .font(.system(size: 14, weight: .medium))
                     .foregroundColor(JourneyVisual.secondaryText)
+                if let moved = movedDeadline(date) {
+                    Text("festive.letters.deadline_shift".localized(with: moved.formatted(.dateTime.day().month(.wide).weekday(.abbreviated).locale(AppLanguage.current.locale))))
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(JourneyVisual.accentText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("letters.deadline.shift")
+                }
                 Button { addDeadline(letter, date: date) } label: {
                     Label(
                         letter.deadlineAdded ? "letters.deadline.added".localized : "letters.deadline.add".localized,
@@ -478,6 +648,17 @@ struct LetterResultView: View {
         .padding(16)
         .background(Theme.Colors.card, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).stroke(JourneyVisual.lime.opacity(0.7), lineWidth: 1.5))
+    }
+
+    /// A deadline on a weekend or a day off usually moves to the next working day; nil when it does not
+    /// fall on one or has passed.
+    private func movedDeadline(_ date: Date) -> Date? {
+        let calendar = Calendar.current
+        guard calendar.startOfDay(for: date) >= calendar.startOfDay(for: Date()) else { return nil }
+        let country = appContainer.userProfile?.country ?? ResidenceCountry(rawValue: APIClient.countryCode) ?? .switzerland
+        let canton = country == .switzerland ? appContainer.userProfile?.canton : nil
+        guard FestiveClosures.isDayOff(date, country: country, canton: canton) else { return nil }
+        return FestiveClosures.nextWorkingDay(onOrAfter: date, country: country, canton: canton)
     }
 
     private func paymentCard(_ letter: SavedLetter) -> some View {
@@ -604,7 +785,10 @@ struct LetterResultView: View {
             HStack {
                 label("letters.section.reply")
                 Spacer()
-                Button { copyText(reply) } label: {
+                Button {
+                    copyText(reply)
+                    AppReviewManager.recordUsefulLetter()
+                } label: {
                     Label("letters.copy".localized, systemImage: "doc.on.doc")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(JourneyVisual.primaryText)
@@ -656,7 +840,8 @@ struct LetterResultView: View {
 
     private func addDeadline(_ letter: SavedLetter, date: Date) {
         let label = letter.explanation.deadlineLabel ?? letter.explanation.title
-        appContainer.lifeAdmin.saveDeadline(kind: .other, title: "\(label) · \(letter.explanation.sender)", date: date)
+        appContainer.lifeAdmin.saveDeadline(kind: letter.explanation.deadlineKind, title: "\(label) · \(letter.explanation.sender)", date: date)
+        AppReviewManager.recordUsefulLetter()
         appContainer.telemetry.track(.letterDeadlineAdded, source: "letters", meta: ["category": letter.explanation.category])
         var updated = letter
         updated.deadlineAdded = true

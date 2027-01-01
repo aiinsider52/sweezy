@@ -24,7 +24,7 @@ class TemplateService:
             stmt = stmt.where(getattr(Template, "status", None) == status)  # type: ignore[attr-defined]
         elif not include_drafts and hasattr(Template, "status"):
             stmt = stmt.where(Template.status == "published")  # type: ignore[attr-defined]
-        stmt = stmt.offset(offset).limit(limit)
+        stmt = stmt.order_by(Template.created_at, Template.id).offset(offset).limit(limit)
         return list(db.execute(stmt).scalars().all())
 
     @staticmethod

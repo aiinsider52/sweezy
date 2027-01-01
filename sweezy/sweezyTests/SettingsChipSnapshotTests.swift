@@ -13,10 +13,13 @@ import SwiftUI
 final class SettingsChipSnapshotTests: XCTestCase {
     func testSettings_ProfileChip_Light() {
         let app = AppContainer()
+        let lockManager = AppLockManager()
         let view = SettingsView()
             .environmentObject(app)
             .environmentObject(ThemeManager())
-            .environmentObject(AppLockManager())
+            .environmentObject(lockManager)
+            .environmentObject(SessionManager(lockManager: lockManager))
+            .environmentObject(BusinessModeStore())
         let image = render(view: view, colorScheme: .light, contentSize: .large)
         let attachment = XCTAttachment(image: image)
         attachment.lifetime = .keepAlways

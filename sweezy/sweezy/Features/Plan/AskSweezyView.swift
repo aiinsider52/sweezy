@@ -24,7 +24,7 @@ struct AskSweezyView: View {
 
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground(garland: false)
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -161,7 +161,7 @@ struct WeeklyDigestView: View {
 
     var body: some View {
         ZStack {
-            JourneyVisual.pageBackground.ignoresSafeArea()
+            JourneyPageBackground()
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 16) {
                     Text("journey.tool.digest.title".localized)
@@ -178,7 +178,7 @@ struct WeeklyDigestView: View {
                     JourneyPrimaryButton(title: "Нагадувати щопонеділка".localized) {
                         Task { @MainActor in
                             let ok = await appContainer.lifeAdmin.scheduleWeeklyDigest(digest, using: appContainer.notificationService)
-                            scheduleMessage = ok ? "Наступний digest заплановано".localized : "Дозволь сповіщення у Settings".localized
+                            scheduleMessage = ok ? "Наступний дайджест заплановано".localized : "Дозволь сповіщення в налаштуваннях".localized
                         }
                     }
                     if let scheduleMessage {

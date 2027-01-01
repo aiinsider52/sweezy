@@ -4,6 +4,8 @@
 <dict>
 	<key>API_BASE_URL</key>
 	<string>$(API_BASE_URL)</string>
+	<key>CADisableMinimumFrameDurationOnPhone</key>
+	<true/>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -29,10 +31,15 @@
 	<string>$(GOOGLE_CLIENT_ID)</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Sweezy adds selected events to your calendar only after you confirm.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Sweezy listens to you in the speaking trainer: this phone turns your speech into text and no recording is saved. In the chat, a voice message goes to the other person only when you send it.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Sweezy recognises your speech on this phone to show what you say as text in the speaking trainer.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Sweezy uses your approximate location to show nearby services and map places when you ask.</string>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>audio</string>
 		<string>remote-notification</string>
 	</array>
 	<key>SENTRY_DSN</key>

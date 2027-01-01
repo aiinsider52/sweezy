@@ -107,36 +107,41 @@ class RemoteConfigService: RemoteConfigServiceProtocol {
         }
     }
     
+    /// The settings of the server and nothing else, so a caller can tell an answer from no answer.
+    func fetchRemoteConfig() async throws -> RemoteConfig {
+        // The usual limit is a minute. These settings are small and have a fallback, so nobody has to wait that long.
+        let request = URLRequest(url: APIClient.url("remote-config/"), timeoutInterval: 8)
+        let (data, response) = try await httpClient.data(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw URLError(.badServerResponse)
+        }
+        let backend = try JSONDecoder().decode(BackendRemoteConfig.self, from: data)
+        // Map backend config to app model
+        let endpoints: [String: String] = [
+            "guides": APIClient.url("guides").absoluteString,
+            "templates": APIClient.url("templates").absoluteString,
+            "appointments": APIClient.url("appointments").absoluteString,
+            "checklists": APIClient.url("checklists").absoluteString
+        ]
+        return RemoteConfig(
+            version: backend.app_version,
+            minSupportedVersion: "1.0.0",
+            updateRequired: false,
+            contentVersion: backend.app_version,
+            features: backend.flags,
+            endpoints: endpoints,
+            maintenanceMode: false,
+            maintenanceMessage: nil,
+            announcements: [],
+            lastUpdated: Date(),
+            hiddenContentSlugs: backend.hidden_content_slugs ?? [],
+            hiddenContentCategories: backend.hidden_content_categories ?? []
+        )
+    }
+
     func getRemoteConfig() async -> RemoteConfig? {
-        // Try backend first
         do {
-            let url = APIClient.url("remote-config")
-            let (data, response) = try await httpClient.data(from: url)
-            guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
-                throw URLError(.badServerResponse)
-            }
-            let backend = try JSONDecoder().decode(BackendRemoteConfig.self, from: data)
-            // Map backend config to app model
-            let endpoints: [String: String] = [
-                "guides": APIClient.url("guides").absoluteString,
-                "templates": APIClient.url("templates").absoluteString,
-                "appointments": APIClient.url("appointments").absoluteString,
-                "checklists": APIClient.url("checklists").absoluteString
-            ]
-            return RemoteConfig(
-                version: backend.app_version,
-                minSupportedVersion: "1.0.0",
-                updateRequired: false,
-                contentVersion: backend.app_version,
-                features: backend.flags,
-                endpoints: endpoints,
-                maintenanceMode: false,
-                maintenanceMessage: nil,
-                announcements: [],
-                lastUpdated: Date(),
-                hiddenContentSlugs: backend.hidden_content_slugs ?? [],
-                hiddenContentCategories: backend.hidden_content_categories ?? []
-            )
+            return try await fetchRemoteConfig()
         } catch {
             // Fallback to bundled file or mock
             if let url = Bundle.main.url(forResource: "remote_config", withExtension: "json", subdirectory: "AppContent/remote") {
@@ -385,7 +390,7 @@ extension RemoteConfigService {
         guard let url = URL(string: url) else { return false }
         
         do {
-            let (data, response) = try await httpClient.data(from: url)
+            let (data, response) = try await httpClient.data(for: URLRequest(url: url))
             
             guard let httpResponse = response as? HTTPURLResponse,
                   httpResponse.statusCode == 200 else {
@@ -411,7 +416,7 @@ extension RemoteConfigService {
 // MARK: - DI Protocols
 
 protocol HTTPClient {
-    func data(from url: URL) async throws -> (Data, URLResponse)
+    func data(for request: URLRequest) async throws -> (Data, URLResponse)
 }
 
 extension URLSession: HTTPClient {}

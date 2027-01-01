@@ -3,35 +3,36 @@ import SwiftUI
 extension GuideCategory {
     /// Illustrations that fit the topic. Guides of one category rotate through them,
     /// so a list of six banking guides doesn't show the same picture six times.
-    /// First entries differ between categories, so neighbouring topics start apart.
+    /// First entries differ between categories, so neighbouring topics start apart,
+    /// and a picture belongs to two categories at most.
     var coverPool: [String] {
         switch self {
         case .documents:
-            return ["story-documents", "journey-tool-documents", "journey-place-government", "business-cover-translation", "journey-tool-deadlines", "story-plan-complete"]
+            return ["story-documents", "journey-tool-documents", "journey-place-government", "business-cover-translation", "story-plan-complete", "story-registration", "journey-tool-deadlines", "story-password"]
         case .legal:
-            return ["business-cover-legal", "journey-market-consultant", "journey-place-government", "business-cover-translation", "story-documents"]
+            return ["scene-lawyer", "business-cover-legal", "journey-market-consultant", "journey-place-government", "story-documents", "business-cover-translation", "journey-tool-documents"]
         case .housing:
-            return ["story-housing", "journey-place-housing", "business-cover-moving", "marketplace-service-moving", "business-cover-community", "business-cover-cleaning", "business-cover-repair"]
+            return ["scene-flat", "story-housing", "journey-place-housing", "business-cover-moving", "marketplace-service-moving", "business-cover-cleaning", "business-cover-repair"]
         case .insurance:
-            return ["journey-market-consultant", "business-cover-finance", "marketplace-service-business", "journey-place-healthcare", "business-cover-legal"]
+            return ["business-cover-finance", "marketplace-service-family", "scene-phone", "business-cover-legal", "business-cover-auto", "journey-market-consultant", "scene-reception", "scene-money"]
         case .healthcare:
-            return ["journey-place-healthcare", "marketplace-service-family", "business-cover-health", "story-chat", "journey-tool-ask"]
+            return ["scene-reception", "journey-place-healthcare", "business-cover-health", "scene-healthday", "marketplace-service-family", "story-chat", "scene-run"]
         case .work:
-            return ["story-jobs", "journey-place-employment", "journey-tool-cv", "journey-tool-jobs", "business-cover-it", "marketplace-service-business", "business-cover-other"]
+            return ["story-jobs", "scene-workshop", "journey-place-employment", "scene-jobfair", "journey-tool-cv", "journey-tool-jobs", "business-cover-it", "scene-application"]
         case .finance:
-            return ["business-cover-finance", "marketplace-service-business", "journey-market-consultant", "journey-tool-ask", "business-cover-retail", "journey-tool-deadlines"]
+            return ["scene-money", "business-cover-retail", "marketplace-service-business", "scene-bakery", "business-cover-other", "journey-tool-ask", "business-cover-finance"]
         case .banking:
-            return ["journey-tool-ask", "business-cover-finance", "marketplace-service-business", "journey-market-consultant", "business-cover-it", "story-jobs"]
+            return ["marketplace-service-business", "journey-tool-ask", "business-cover-it", "story-password", "business-cover-other", "scene-application", "scene-flat"]
         case .education:
-            return ["journey-place-education", "business-cover-education", "story-language", "journey-tool-deadlines", "journey-place-community"]
+            return ["journey-place-education", "business-cover-education", "scene-langcafe", "story-language", "journey-tool-cv", "scene-workshop", "story-profile", "business-cover-community"]
         case .integration:
-            return ["story-language", "story-events", "story-find-people", "journey-place-community", "business-cover-community", "story-chat", "business-cover-events"]
+            return ["story-find-people", "story-events", "journey-place-community", "story-language", "scene-langcafe", "story-chat", "business-cover-community"]
         case .emergency:
-            return ["business-cover-health", "journey-place-government", "story-chat", "journey-tool-ask", "journey-place-healthcare"]
+            return ["journey-place-healthcare", "scene-phone", "business-cover-health", "scene-healthday", "journey-tool-deadlines", "story-registration", "scene-lawyer"]
         case .transport:
-            return ["journey-tool-my-plan", "business-cover-auto", "journey-place-housing", "story-login", "marketplace-service-moving", "marketplace-service-family"]
+            return ["scene-train", "business-cover-auto", "journey-tool-my-plan", "story-login", "business-cover-moving", "marketplace-service-moving", "journey-place-housing"]
         case .lifestyle:
-            return ["story-events", "business-cover-food", "business-cover-events", "story-chat", "journey-place-community", "story-registration", "business-cover-beauty"]
+            return ["business-cover-food", "scene-run", "scene-bakery", "business-cover-events", "business-cover-beauty", "story-events", "journey-place-community"]
         }
     }
 }
@@ -122,6 +123,7 @@ struct JourneyWorkspaceSwitcher<Item: Hashable>: View {
 /// Editorial cover for the guide worth reading first.
 struct JourneyGuideFeatureCard: View {
     let guide: Guide
+    var isFirst = true
     let action: () -> Void
 
     var body: some View {
@@ -132,7 +134,7 @@ struct JourneyGuideFeatureCard: View {
                     .overlay {
                         JourneyRemoteImage(url: guide.coverURL, fallbackAsset: guide.coverAsset)
                     }
-                    .clipped()
+                    .cropped()
 
                 LinearGradient(
                     colors: [.black.opacity(0), .black.opacity(0.25), .black.opacity(0.82)],
@@ -142,13 +144,15 @@ struct JourneyGuideFeatureCard: View {
 
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 6) {
-                        Text("journey.directory.featured".localized.uppercased())
-                            .font(.system(size: 10, weight: .black))
-                            .tracking(1.2)
-                            .foregroundColor(.black)
-                            .padding(.horizontal, 9)
-                            .frame(height: 22)
-                            .background(JourneyVisual.lime, in: Capsule())
+                        if isFirst {
+                            Text("journey.directory.featured".localized.uppercased())
+                                .font(.system(size: 10, weight: .black))
+                                .tracking(1.2)
+                                .foregroundColor(.black)
+                                .padding(.horizontal, 9)
+                                .frame(height: 22)
+                                .background(JourneyVisual.lime, in: Capsule())
+                        }
                         Label(guide.category.localizedName, systemImage: guide.category.iconName)
                             .font(.system(size: 11, weight: .bold))
                             .foregroundColor(.white)
@@ -187,7 +191,7 @@ struct JourneyGuideFeatureCard: View {
             }
             .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).stroke(JourneyVisual.softBorder, lineWidth: 1))
-            .shadow(color: .black.opacity(0.12), radius: 18, y: 10)
+            .stillShadow(RoundedRectangle(cornerRadius: 26, style: .continuous), color: .black.opacity(0.12), radius: 18, y: 10)
         }
         .buttonStyle(ScaleButtonStyle(scaleAmount: 0.985, hapticStyle: .light))
         .accessibilityIdentifier("directory.featuredGuide")

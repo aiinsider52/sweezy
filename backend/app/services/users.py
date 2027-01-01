@@ -132,9 +132,11 @@ class UserService:
         from ..models.analytics import AnalyticsEvent, AnalyticsSession, PaywallEvent
         from ..models.auth_email_code import AuthEmailCode
         from ..models.business import (
+            BusinessAIUsage,
             BusinessAvailabilityRule,
             BusinessBooking,
             BusinessClient,
+            BusinessClosedDay,
             BusinessClubMember,
             BusinessDocument,
             BusinessLead,
@@ -156,6 +158,7 @@ class UserService:
             NotificationOutbox,
             PushDevice,
         )
+        from ..models.chat_media import ChatMedia, ChatMediaFile
         from ..models.event_listing import EventListing, EventReport
         from ..models.job import JobFavorite
         from ..models.marketplace import MarketplaceBlock, MarketplaceReport, ServiceListing
@@ -197,6 +200,10 @@ class UserService:
                 .all()
             ]
             if message_ids:
+                for media_table in (ChatMediaFile, ChatMedia):
+                    db.query(media_table).filter(media_table.message_id.in_(message_ids)).delete(
+                        synchronize_session=False
+                    )
                 db.query(ChatMessageReport).filter(ChatMessageReport.message_id.in_(message_ids)).delete(
                     synchronize_session=False
                 )
@@ -295,6 +302,7 @@ class UserService:
         db.query(BusinessOffer).filter(BusinessOffer.business_user_id == user_id).delete(synchronize_session=False)
         db.query(BusinessStatDaily).filter(BusinessStatDaily.business_user_id == user_id).delete(synchronize_session=False)
         db.query(BusinessPurchase).filter(BusinessPurchase.business_user_id == user_id).delete(synchronize_session=False)
+        db.query(BusinessAIUsage).filter(BusinessAIUsage.business_user_id == user_id).delete(synchronize_session=False)
 
         # Erase Sweezy Pro workspace and remove access to workspaces owned by others.
         db.query(BusinessDocument).filter(BusinessDocument.business_user_id == user_id).delete(synchronize_session=False)
@@ -302,6 +310,7 @@ class UserService:
         db.query(BusinessLead).filter(BusinessLead.business_user_id == user_id).delete(synchronize_session=False)
         db.query(BusinessClient).filter(BusinessClient.business_user_id == user_id).delete(synchronize_session=False)
         db.query(BusinessAvailabilityRule).filter(BusinessAvailabilityRule.business_user_id == user_id).delete(synchronize_session=False)
+        db.query(BusinessClosedDay).filter(BusinessClosedDay.business_user_id == user_id).delete(synchronize_session=False)
         db.query(BusinessQuickReply).filter(BusinessQuickReply.business_user_id == user_id).delete(synchronize_session=False)
         db.query(BusinessTeamMember).filter(
             or_(BusinessTeamMember.business_user_id == user_id, BusinessTeamMember.member_user_id == user_id)

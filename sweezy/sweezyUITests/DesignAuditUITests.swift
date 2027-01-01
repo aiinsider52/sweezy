@@ -16,6 +16,24 @@ final class DesignAuditUITests: XCTestCase {
         app.swipeUp(); keep(app, "people-4")
     }
 
+    /// The page of a person: filters change what is on offer, and the photos stay reachable by name.
+    @MainActor
+    func testPublicProfileShowsAndFiltersTheOffers() throws {
+        let app = launch(["--ui-test-public-profile", "-selected_locale", "uk", "-pending_initial_auth_entry", "NO"])
+        let sofa = app.buttons["profile.listing.sofa"], tutor = app.buttons["profile.listing.tutor"]
+        XCTAssertTrue(app.buttons["profile.filter.item"].waitForExistence(timeout: 20))
+        keep(app, "profile-1")
+        app.swipeUp(); Thread.sleep(forTimeInterval: 1); keep(app, "profile-2")
+        app.swipeUp(); Thread.sleep(forTimeInterval: 1); keep(app, "profile-3")
+        XCTAssertTrue(sofa.waitForExistence(timeout: 5))
+        for _ in 0..<8 where !app.buttons["profile.filter.item"].isHittable { app.swipeDown() }
+        app.buttons["profile.filter.item"].tap()
+        XCTAssertTrue(tutor.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(sofa.exists)
+        XCTAssertTrue(app.buttons["profile.filter.item"].isSelected)
+        XCTAssertTrue(app.buttons["profile.back"].isHittable)
+    }
+
     @MainActor
     func testCaptureCreateService() throws { try captureCreate("--ui-test-create-service", name: "create-service") }
 
@@ -48,12 +66,12 @@ final class DesignAuditUITests: XCTestCase {
         app.buttons["tab.marketplace"].tap()
         Thread.sleep(forTimeInterval: 2)
         keep(app, "hero-2-market")
-        let modes = app.otherElements["marketplace.screen"].buttons.allElementsBoundByIndex
-            .filter { $0.frame.minY > 250 && $0.frame.minY < 340 }
-        for (index, mode) in modes.prefix(3).enumerated().dropFirst() {
-            mode.tap()
+        for (index, mode) in ["businesses", "items"].enumerated() {
+            let button = app.buttons["marketplace.mode.\(mode)"]
+            guard button.waitForExistence(timeout: 5) else { continue }
+            button.tap()
             Thread.sleep(forTimeInterval: 1.5)
-            keep(app, "hero-\(index + 2)-mode")
+            keep(app, "hero-\(index + 3)-mode")
         }
     }
 

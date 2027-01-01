@@ -13,10 +13,7 @@ struct CityPageBackground: View {
     var scene = "directory"
 
     var body: some View {
-        JourneyVisual.pageBackground
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-            .allowsHitTesting(false)
+        JourneyPageBackground()
     }
 }
 
@@ -37,10 +34,9 @@ struct CityScene: View {
 
     var body: some View {
         GeometryReader { geometry in
-            Image(CityArtwork.name(scene))
-                .resizable().scaledToFill()
+            FestiveCityPicture(name: CityArtwork.name(scene))
                 .frame(width: geometry.size.width, height: height)
-                .clipped()
+                .cropped()
         }
         .frame(height: height)
         .accessibilityHidden(true)
@@ -64,14 +60,16 @@ struct CityPaper<Content: View>: View {
 struct FittedAssetImage: View {
     let name: String
     let height: CGFloat
+    /// The part that stays when the picture is taller than its place.
+    var alignment: Alignment = .center
 
     var body: some View {
         GeometryReader { geometry in
             Image(name)
                 .resizable()
                 .scaledToFill()
-                .frame(width: geometry.size.width, height: height)
-                .clipped()
+                .frame(width: geometry.size.width, height: height, alignment: alignment)
+                .cropped()
         }
         .frame(height: height)
     }

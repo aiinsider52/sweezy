@@ -13,7 +13,7 @@ import SwiftUI
 final class PaywallSnapshotTests: XCTestCase {
 
     func testPaywallLight_DefaultText() {
-        let view = SubscriptionView()
+        let view = SubscriptionView(isOnSale: true)
             .environmentObject(AppContainer())
         let image = render(view: view, colorScheme: .light, contentSize: .large)
         let attachment = XCTAttachment(image: image)
@@ -23,7 +23,7 @@ final class PaywallSnapshotTests: XCTestCase {
     }
 
     func testPaywallDark_LargeText() {
-        let view = SubscriptionView()
+        let view = SubscriptionView(isOnSale: true)
             .environmentObject(AppContainer())
         let image = render(view: view, colorScheme: .dark, contentSize: .accessibilityExtraExtraExtraLarge)
         let attachment = XCTAttachment(image: image)

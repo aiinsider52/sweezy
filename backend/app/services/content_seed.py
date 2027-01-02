@@ -43,18 +43,28 @@ GUIDE_FILES = [
 ]
 
 # SHA-256 of the texts that were corrected, by guide id: status S on 31 December 2026,
-# then helplines, insurance, licence and pension facts on 2 January 2027.
-OUTDATED_GUIDES = {
+# then helplines, insurance, licence, pension and pillar 3a facts on 2 January 2027.
+# A guide that was corrected twice lists every old text.
+OUTDATED_GUIDES: dict[str, str | tuple[str, ...]] = {
     "doc-uk-002": "1deba8eb45cdfb6a48aaf0988b3e5c9d111805203151112d362775f9be02c574",
     "doc-en-002": "a9fe6186587ad97d70619038e74a06f412598d48700fbc511840e3dc0b01d916",
     "doc-de-002": "46df921c05946524b3bbd52d30ed13baa7a0d5e082e6d5aad60e29abc614c32b",
     "work-uk-001": "1b6c6a2dff2c897da507f9cd99bf70ff9167a92c0bf81a85d764045a6f7d18d2",
     "work-uk-005": "ae097dae2e603c056d3673cafefdf37adc0f140718785b160512f00fbe2dfd2c",
-    "finance-uk-001": "729e0121754a7fd3ed82a06bafb8eb901748069dfaa38d6e0d1e882c33b64bd0",
+    "finance-uk-001": (
+        "729e0121754a7fd3ed82a06bafb8eb901748069dfaa38d6e0d1e882c33b64bd0",
+        "e1c79ceddd573031718a4ed5f9c7103f60966c52b0dceae91fc0657dc48af7c2",
+    ),
     "work-en-001": "9f9872d63f28a3a1f5cec681e204f6818667a7e9c75de99d368e1e3a7c668a9b",
     "work-de-001": "2f47d0165d7bd826499f68a0c41aed84850713874dca23aafcac7989746778d3",
-    "finance-en-001": "90b84c51709e4b73ec964a751b5eb3911c1713750b6292b37aa6fb35ff5fa22b",
-    "finance-de-001": "8bc6dad316aee440818d68eb4491eac852795aaea3f9f67224abaca02651d678",
+    "finance-en-001": (
+        "90b84c51709e4b73ec964a751b5eb3911c1713750b6292b37aa6fb35ff5fa22b",
+        "98a77efcaddd242ca0030911eb7d3667ef59a0c6e7eb66f4246e20f55e5f508e",
+    ),
+    "finance-de-001": (
+        "8bc6dad316aee440818d68eb4491eac852795aaea3f9f67224abaca02651d678",
+        "c8c47d0d72d8a75b2bb2712c683e10db79b7edcc6999a35195627be6de15c796",
+    ),
     "integration-uk-005": "fec4fc8e3b7f3595408e8d743a24011aca6b9a62326729b9f1ec85bd8bf91ad6",
     "legal-uk-001": "28206f8f32cfac22d1d23db6e7ef6cd51554db31a75bb8b99f7e34593f7d3bff",
     "transport-uk-004": "bcb802a18c1c343bae59b995d171d99ffab9126aad0f0be517cbc910cd1cf2fe",
@@ -169,13 +179,18 @@ def _seed_guides(db: Session, seed_dir: Path) -> int:
     return created
 
 
+def _outdated_digests(guide_id: str) -> tuple[str, ...]:
+    digests = OUTDATED_GUIDES[guide_id]
+    return (digests,) if isinstance(digests, str) else digests
+
+
 def _correct_outdated_guides(db: Session, seed_dir: Path) -> int:
     """The app shows the server's text in place of its own, so a correction in the seeds alone reaches nobody
     who is online. A guide edited here since is left alone, and so are its address and whether it is shown."""
     outdated = [
         guide
         for guide in db.query(Guide).filter(Guide.id.in_(OUTDATED_GUIDES))
-        if hashlib.sha256((guide.content or "").encode()).hexdigest() == OUTDATED_GUIDES[guide.id]
+        if hashlib.sha256((guide.content or "").encode()).hexdigest() in _outdated_digests(guide.id)
     ]
     if not outdated:
         return 0

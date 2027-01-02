@@ -136,8 +136,23 @@ def test_outdated_texts_are_corrected_and_edited_ones_are_not(seeded, monkeypatc
 
 
 def test_every_outdated_text_has_a_new_one_in_the_seeds(seeded):
-    for guide_id, digest in content_seed.OUTDATED_GUIDES.items():
-        assert hashlib.sha256(seeded.get(Guide, guide_id).content.encode()).hexdigest() != digest, guide_id
+    for guide_id in content_seed.OUTDATED_GUIDES:
+        digest = hashlib.sha256(seeded.get(Guide, guide_id).content.encode()).hexdigest()
+        assert digest not in content_seed._outdated_digests(guide_id), guide_id
+
+
+def test_a_guide_corrected_twice_is_replaced_from_either_text(seeded, monkeypatch):
+    new = seeded.get(Guide, "finance-uk-001").content
+    assert "7258 CHF" in new and "7056" not in new
+    texts = ("Перший старий текст", "Другий старий текст")
+    monkeypatch.setitem(content_seed.OUTDATED_GUIDES, "finance-uk-001",
+                        tuple(hashlib.sha256(text.encode()).hexdigest() for text in texts))
+    for text in texts:
+        seeded.execute(update(Guide).where(Guide.id == "finance-uk-001").values(content=text))
+        seeded.commit()
+        assert content_seed._correct_outdated_guides(seeded, _seed_dir()) == 1
+        seeded.expire_all()
+        assert seeded.get(Guide, "finance-uk-001").content == new
 
 
 @pytest.fixture

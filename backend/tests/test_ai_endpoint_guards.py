@@ -72,6 +72,7 @@ REPLIES = {
 }
 # Path -> quota feature and number of free uses.
 METERED = {
+    "trip-plan": ("trip_plan", 3),
     "cv-improve": ("cv_tools", 3),
     "cv-translate": ("cv_tools", 3),
     "letter-explain": ("letter_explain", 3),
@@ -236,7 +237,10 @@ def test_quota_still_ends_after_the_free_uses(monkeypatch, path):
 
     # Refused by the quota, and neither the quota nor an invalid body gives a use back.
     assert {response.status_code for response in blocked} == {402}
-    assert blocked[0].json()["detail"] == {"code": "plus_required", "feature": feature, "free_limit": free_limit}
+    detail = blocked[0].json()["detail"]
+    assert ("resets_at" in detail) is (path == "trip-plan")  # the only weekly one
+    detail.pop("resets_at", None)
+    assert detail == {"code": "plus_required", "feature": feature, "free_limit": free_limit}
     assert _post(path, headers, {}).status_code == 402
     assert _used(user_id, feature) == free_limit
 

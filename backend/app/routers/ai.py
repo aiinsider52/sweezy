@@ -313,9 +313,17 @@ def ask_sweezy(request: Request, payload: AskSweezyRequest, db: Session = Depend
     return _generate_ask_answer(payload, documents)
 
 
-@router.post("/trip-plan", response_model=TripPlanResponse, dependencies=[require_premium()])
+TRIP_FREE_USES_PER_WEEK = 3
+
+
+@router.post("/trip-plan", response_model=TripPlanResponse)
 @limiter.limit("6/minute")
-def trip_plan(request: Request, payload: TripPlanRequest) -> TripPlanResponse:
+def trip_plan(
+    request: Request,
+    payload: TripPlanRequest,
+    user=require_premium_or_free_uses("trip_plan", TRIP_FREE_USES_PER_WEEK, weekly=True),
+    db: Session = Depends(get_db),
+) -> TripPlanResponse:
     fallback = payload.candidates[0]
     fallback_response = TripPlanResponse(
         selected_place_id=fallback.id,
@@ -325,6 +333,7 @@ def trip_plan(request: Request, payload: TripPlanRequest) -> TripPlanResponse:
     )
     settings = get_settings()
     if not settings.OPENAI_API_KEY:
+        _refund_free_use(db, user, "trip_plan")
         return fallback_response
     try:
         from openai import OpenAI
@@ -352,9 +361,11 @@ def trip_plan(request: Request, payload: TripPlanRequest) -> TripPlanResponse:
         output = TripPlanModelOutput.model_validate(json.loads(response.output_text))
         valid_ids = {item.id for item in payload.candidates}
         if output.selected_place_id not in valid_ids:
-            return fallback_response
+            raise ValueError("The AI chose a place that was not offered")
         return TripPlanResponse(**output.model_dump(), generated_by_ai=True)
     except Exception:
+        # The app has the same kind of fallback without the AI, so it costs no free use.
+        _refund_free_use(db, user, "trip_plan")
         return fallback_response
 
 
